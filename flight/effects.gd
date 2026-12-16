@@ -1,5 +1,8 @@
 extends Node3D
 
+const LIVERIES := ["Pacific Haze", "Sunset Relay", "Blue Comet", "Sea Glass"]
+
+var livery := 0
 var gear_down := false
 var trim := preload("res://flight/airframe/trim.gd").new()
 var plume := MeshInstance3D.new()
@@ -9,8 +12,14 @@ var vapor := preload("res://flight/vapor.gd").new()
 var shimmer := ShaderMaterial.new()
 var glow := StandardMaterial3D.new()
 
+func set_livery(index: int) -> void:
+	livery = clampi(index, 0, LIVERIES.size() - 1)
+	trim.finish.set_shader_parameter("scheme", livery)
+
+
 func _ready() -> void:
 	add_child(trim)
+	set_livery(livery)
 	var shape := CylinderMesh.new()
 	shape.top_radius = 0.06
 	shape.bottom_radius = 0.39
@@ -81,6 +90,7 @@ func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night:
 	var power: float = plane.throttle
 	var strength := vapor.condensation(plane) if flying else 0.0
 	trim.update(dt, gear_down, strength, night)
+	trim.pose(plane.pitch, plane.roll)
 	shimmer.set_shader_parameter("thrust", 0.43 + power)
 	if flying:
 		vapor.advance(plane, camera, dt, night)

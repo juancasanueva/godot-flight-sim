@@ -16,8 +16,9 @@ Night lighting changes the instrument colors without changing the readings.
 
 `interior.gd` mounts the original Blender mesh on the aircraft frame. The camera
 can rotate independently. `panel.gd` draws a single offscreen instrument atlas
-mapped onto the six physical faces. The glass uses a faint distorted reflection
-of that atlas and procedural scuff highlights concentrated near the sun.
+mapped onto the six physical faces. Machined bezels, blue index marks,
+stitched leather and recessed vents surround them. The curved glass reflects
+the atlas as the eye moves, with scuff highlights concentrated near the sun.
 
 To rebuild the mesh in an isolated offline Blender process, from the project root:
 
@@ -25,8 +26,9 @@ To rebuild the mesh in an isolated offline Blender process, from the project roo
 blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/build.py
 ```
 
-The exterior keeps the embedded Pacific Haze artwork. `flight/airframe/` adds
-a clear coat with streaked wear, position lights, strobes, animated wheels and
+The exterior uses the [shared 4K artwork](../../models/README.md).
+`flight/airframe/` adds a reflective canopy, a clear coat with streaked
+wear, moving control surfaces, position lights, strobes, animated wheels and
 a veil of condensation over each wing. Wheels are decorative: their deployed
 lower edges sit two game meters below the aircraft origin.
 

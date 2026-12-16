@@ -208,18 +208,25 @@ def jet():
         loft([[point(x,y+(end-y)*u,z+h*v) for u,v in profile]
               for x,y,end,z,h in stations],finish,True)
 
+    moving = []
     for s in (-1,1):
+        side = "Port" if s < 0 else "Starboard"
         def span(x,y,z):
             return s*x,y,z
         def upper(i,j):
             return skin if j<10 else mist
         foil([(.688,-1.64,3.54,.009,.404),(1.02,-1.47,3.54,.013,.253),
               (1.17,-1.34,3.54,.021,.205),(1.33,-1.23,3.54,.027,.151),
-              (1.54,-1.066,3.54,.031,.127),(2.42,-.33,3.54,.031,.105),
-              (4.68,1.56,3.54,.028,.058),(4.86,1.72,3.54,.028,.044),
-              (4.91,1.81,3.48,.028,.026)],span,upper)
+              (1.54,-1.066,3.54,.031,.127)],span,upper)
+        stations = [(1.54,-1.066,.127),(2.42,-.33,.105),(4.68,1.56,.058),(4.86,1.72,.044)]
+        foil([(x,y,2.83,.03,h) for x,y,h in stations],span,upper)
+        start = len(verts)
+        foil([(x,2.835,3.54,.03,h*.55) for x,y,h in stations],span,upper)
+        moving.append((side+"Tab",range(start,len(verts)),span(1.54,2.835,.03)))
+        start = len(verts)
         foil([(.57,3.89,6.83,-.021,.116),(1.29,4.32,7.12,-.086,.092),
               (2.79,5.63,6.92,-.31,.048),(2.85,5.74,6.85,-.32,.019)],span,upper)
+        moving.append((side+"Tail",range(start,len(verts)),span(.57,5.45,-.021)))
         foil([(-.38,3.07,4.47,.66,.061),(-1.11,4.09,4.79,.96,.024)],
              lambda z,y,x:(s*x,y,z),panel)
         shell([(1.73,.025,.027,.02),(1.91,.026,.067,.067),(2.35,.028,.065,.067),
@@ -251,7 +258,8 @@ def jet():
             # Keep the registration readable on both sides.
             u = u*.5 + (1024 if normal>0 else 0)
         return u,v
-    export('jet', paint_uv)
+    from jet_art.assembly import export_jet
+    export_jet(verts, faces, paint, palette, paint_uv, moving)
 
 
 def gate():

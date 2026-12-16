@@ -31,6 +31,10 @@ bronze = paint('Copper', 'ba8850', .61, .32)
 amber = paint('Caution', 'ff9d24', light=.36)
 mint = paint('Signal', '76ffce', light=1.5)
 display = paint('Instruments', 'ffffff')
+leather = paint('Indigo leather', '243043', .04, .81)
+thread = paint('Waxed linen', 'bea879', .04, .72)
+alloy = paint('Black nickel', '556777', .84, .24)
+cerulean = paint('Ice blue', '77caff', .42, .24, .45)
 
 
 def loft(a, b, color, smooth=False):
@@ -118,10 +122,40 @@ for s in (-1,0,1):
     for z,r,mat in [(-.639,.086,rubber),(-.634,.084,steel),(-.63,.082,carbon)]:
         knob(x,y,z,r,mat)
     screen(x,y,-.625,s*240,-106,190,196)
+    # Machined rings with an inset minute track, outside the live atlas.
+    for i in range(60):
+        a = tau*i/60
+        dx,dy = cos(a),sin(a)
+        p = x+.084*dx,y+.084*dy,-.623
+        q = x+.084*cos(a+tau/60),y+.084*sin(a+tau/60),-.623
+        rod(p,q,.0026,alloy,6)
+        r = .079 if i%5 == 0 else .082
+        rod((x+r*dx,y+r*dy,-.620),(x+.085*dx,y+.085*dy,-.620),
+            .00085,cerulean if i%5 == 0 else steel,5)
 
 # Lower console, side trays, rails and the forward bow visible when looking up.
 box(0,-.55,-.606,.86,.265,.12,slate,.04)
 for s in (-1,1):
+    # Quilted brows and fine double stitching catch the side light.
+    a = (s*.14,-.207,-.635)
+    b = (s*.268,-.223,-.635)
+    rod(a,b,.011,leather,12)
+    for i in range(16):
+        for offset in (-.003,.003):
+            x,y = s*(.142+.0078*i),-.207-.00097*i+offset
+            rod((x,y,-.624),(x+.004*s,y-.0005,-.624),.00062,thread,5)
+    # Recessed circular air grilles and a brushed surround.
+    x,y = .516*s,-.257
+    box(x,y,-.664,.101,.092,.032,leather,.019)
+    knob(x,y,-.652,.04,steel)
+    knob(x,y,-.646,.037,alloy)
+    knob(x,y,-.64,.033,rubber)
+    for i in range(-4,5):
+        dx = (.032**2-(i*.007)**2)**.5
+        rod((x-dx,y+i*.007,-.636),(x+dx,y+i*.007,-.636),.0017,slate,6)
+    for side in (-1,1):
+        knob(x+.044*side,y-.03,-.659,.003,bronze)
+    rod((x,-.21,-.677),(s*.575,-.204,-.53),.011,alloy)
     for i in range(7):
         x = s*(.031+i*.055)
         box(x,-.468,-.599,.049,.075,.016,carbon,.004)

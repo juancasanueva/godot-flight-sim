@@ -12,7 +12,9 @@ def projection(x, y, z, fin=False):
 
 def airbrush():
     rng = np.random.default_rng(72)
-    size = 2048
+    # Keep projection and hull UVs in the original 2048-unit design space.
+    size = 4096
+    half = size // 2
     pixels = np.empty((size, size, 3), dtype=np.float32)
     pixels[:] = [121, 139, 158]
     coal, silver, blue, teal = (32,43,55), (202,210,210), (48,70,95), (41,192,209)
@@ -26,15 +28,16 @@ def airbrush():
         """Draw anti-aliased strokes, optional regularly spaced fasteners."""
         x,y = uv(a)
         u,v = uv(b)
+        x,y,u,v = 2*x,2*y,2*u,2*v
         dx,dy = u-x,v-y
         length = max(.01, (dx*dx + dy*dy)**.5)
-        r = width*.5
+        r = width
         i,j = max(0,int(min(x,u)-r-2)), max(0,int(min(y,v)-r-2))
         block = pixels[j:int(max(y,v)+r+2), i:int(max(x,u)+r+2)]
         yy,xx = np.ogrid[:block.shape[0], :block.shape[1]]
         t = np.clip(((xx+i-x)*dx + (yy+j-y)*dy)/length**2, 0, 1)
         if dots:
-            n = max(1, round(length/dots))
+            n = max(1, round(length/(2*dots)))
             t = np.round(t*n)/n
         dist = np.hypot(xx+i-x-dx*t, yy+j-y-dy*t)
         alpha = (np.clip(r+.5-dist,0,1)*strength)[...,None]
@@ -65,12 +68,12 @@ def airbrush():
         stripe((x-.06,y),(x-.06,y+.05),5,(225,144,72))
 
     # Countershading, faded leading edges, panels with slightly mismatched paint.
-    y,x = np.ogrid[:1024,:size]
-    d = (y-65)/165
-    a = (x-1024)/129
-    top = pixels[:1024]
+    y,x = np.ogrid[:half,:size]
+    d = (y*.5-65)/165
+    a = (x*.5-1024)/129
+    top = pixels[:half]
     top[a < -2.35 + d*.63 + .09*np.cos(5*d+a)] = (163,177,189)
-    top[:, :int(1024-5.73*129)] = (93,110,126)
+    top[:, :int(2*(1024-5.73*129))] = (93,110,126)
     top[(a > 3.46) & (d>1.8)] = (104,122,142)
     top[(a>-.14) & (d>.34) & (d<1.38) & (a < 2.45)] = (110,128,147)
     top[(d>3.22) & (d<4.14) & (a>1.88) & (a<2.8)] = (138,151,168)
@@ -78,7 +81,7 @@ def airbrush():
     top[(a > 2.71 + .048*(d-1.6)) & (a < 3.68) & (d>1.7)] = (103,122,142)
     top[(a > 4.12) & (a < 4.62+.77*(d-1.8)) & (d>1.8)] = (148,161,178)
     for edge,color in [(4.77,silver),(4.81,blue),(5.01,teal)]:
-        top[int(65+edge*165):] = color
+        top[int(2*(65+edge*165)):] = color
     for p,q in [((-1.12,1.57),(1.85,5.25)),((2.72,1.68),(2.93,5.33)),
                 ((3.39,1.7),(3.39,5.33)),((4.53,1.72),(5.91,3.54)),
                 ((5.99,1.69),(6.32,3.59))]:
@@ -133,10 +136,10 @@ def airbrush():
 
     # Fin island. A small broken-stroke fleet number, no external fonts or badges.
     fin = True
-    pixels[1024:] = (114,133,154)
-    pixels[1810:] = blue
-    pixels[1868:1888] = teal
-    pixels[1898:1904] = silver
+    pixels[half:] = (114,133,154)
+    pixels[3620:] = blue
+    pixels[3736:3776] = teal
+    pixels[3796:3808] = silver
     joint((4.65,.96),(5.43,3.31),6)
     for h in (1.22,1.61,1.75,2.37,2.84,3.04):
         joint((2.33,h),(5.91,h),3)
@@ -144,10 +147,10 @@ def airbrush():
         joint((2.6+i*.48,1.08),(4.77+i*.19,3.3),2)
     stripe((4.07,1.85),(4.82,1.85),4,silver)
     stencil(4.23,1.47)
-    plain = pixels[1024:].copy()
+    plain = pixels[half:].copy()
     sides = []
     for sign in (1,-1):
-        pixels[1024:] = plain
+        pixels[half:] = plain
         for k,segments in enumerate(('abcdef','abc','abged')):
             coords = [(0,1),(1,1),(1,.5),(1,0),(0,0),(0,.5),(0,1)]
             def digit(pt):
@@ -156,35 +159,47 @@ def airbrush():
             for key,p,q in zip('abcdefg',coords[:6]+[coords[5]],coords[1:]+[coords[2]]):
                 if key in segments:
                     stripe(digit(p),digit(q),13,coal,.93)
-        sides.append(pixels[1024:,::2].copy())
-    pixels[1024:] = np.hstack(sides)
+        sides.append(pixels[half:,::2].copy())
+    pixels[half:] = np.hstack(sides)
+
+    # Deep seams and slight raised lips, before adding the pigment grain.
+    height = np.clip((pixels[:,:,1]-130)/110,-.85,.45)
+    dy, dx = np.gradient(height)
+    normal = np.stack((-dx,-dy,np.ones_like(dy)),axis=2)
+    normal /= np.linalg.norm(normal,axis=2,keepdims=True)
+    normal = normal*.5+.5
 
     # Multi-scale paint fading and fine grain; quantize the variation so that
     # the exported PNG still compresses well.
-    noise = rng.normal(0,2,(size,size)).astype(np.float32)
+    noise = rng.normal(0,.95,(size,size)).astype(np.float32)
     for scale,amp in [(16,5),(48,4),(160,3)]:
         knots = np.linspace(0,size,scale+1)
         rows = [np.interp(np.arange(size),knots,row) for row in rng.normal(0,amp,(scale+1,scale+1))]
         for i,row in enumerate(np.transpose(rows)):
             noise[:,i] += np.interp(np.arange(size),knots,row)
     pixels += (3*np.round(noise/3))[...,None]
-    rough = noise.reshape(512,4,512,4).mean(axis=(1,3))
-    return np.clip(pixels,0,255)/255, np.clip(.46+rough*.014,.32,.72)
+    rough = np.clip(.46+np.round(noise/4)*.036-height*.19,.28,.8)
+    return np.clip(pixels,0,255)/255, rough, normal
 
 
 def enamel(mat):
-    rgb,rough = airbrush()
+    rgb,rough,normal = airbrush()
     tree = mat.node_tree
     bs = tree.nodes['Principled BSDF']
-    for name,data in [('Base Color',rgb),('Roughness',rough[...,None])]:
+    for name,data in [('Base Color',rgb),('Roughness',rough[...,None]),('Normal',normal)]:
         h,w = data.shape[:2]
         rgba = np.ones((h,w,4),dtype=np.float32)
         image = bpy.data.images.new('Pacific '+name,w,h,alpha=False)
-        if name == 'Roughness':
+        if name != 'Base Color':
             image.colorspace_settings.name = 'Non-Color'
         rgba[:,:,:3] = data
         image.pixels.foreach_set(rgba.ravel())
         image.pack()
         node = tree.nodes.new('ShaderNodeTexImage')
         node.image = image
-        tree.links.new(node.outputs['Color'],bs.inputs[name])
+        if name == 'Normal':
+            tangent = tree.nodes.new('ShaderNodeNormalMap')
+            tree.links.new(node.outputs['Color'],tangent.inputs['Color'])
+            tree.links.new(tangent.outputs['Normal'],bs.inputs[name])
+        else:
+            tree.links.new(node.outputs['Color'],bs.inputs[name])

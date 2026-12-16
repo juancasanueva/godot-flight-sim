@@ -9,18 +9,31 @@ var starboard: MeshInstance3D
 var vapor := ShaderMaterial.new()
 var clock := 0.0
 var extension := 0.0
+var finish := ShaderMaterial.new()
+var tabs: Array[MeshInstance3D] = []
+var tails: Array[MeshInstance3D] = []
 
 func _ready() -> void:
-	var hull: MeshInstance3D = get_node_or_null("../../jet")
-	if hull:
-		for i in hull.mesh.get_surface_count():
-			var paint := hull.mesh.surface_get_material(i) as StandardMaterial3D
-			if paint and paint.resource_name == "Pacific haze":
-				var finish := ShaderMaterial.new()
-				finish.shader = preload("res://flight/airframe/finish.gdshader")
+	finish.shader = preload("res://flight/airframe/finish.gdshader")
+	for name in ["jet", "PortTail", "StarboardTail", "PortTab", "StarboardTab"]:
+		var part := get_node_or_null("../../" + name) as MeshInstance3D
+		if not part:
+			continue
+		if name.ends_with("Tab"):
+			tabs.append(part)
+		elif name.ends_with("Tail"):
+			tails.append(part)
+		for i in part.mesh.get_surface_count():
+			var paint := part.mesh.surface_get_material(i) as StandardMaterial3D
+			if paint.resource_name == "Pacific haze":
 				finish.set_shader_parameter("livery", paint.albedo_texture)
 				finish.set_shader_parameter("wear", paint.roughness_texture)
-				hull.set_surface_override_material(i, finish)
+				finish.set_shader_parameter("rivets", paint.normal_texture)
+				part.set_surface_override_material(i, finish)
+			elif paint.resource_name == "Amber smoke":
+				var glass := ShaderMaterial.new()
+				glass.shader = preload("res://flight/airframe/bubble.gdshader")
+				part.set_surface_override_material(i, glass)
 	add_child(gear)
 	gear.visible = false
 	add_child(flash)
@@ -40,6 +53,15 @@ func _ready() -> void:
 		veil.rotation.x = -PI/2
 		veil.scale.x = side
 		veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func pose(pitch: float, bank: float) -> void:
+	# Pose directly from arcade attitude so replays don't need an animation clock.
+	for part in tabs:
+		part.rotation.x = signf(part.position.x) * clampf(bank, -1.0, 1.0) * 0.47
+	for part in tails:
+		part.rotation.x = clampf(pitch, -0.6, 0.6) * 0.55
+
 
 func piece(parent: Node3D, shape: Mesh, point: Vector3, paint: Material) -> MeshInstance3D:
 	var part := MeshInstance3D.new()

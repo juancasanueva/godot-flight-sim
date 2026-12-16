@@ -46,5 +46,7 @@ func update_flight(plane: RefCounted, clearance: float, night: bool, camera: Cam
 	var target := Vector3(-0.02 * plane.roll, -0.01 * absf(plane.pitch), 0.0)
 	lean = lean.lerp(target, 1.0 - exp(-dt * 4.5))
 	var bob := Vector3(sin(clock * 2.3), sin(clock * 3.2), cos(clock * 1.5))
-	camera.global_position = global_transform * (lean + bob * 0.0025)
+	var eye := lean + bob * 0.0025
+	camera.global_position = global_transform * eye
+	glass.set_shader_parameter("eye", eye)
 	glass.set_shader_parameter("sun", Vector3.ZERO if night else sun_dir)
