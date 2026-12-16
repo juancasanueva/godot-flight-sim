@@ -103,23 +103,22 @@ def shell(sections, color, x=0, n=48, power=1, smooth=True):
 def jet():
     sys.path.insert(0, 'models')
     sys.dont_write_bytecode = True
-    from jet_art.skin import enamel, projection
+    from jet_art.skin import belly, enamel, projection
     skin = material('Pacific haze', 'ffffff', .24)
     enamel(palette[skin])
-    mist = material('Underside', 'a4b1bd', .28)
+    mist = material('Underside', 'a4aeb5', .19)
     panel = material('Slate', '657789', .27)
     seam = material('Joints', '414e5c')
     black = material('Carbon', '131a23', .2)
-    glass = material('Amber smoke', '4d5364', .49, .105)
+    glass = material('Amber smoke', 'a98149', .28, .105)
     canopy_mat = palette[glass]
     canopy_mat.surface_render_method = 'BLENDED'
     canopy_mat.use_backface_culling = True
-    canopy_mat.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .58
+    canopy_mat.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .26
     ivory = material('Porcelain', 'e2e5df')
-    orange = material('Safety', 'f99c36')
     steel = material('Titanium', '837c75', .78, .29)
     ash = material('Heat staining', '514c50', .66, .39)
-    hot = material('Ember', 'ff7533', .25, .48, 2.4)
+    liner = material('Ceramic', '393438', .34, .57)
     red = material('Ruby', 'ff180a', glow=4)
     green = material('Jade', '22ffbb', glow=4)
 
@@ -127,11 +126,11 @@ def jet():
     # The shoulders widen independently of the crown and taper into the tail.
     rows = []
     for y,z,r,h,shoulder,ridge in [
-        (-7.68,-.13,.013,.012,0,0),(-7.38,-.11,.095,.092,0,0),
-        (-6.94,-.09,.204,.20,0,0),(-6.43,-.055,.33,.32,0,0),
-        (-5.75,-.02,.446,.44,0,0),(-5.14,0,.485,.48,.015,0),
-        (-4.65,.015,.52,.49,.055,0),(-4.2,.015,.545,.51,.12,0),
-        (-3.65,.02,.56,.52,.205,0),(-2.87,.02,.584,.562,.35,.04),
+        (-7.6,-.119,.014,.013,0,0),(-7.38,-.11,.105,.10,0,0),
+        (-6.94,-.073,.261,.24,0,0),(-6.43,-.045,.398,.369,0,0),
+        (-5.75,-.02,.496,.474,0,0),(-5.14,0,.529,.49,.015,0),
+        (-4.65,.015,.555,.49,.055,0),(-4.2,.015,.572,.51,.12,0),
+        (-3.65,.02,.585,.52,.205,0),(-2.87,.02,.584,.562,.35,.04),
         (-2.32,.025,.61,.59,.444,.12),(-1.85,.024,.65,.63,.509,.16),
         (-1.38,.021,.67,.67,.616,.16),(-1.15,.02,.68,.69,.66,.15),
         (-.54,0,.71,.76,.675,.123),(.38,-.015,.735,.81,.65,.104),
@@ -143,59 +142,51 @@ def jet():
         ring = []
         for j in range(96):
             s,c = sin(j*tau/96),cos(j*tau/96)
-            x = r*c + shoulder*c**11
-            ring.append((x,y,z+h*s+ridge*max(0,s)**13))
+            x = r*c + shoulder*c**7
+            ring.append((x,y,z+h*s+ridge*max(0,s)**7))
         rows.append(ring)
-    loft(rows,lambda i,j: mist if j>=48 and i>3 else skin,True)
+    loft(rows,skin,True)
+    hull_end = len(verts)
 
-    # Recessed chin scoop with a rolled rim.
-    shell([(-3.53,-.63,.526,.32),(-3.51,-.63,.552,.35),(-3.37,-.63,.586,.387),
-           (-2.71,-.61,.64,.423),(-1.71,-.55,.694,.458),(-.5,-.4,.74,.54),
-           (1,-.2,.72,.56)],lambda i,j: panel if i==0 else mist,power=.76)
-    shell([(-3.537,-.63,.496,.29),(-3.52,-.63,.496,.29)],black,power=.76)
-
-    # Cockpit sill, coaming, flight suit, seat, painted helmet and visor.
-    canopy = [(-5.24,.434,.074,.05),(-5.01,.481,.243,.218),
-              (-4.69,.526,.327,.379),(-4.37,.567,.383,.498),
-              (-4.06,.598,.407,.551),(-3.76,.618,.416,.56),
-              (-3.41,.63,.414,.527),(-3.02,.64,.402,.454),
-              (-2.83,.646,.396,.408),(-2.48,.65,.367,.318),(-2.19,.644,.31,.225),
-              (-1.93,.64,.233,.15)]
-    shell([(y,z-.11,w+.036,.132) for y,z,w,h in canopy],seam)
-    shell([(y,z-.018,w+.01,.055) for y,z,w,h in canopy],black)
-    shell([(-5,.5,.16,.13),(-4.6,.59,.30,.15),(-4.39,.602,.29,.161)],black)
-    shell([(-3.47,.73,.265,.255),(-3.24,.742,.24,.247),(-3.01,.682,.224,.165)],black,power=.42)
-    shell([(-4.13,.625,.135,.112),(-3.89,.668,.269,.175),(-3.59,.66,.24,.179),
-           (-3.46,.65,.156,.12)],seam)
-    shell([(-3.963,.936,.034,.064),(-3.89,.946,.146,.136),
-           (-3.78,.945,.175,.16),(-3.655,.95,.132,.136),(-3.608,.95,.045,.061)],ivory)
-    shell([(-3.986,.953,.063,.071),(-3.933,.962,.155,.091),
-           (-3.814,.959,.18,.067)],black,power=.72)
-    shell(canopy, glass,n=64)
-    for i in [1,8]:
-        y,z,w,h = canopy[i]
-        shell([(y-.023,z,w+.013,h+.018),(y+.023,z,w+.013,h+.018)],seam)
+    from jet_art.details import chin, cockpit, travel_tank, undercarriage
+    alloy = material('Satin alloy', 'b2b6b9', .66, .32)
+    harness = material('Webbing', 'c5b98d', .06)
+    suit = material('Flight suit', '555c48', .04)
+    visor = material('Visor', '211c29', .53, .125)
+    vermilion = material('Lacquer', 'bf4635', .21)
+    chin(loft, beam, skin, alloy, black, material('Deep shade', '080b10', .0, .93))
+    chin_end = len(verts)
+    cockpit(shell, loft, beam, box, black, seam, mist, ivory, glass, harness, suit, visor)
+    beam((0,-7.99,-.119),(0,-7.58,-.119),.012,steel)
     for s in (-1,1):
-        for a,b in zip(canopy,canopy[1:]):
-            beam((s*a[2],a[0],a[1]),(s*b[2],b[0],b[1]),.02,seam)
-        beam((s*.269,-3.45,.84),(s*.25,-3.45,.97),.019,orange)
+        for x,z in [(.084,.485),(.231,.434)]:
+            shell([(-5.59,z,.014,.006),(-5.49,z,.037,.045),(-5.30,z,.036,.034),
+                   (-5.254,z,.024,.004)],panel,x=s*x,n=12,power=.67)
+        shell([(-5.55,.058,.02,.026),(-5.34,.067,.067,.055),(-5.29,.067,.058,.04)],
+              panel,x=s*.501,n=16)
+        beam((s*.661,-3.22,-.77),(s*.71,-3.22,-.77),.036,green if s>0 else red)
 
     # Short metallic collar and individual faceted, heat-darkened petals.
     shell([(5.54,-.04,.686,.686),(5.63,-.04,.692,.692),(5.7,-.04,.7,.7),
-           (5.99,-.04,.669,.669),(6.03,-.04,.67,.67),(6.18,-.04,.635,.635),
-           (6.81,-.04,.495,.495)],lambda i,j:[ash,steel,ash,black,steel,black][i])
+           (5.92,-.04,.692,.692),(5.97,-.04,.67,.67),(6.09,-.04,.664,.664)],
+          lambda i,j:[ash,alloy,steel,black,ash][i])
+    # Overlapping tinted scales and a recessed, shaded inner liner.
     for i in range(18):
         def arc(y,r,u):
             t = (i+u)*tau/18
             return r*cos(t),y,r*sin(t)-.04
-        rim = [(-.48,-.018),(-.386,.006),(0,.018),(.386,.006),(.48,-.018),(.48,-.045),(-.48,-.045)]
+        rim = [(-.51,-.018),(-.406,.006),(0,.018),(.406,.006),(.51,-.018),
+               (.495,-.046),(0,-.041),(-.495,-.046)]
         loft([[arc(y,r+v,u) for u,v in rim] for y,r in
-              [(6.12,.647),(6.23,.638),(6.68,.554),(6.965,.508)]],
-             lambda k,j: ash if j in (0,3) or k==0 or i%5==1 else steel)
-        beam(arc(6.831,.289,0),arc(6.837,.481,0),.017,ash)
-        beam(arc(6.268,.634,0),arc(6.53,.587,0),.013,ash)
-    for y,r,finish in [(6.82,.47,black),(6.842,.373,ash),(6.851,.322,hot),
-                       (6.861,.292,black),(6.874,.212,ash),(6.881,.151,black)]:
+              [(6.016,.677),(6.127,.672),(6.195,.67),(6.782,.587),(6.923,.559),(6.96,.554)]],
+             lambda k,j: liner if j>=4 else ash if j in (0,3) or k in (0,3) else
+             alloy if k==1 else (steel,steel,ash,steel)[i%4])
+        for u in (-.35,.35):
+            beam(arc(6.145,.684,u),arc(6.81,.591,u),.009,ash)
+        beam(arc(6.15,.585,0),arc(6.908,.51,0),.012,liner)
+        beam(arc(6.813,.594,0),arc(6.888,.575,0),.023,steel)
+    for y,r,finish in [(6.10,.607,black),(6.116,.476,liner),(6.121,.439,black),
+                       (6.136,.273,ash),(6.14,.239,black)]:
         shell([(y,-.04,r,r),(y+.004,-.04,r,r)],finish,n=64)
 
     def foil(stations,point,finish):
@@ -208,13 +199,24 @@ def jet():
         loft([[point(x,y+(end-y)*u,z+h*v) for u,v in profile]
               for x,y,end,z,h in stations],finish,True)
 
+    # Each rolling assembly shares one origin with its door. The imported
+    # meshes sit on the studio floor until the game poses or stows them.
     moving = []
+    for side, label in [(0,"Nose"),(-1,"Port"),(1,"Starboard")]:
+        start = len(verts)
+        undercarriage(side, loft, beam, box, black, ivory, alloy, seam, mist)
+        pivot = (.38*side,.71,-.515) if side else (0,-2.29,-1.045)
+        moving.append((label+"Gear", range(start,len(verts)), pivot))
+
     for s in (-1,1):
         side = "Port" if s < 0 else "Starboard"
         def span(x,y,z):
             return s*x,y,z
         def upper(i,j):
             return skin if j<10 else mist
+        start = len(verts)
+        travel_tank(s, shell, loft, beam, mist, seam, panel, alloy, vermilion)
+        moving.append((side+"Tank",range(start,len(verts)),(0,0,0)))
         foil([(.688,-1.64,3.54,.009,.404),(1.02,-1.47,3.54,.013,.253),
               (1.17,-1.34,3.54,.021,.205),(1.33,-1.23,3.54,.027,.151),
               (1.54,-1.066,3.54,.031,.127)],span,upper)
@@ -222,16 +224,27 @@ def jet():
         foil([(x,y,2.83,.03,h) for x,y,h in stations],span,upper)
         start = len(verts)
         foil([(x,2.835,3.54,.03,h*.55) for x,y,h in stations],span,upper)
+        for x in (4.11,4.39,4.68):
+            beam(span(x,3.478,.031),span(x,3.718,.031),.009,seam)
         moving.append((side+"Tab",range(start,len(verts)),span(1.54,2.835,.03)))
         start = len(verts)
-        foil([(.57,3.89,6.83,-.021,.116),(1.29,4.32,7.12,-.086,.092),
+        foil([(.767,3.89,6.58,-.021,.098),(.972,4.04,6.56,-.044,.092),
+              (1.01,4.079,7.093,-.055,.091),(1.29,4.32,7.12,-.086,.092),
               (2.79,5.63,6.92,-.31,.048),(2.85,5.74,6.85,-.32,.019)],span,upper)
-        moving.append((side+"Tail",range(start,len(verts)),span(.57,5.45,-.021)))
+        for x in (2.12,2.41,2.70):
+            y,z = 7.12-.13*(x-1.29),-.086-.144*(x-1.29)
+            beam(span(x,y-.05,z),span(x,y+.164,z),.009,seam)
+        moving.append((side+"Tail",range(start,len(verts)),span(.767,5.45,-.021)))
         foil([(-.38,3.07,4.47,.66,.061),(-1.11,4.09,4.79,.96,.024)],
              lambda z,y,x:(s*x,y,z),panel)
-        shell([(1.73,.025,.027,.02),(1.91,.026,.067,.067),(2.35,.028,.065,.067),
-               (3.52,.028,.042,.041),(3.68,.028,.016,.018)],
-              lambda i,j:green if i==0 and s>0 else red if i==0 else panel,x=s*4.889,n=16)
+        # Rounded wingtip caps with inset navigation lenses.
+        shell([(.91,.03,.008,.01),(1.05,.03,.061,.061),(1.29,.03,.084,.085),
+               (1.382,.03,.084,.085),(1.75,.03,.082,.084),(1.88,.03,.084,.084),
+               (3.32,.03,.078,.079),(3.4,.03,.077,.077),(3.69,.03,.068,.07),(3.75,.03,.031,.034)],
+              lambda i,j:[ivory,ivory,panel,mist,green if s>0 else red,mist,panel,mist,alloy][i],
+              x=s*4.889,n=24)
+        foil([(4.62,1.57,3.47,.03,.056),(4.79,1.365,3.57,.03,.064),
+              (4.86,1.327,3.59,.03,.067)],span,panel)
         # Fairings alongside the exhaust; inset overlapping upper covers.
         shell([(3.13,.002,.209,.081),(3.55,-.01,.257,.16),(4.82,-.04,.251,.147),
                (5.17,-.05,.249,.129),(5.41,-.059,.227,.098),(5.91,-.085,.14,.037)],
@@ -251,12 +264,18 @@ def jet():
     shell([(4.7,3.295,.025,.019),(4.82,3.304,.063,.059),
            (5.79,3.304,.066,.059),(5.87,3.304,.029,.031)],panel,n=24)
     beam((0,5.81,3.304),(0,5.9,3.304),.047,red)
-    def paint_uv(i, normal):
+    for z in (2.62,2.956,3.178):
+        y = 5.48+.33*(z-2.36)
+        beam((0,y-.045,z),(0,y+.151,z),.009,seam)
+    def paint_uv(i, normal, forward):
         x,y,z = verts[i]
+        if i < chin_end and (i >= hull_end or (normal.z < 0 and forward < 5.75)):
+            aft, span = belly(y,x)
+            return projection(span,aft,.85)
         u,v = projection(x,y,z,fin_start<=i<fin_end)
         if fin_start<=i<fin_end:
             # Keep the registration readable on both sides.
-            u = u*.5 + (1024 if normal>0 else 0)
+            u = u*.5 + (1024 if normal.x>0 else 0)
         return u,v
     from jet_art.assembly import export_jet
     export_jet(verts, faces, paint, palette, paint_uv, moving)

@@ -38,9 +38,10 @@ void fragment() {
 	vec3 base = texture(livery,UV).rgb;
 	float rough = texture(wear,UV).g;
 	NORMAL_MAP = texture(rivets,UV).rgb;
-	NORMAL_MAP_DEPTH = 0.7;
+	NORMAL_MAP_DEPTH = 0.44;
 	vec2 p = (vec2(1.0-UV.y, UV.x)*2048.0 - vec2(65.0,1024.0)) / vec2(165.0,129.0);
-	if (scheme > 0) {
+	bool underside = UV.y >= 0.5 && p.y < -2.05 && p.x > 2.013;
+	if (scheme > 0 && !underside) {
 		base = repaint(base,p,UV.y < 0.5);
 	}
 	// Streak the rinsed pigment aft, leaving the original markings intact.
@@ -48,9 +49,9 @@ void fragment() {
 	streak *= 0.5 + 0.5*sin(19.0*p.x + 2.4*p.y);
 	float soot = smoothstep(2.0,6.7,p.y) * streak;
 	float scuff = smoothstep(0.39,0.68,rough);
-	ALBEDO = base * (1.0 - 0.28*soot - 0.09*streak);
-	METALLIC = mix(0.39,0.65,scuff);
-	ROUGHNESS = clamp(rough*0.85 + 0.13*streak,0.21,0.74);
-	CLEARCOAT = 0.45*(1.0-scuff);
+	ALBEDO = base * (1.0 - 0.18*soot - 0.045*streak);
+	METALLIC = mix(0.17,0.32,scuff);
+	ROUGHNESS = clamp(rough*1.03 + 0.08*streak,0.38,0.74);
+	CLEARCOAT = 0.19*(1.0-scuff);
 	CLEARCOAT_ROUGHNESS = 0.27;
 }

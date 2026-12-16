@@ -17,6 +17,10 @@ func test() -> void:
 	root.add_child(camera)
 	var jet := preload("res://models/jet.glb").instantiate()
 	root.add_child(jet)
+	for side in ["Port", "Starboard"]:
+		var tank := jet.get_node_or_null(side + "Tank") as MeshInstance3D
+		check(tank != null and tank.get_aabb().size.z > 5.0 and
+			tank.get_aabb().end.y < 0.1, side + " travel tank below the wing")
 	var effects = preload("res://flight/effects.gd").new()
 	jet.add_child(effects)
 	check(jet.get_node("jet").get_surface_override_material(0) is ShaderMaterial, "livery finish")
@@ -29,10 +33,12 @@ func test() -> void:
 		effects.update(plane, true, camera, 1.0/60, false)
 	var trim = effects.trim
 	check(trim.gear.visible and trim.gear.get_child_count() == 3, "runway wheels deployed")
-	for arm in trim.gear.get_children():
-		var wheel: MeshInstance3D = arm.get_child(1)
-		check(is_equal_approx(wheel.global_position.y - wheel.mesh.top_radius, -2.0),
-			"wheels touch the same runway plane")
+	for label in ["NoseGear", "PortGear", "StarboardGear"]:
+		var leg := trim.gear.get_node_or_null(label) as MeshInstance3D
+		check(leg != null and leg.mesh.get_surface_count() >= 4, label + " detailed assembly")
+		if leg:
+			var bounds := leg.global_transform * leg.get_aabb()
+			check(absf(bounds.position.y + 2.0) < 0.002, "wheels touch the same runway plane")
 	check(trim.port.visible and trim.starboard.visible, "steady tip lights")
 	var flash := false
 	var dark := false

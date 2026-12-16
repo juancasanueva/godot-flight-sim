@@ -5,6 +5,21 @@ with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.
 
+## Pacific Haze
+
+Godot loads [jet.glb](jet.glb). Open [Pacific-Haze.blend](source/Pacific-Haze.blend)
+in Blender for the editable, gear-down model with packed textures. The source
+folder is excluded from Godot import so it doesn't load a second aircraft.
+
+[In flight over the Golden Gate](../docs/pacific-haze.png) ·
+[Studio view with gear down](../docs/pacific-studio.png)
+
+The Blender file is a snapshot. Rebuilding the GLB runs the Python generator,
+not the snapshot. Make repeatable geometry edits in `build.py` and
+`jet_art/details.py`; keep the object names and pivot origins if editing by hand.
+
+## Rebuild
+
 The files were generated with Blender MCP's `execute_blender_code` tool in
 an isolated Blender 5.3 process, using local stdio instead of a network listener.
 The GLBs are ready for Godot; Blender is only needed to edit and rebuild them.
@@ -19,8 +34,9 @@ and markings are drawn in `models/jet_art/skin.py` with Blender's bundled NumPy.
 The 4096² color, roughness and tangent-space normal maps are embedded in
 `jet.glb`; no external images or fonts are needed. The fin has a separate
 UV island on each side so the fleet number reads left to right from either
-side. The four moving pieces keep their original UVs at export so the paint
-stays aligned as the control surfaces move.
+side. A fourth UV island holds the underside and intake. The four moving
+flight surfaces retain the hull's paint coordinates. Each of the three gear
+meshes includes its wheel, strut and door, and rotates around its own pivot.
 
 The default Pacific Haze finish and three alternate schemes (Sunset Relay,
 Blue Comet and Sea Glass) share one set of maps. `effects.set_livery(index)`
@@ -28,8 +44,9 @@ changes the finish without loading a new model. The aircraft's arcade
 attitude poses the separate meshes; they do not affect gameplay. See the
 [cockpit guide](../flight/cockpit/README.md) for interior artwork.
 
-Run `godot --headless -s tests/finish.gd` after import to check the maps,
-paint selection, moving surfaces, cockpit materials and canopy tracking.
+After importing, run `godot --headless -s tests/airframe.gd` for the tanks,
+gear travel and runway contact, and `godot --headless -s tests/finish.gd`
+for maps, liveries, moving surfaces and cockpit materials.
 
 Units are metres, Godot +Y up, -Z forward. The jet's aft glow is centered at
 `(0, -0.04, 6.99)`. The bridge origin is at sea level halfway between the two

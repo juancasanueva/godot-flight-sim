@@ -43,10 +43,11 @@ func _ready() -> void:
 	port = beacon(self, Vector3(-4.93,0.045,1.82), Color("ff2115"), 0.96)
 	starboard = beacon(self, Vector3(4.93,0.045,1.82), Color("17ff94"), 0.96)
 	beacon(flash, Vector3(0,3.37,5.86), Color("ff2612"), 1.82)
-	wheel(Vector3(0,-0.5,-3.04),0.22)
+	for label in ["NoseGear", "PortGear", "StarboardGear"]:
+		var leg := get_node("../../" + label) as MeshInstance3D
+		leg.reparent(gear, false)
 	for side in [-1,1]:
 		beacon(flash, Vector3(4.91*side,0.06,3.65), Color("dbefff"), 1.47)
-		wheel(Vector3(0.98*side,0,1.3),0.31)
 		var sheet := QuadMesh.new()
 		sheet.size = Vector2(4.56,6.5)
 		var veil := piece(mist, sheet, Vector3(2.37*side,0.25,2.4), vapor)
@@ -80,29 +81,6 @@ func beacon(parent: Node3D, point: Vector3, tint: Color, size: float) -> MeshIns
 	var light := piece(parent, shape, point, glow)
 	light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return light
-
-func wheel(hinge: Vector3, radius: float) -> void:
-	var arm := Node3D.new()
-	gear.add_child(arm)
-	arm.position = hinge
-	var point := Vector3.DOWN * (2.0 + hinge.y - radius)
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color("acb8c2")
-	steel.metallic = 0.6
-	var rubber := StandardMaterial3D.new()
-	rubber.albedo_color = Color("20232b")
-	var leg := CylinderMesh.new()
-	leg.top_radius = 0.089
-	leg.bottom_radius = 0.054
-	leg.height = -point.y
-	piece(arm, leg, point + Vector3.UP*leg.height*0.5, steel)
-	for hub in [false,true]:
-		var cylinder := CylinderMesh.new()
-		cylinder.top_radius = radius * (0.55 if hub else 1.0)
-		cylinder.bottom_radius = cylinder.top_radius
-		cylinder.height = 0.24 if hub else 0.2
-		var disc := piece(arm, cylinder, point, steel if hub else rubber)
-		disc.rotation.z = PI/2
 
 func update(dt: float, down: bool, strength: float, night: bool) -> void:
 	# A double pulse, independent of the two steady position lights.

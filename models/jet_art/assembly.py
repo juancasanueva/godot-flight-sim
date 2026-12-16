@@ -29,7 +29,7 @@ def _part(name, ids, pivot, uv, verts, faces, paint, palette):
     layer = mesh.uv_layers.new(name='Paint')
     for face in mesh.polygons:
         for i in face.loop_indices:
-            u,v = uv(ids[mesh.loops[i].vertex_index],face.normal.x)
+            u,v = uv(ids[mesh.loops[i].vertex_index],face.normal,face.center.y)
             layer.data[i].uv = (u/2048,v/2048)
     mesh.calc_loop_triangles()
     print(name, len(mesh.loop_triangles), "triangles; bounds", obj.bound_box[0][:], obj.bound_box[6][:])
