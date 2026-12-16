@@ -9,6 +9,8 @@ const STARTS := [
 	[Vector3(-1950, 135, 0), 90.0, "Bridge pass"],
 	[Vector3.ZERO, 0.0, "SFO departure"],
 	[Vector3.ZERO, 0.0, "SFO approach"],
+	[Vector3(4200,160,-1270), 126.0, "Alcatraz"],
+	[Vector3(8640,155,3440), 301.0, "Bay Bridge"],
 ]
 const HOURS := [7.0, 12.0, 17.5, 23.0]
 var plane := preload("res://flight/motion.gd").new()
@@ -17,6 +19,7 @@ var bay := preload("res://scenery/bay.gd").new()
 var weather := preload("res://sky/weather.gd").new()
 var coast := preload("res://scenery/waterfront/coast.gd").new()
 var harbor := preload("res://scenery/harbor/harbor.gd").new()
+var cinema := preload("res://flight/cinema.gd").new()
 var airport := preload("res://scenery/airport/field.gd").new()
 var runway := preload("res://flight/runway.gd").new()
 var jet := preload("res://models/jet.glb").instantiate()
@@ -70,6 +73,7 @@ func _ready() -> void:
 func start(index: int, mode := READY) -> void:
 	route = index
 	state = mode
+	cinema.reset()
 	runway.reset()
 	if index == 5 or index == 6:
 		runway.start(plane,index == 6)
@@ -97,34 +101,73 @@ func toggle() -> void:
 		_: start(route, FLYING)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if cinema.photo and event is InputEventMouseButton and event.pressed:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			zoom_photo(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+			return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			dragging = event.pressed
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if dragging else Input.MOUSE_MODE_VISIBLE
-		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and state != FLYING:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and state != FLYING and not cinema.photo and not cinema.replay:
 			if hud.fly_rect.has_point(hud.get_local_mouse_position()):
 				toggle()
 	if event is InputEventMouseMotion and dragging:
+		if cinema.photo:
+			cinema.orbit.x -= event.relative.x*0.006
+			cinema.orbit.y = clampf(cinema.orbit.y + event.relative.y*0.005,-1.35,1.35)
+			return
 		orbit.x -= event.relative.x * 0.005
 		if instruments and not profile_view:
 			orbit.x = clampf(orbit.x,-1.92,1.92)
 		orbit.y = clampf(orbit.y + event.relative.y * 0.004, -1.04 if instruments else -0.65, 1.13 if instruments else 1.15)
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
+	if cinema.photo and event.keycode not in [KEY_P,KEY_H,KEY_T,KEY_F,KEY_B,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_F11]:
+		match event.keycode:
+			KEY_ESCAPE:
+				cinema.photo = false
+				cinema.shutter = 0
+			KEY_J:
+				if DisplayServer.get_name() != "headless":
+					cinema.shutter = 2
+			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: zoom_photo(1)
+			KEY_MINUS, KEY_KP_SUBTRACT: zoom_photo(-1)
+		return
+	if cinema.replay and event.keycode not in [KEY_L, KEY_H, KEY_F11]:
+		if event.keycode in [KEY_ESCAPE,KEY_SPACE]:
+			stop_replay()
+		return
 	match event.keycode:
+		KEY_P:
+			cinema.shutter = 0
+			cinema.photo = not cinema.photo
+			cinema.shot_age = 0
+		KEY_L:
+			if cinema.replay:
+				stop_replay()
+			else:
+				cinema.toggle_replay()
+				effects.vapor.clear()
+		KEY_G:
+			cinema.tracking = not cinema.tracking
+			cinema.shot_age = 0
 		KEY_SPACE, KEY_ENTER, KEY_ESCAPE: toggle()
 		KEY_R: start(route, FLYING)
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
 		KEY_V:
+			cinema.tracking = false
 			profile_view = not profile_view
 			orbit = Vector2.ZERO
 			move_camera(0)
 		KEY_I:
+			cinema.tracking = false
 			instruments = not instruments
 			profile_view = false
 			orbit = Vector2.ZERO
 			move_camera(0)
 		KEY_C:
+			cinema.tracking = false
 			instruments = false
 			profile_view = false
 			view = (view + 1) % 3
@@ -139,8 +182,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			sync_lights()
 		KEY_Y:
 			weather.cycling = not weather.cycling
+			cinema.notice("Time lapse on" if weather.cycling else "Time lapse off")
 		KEY_B:
 			weather.set_weather((weather.condition+1)%3)
+			cinema.notice(["Fair","Rain","Thunderstorm"][weather.condition])
 		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
 			weather.cycling = false
 			weather.set_hour(weather.hour + (0.25 if event.keycode == KEY_BRACKETRIGHT else -0.25))
@@ -154,17 +199,27 @@ func _unhandled_input(event: InputEvent) -> void:
 			if state == READY:
 				toggle()
 
+func zoom_photo(direction: int) -> void:
+	cinema.lens = clampf(cinema.lens * pow(1.1,direction),15,135)
+
+func stop_replay() -> void:
+	cinema.replay = false
+	effects.vapor.clear()
+	place_jet()
+	move_camera(0)
+
 func held(key: Key) -> float:
 	return float(Input.is_physical_key_pressed(key))
 
 func _physics_process(dt: float) -> void:
-	if state != FLYING:
+	if state != FLYING or cinema.photo or cinema.replay:
 		return
 	var stick := Vector3(
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
 		held(KEY_DOWN) - held(KEY_UP), held(KEY_E) - held(KEY_Q))
 	runway.step(plane, dt, stick, held(KEY_W) - held(KEY_S))
 	place_jet()
+	cinema.record(plane)
 	var p := plane.position
 	if runway.hard_contact or clearance < 2.0 or obstacles.contact(p, bridge) or coast.contact(p):
 		state = CRASH
@@ -190,13 +245,29 @@ func sync_lights() -> void:
 
 func _process(dt: float) -> void:
 	sync_lights()
-	clock += dt
+	var playing := cinema.replay
+	cinema.advance(dt)
+	cinema.expose(get_viewport())
+	if playing and not cinema.replay:
+		stop_replay()
+	if not cinema.photo and not cinema.replay:
+		clock += dt
+	var subject := cinema.proxy if cinema.replay else plane
+	if cinema.replay:
+		jet.transform = Transform3D(subject.attitude(), subject.position)
 	move_camera(dt)
-	effects.gear_down = plane.position.z > 19000 and plane.position.y < 190
-	effects.update(plane, state == FLYING, camera, dt, weather.night_amount > 0.5)
+	var moving := (state == FLYING and not cinema.photo) or cinema.replay
+	effects.gear_down = subject.position.z > 19000 and subject.position.y < 190
+	effects.update(subject, moving, camera, dt, weather.night_amount > 0.5)
 	hud.queue_redraw()
 
 func move_camera(dt: float) -> void:
+	if cinema.photo or cinema.replay or (cinema.tracking and state == FLYING):
+		panel.visible = false
+		jet.visible = true
+		hud.visible = show_hud and cinema.shutter == 0
+		cinema.frame(camera,cinema.proxy if cinema.replay else plane,bay,dt)
+		return
 	var lag := 1.0 - exp(-dt * 5.0)
 	camera_yaw = lerp_angle(camera_yaw, plane.yaw, lag)
 	camera_pitch = lerpf(camera_pitch, plane.pitch, lag)
@@ -209,7 +280,7 @@ func move_camera(dt: float) -> void:
 	var showcase := state == READY and not profile_view and not inside
 	var turn := orbit.x
 	if showcase:
-		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055][route]
+		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16][route]
 		turn += angle + 0.10 * sin(clock * 0.14)
 	if profile_view:
 		turn += 1.49

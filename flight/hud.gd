@@ -30,6 +30,24 @@ func _draw() -> void:
 	var x := size.x * 0.5
 	var y := size.y
 	var pad := 58.0
+	var mode = game.cinema
+	if mode.photo or mode.replay or (mode.tracking and game.state == game.FLYING):
+		if mode.hint_time > 0:
+			label_at(Vector2(x,65),mode.hint,18,GOLD,true,true)
+		var title := "FLYBY     /     G   Exit"
+		if mode.photo:
+			title = "PHOTO    /    %d mm     •     Drag RMB   Orbit     Wheel   Lens     J   Save     H   Hide     P   Exit" % roundi(mode.lens)
+			var sky = game.weather
+			var stamp := "%02d:%02d" % [int(sky.hour),int(sky.hour*60)%60]
+			var climate: String = ["Fair","Rain","Storm"][sky.condition]
+			label_at(Vector2(x,y-72),stamp+"    [ ]   Time      "+climate+"    B   Weather",17,GOLD,true,true)
+		elif mode.replay:
+			title = "REPLAY    /    %.1f s     •     L   Exit" % mode.play_time
+		draw_texture_rect(fade,Rect2(0,y-135,size.x,135),false,Color(1,1,1,0.74))
+		label_at(Vector2(x,y-38),title,17,CLOUD,true,true)
+		return
+	if mode.hint_time > 0:
+		label_at(Vector2(x,108),mode.hint,18,GOLD,true,true)
 	var cruising: bool = game.state == game.FLYING
 	draw_texture_rect(fade,Rect2(0,y-310,size.x,310),false,Color(1,1,1,0.49 if cruising else 0.89))
 	draw_set_transform(Vector2(size.x,180),PI)
@@ -61,7 +79,7 @@ func _draw() -> void:
 		elif game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
 		if game.clock < 10:
-			label_at(Vector2(x,y-48),"C   View      I   Cockpit      V   Side      T   Light      F   Fog      H   HUD      Esc   Pause",17,CLOUD,false,true)
+			label_at(Vector2(x,y-48),"I   Cockpit      G   Flyby      L   Replay      P   Photo      H   HUD      Esc   Pause",17,CLOUD,false,true)
 		return
 
 	for i in 3:
@@ -70,9 +88,9 @@ func _draw() -> void:
 	label_at(Vector2(pad+52,60),"BAY  FLIGHT",23,CLOUD,true)
 	label_at(Vector2(size.x-pad-210,58),"F-16    /    FREE FLIGHT",17,CLOUD,true)
 	var titles := [game.STARTS[game.route][2],"","Flight paused","Ground contact","Flight area limit"]
-	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    0%d   —   07" % (game.route+1),17,GOLD,true)
+	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    0%d   —   09" % (game.route+1),17,GOLD,true)
 	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)
-	label_at(Vector2(pad,y-35),"1 – 7   Routes      W / S   Throttle      Arrows   Steer      I   Cockpit      T   Light      F   Fog      F11   Fullscreen",17)
+	label_at(Vector2(pad,y-35),"1 – 9   Routes      W / S   Throttle      Arrows   Steer      I   Cockpit      T   Light      B   Weather      Y   Time lapse      F   Fog",17)
 	fly_rect = Rect2(size.x-pad-222,y-139,222,64)
 	draw_rect(fly_rect,Color.WHITE if fly_rect.has_point(get_local_mouse_position()) else GOLD)
 	var verb := "FLY" if game.state == game.READY else ("RESUME" if game.state == game.PAUSED else "RETRY")
