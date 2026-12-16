@@ -8,6 +8,11 @@ const STRIKE := "res://models/local/strike.glb"
 const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE}
 const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle"}
 const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E"}
+const LEGS := ["Nose", "Port", "Starboard"]
+const GEAR_PARTS := ["Gear", "Wheel", "Door"]
+
+# Retain only the shared meshes and their pivots, not a second airframe.
+static var _strike_gear := {}
 
 
 static func available() -> Array[String]:
@@ -22,10 +27,36 @@ static func create(prefix := "Falcon") -> Node3D:
 	if ResourceLoader.exists(PATHS[prefix]):
 		var model := _load_rig(PATHS[prefix], prefix)
 		if model:
+			if prefix == "Strike" and _strike_gear.is_empty():
+				_remember_gear(model)
+			elif prefix == "Eagle" and ResourceLoader.exists(STRIKE):
+				_fit_strike_gear(model)
 			return model
 	if prefix != "Falcon":
 		return create()
 	return (load("res://models/jet.glb") as PackedScene).instantiate()
+
+
+static func _remember_gear(strike: Node3D) -> void:
+	for leg in LEGS:
+		for suffix in GEAR_PARTS:
+			var part := strike.get_node(leg + suffix) as MeshInstance3D
+			_strike_gear[part.name] = [part.mesh, part.transform]
+
+
+static func _fit_strike_gear(eagle: Node3D) -> void:
+	if _strike_gear.is_empty():
+		var strike := _load_rig(STRIKE, "Strike")
+		if not strike:
+			return
+		_remember_gear(strike)
+		strike.free()
+	# Both Eagles use the same scale and floor. Keep the nodes independent
+	# so the hangar can lower its gear without changing the flying aircraft.
+	for key in _strike_gear:
+		var part := eagle.get_node(NodePath(key)) as MeshInstance3D
+		part.mesh = _strike_gear[key][0]
+		part.transform = _strike_gear[key][1]
 
 
 static func _load_rig(path: String, prefix: String) -> Node3D:
@@ -48,8 +79,8 @@ static func _compatible(model: Node3D, prefix: String) -> bool:
 	for part in parts:
 		if not model.get_node_or_null(part) is MeshInstance3D:
 			return false
-	for leg in ["Nose", "Port", "Starboard"]:
-		for part in ["Gear", "Wheel", "Door"]:
+	for leg in LEGS:
+		for part in GEAR_PARTS:
 			if not model.get_node_or_null(leg + part) is MeshInstance3D:
 				return false
 	return true

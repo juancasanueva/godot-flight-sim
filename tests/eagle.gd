@@ -12,8 +12,14 @@ func test() -> void:
 	key(KEY_TAB)
 	var room = game.hangar
 	var strike := ResourceLoader.exists("res://models/local/strike.glb")
+	var strike_gear := {}
+	var strike_height := 0.0
 	key(KEY_LEFT)
 	if strike:
+		strike_height = room.effects.plume.global_position.y
+		for leg in room.effects.trim.gear.get_children():
+			for part in [leg.strut, leg.wheel, leg.door]:
+				strike_gear[leg.name + "/" + part.name] = [part.mesh, part.global_transform]
 		key(KEY_LEFT)
 	if not ResourceLoader.exists("res://models/local/eagle.glb"):
 		check(OS.get_environment("BAY_REQUIRE_EAGLE") != "1", "Eagle must be installed")
@@ -27,6 +33,12 @@ func test() -> void:
 		return
 	var bounds: AABB = display.get_node("EagleBody").get_aabb()
 	check(absf(bounds.size.z - 19.4) < .15 and absf(bounds.size.x - 13.0) < .15, "Eagle scale")
+	room.advance(1.0)
+	if strike:
+		check(absf(room.effects.plume.global_position.y - strike_height) < .02,
+			"Both Eagles sit at the same exhaust height in the hangar")
+	check(absf(display.get_node("EagleBody").global_position.y - .32) < .01,
+		"Raise the displayed fuselage, not just the camera")
 	check(not room.effects.trim.pilot.is_visible_in_tree() and not room.effects.plume.visible, "Empty studio")
 	check(not room.effects.trim.pilot.get_node("RearPilot").is_visible_in_tree(), "Rear seat is empty")
 	check(game.jet == original, "Preview leaves live aircraft untouched")
@@ -34,6 +46,12 @@ func test() -> void:
 		var wheel: MeshInstance3D = leg.wheel
 		var world_bounds := wheel.global_transform * wheel.get_aabb()
 		check(absf(world_bounds.position.y + 2.0) < .002, "%s touches floor" % leg.name)
+		if strike:
+			for part in [leg.strut, leg.wheel, leg.door]:
+				var id: String = leg.name + "/" + part.name
+				var expected: Array = strike_gear[id]
+				check(part.mesh == expected[0] and part.global_transform.is_equal_approx(expected[1]),
+					id + " matches F-15E")
 	await shot("eagle-studio")
 	for i in [KEY_2, KEY_3, KEY_4]:
 		key(i)
@@ -52,9 +70,16 @@ func test() -> void:
 	key(KEY_SPACE)
 	key(KEY_SPACE)
 	check(game.state == game.FLYING and game.jet.has_node("EagleBody"), "Click and fly the Eagle")
+	check(game.jet.get_node("EagleBody").position.is_zero_approx() and
+		game.effects.trim.gear.position.is_zero_approx(), "No hangar offset in flight")
 	check(game.effects.livery_name(0) == "Eagle II", "Eagle paint label")
 	check(game.effects.trim.pilot.get_node("RearPilot").is_visible_in_tree(), "Crew in flight")
 	check(not game.effects.trim.gear.visible, "Retracted gear")
+	if strike:
+		for leg in game.effects.trim.gear.get_children():
+			for part in [leg.strut, leg.wheel, leg.door]:
+				var id: String = leg.name + "/" + part.name
+				check(part.mesh == strike_gear[id][0], id + " also uses F-15E artwork in flight")
 	var plume = game.effects.plume
 	check(plume.get_child_count() == 2 and is_equal_approx(plume.position.x * -2, plume.get_child(1).position.x),
 		"Twin exhaust effects")

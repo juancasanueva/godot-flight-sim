@@ -40,8 +40,13 @@ godot --headless --import
 BAY_REQUIRE_EAGLE=1 godot --headless -s tests/eagle.gd
 ```
 
-Open the hangar with **Tab** and click **F-15EX**. The Eagle is about 19.4 game metres long. It shares the arcade
-flight model and first-person cockpit with the other aircraft.
+Open the hangar with **Tab** and click **F-15EX**. The Eagle is about 19.4
+game metres long. It shares the arcade flight model and first-person cockpit
+with the other aircraft.
+
+With the [F-15E](#local-strike-eagle) installed, the F-15EX automatically
+uses its wheels, struts and doors in the hangar and in flight. No reconversion
+is needed. Without the F-15E, the F-15EX uses its bundled fallback gear.
 
 Source: [F-15EX Eagle II](https://sketchfab.com/3d-models/f-15ex-eagle-ii-with-aim-9m-and-aim-120c-f4fdc58333bd4fddbc8dcf999005d750)
 by [Jeyhun1985](https://sketchfab.com/Jeyhun1985), credited in the GLB

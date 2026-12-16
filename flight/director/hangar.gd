@@ -5,6 +5,7 @@ signal closed(launch: bool)
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Hud := preload("res://flight/hud.gd")
 const DURATION := 5.8
+const EAGLE_LIFT := .32
 const VIEWS := ["Airframe","Canopy","Gear","Exhaust"]
 const FOCUS := [Vector3(0,.1,0),Vector3(0,.66,-3.73),Vector3(.78,-1.23,.54),Vector3(0,.07,5.94)]
 const ANGLES := [Vector2(-2.28,.215),Vector2(-2.06,.32),Vector2(1.0,.04),Vector2(.44,.16)]
@@ -67,6 +68,13 @@ func _display(airframe: String) -> void:
 	effects.plume.hide()
 	effects.trim.update(1,true,0,false)
 	var gear := effects.trim.gear
+	if effects.trim.airframe == "Eagle":
+		# Match the Strike Eagle's stance. Doors are hinged under trim,
+		# separately from the legs, so keep both at their floor positions.
+		aircraft.position.y += EAGLE_LIFT
+		gear.position.y -= EAGLE_LIFT
+		for leg in gear.get_children():
+			leg.door.position.y -= EAGLE_LIFT
 	stage.place_shadows(gear.get_node("NoseGear/Wheel").global_position,
 		gear.get_node("StarboardGear/Wheel").global_position, 0.42 if effects.trim.airframe == "Hornet" else 0.0)
 	effects.set_livery(livery)
@@ -168,8 +176,8 @@ func advance(dt: float) -> void:
 		focus = [FOCUS[0],canopy,Vector3(1.28,-1.02,2.25),Vector3(0,.40,8.1)][view]
 		distance *= 1.12 if view == 0 else 1.24
 	elif effects.trim.airframe == "Eagle":
-		canopy = Vector3(0,1.13,-4.30)
-		focus = [FOCUS[0],canopy,Vector3(1.27,-1.04,1.45),Vector3(0,.07,7.8)][view]
+		canopy = Vector3(0,1.13 + EAGLE_LIFT,-4.30)
+		focus = [FOCUS[0],canopy,Vector3(1.27,-1.04,1.45),Vector3(0,.07 + EAGLE_LIFT,7.8)][view]
 		distance *= 1.12 if view == 0 else 1.22
 	elif effects.trim.airframe == "Hornet":
 		canopy = Vector3(0,1.22,-3.65)
