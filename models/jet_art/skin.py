@@ -1,0 +1,190 @@
+"""Paint in projected skin coordinates (aft, outboard), then pack three UV islands."""
+import bpy
+import numpy as np
+
+
+def projection(x, y, z, fin=False):
+    if fin:
+        return 80 + (y-2)*420, 1040 + (z-.8)*350
+    # Flatten the curved shoulders, giving the sides more paint area.
+    return 1024 + y*129, 65 + (abs(x) + (.85-z)*.48)*165
+
+
+def airbrush():
+    rng = np.random.default_rng(72)
+    size = 2048
+    pixels = np.empty((size, size, 3), dtype=np.float32)
+    pixels[:] = [121, 139, 158]
+    coal, silver, blue, teal = (32,43,55), (202,210,210), (48,70,95), (41,192,209)
+    fin = False
+
+    def uv(p):
+        a,b = p
+        return projection(0,a,b,True) if fin else projection(b,a,.85)
+
+    def stripe(a,b,width=2,color=coal,strength=.75,dots=0):
+        """Draw anti-aliased strokes, optional regularly spaced fasteners."""
+        x,y = uv(a)
+        u,v = uv(b)
+        dx,dy = u-x,v-y
+        length = max(.01, (dx*dx + dy*dy)**.5)
+        r = width*.5
+        i,j = max(0,int(min(x,u)-r-2)), max(0,int(min(y,v)-r-2))
+        block = pixels[j:int(max(y,v)+r+2), i:int(max(x,u)+r+2)]
+        yy,xx = np.ogrid[:block.shape[0], :block.shape[1]]
+        t = np.clip(((xx+i-x)*dx + (yy+j-y)*dy)/length**2, 0, 1)
+        if dots:
+            n = max(1, round(length/dots))
+            t = np.round(t*n)/n
+        dist = np.hypot(xx+i-x-dx*t, yy+j-y-dy*t)
+        alpha = (np.clip(r+.5-dist,0,1)*strength)[...,None]
+        block += (color-block)*alpha
+
+    def joint(a,b,w=2,dots=True):
+        # A soft grime halo and a worn bright lip border each recessed gap.
+        dx,dy = b[0]-a[0], b[1]-a[1]
+        k = (.009 if fin else .018)/max(.01,(dx*dx+dy*dy)**.5)
+        def shift(p,n):
+            return p[0]+dy*k*n,p[1]-dx*k*n
+        stripe(a,b,w*4,coal,.115)
+        stripe(shift(a,.7),shift(b,.7),w,silver,.56)
+        stripe(a,b,w,coal,.71)
+        if dots:
+            stripe(shift(a,1.8),shift(b,1.8),w+.5,coal,.74,12 if fin else 9)
+
+    def hatch(x,y,w,h):
+        pts = [(x-w,y-h*.65),(x-w*.77,y-h),(x+w*.77,y-h),(x+w,y-h*.65),
+               (x+w,y+h*.65),(x+w*.77,y+h),(x-w*.77,y+h),(x-w,y+h*.65)]
+        for a,b in zip(pts,pts[1:]+pts[:1]):
+            joint(a,b,1.6,False)
+        stripe((x-.04,y),(x+.04,y),3,coal)
+
+    def stencil(x,y):
+        for i,width in enumerate([.17,.13,.16]):
+            stripe((x,y+.027*i),(x+width,y+.027*i),1.9,coal,.8)
+        stripe((x-.06,y),(x-.06,y+.05),5,(225,144,72))
+
+    # Countershading, faded leading edges, panels with slightly mismatched paint.
+    y,x = np.ogrid[:1024,:size]
+    d = (y-65)/165
+    a = (x-1024)/129
+    top = pixels[:1024]
+    top[a < -2.35 + d*.63 + .09*np.cos(5*d+a)] = (163,177,189)
+    top[:, :int(1024-5.73*129)] = (93,110,126)
+    top[(a > 3.46) & (d>1.8)] = (104,122,142)
+    top[(a>-.14) & (d>.34) & (d<1.38) & (a < 2.45)] = (110,128,147)
+    top[(d>3.22) & (d<4.14) & (a>1.88) & (a<2.8)] = (138,151,168)
+    top[(a < -.94 + .84*(d-1.6)) & (d>1.73)] = (157,172,184)
+    top[(a > 2.71 + .048*(d-1.6)) & (a < 3.68) & (d>1.7)] = (103,122,142)
+    top[(a > 4.12) & (a < 4.62+.77*(d-1.8)) & (d>1.8)] = (148,161,178)
+    for edge,color in [(4.77,silver),(4.81,blue),(5.01,teal)]:
+        top[int(65+edge*165):] = color
+    for p,q in [((-1.12,1.57),(1.85,5.25)),((2.72,1.68),(2.93,5.33)),
+                ((3.39,1.7),(3.39,5.33)),((4.53,1.72),(5.91,3.54)),
+                ((5.99,1.69),(6.32,3.59))]:
+        joint(p,q,3)
+    for v in [1.71,1.82,2.52,3.22,4.14,4.81]:
+        start = -1.12+.806*(v-1.57)
+        joint((start,v),(3.53,v))
+        if v<4:
+            joint((4.36+.77*(v-1.8),v),(7.13,v))
+    for f in [.27,.63]:
+        joint((-.98+3.68*f,1.82),(1.50+1.40*f,4.81),1.7)
+    for i in range(10):
+        v = 1.94+i*.31
+        if i%2 == 0:
+            hatch(2.44+.012*i,v,.105,.085)
+        stripe((2.66+.015*i,v),(2.68+.015*i,v+.1),6,coal)
+    for v in (1.91,2.93,4.24,4.55):
+        stencil(3.06,v)
+    for u,v in ((.09,2.14),(.52,2.86),(1.11,3.67),(1.87,4.46)):
+        hatch(u,v,.094,.084)
+    for u,v in ((.96,2.2),(1.14,2.94),(1.8,3.95)):
+        stencil(u,v)
+    for i in range(108):
+        u,v = rng.uniform(-1,6),rng.uniform(.5,4.8)
+        stripe((u,v),(u+rng.uniform(.08,.47),v+.012),rng.uniform(1,6),coal,.085)
+    for v in (2.18,2.66,3.03):
+        hatch(5.78+.29*(v-2),v,.14,.08)
+    # Dorsal access panels and walkway markings.
+    for u in (-5.73,-5.24,-4.58,-3.37,-2.62,-1.89,-1.16,-.55,.18,.96,1.88,2.45,3.41,3.87,4.83,5.42):
+        joint((u,0),(u,1.07 if u<-3 else 1.71),2.2)
+    for v in (.35,.73,1.07,1.41):
+        joint((-5.73 if v<1 else -3.37,v),(5.53,v),1.8)
+    for u in (-1.52,.59,2.17,4.31):
+        hatch(u,.55,.18,.132)
+        stencil(u,.86)
+    hatch(-.86,.55,.089,.092)
+    hatch(2.91,.54,.29,.145)
+    for u in (-1.52,-.88,.58):
+        hatch(u,.144,.197,.114)
+    for u in (-1.07,2.61):
+        for i in range(6):
+            stripe((u+.066*i,1.19),(u+.066*i,1.36),4,coal)
+    for u in np.arange(-.64,3.6,.245):
+        stripe((u,1.54),(u+.137,1.54),3,silver)
+    for v in (1.91,2.22,2.49):
+        stencil(6.51,v)
+    # Soft contact darkening where the wing meets the hull and along the
+    # cockpit sill. The strips run parallel to the projected joints.
+    for u,v,end in ((-4.92,.56,-2.16),(-.83,1.52,3.44),(4.13,1.75,5.75)):
+        for w in (12,26,54):
+            stripe((u,v),(end,v),w,coal,.075)
+
+    # Fin island. A small broken-stroke fleet number, no external fonts or badges.
+    fin = True
+    pixels[1024:] = (114,133,154)
+    pixels[1810:] = blue
+    pixels[1868:1888] = teal
+    pixels[1898:1904] = silver
+    joint((4.65,.96),(5.43,3.31),6)
+    for h in (1.22,1.61,1.75,2.37,2.84,3.04):
+        joint((2.33,h),(5.91,h),3)
+    for i in range(4):
+        joint((2.6+i*.48,1.08),(4.77+i*.19,3.3),2)
+    stripe((4.07,1.85),(4.82,1.85),4,silver)
+    stencil(4.23,1.47)
+    plain = pixels[1024:].copy()
+    sides = []
+    for sign in (1,-1):
+        pixels[1024:] = plain
+        for k,segments in enumerate(('abcdef','abc','abged')):
+            coords = [(0,1),(1,1),(1,.5),(1,0),(0,0),(0,.5),(0,1)]
+            def digit(pt):
+                u,v = pt
+                return 4.43+sign*((k-1)*.227+.157*(u-.5))+.078*v,1.89+.31*v
+            for key,p,q in zip('abcdefg',coords[:6]+[coords[5]],coords[1:]+[coords[2]]):
+                if key in segments:
+                    stripe(digit(p),digit(q),13,coal,.93)
+        sides.append(pixels[1024:,::2].copy())
+    pixels[1024:] = np.hstack(sides)
+
+    # Multi-scale paint fading and fine grain; quantize the variation so that
+    # the exported PNG still compresses well.
+    noise = rng.normal(0,2,(size,size)).astype(np.float32)
+    for scale,amp in [(16,5),(48,4),(160,3)]:
+        knots = np.linspace(0,size,scale+1)
+        rows = [np.interp(np.arange(size),knots,row) for row in rng.normal(0,amp,(scale+1,scale+1))]
+        for i,row in enumerate(np.transpose(rows)):
+            noise[:,i] += np.interp(np.arange(size),knots,row)
+    pixels += (3*np.round(noise/3))[...,None]
+    rough = noise.reshape(512,4,512,4).mean(axis=(1,3))
+    return np.clip(pixels,0,255)/255, np.clip(.46+rough*.014,.32,.72)
+
+
+def enamel(mat):
+    rgb,rough = airbrush()
+    tree = mat.node_tree
+    bs = tree.nodes['Principled BSDF']
+    for name,data in [('Base Color',rgb),('Roughness',rough[...,None])]:
+        h,w = data.shape[:2]
+        rgba = np.ones((h,w,4),dtype=np.float32)
+        image = bpy.data.images.new('Pacific '+name,w,h,alpha=False)
+        if name == 'Roughness':
+            image.colorspace_settings.name = 'Non-Color'
+        rgba[:,:,:3] = data
+        image.pixels.foreach_set(rgba.ravel())
+        image.pack()
+        node = tree.nodes.new('ShaderNodeTexImage')
+        node.image = image
+        tree.links.new(node.outputs['Color'],bs.inputs[name])
