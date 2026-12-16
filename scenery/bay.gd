@@ -9,11 +9,9 @@ const RELIEF := preload("res://scenery/relief.png")
 const BAY := preload("res://scenery/bay.jpg")
 const CITY := preload("res://scenery/city.jpg")
 var _heights: Image = RELIEF.get_image()
-var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	_rng.seed = 1873
 	_landscape()
 	_city()
 
@@ -59,50 +57,11 @@ func _landscape() -> void:
 			patch.custom_aabb = AABB(Vector3(-side / 2, -16, -side / 2), Vector3(side, 850, side))
 			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(patch)
+	preload("res://scenery/terrain/detail.gd").apply(self, material)
 
 
 func _city() -> void:
 	preload("res://scenery/buildings/city.gd").build(self)
-	var photo := CITY.get_image()
-	if photo.is_compressed():
-		photo.decompress()
-	photo.resize(512, 512, Image.INTERPOLATE_LANCZOS)
-	_woodland(photo)
-
-
-func _ground_color(photo: Image, p: Vector2) -> Color:
-	var uv := ((p + ORIGIN) / SPAN * 40.0 - Vector2(7, 16)) / 16.0
-	if not Rect2(0, 0, 1, 1).has_point(uv):
-		return Color.BLACK
-	return photo.get_pixel(int(uv.x * 512), int(uv.y * 512))
-
-
-func _woodland(photo: Image) -> void:
-	# Place small groves over dark green patches around the bridge and parks.
-	var leaves := StandardMaterial3D.new()
-	leaves.vertex_color_use_as_albedo = true
-	leaves.roughness = 1.0
-	var crown := SphereMesh.new()
-	crown.radial_segments = 6
-	crown.rings = 2
-	crown.material = leaves
-	for row in range(-2, 4):
-		for col in range(-2, 2):
-			var poses: Array[Transform3D] = []
-			var colors := PackedColorArray()
-			for i in 4000:
-				var p := Vector2(col + _rng.randf(), row + _rng.randf()) * 2000.0
-				var color := _ground_color(photo, p)
-				if color.g < color.r * 1.12 or color.g > 0.41 or color.b > color.r * 0.95:
-					continue
-				var ground := height_at(p.x, p.y)
-				if ground < 8.0:
-					continue
-				var size := Vector3(14, 21, 14) * _rng.randf_range(0.52, 1.16)
-				var center := Vector3(p.x, ground + size.y * 0.29, p.y)
-				poses.append(Transform3D(Basis.from_scale(size), center))
-				colors.append(Color(0.064, 0.115, 0.047) * _rng.randf_range(0.55, 1.45))
-			_scatter(crown, poses, colors, 6500.0)
 
 
 func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, limit: float) -> void:

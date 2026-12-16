@@ -1,6 +1,6 @@
 # San Francisco Bay scenery
 
-The three rasters are included locally. No network, token, or external database is
+Base rasters and [high-resolution aerial insets](terrain/README.md) are included locally. No network, token, or external database is
 needed at runtime. The scenery covers about 38.6 × 38.6 km. The origin is the
 Golden Gate Bridge midpoint (37.8199° N, 122.4783° W); +X is east, +Z south,
 and +Y up, in meters. Approximate bounds: X −11.3 to +27.3 km, Z −19.6 to +19.0 km.
