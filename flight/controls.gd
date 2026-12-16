@@ -35,7 +35,7 @@ const CINEMA := [
 	["Shift", "Move drone faster"],
 ]
 const REPLAY := [
-	["L", "Toggle instant replay"],
+	["L / Shift + L", "Replay / auto highlights"],
 	["Enter", "Pause or play"],
 	["← / →   or drag", "Seek by 1 second or drag bar"],
 	["Home / End", "First / last frame"],

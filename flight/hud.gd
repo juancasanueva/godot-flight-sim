@@ -57,7 +57,8 @@ func _draw() -> void:
 			draw_rect(bar,GOLD)
 			draw_circle(Vector2(bar.end.x,bar.get_center().y),7,CLOUD)
 			var action := "Play" if mode.paused else "Pause"
-			title = "REPLAY    %.1f / %.1f s    •    ← →   Seek     ↑ ↓   %.2f×     Enter   %s     L   Exit" % [mode.play_time,mode.duration(),mode.rate,action]
+			var label := "HIGHLIGHTS" if mode.edit else "REPLAY"
+			title = label + "    %.1f / %.1f s    •    ← →   Seek     ↑ ↓   %.2f×     Enter   %s     L   Exit" % [mode.play_time,mode.duration(),mode.rate,action]
 		label_at(Vector2(x,y-38),title,17,CLOUD,true,true)
 		return
 	if mode.hint_time > 0:

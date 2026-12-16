@@ -20,6 +20,10 @@ it does not change the live aircraft or advance the flight.
 
 ## Replay and spotting
 
+- **Shift+L** automatically edits up to three highlights from the current
+  recording. Each chapter follows a turn, climb or fast low pass in slow
+  motion. A sweeping camera moves from one side to the other. The scrub
+  bar follows the edit, not the original recording.
 - **L** replays up to the last 20 seconds without rewinding the live flight.
   Drag the timeline to hold a frame, or use **← / →** to seek by one second.
   **Home / End** go to the first or last sample. **Enter** pauses or resumes;
@@ -32,6 +36,13 @@ it does not change the live aircraft or advance the flight.
   tracking pass and a rising overhead shot. Use **Shift+G** to cut early
   and **H** to hide the overlay. Normal chase and cockpit views have
   speed-sensitive vibration and briefly lag behind acceleration.
+
+Replay and highlights sample the last 20 seconds of flight in memory. Seeking restores
+lighting and weather, moving vehicles, ships, airport activity, gear, exhaust
+and the existing vapor ribbon. The camera, sound mix and incidental shader
+animation (such as small ripples) are rendered afresh, not recorded video.
+Exiting restores the live aircraft and scenery clocks. Run
+`godot --headless -s tests/encore.gd` to check scrubbing and restoration.
 
 ## Focus and export
 

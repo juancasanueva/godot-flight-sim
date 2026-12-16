@@ -5,6 +5,9 @@ const Models := preload("res://scenery/harbor/models.gd")
 
 var traffic := MultiMesh.new()
 var commute := 1.0
+var elapsed := 0.0
+var road_time := 0.0
+var start_z := PackedFloat32Array()
 var fleet := Node3D.new()
 var paint := ShaderMaterial.new()
 var spray := ShaderMaterial.new()
@@ -130,6 +133,7 @@ func _road() -> void:
 			for i in 32:
 				var p := Vector3(side * lane, 73.08, -1400 + (i + rng.randf_range(0.16, 0.84)) * 96)
 				p.z = wrapf(p.z + phase, -1400, 1700)
+				start_z.append(p.z)
 				cars.append(Transform3D(Basis(Vector3.UP, PI if side < 0 else 0.0), p))
 	traffic.instance_count = cars.size()
 	for i in cars.size():
@@ -143,10 +147,16 @@ func set_night(enabled: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	seek(elapsed + delta,road_time + delta*commute)
+
+func seek(seconds: float, road: float) -> void:
+	var delta := seconds-elapsed
+	elapsed = seconds
+	road_time = road
 	for i in cars.size():
 		var p := cars[i].origin
 		var velocity := -signf(p.x) * (25.0 - absf(p.x) * 0.86)
-		p.z = wrapf(p.z + delta * velocity * commute, -1400, 1700)
+		p.z = wrapf(start_z[i] + road_time * velocity, -1400, 1700)
 		cars[i].origin = p
 		traffic.set_instance_transform(i, cars[i])
 	for i in routes.size():

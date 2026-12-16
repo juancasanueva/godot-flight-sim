@@ -2,6 +2,12 @@ extends RefCounted
 ## Record at the fixed physics tick. Playback owns a separate visual pose;
 ## the live aircraft, input state and collision simulation never rewind.
 const SECONDS := 20
+const Exposure := preload("res://flight/director/exposure.gd")
+const Highlights := preload("res://flight/director/highlights.gd")
+var frames: Array[Exposure] = []
+var live: Exposure
+var edit: Highlights
+var current: Exposure
 var photo := false
 var replay := false
 var tracking := false
@@ -31,6 +37,10 @@ var target: SubViewport
 func reset() -> void:
 	take = 0
 	history.clear()
+	frames.clear()
+	edit = null
+	live = null
+	current = null
 	attitudes.clear()
 	cursor = 0
 	tracking = false
@@ -45,17 +55,43 @@ func reset() -> void:
 	shot_age = 0
 	hint_time = 0
 
-func record(plane: RefCounted) -> void:
+func record(plane: RefCounted, scene: Node = null) -> void:
+	var frame := Exposure.new(scene) if scene else null
 	var p: Vector3 = plane.position
 	var sample := Vector4(p.x,p.y,p.z,plane.speed)
 	var angles := Vector4(plane.pitch,plane.yaw,plane.roll,plane.throttle)
 	if history.size() < SECONDS*tick_rate:
+		frames.append(frame)
 		history.append(sample)
 		attitudes.append(angles)
 	else:
+		frames[cursor] = frame
 		history[cursor] = sample
 		attitudes[cursor] = angles
 		cursor = (cursor+1) % history.size()
+
+func enter(scene: Node, highlights: bool) -> void:
+	toggle_replay()
+	if not replay:
+		return
+	live = Exposure.new(scene)
+	for node in [scene.weather,scene.airport,scene.harbor,scene.coast]:
+		node.set_process(false)
+	if highlights:
+		var montage := Highlights.new()
+		montage.edit(self)
+		edit = montage
+		rate = 0.5
+		_playback()
+
+func leave(scene: Node) -> void:
+	replay = false
+	edit = null
+	if live:
+		live.apply(scene)
+		live = null
+		for node in [scene.weather,scene.airport,scene.harbor,scene.coast]:
+			node.set_process(true)
 
 func toggle_replay() -> void:
 	if not replay and history.size() < 2:
@@ -77,7 +113,7 @@ func notice(message: String) -> void:
 	hint_time = 3
 
 func duration() -> float:
-	return maxf(0,history.size()-1)/tick_rate
+	return edit.length if edit else maxf(0,history.size()-1)/tick_rate
 
 func seek(seconds: float) -> void:
 	if not replay:
@@ -118,15 +154,16 @@ func scrub(event: InputEvent, size: Vector2) -> bool:
 	return scrubbing
 
 func _playback() -> void:
-	var sample := play_time*tick_rate
+	var sample := (edit.original_time(play_time) if edit else play_time)*tick_rate
 	var i := (cursor+floori(sample)) % history.size()
+	current = frames[i]
 	var j := (i+1) % history.size()
 	var pose := history[i].lerp(history[j],fposmod(sample,1))
 	var angles := attitudes[i].lerp(attitudes[j],fposmod(sample,1))
 	proxy.position = Vector3(pose.x,pose.y,pose.z)
 	proxy.speed = pose.w
 	proxy.pitch = angles.x
-	proxy.yaw = angles.y
+	proxy.yaw = lerp_angle(attitudes[i].y,attitudes[j].y,fposmod(sample,1))
 	proxy.roll = angles.z
 	proxy.throttle = angles.w
 
@@ -135,7 +172,7 @@ func advance(dt: float) -> void:
 	if not replay or paused:
 		return
 	play_time += dt*rate
-	if play_time*tick_rate >= history.size()-1:
+	if play_time >= duration():
 		replay = false
 		shot_age = 0
 	else:
@@ -206,6 +243,10 @@ func frame(camera: Camera3D, plane: RefCounted, bay: Node3D, dt: float) -> void:
 		focus_lens(camera,camera.position.distance_to(focus))
 		return
 
+	if replay and edit:
+		edit.track(camera,plane,bay,play_time)
+		focus_lens(camera,camera.position.distance_to(focus))
+		return
 	var frame_flat := Basis(Vector3.UP,plane.yaw)
 	if station == 0 and (shot_age <= 0 or shot_age > 4.0):
 		take += 1

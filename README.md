@@ -114,7 +114,7 @@ click **Close**, to return to the previous view.
 | I | Toggle the 3D cockpit; drag the right mouse button to look around |
 | G / Shift+G | Toggle the automatic flyby reel / cut to the next shot |
 | X | Cycle two fixed spotting cameras and return to flight |
-| L | Replay up to the last 20 seconds of this flight; L or Esc returns to the live aircraft |
+| L / Shift+L | Replay the last 20 seconds / watch automatic highlights; L or Esc returns to flight |
 | P | Enter or leave photo mode; Esc also returns |
 | Tab in photo mode | Switch between orbit and drone |
 | H / F11 | Toggle instruments / fullscreen |
@@ -151,9 +151,9 @@ spotting positions and high-resolution capture limits.
 
 **Replay:** Drag the timeline to scrub, tap ←/→ to seek a second,
 or use Home/End to jump to either end. Enter pauses or resumes.
-↓/↑ changes speed between ¼×, ½× and 1×. The game records the aircraft trajectory in memory, not a video.
-Playback uses new camera cuts. Photo mode and replay suspend live flight;
-weather, traffic and other scenery animations continue. Changing routes or
+↓/↑ changes speed between ¼×, ½× and 1×. **Shift+L** picks highlights automatically and follows them with a moving camera.
+Replay rewinds weather, traffic and aircraft effects with the flight. It records
+scene state in memory, not video. Photo mode holds the jet but leaves the world moving. Changing routes or
 restarting clears the replay.
 
 For a clean profile shot, start route **4**, press **Space**, then **V** and

@@ -90,7 +90,7 @@ func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night:
 	var power: float = plane.throttle
 	trim.update(dt, gear_down, vapor.condensation(plane), night)
 	trim.pose(plane.pitch, plane.roll)
-	if flying:
+	if flying and dt > 0:
 		airflow_time += dt
 		vapor.tip_height = trim.port.position.y
 		vapor.advance(plane, camera, dt, night)

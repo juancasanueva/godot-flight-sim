@@ -50,6 +50,9 @@ func advance(plane: RefCounted, camera: Camera3D, dt: float, night: bool) -> voi
 	if strength == 0 and not history.any(func(s): return s.alpha > 0):
 		clear()
 		return
+	redraw(camera,night)
+
+func redraw(camera: Camera3D, night: bool) -> void:
 	ribbon.clear_surfaces()
 	if history.size() < 2:
 		return

@@ -28,6 +28,14 @@ func _stern(pose: Transform3D) -> Transform3D:
 
 func record(route: RefCounted, dt: float) -> void:
 	timer += dt
+	if timer < 0:
+		# Stepping backward across a sample boundary restores the older
+		# stern ribbon from the same analytic route used on first load.
+		timer = fposmod(timer,1.0)
+		for i in SAMPLES:
+			history[i] = _stern(route.sample(i+timer))
+		_draw()
+		return
 	if timer < 1:
 		return
 	var count := mini(floori(timer), SAMPLES)

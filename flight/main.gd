@@ -102,6 +102,8 @@ func _ready() -> void:
 	start(0)
 
 func start(index: int, mode := READY) -> void:
+	if cinema.replay:
+		cinema.leave(self)
 	route = index
 	state = mode
 	cinema.reset()
@@ -207,7 +209,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		chart.handle(event)
 		return
 	if cinema.replay and show_hud and cinema.scrub(event,hud.size):
-		effects.vapor.clear()
 		return
 	if cinema.photo and event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -257,8 +258,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			stop_replay()
 		else:
 			cinema.playback_key(event.keycode)
-			if cinema.paused:
-				effects.vapor.clear()
 		return
 	match event.keycode:
 		KEY_TAB: _open_hangar()
@@ -275,8 +274,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if cinema.replay:
 				stop_replay()
 			else:
-				cinema.toggle_replay()
-				effects.vapor.clear()
+				cinema.enter(self,event.shift_pressed)
 		KEY_X:
 			if state == FLYING:
 				cinema.toggle_spot(plane.position,bay)
@@ -353,8 +351,7 @@ func zoom_photo(direction: int) -> void:
 	cinema.lens = clampf(cinema.lens * pow(1.1,direction),15,135)
 
 func stop_replay() -> void:
-	cinema.replay = false
-	effects.vapor.clear()
+	cinema.leave(self)
 	place_jet()
 	move_camera(0)
 
@@ -376,7 +373,7 @@ func _physics_process(dt: float) -> void:
 	if not (runway.rolling or runway.assist or runway.hard_contact):
 		plane.position += presentation.wind * dt
 	place_jet()
-	cinema.record(plane)
+	cinema.record(plane,self)
 	var p := plane.position
 	if runway.hard_contact or clearance < 2.0 or obstacles.contact(p, bridge) or coast.contact(p):
 		state = CRASH
@@ -422,7 +419,10 @@ func _process(dt: float) -> void:
 	move_camera(dt)
 	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo)
 	effects.gear_down = subject.position.z > 19000 and subject.position.y < 190
-	var visual_dt := dt * cinema.rate if cinema.replay else dt
+	# The exposure already contains the integrated effect clocks and wake.
+	var visual_dt := 0.0 if cinema.replay else dt
+	if cinema.replay and cinema.current:
+		cinema.current.apply(self)
 	effects.vapor.wind = presentation.wind
 	effects.update(subject, moving, camera, visual_dt, weather.night_amount > 0.5)
 	effects.trim.animate(subject, visual_dt if moving else 0.0)
@@ -432,8 +432,9 @@ func _process(dt: float) -> void:
 		camera.translate_object_local(Vector3(sin(clock*42),cos(clock*55),0)*bump*(0.012 if instruments else 0.06))
 		if pad.device >= 0 and pad.device in Input.get_connected_joypads():
 			Input.start_joy_vibration(pad.device,minf(bump*0.42,1),minf(bump*0.18,1),0.07)
-	life.update(dt)
-	presentation.update(dt)
+	if not cinema.replay:
+		life.update(dt)
+	presentation.update(visual_dt)
 	bay.set_traffic_time(coast.elapsed)
 	bay.set_street_weather(weather.precipitation_at(camera.global_position),weather.night_amount)
 	beacon.visible = show_hud and not cinema.replay and not cinema.photo and not cinema.tracking
