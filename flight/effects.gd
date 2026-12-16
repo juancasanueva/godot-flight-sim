@@ -63,7 +63,9 @@ func _ready() -> void:
 		var t := TAU * i / stream.mix_rate
 		low = lerpf(low, noise, 0.046)
 		mid = lerpf(mid, noise, 0.32)
-		var wave := low*1.6 + mid*0.25 + 0.04*sin(93*t) + 0.012*sin(873*t + sin(3*t))
+		var bass := 0.063*sin(62*t) + 0.048*sin(93*t) + 0.021*sin(186*t)
+		var whine := 0.019*sin(873*t + sin(3*t)) + 0.011*sin(1746*t + 0.4*sin(7*t))
+		var wave := low*1.52 + mid*0.21 + bass + whine
 		gust = lerpf(gust, noise, 0.009)
 		air.encode_s16(i*2, int((mid-low+gust*0.94) * 14500))
 		bytes.encode_s16(i*2, int(clampf(wave,-1,1)*30000))
@@ -98,7 +100,4 @@ func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night:
 		sound.play()
 		wind.play()
 	var rush := smoothstep(68.0,325.0,plane.speed)
-	wind.volume_db = lerpf(wind.volume_db, -36.0 + rush*25.0, 1.0-exp(-dt*5.0))
 	wind.pitch_scale = 0.78 + rush*0.57
-	sound.volume_db = lerpf(sound.volume_db, -20.0 + power*9.0, 0.1)
-	sound.pitch_scale = 0.74 + power*0.58

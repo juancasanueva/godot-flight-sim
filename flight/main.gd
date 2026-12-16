@@ -13,6 +13,8 @@ const STARTS := [
 	[Vector3(8640,155,3440), 301.0, "Bay Bridge"],
 ]
 const HOURS := [7.0, 12.0, 17.5, 23.0]
+var pad := preload("res://flight/pilot/controller.gd").new()
+var audio := preload("res://flight/pilot/soundscape.gd").new()
 var plane := preload("res://flight/motion.gd").new()
 var obstacles := preload("res://flight/obstacles.gd").new()
 var bay := preload("res://scenery/bay.gd").new()
@@ -47,6 +49,8 @@ var camera_bank := 0.0
 var clearance := 0.0
 
 func _ready() -> void:
+	Input.joy_connection_changed.connect(pad.connection)
+	add_child(audio)
 	add_child(weather)
 	add_child(bay)
 	weather.light_ground(bay.ground)
@@ -74,6 +78,7 @@ func start(index: int, mode := READY) -> void:
 	route = index
 	state = mode
 	cinema.reset()
+	audio.reset()
 	runway.reset()
 	if index == 5 or index == 6:
 		runway.start(plane,index == 6)
@@ -100,7 +105,18 @@ func toggle() -> void:
 		FLYING: state = PAUSED
 		_: start(route, FLYING)
 
+func _exit_tree() -> void:
+	Input.joy_connection_changed.disconnect(pad.connection)
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
+		var action := pad.accept(event)
+		if action == KEY_NONE:
+			return
+		var button := InputEventKey.new()
+		button.keycode = action
+		button.pressed = true
+		event = button
 	if cinema.photo and event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			zoom_photo(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
@@ -192,6 +208,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			sync_lights()
 		KEY_F:
 			weather.env.volumetric_fog_enabled = not weather.env.volumetric_fog_enabled
+		KEY_N:
+			audio.enabled = not audio.enabled
+			cinema.notice("Airport radio on" if audio.enabled else "Airport radio off")
 		KEY_F11:
 			var win := get_window()
 			win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
@@ -217,7 +236,12 @@ func _physics_process(dt: float) -> void:
 	var stick := Vector3(
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
 		held(KEY_DOWN) - held(KEY_UP), held(KEY_E) - held(KEY_Q))
-	runway.step(plane, dt, stick, held(KEY_W) - held(KEY_S))
+	var axes := pad.stick()
+	for i in 3:
+		if stick[i] == 0:
+			stick[i] = axes[i]
+	var throttle := held(KEY_W)-held(KEY_S)
+	runway.step(plane, dt, stick, throttle if throttle != 0 else pad.power())
 	place_jet()
 	cinema.record(plane)
 	var p := plane.position
@@ -259,6 +283,12 @@ func _process(dt: float) -> void:
 	var moving := (state == FLYING and not cinema.photo) or cinema.replay
 	effects.gear_down = subject.position.z > 19000 and subject.position.y < 190
 	effects.update(subject, moving, camera, dt, weather.night_amount > 0.5)
+	audio.update(self,subject,moving,weather.storm,dt)
+	if moving and audio.mix.bump > 0 and not cinema.replay and not cinema.tracking:
+		var bump := audio.mix.bump
+		camera.translate_object_local(Vector3(sin(clock*42),cos(clock*55),0)*bump*(0.012 if instruments else 0.06))
+		if pad.device >= 0 and pad.device in Input.get_connected_joypads():
+			Input.start_joy_vibration(pad.device,minf(bump*0.42,1),minf(bump*0.18,1),0.07)
 	hud.queue_redraw()
 
 func move_camera(dt: float) -> void:

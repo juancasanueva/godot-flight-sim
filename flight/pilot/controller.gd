@@ -1,0 +1,42 @@
+extends RefCounted
+## Standard gamepads and the first three raw axes of a generic joystick.
+const BUTTONS := {
+	JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_B: KEY_R,
+	JOY_BUTTON_X: KEY_C, JOY_BUTTON_Y: KEY_I, JOY_BUTTON_BACK: KEY_M,
+	JOY_BUTTON_DPAD_UP: KEY_UP, JOY_BUTTON_DPAD_DOWN: KEY_DOWN,
+	JOY_BUTTON_DPAD_LEFT: KEY_LEFT, JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT,
+}
+var device := -1
+var axes := {}
+var buttons := {}
+
+func connection(id: int, connected: bool) -> void:
+	if not connected and id == device:
+		device = -1
+		axes.clear()
+		buttons.clear()
+
+func accept(event: InputEvent) -> Key:
+	if not (event is InputEventJoypadMotion or event is InputEventJoypadButton):
+		return KEY_NONE
+	if event is InputEventJoypadMotion and absf(event.axis_value) < 0.14 and device != event.device:
+		return KEY_NONE
+	if event.device != device:
+		connection(device,false)
+		device = event.device
+	if event is InputEventJoypadMotion:
+		var v: float = event.axis_value
+		axes[event.axis] = signf(v)*clampf((absf(v)-0.14)/0.86,0,1)
+	else:
+		buttons[event.button_index] = float(event.pressed)
+		if event.pressed:
+			return BUTTONS.get(event.button_index,KEY_NONE)
+	return KEY_NONE
+
+func stick() -> Vector3:
+	return Vector3(axes.get(JOY_AXIS_LEFT_X,0),axes.get(JOY_AXIS_LEFT_Y,0),axes.get(JOY_AXIS_RIGHT_X,0))
+
+func power() -> float:
+	var up := maxf(axes.get(JOY_AXIS_TRIGGER_RIGHT,0),buttons.get(JOY_BUTTON_RIGHT_SHOULDER,0))
+	var down := maxf(axes.get(JOY_AXIS_TRIGGER_LEFT,0),buttons.get(JOY_BUTTON_LEFT_SHOULDER,0))
+	return up-down
