@@ -115,6 +115,9 @@ void sky() {
 	} else {
 		float radius = length(d-sun);
 		vec3 aureole = vec3(3.5,1.17,0.26)*exp(-19.0*radius);
+		// Thin ice-cloud halo at 22 degrees, with a warmer inner edge.
+		vec3 rim = (radius-vec3(0.379,0.389,0.396))*61.0;
+		vec3 halo = exp(-rim*rim)*vec3(0.16,0.13,0.11);
 		vec3 disc = vec3(23.0,15.0,7.0)*(1.0-smoothstep(0.013,0.015,radius));
 		if (night > 0.0) {
 			// Cubic cells keep star locations fixed as the camera banks.
@@ -125,6 +128,7 @@ void sky() {
 			disc = mix(disc,vec3(2.4,2.7,3.3) * (1.0-smoothstep(0.012,0.013,radius)),night);
 			aureole = mix(aureole,vec3(0.19,0.24,0.38)*exp(-25.0*radius) + vec3(1.5)*star,night);
 		}
-		COLOR = HALF_RES_COLOR.rgb + (disc+aureole)*HALF_RES_COLOR.a*(1.0-storm)*smoothstep(0.0,0.066,sun.y);
+		halo *= smoothstep(0.0,0.17,d.y)*(1.0-0.92*night);
+		COLOR = HALF_RES_COLOR.rgb + (disc+aureole+halo)*HALF_RES_COLOR.a*(1.0-storm)*smoothstep(0.0,0.066,sun.y);
 	}
 }

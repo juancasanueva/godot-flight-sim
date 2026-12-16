@@ -13,6 +13,7 @@ float cloud(vec3 p, bool high, bool detail) {
 		float profile = smoothstep(0.0,0.28,h)*(1.0-smoothstep(0.62,1.0,h));
 		vec3 q = p*vec3(0.34,1.8,0.73);
 		float f = noise3(q)*0.58 + noise3(q*2.35)*0.29 + noise3(q*6.9)*0.13;
+		if (detail) { f += (noise3(q*16.0)-0.5)*0.07; }
 		return max(f - 0.536 + storm*0.135 - 0.17*(1.0-profile),0.0)*profile*7.0;
 	}
 	float h = (p.y-1.35)/1.55;
@@ -20,9 +21,28 @@ float cloud(vec3 p, bool high, bool detail) {
 	float profile = smoothstep(0.0, 0.15, h) * (1.0-smoothstep(0.35,1.0,h));
 	vec3 q = p * vec3(0.55,0.93,0.55);
 	float f = noise3(q)*0.49 + noise3(q*2.15)*0.27 + noise3(q*4.5)*0.14;
-	f += detail ? noise3(q*10.0)*0.066 + noise3(q*23.0)*0.034 : 0.05;
-	float band = 0.78 + 0.22*sin(p.x*2.7 + p.z*1.3 + sin(p.z*2.2));
-	return max(f - 0.537 + 0.185*storm*band + (coverage-0.5)*0.38 - 0.29*(1.0-profile),0.0) * profile * 12.0;
+	if (detail) {
+		// Curl and erode the fine scales around the larger convective lobes.
+		vec3 rim = q + vec3(0.47,0.25,-0.41)*(f-0.45);
+		f += noise3(rim*10.0)*0.075 + noise3(rim*23.0)*0.045 + noise3(rim*49.0)*0.02 - 0.02;
+	} else {
+		f += 0.05;
+	}
+	float rain = storm > 0.0 ? storm*rain_band(p.xz) : 0.0;
+	return max(f - 0.537 + 0.26*rain + (coverage-0.5)*0.38 - 0.29*(1.0-profile),0.0) * profile * 12.0;
+}
+
+// Integrate extinction toward the light. Resolve contact shadows first;
+// subsequent taps cover progressively more distance up to the cloud top.
+float optical_depth(vec3 p, bool high, float density) {
+	float top = high ? 5.25 : 2.9;
+	float span = min((top-p.y)/max(sun.y,0.04),1.85);
+	float tau = 0.12*density;
+	if (samples >= 30) { tau += 0.32*cloud(p+sun*span*0.045,high,true); }
+	tau += cloud(p+sun*span*0.16,high,false)*0.72;
+	tau += cloud(p+sun*span*0.43,high,false);
+	if (!high) { tau += cloud(p+sun*span*0.79,false,false)*0.91; }
+	return tau*min(span*1.25,1.15);
 }
 
 vec4 deck(vec3 col, vec3 eye, vec3 d, bool high) {
@@ -48,11 +68,11 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high) {
 		vec3 p = eye + d*t + wind*drift;
 		float v = cloud(p,high,true);
 		if (v > 0.005) {
-			float shadow = cloud(p+sun*0.18,high,false)*0.92 + cloud(p+sun*0.55,high,false)*1.17;
-			if (!high) { shadow += cloud(p+sun*1.35,false,false)*0.87; }
+			float shadow = optical_depth(p,high,v);
 			float lit = exp(-shadow);
 			float height = smoothstep(heights.x,heights.y,p.y);
 			vec3 indirect = ambient*(0.62+0.93*height) + vec3(0.10,0.065,0.05)*dusk;
+			indirect *= 0.70 + 0.30*exp(-0.45*shadow);
 			vec3 shade = indirect + direct*(0.48*lit+0.12*exp(-shadow*0.3))*(1.0+1.5*phase);
 			shade += vec3(1.7,0.54,0.12)*pow(mu,72.0)*lit;
 			shade *= mix(vec3(1.0), vec3(0.019,0.035,0.064), night);

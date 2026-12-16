@@ -10,7 +10,13 @@ var env := Environment.new()
 var shafts := ShaderMaterial.new()
 var rain := MultiMeshInstance3D.new()
 var drops := ShaderMaterial.new()
+var showers := MeshInstance3D.new()
+var curtain := ShaderMaterial.new()
 var bolt := preload("res://sky/lightning.gd").new()
+const LATITUDE := deg_to_rad(37.8199)
+const LONGITUDE := -122.4783
+const PST_MERIDIAN := -120.0
+var day_of_year := 264
 var hour := 7.0
 var night_amount := 0.0
 var condition := 0
@@ -60,8 +66,8 @@ func _ready() -> void:
 	add_child(weather)
 
 	var bank := FogVolume.new()
-	bank.size = Vector3(8100, 340, 3650)
-	bank.position = Vector3(-1250, 143, -140)
+	bank.size = Vector3(13600, 480, 7400)
+	bank.position = Vector3(-700, 200, -320)
 	marine.shader = preload("res://sky/marine.gdshader")
 	marine.set_shader_parameter("field", field)
 	bank.material = marine
@@ -117,6 +123,19 @@ func light_ground(material: ShaderMaterial) -> void:
 	ground.set_shader_parameter("night", night_amount)
 
 func build_rain() -> void:
+	# Depth-limited precipitation in front of opaque geometry, behind the
+	# transparent cloud tops, canopy and nearby rain streaks.
+	curtain.shader = preload("res://sky/atmosphere/showers.gdshader")
+	curtain.set_shader_parameter("field", atmosphere.get_shader_parameter("field"))
+	curtain.render_priority = -10
+	showers.mesh = QuadMesh.new()
+	showers.mesh.size = Vector2(2,2)
+	showers.material_override = curtain
+	showers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	showers.extra_cull_margin = 90000
+	showers.visible = false
+	add_child(showers)
+
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = QuadMesh.new()
@@ -137,25 +156,34 @@ func build_rain() -> void:
 func set_sun(degrees: float, morning := false, night := false) -> void:
 	orient(degrees, atan2(0.73,1.0) if morning else atan2(0.25,-1.0),float(night))
 
+func set_day(value: int) -> void:
+	day_of_year = clampi(value,1,365)
+	if is_node_ready():
+		set_hour(hour)
+
 func set_hour(value: float) -> void:
 	hour = fposmod(value,24.0)
-	var phase := (hour - 6)*TAU/24
-	var solar := sin(phase)
-	# Retrace the arc with a dim moon. Both paths meet at the horizon
-	# with the same azimuth, avoiding a reversal of the shadow camera.
-	var arc := 0.5 - cos(phase)*0.5
-	var elevation := solar*47.0*(0.72+0.28*solar) if solar > 0 else -solar*24.0
-	orient(elevation,lerpf(0.59,2.935,arc),1.0-smoothstep(-0.15,0.12,solar))
+	# Convert PST to approximate local solar time (equation of time in minutes).
+	var season := TAU*(day_of_year-81)/365.0
+	var correction := 9.87*sin(2*season) - 7.53*cos(season) - 1.5*sin(season)
+	var angle := deg_to_rad((hour-12)*15 + LONGITUDE-PST_MERIDIAN + correction/4)
+	var dec := asin(sin(deg_to_rad(23.44))*sin(season))
+	var equatorial := cos(dec)*cos(angle)
+	var east := -cos(dec)*sin(angle)
+	var up := cos(LATITUDE)*equatorial + sin(LATITUDE)*sin(dec)
+	var south := sin(LATITUDE)*equatorial - cos(LATITUDE)*sin(dec)
+	# Continue with a dim reflected arc below the horizon, not a lunar ephemeris.
+	orient(rad_to_deg(asin(absf(up))),atan2(south,east),1.0-smoothstep(-0.12,0.09,up))
 
 func orient(degrees: float, azimuth: float, night: float) -> void:
 	direction = Vector3(cos(azimuth),tan(deg_to_rad(degrees)),sin(azimuth)).normalized()
 	sunlight.look_at(-direction)
 	warmth = smoothstep(4.0,40.0,degrees)
 	night_amount = night
-	for material in [atmosphere, ocean, cloud_tops, marine, ground, drops]:
+	for material in [atmosphere, ocean, cloud_tops, marine, ground, drops, curtain]:
 		if material:
 			material.set_shader_parameter("night", night)
-	for material in [atmosphere, ocean, cloud_tops, shafts, ground]:
+	for material in [atmosphere, ocean, cloud_tops, shafts, ground, marine, curtain]:
 		if material:
 			material.set_shader_parameter("sun", direction)
 	update_lighting()
@@ -175,7 +203,9 @@ func update_lighting(flash := 0.0) -> void:
 	env.glow_bloom = 0.023*(1-night)
 	env.fog_sun_scatter = lerpf(0.13,0.01,night)*(1-storm)
 	shafts.set_shader_parameter("strength", (1-night)*(1-storm)*smoothstep(0,0.11,direction.y))
-	for material in [atmosphere, ocean, cloud_tops]:
+	marine.set_shader_parameter("inflow", 1.0 - 0.62*warmth*(1.0-night)*(1.0-storm))
+	curtain.set_shader_parameter("bow", (1.0-night)*smoothstep(0.0,0.09,direction.y) if condition == 1 else 0.0)
+	for material in [atmosphere, ocean, cloud_tops, curtain]:
 		material.set_shader_parameter("storm", storm)
 		material.set_shader_parameter("flash", flash)
 
@@ -183,6 +213,7 @@ func set_weather(index: int) -> void:
 	condition = clampi(index,0,2)
 	storm = [0.0,0.55,1.0][condition]
 	rain.visible = condition != 0
+	showers.visible = rain.visible
 	drops.set_shader_parameter("intensity", storm*0.72)
 	bolt.clear()
 	until_strike = 1.0
@@ -191,7 +222,7 @@ func set_weather(index: int) -> void:
 
 func _process(dt: float) -> void:
 	drift += dt
-	for material in [atmosphere, cloud_tops]:
+	for material in [atmosphere, cloud_tops, marine, curtain]:
 		material.set_shader_parameter("drift", drift)
 	if cycling:
 		set_hour(hour + dt*0.1)
@@ -248,10 +279,20 @@ func _noise(p: Vector3) -> float:
 	var rg := a.lerp(b,f.z)
 	return lerpf(rg.r,rg.g,f.y)
 
-# Long, broken bands sweep west with the low cloud layer.
+# Keep the broad band driving handling and runway wetness independent of
+# the fine structure used to render distant showers.
 func rain_at(world: Vector3) -> float:
 	var p := world*0.001 + Vector3.RIGHT*drift*0.013
 	return storm*(0.78 + 0.22*sin(p.x*2.7 + p.z*1.3 + sin(p.z*2.2)))
+
+# Embedded cells sweep west with the low deck. Mirror rain_band in cover.gdshaderinc.
+func shower_at(world: Vector3) -> float:
+	if storm == 0:
+		return 0
+	var p := world*0.001 + Vector3.RIGHT*drift*0.013
+	var band := sin(p.x*2.7 + p.z*1.3 + sin(p.z*2.2))
+	var core := _noise(Vector3(p.x*0.42,2.6,p.z*0.29)) + band*0.105
+	return storm*(0.17 + 0.06*band + 0.77*smoothstep(0.39,0.69,core))
 
 func visibility_at(eye: Vector3) -> void:
 	haze_factor = 0.19 + 0.81*exp(-maxf(0,eye.y)/2400)
@@ -272,6 +313,7 @@ func _cloud(world: Vector3) -> float:
 		var profile := smoothstep(0,0.28,h)*(1-smoothstep(0.62,1,h))
 		var q := (p + Vector3(0.027,0,0.011)*drift)*Vector3(0.34,1.8,0.73)
 		var f := _noise(q)*0.58 + _noise(q*2.35)*0.29 + _noise(q*6.9)*0.13
+		f += (_noise(q*16)-0.5)*0.07
 		return (f-0.536 + storm*0.135 - 0.17*(1-profile))*profile*7
 	if p.y <= 1.35 or p.y >= 2.9:
 		return 0
@@ -281,5 +323,6 @@ func _cloud(world: Vector3) -> float:
 	var coverage := _noise(Vector3(p.x*0.19,3.8,p.z*0.19))
 	var q := p*Vector3(0.55,0.93,0.55)
 	var f := _noise(q)*0.49 + _noise(q*2.15)*0.27 + _noise(q*4.5)*0.14
-	f += _noise(q*10)*0.066 + _noise(q*23)*0.034
-	return (f-0.537 + 0.185*rain_at(world) + (coverage-0.5)*0.38 - 0.29*(1-profile))*profile*12
+	var rim := q + Vector3(0.47,0.25,-0.41)*(f-0.45)
+	f += _noise(rim*10)*0.075 + _noise(rim*23)*0.045 + _noise(rim*49)*0.02 - 0.02
+	return (f-0.537 + 0.26*shower_at(world) + (coverage-0.5)*0.38 - 0.29*(1-profile))*profile*12

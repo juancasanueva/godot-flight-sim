@@ -7,6 +7,14 @@ float noise3(vec3 p) {
 	return mix(pair.x, pair.y, f.y);
 }
 
+// Coordinates in kilometres in the low deck's moving frame. Keep the
+// drizzle floor separate from the optically dense cores of the showers.
+float rain_band(vec2 p) {
+	float band = sin(p.x*2.7 + p.y*1.3 + sin(p.y*2.2));
+	float core = noise3(vec3(p.x*0.42,2.6,p.y*0.29)) + band*0.105;
+	return 0.17 + 0.06*band + 0.77*smoothstep(0.39,0.69,core);
+}
+
 // A projected sample of the same low frequencies used by the cloud layer.
 // Broad shadows move with the air mass rather than with the camera.
 float cloud_light(vec3 world_pos, vec3 to_sun, float time) {
