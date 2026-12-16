@@ -9,13 +9,14 @@ const STRIPS := [
 const PAVEMENT := 4.18
 const LINER := preload("res://scenery/airport/commuter.glb")
 var lights := MultiMeshInstance3D.new()
-var liner := LINER.instantiate()
-var shuttle := LINER.instantiate()
+var apron := preload("res://scenery/airport/apron/operations.gd").new()
+var liner := apron.stands.AIRLINER.instantiate()
+var shuttle := apron.stands.AIRLINER.instantiate()
 var coastal := LINER.instantiate()
 var service_hour := 7.0
 var schedule := 0.0
 var van := Node3D.new()
-var apron := preload("res://scenery/airport/apron/operations.gd").new()
+var _traffic := preload("res://scenery/airport/apron/runway_traffic.gd").new()
 var vehicles: Array[Node3D] = []
 var clock := 0.0
 var pavement: Array[ShaderMaterial] = []
@@ -40,7 +41,8 @@ func setup(_bay: Node3D) -> void:
 	var terminal := preload("res://scenery/airport/terminal.glb").instantiate()
 	terminal.position.y = 4
 	add_child(terminal)
-	for strip in STRIPS:
+	for index in STRIPS.size():
+		var strip: Array = STRIPS[index]
 		var a: Vector2 = strip[0]
 		var b: Vector2 = strip[1]
 		var dir := a.direction_to(b)
@@ -49,9 +51,13 @@ func setup(_bay: Node3D) -> void:
 		# Parallel taxiways and short connectors out to the aprons.
 		var offset := side * (-99 if dir.x < 0 else 96)
 		_road(a+offset,b+offset,true)
+		var connectors: Array[Vector2] = []
 		for j in 7:
 			var p := a.lerp(b,0.03+j*0.155)
+			connectors.append(p)
 			_road(p,p+offset,true)
+		if index == 1:
+			_traffic.setup(self, a, offset, connectors[0], connectors[3])
 		for j in range(10, int(a.distance_to(b)), 39):
 			for signum in [-1,1]:
 				_bulb(a+dir*j+side*signum*30,Color(1,0.84,0.56))
@@ -60,8 +66,6 @@ func setup(_bay: Node3D) -> void:
 			_bulb(a+side*j,Color(0.15,1,0.46))
 			_bulb(b+side*j,Color(1,0.11,0.04))
 	_install_lights()
-	add_child(liner)
-	add_child(shuttle)
 	add_child(coastal)
 	for i in 8:
 		var parked := LINER.instantiate()
@@ -140,31 +144,12 @@ func set_hour(hour: float, lapse := false) -> void:
 	_services()
 
 func _services() -> void:
-	# Fictional touch-and-go service and a northbound departure; the
-	# intersecting runway is clear when the second commuter rolls.
 	var day := service_hour >= 6 and service_hour < 23
 	apron.advance(schedule, day)
 	var busy := (service_hour >= 7 and service_hour < 10) or (service_hour >= 16 and service_hour < 20)
-	_pass(liner, 1, fmod(schedule + 69.0,180.0), day)
-	_pass(shuttle, 3, fmod(schedule + 144.0,180.0), busy)
+	_traffic.advance(schedule, day, busy)
 	# An offshore arrival crosses the Gate toward the East Bay.
 	var time := fmod(schedule + 130.0,360.0)
 	coastal.visible = service_hour >= 7 and service_hour < 21 and time < 330.0
 	coastal.position = Vector3(-17800+time*121, 815+time*0.82, -5430+time*32)
 	coastal.rotation.y = atan2(-121,-32)
-
-func _pass(civilian: Node3D, strip: int, time: float, active: bool) -> void:
-	var a: Vector2 = STRIPS[strip][0]
-	var b: Vector2 = STRIPS[strip][1]
-	var departure := strip == 3
-	var along := time*78-6050
-	if departure:
-		# Accelerate for 35 seconds, then continue at the same exit speed.
-		var roll := minf(time,35.0)
-		along = 100.0 + roll*roll*1.14 + (time-roll)*79.8
-	var climb := maxf(0,along-(1340 if departure else 2260))
-	var final := 0.0 if departure else maxf(0,550-along)
-	civilian.position = world(a+a.direction_to(b)*along, 7.8 + final*0.071 + climb*0.19)
-	civilian.rotation = Vector3(0.14*smoothstep(0,180,climb)-0.055*smoothstep(0,170,final),
-			atan2(a.x-b.x,a.y-b.y),0)
-	civilian.visible = active and time < 172

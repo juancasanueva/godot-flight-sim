@@ -84,8 +84,9 @@ Try a bank in wet weather for denser condensation.
   Square. The [district guide](scenery/buildings/README.md) lists the locations.
 - **SFO:** choose **6** and set the clock to 08:00 with the bracket keys.
   Use **P**, then **Tab** to fly a free camera toward the terminals.
-  Watch the [apron](scenery/airport/README.md) for moving jet bridges,
-  taxiing commuters, baggage trains and service trucks.
+  Look left for arrivals and departures on the parallel runway. At the
+  [terminal](scenery/airport/README.md), follow the shuttle buses and
+  baggage trains past 55 parked airliners and four moving jet bridges.
 
 [Sunset Relay over Marin](docs/paint.png) · [Flight settings](docs/options.png) · [Rainy approach](docs/glass.png)
 

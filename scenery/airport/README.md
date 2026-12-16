@@ -32,10 +32,18 @@ This is a fictional arcade environment, not for navigation.
 
 ## Watch the morning rush
 
+Start **6** at **08:00** and look left. On the parallel runway, a jet
+accelerates while the next arrival is on final. Each arrival touches down,
+brakes, takes the fourth exit, taxis back and lines up for departure.
+The player's runway stays clear. There is one arrival and one departure
+every minute from 07:00–10:00 and 16:00–20:00, and every two minutes
+during the rest of the 06:00–23:00 service day.
+
 The six terminal fingers have 55 parked airliners in seven fictional
 liveries. The new Blender script exports `airliner.glb` and `jetway.glb`.
 The aircraft and equipment have separate transforms so different fuselage
-lengths can share the same bridge position.
+lengths can share the same bridge position. The runway fleet uses the same
+airliner mesh, with lights and retracting wheels.
 
 ## Follow a transfer
 
@@ -57,9 +65,9 @@ The Blender script also writes `apron/kit.glb`, a library of local meshes.
 The four gate indices in `active_gates` correspond to the stand locations
 in `apron/operations.gd`; keep them aligned when changing the layout.
 After import, run `godot --headless -s tests/apron.gd` for transfers,
-then run the same command with `tests/stands.gd` and `tests/ramp_fleet.gd`
-for gate spacing and trailers.
-Omit `--headless` to also check rendered instance transforms.
+then run the same command with `tests/stands.gd`, `tests/ramp_fleet.gd`
+and `tests/runway_traffic.gd` for gate spacing, trailers and the flight
+cycle. Omit `--headless` to also check rendered instance transforms.
 
 ## Arcade runway routes
 
