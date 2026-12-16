@@ -11,6 +11,9 @@ const LINER := preload("res://scenery/airport/commuter.glb")
 var lights := MultiMeshInstance3D.new()
 var liner := LINER.instantiate()
 var shuttle := LINER.instantiate()
+var coastal := LINER.instantiate()
+var service_hour := 7.0
+var schedule := 0.0
 var van := Node3D.new()
 var vehicles: Array[Node3D] = []
 var clock := 0.0
@@ -58,6 +61,7 @@ func setup(_bay: Node3D) -> void:
 	_install_lights()
 	add_child(liner)
 	add_child(shuttle)
+	add_child(coastal)
 	for i in 8:
 		var parked := LINER.instantiate()
 		add_child(parked)
@@ -134,18 +138,46 @@ func _vehicle(body: Node3D) -> void:
 
 func _process(dt: float) -> void:
 	clock += dt
-	_pass(liner, fmod(clock*0.011+0.32,1.0))
-	_pass(shuttle, fmod(clock*0.011+0.82,1.0))
+	schedule += dt
+	_services()
 	for i in vehicles.size():
 		var angle := clock*0.04 + i*TAU/vehicles.size()
 		vehicles[i].position = Vector3(8085+cos(angle)*412,4.1,22600+sin(angle)*287)
 		vehicles[i].rotation.y = atan2(sin(angle)*412,-cos(angle)*287)
 
-func _pass(civilian: Node3D, t: float) -> void:
-	var a: Vector2 = STRIPS[1][0]
-	var b: Vector2 = STRIPS[1][1]
-	var along := t*7100.0-1700
-	var altitude := 7.8 + maxf(0, 900-along)*0.084 + maxf(0,along-2380)*0.18
-	civilian.position = world(a+a.direction_to(b)*along,altitude)
-	civilian.rotation.y = atan2(a.x-b.x,a.y-b.y)
-	civilian.visible = t > 0.0 and t < 0.99
+func set_hour(hour: float, lapse := false) -> void:
+	# Manual seeks reset to the timetable. In time lapse change which
+	# services run, not the speed of a plane already on final.
+	service_hour = hour
+	if not lapse:
+		schedule = hour*3600.0
+	_services()
+
+func _services() -> void:
+	# Fictional touch-and-go service and a northbound departure; the
+	# intersecting runway is clear when the second commuter rolls.
+	var day := service_hour >= 6 and service_hour < 23
+	var busy := (service_hour >= 7 and service_hour < 10) or (service_hour >= 16 and service_hour < 20)
+	_pass(liner, 1, fmod(schedule + 69.0,180.0), day)
+	_pass(shuttle, 3, fmod(schedule + 144.0,180.0), busy)
+	# An offshore arrival crosses the Gate toward the East Bay.
+	var time := fmod(schedule + 130.0,360.0)
+	coastal.visible = service_hour >= 7 and service_hour < 21 and time < 330.0
+	coastal.position = Vector3(-17800+time*121, 815+time*0.82, -5430+time*32)
+	coastal.rotation.y = atan2(-121,-32)
+
+func _pass(civilian: Node3D, strip: int, time: float, active: bool) -> void:
+	var a: Vector2 = STRIPS[strip][0]
+	var b: Vector2 = STRIPS[strip][1]
+	var departure := strip == 3
+	var along := time*78-6050
+	if departure:
+		# Accelerate for 35 seconds, then continue at the same exit speed.
+		var roll := minf(time,35.0)
+		along = 100.0 + roll*roll*1.14 + (time-roll)*79.8
+	var climb := maxf(0,along-(1340 if departure else 2260))
+	var final := 0.0 if departure else maxf(0,550-along)
+	civilian.position = world(a+a.direction_to(b)*along, 7.8 + final*0.071 + climb*0.19)
+	civilian.rotation = Vector3(0.14*smoothstep(0,180,climb)-0.055*smoothstep(0,170,final),
+			atan2(a.x-b.x,a.y-b.y),0)
+	civilian.visible = active and time < 172

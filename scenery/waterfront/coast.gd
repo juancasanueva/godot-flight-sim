@@ -9,6 +9,7 @@ const COLORS := [Color.WHITE, Color.WHITE_SMOKE, Color(0.8, 0.06, 0.03),
 var paint := ShaderMaterial.new()
 var traffic := ShaderMaterial.new()
 var elapsed := 0.0
+var junctions := 0
 var obstacles: Array[Array] = []
 
 
@@ -50,6 +51,14 @@ func set_night(enabled: bool) -> void:
 	paint.set_shader_parameter("night", float(enabled))
 
 
+func set_hour(hour: float) -> float:
+	var daylight := smoothstep(4, 7, hour) * (1.0 - smoothstep(19, 23, hour))
+	var peak := 1.0 - smoothstep(0.5, 2.5, minf(absf(hour-8), absf(hour-17.5)))
+	var density := 0.26 + 0.44*daylight + 0.30*peak
+	traffic.set_shader_parameter("density", density)
+	return density
+
+
 func _process(delta: float) -> void:
 	elapsed += delta
 	traffic.set_shader_parameter("elapsed", elapsed)
@@ -65,11 +74,20 @@ func _bridge_lanes(sectors: Dictionary, pose: Transform3D, size: Vector3, direct
 		_lane(sectors, center + offset - half, center + offset + half, 24 + lane, height)
 
 
-func _lane(sectors: Dictionary, a: Vector2, b: Vector2, speed: float, height := 0.0) -> void:
+func _lane(sectors: Dictionary, a: Vector2, b: Vector2, speed: float,
+		height := 0.0, phase := -1.0) -> void:
 	var key := Vector2i(((a + b) / 4000).floor())
 	if not sectors.has(key):
 		sectors[key] = []
-	sectors[key].append([a, b, speed, height])
+	sectors[key].append([a, b, speed, height, phase])
+
+
+func _signal(a: Vector2, b: Vector2) -> float:
+	# All approaches to the same centerline endpoint share one timer.
+	var axis := b-a
+	var shift := 16 if absf(axis.y) > absf(axis.x) else 0
+	junctions += 1
+	return float((hash(b.round()) + shift) % 32)
 
 
 func _streets(bay: Node3D, sectors: Dictionary) -> void:
@@ -81,9 +99,9 @@ func _streets(bay: Node3D, sectors: Dictionary) -> void:
 		var a := roads[i]
 		var b := roads[i+1]
 		var offset := -a.direction_to(b).orthogonal() * 2.0
-		_lane(sectors, a + offset, b + offset, roads[i+2].x)
+		_lane(sectors, a + offset, b + offset, roads[i+2].x, 0, _signal(a,b))
 		if roads[i+2].y > 0:
-			_lane(sectors, b - offset, a - offset, roads[i+2].x)
+			_lane(sectors, b - offset, a - offset, roads[i+2].x, 0, _signal(b,a))
 	var streets := Node3D.new()
 	streets.name = "Traffic"
 	add_child(streets)
@@ -114,8 +132,10 @@ func _streets(bay: Node3D, sectors: Dictionary) -> void:
 			var phase := rng.randf()
 			for i in n:
 				var start := (phase + i + rng.randf_range(-0.24, 0.24)) * length / n
+				if lane[4] >= 0:
+					start = i + phase * 0.5
 				cars.set_instance_transform(index, pose)
-				cars.set_instance_custom_data(index, Color(length, lane[2], start, 1))
+				cars.set_instance_custom_data(index, Color(length, lane[2], start, lane[4]))
 				cars.set_instance_color(index, COLORS[rng.randi() % COLORS.size()])
 				index += 1
 		var batch := MultiMeshInstance3D.new()

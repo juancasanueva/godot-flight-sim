@@ -4,9 +4,13 @@ extends Node3D
 const Models := preload("res://scenery/harbor/models.gd")
 
 var traffic := MultiMesh.new()
+var commute := 1.0
 var fleet := Node3D.new()
 var paint := ShaderMaterial.new()
 var spray := ShaderMaterial.new()
+var wash := ShaderMaterial.new()
+var ocean: ShaderMaterial
+var poses := PackedVector4Array()
 var cars: Array[Transform3D] = []
 var routes: Array[Route] = []
 
@@ -29,11 +33,16 @@ class Route:
 	func advance(delta: float) -> Transform3D:
 		var half := straight + PI * radius
 		distance = fposmod(distance + speed * delta, 2.0 * half)
-		var d := fmod(distance, half)
+		return sample(0)
+
+	func sample(age: float) -> Transform3D:
+		var half := straight + PI * radius
+		var at := fposmod(distance - speed * age, 2.0 * half)
+		var d := fmod(at, half)
 		var turn := maxf(0, d - straight) / radius
 		var point := Vector2(minf(d, straight) - straight * 0.5, 0)
 		point += Vector2(sin(turn), cos(turn)) * radius
-		if distance >= half:
+		if at >= half:
 			point = -point
 			turn += PI
 		point += center
@@ -41,6 +50,9 @@ class Route:
 
 
 func setup(bay: Node3D, weather: Node3D) -> void:
+	ocean = weather.ocean
+	ocean.set_shader_parameter("south", bay.SOUTH)
+	ocean.set_shader_parameter("skyline", preload("res://scenery/harbor/skyline.gd").profile(bay))
 	weather.ocean.set_shader_parameter("relief", bay.RELIEF)
 	weather.ocean.set_shader_parameter("gate", bay.GATE)
 	weather.ocean.set_shader_parameter("fine_start", bay.FINE_START)
@@ -51,6 +63,8 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 	paint.shader = preload("res://scenery/harbor/paint.gdshader")
 	spray.shader = preload("res://scenery/harbor/wake.gdshader")
 	spray.set_shader_parameter("field", weather.ocean.get_shader_parameter("field"))
+	wash.shader = preload("res://scenery/harbor/trail.gdshader")
+	wash.set_shader_parameter("field", ocean.get_shader_parameter("field"))
 	_road()
 
 	fleet.name = "Fleet"
@@ -64,6 +78,11 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 	_launch("Ferry_2", ferry, Route.new(channel, 6800, 145, 870, 14))
 	_launch("Ferry_3", ferry, Route.new(Vector2(3870,-2040), 5200, 440, 940, 14))
 	_launch("Ferry_4", ferry, Route.new(Vector2(7500,240), 1850, 380, 1280, 14))
+	var yachts := preload("res://scenery/life/models.gd")
+	for i in 4:
+		var sail := yachts.new().cutter([Color.CORAL, Color.DEEP_SKY_BLUE, Color.GOLD, Color.RED][i])
+		_launch("Sail_%d" % (i+1), sail, Route.new(Vector2(2220,174), 2580, 218, 640+i*1604, 5.3))
+	poses.resize(routes.size())
 	_process(0.0)
 
 
@@ -77,7 +96,7 @@ func _launch(label: String, mesh: Mesh, route: Route) -> void:
 	fleet.add_child(hull)
 	var size := mesh.get_aabb().size
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(size.x * 10, size.z * 3.8)
+	plane.size = Vector2(size.x * 5.2, size.z * 1.8)
 	plane.subdivide_depth = 64
 	plane.subdivide_width = 28
 	plane.material = spray
@@ -87,6 +106,7 @@ func _launch(label: String, mesh: Mesh, route: Route) -> void:
 	wake.position.z = plane.size.y * 0.5 - size.z * 0.5
 	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hull.add_child(wake)
+	preload("res://scenery/harbor/trail.gd").new().setup(hull, wash, route)
 
 
 func _road() -> void:
@@ -119,14 +139,20 @@ func _road() -> void:
 func set_night(enabled: bool) -> void:
 	paint.set_shader_parameter("night", float(enabled))
 	spray.set_shader_parameter("night", float(enabled))
+	wash.set_shader_parameter("night", float(enabled))
 
 
 func _process(delta: float) -> void:
 	for i in cars.size():
 		var p := cars[i].origin
 		var velocity := -signf(p.x) * (25.0 - absf(p.x) * 0.86)
-		p.z = wrapf(p.z + delta * velocity, -1400, 1700)
+		p.z = wrapf(p.z + delta * velocity * commute, -1400, 1700)
 		cars[i].origin = p
 		traffic.set_instance_transform(i, cars[i])
 	for i in routes.size():
-		fleet.get_child(i).transform = routes[i].advance(delta)
+		var vessel := fleet.get_child(i)
+		var pose := routes[i].advance(delta)
+		vessel.transform = pose
+		vessel.get_node("Trail").record(routes[i],delta)
+		poses[i] = Vector4(pose.origin.x, pose.origin.z, pose.basis.z.x, pose.basis.z.z)
+	ocean.set_shader_parameter("vessels", poses)

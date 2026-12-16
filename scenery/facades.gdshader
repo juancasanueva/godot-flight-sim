@@ -3,6 +3,7 @@ shader_type spatial;
 // UV contains height above the local ground and building height, in metres.
 // Vertex color stores linear paint and a stable, per-building style selector.
 uniform float night = 0.0;
+uniform float hour = 23.0;
 varying vec3 world;
 
 void vertex() {
@@ -70,13 +71,22 @@ void fragment() {
 	ALBEDO = mix(wall, tar, roof);
 	float spec = windows * (1.0 - roof);
 	EMISSION = vec3(0.53, 0.31, 0.16) * lit * spec;
-	if (night > 0.0) {
+	if (night > 0.0 || (hour >= 16.0 && hour < 18.0)) {
+		// Cleaning crews leave the offices while apartment lights come on.
+		// Stable thresholds keep the same rooms lit during camera motion.
+		float tenant = noise_cell(vec2(style*44.0,3.0));
+		float evening = hour < 6.0 ? 1.0 : smoothstep(16.0,19.5,hour);
+		float late = hour < 6.0 ? 1.0 : smoothstep(19.0,23.8,hour);
+		float arrival = smoothstep(tenant*0.68, tenant*0.68+0.32, evening);
+		float occupancy = mix(0.18 + 0.37*arrival, 0.78 - 0.34*evening, office);
+		occupancy *= 1.0 - late*(0.39 + 0.39*office);
+		float illumination = max(night, 0.42*arrival*step(16.0,hour));
 		// Blend to area-averaged light once individual windows are subpixel.
-		float occupied = 0.10 + 0.34*noise_cell(vec2(style*44.0,3.0));
-		float rooms = mix(occupied*0.52,step(1.0-occupied,blinds),detail);
+		float occupied = occupancy*(0.66 + 0.62*tenant);
+		float rooms = mix(occupied*0.52,smoothstep(0.98-occupied,1.02-occupied,blinds),detail);
 		vec3 light = mix(vec3(1.8,0.83,0.29),vec3(0.69,1.09,1.56),
 			smoothstep(0.58,0.84,style + detail*blinds*0.23));
-		EMISSION = mix(EMISSION, light * rooms * spec * (0.27+0.9*office), night);
+		EMISSION = mix(EMISSION, light * rooms * spec * (0.27+0.9*office), illumination);
 		EMISSION += vec3(0.43,0.78,1.5) * crown * louver * (1.0-roof) * night;
 	}
 	ROUGHNESS = mix(0.85, 0.31 - 0.13 * curtain, spec);

@@ -23,6 +23,7 @@ var book := preload("res://flight/activity/logbook.gd").new()
 var beacon := preload("res://flight/activity/beacon.gd").new()
 var chart := preload("res://flight/activity/chart.gd").new()
 var presentation := preload("res://sky/immersion/presentation.gd").new()
+var life := preload("res://scenery/life/world.gd").new()
 var plane := preload("res://flight/motion.gd").new()
 var obstacles := preload("res://flight/obstacles.gd").new()
 var bay := preload("res://scenery/bay.gd").new()
@@ -72,6 +73,8 @@ func _ready() -> void:
 	add_child(beacon)
 	add_child(airport)
 	airport.setup(bay)
+	add_child(life)
+	life.setup(self)
 	add_child(jet)
 	jet.add_child(effects)
 	effects.shimmer.set_shader_parameter("field", weather.atmosphere.get_shader_parameter("field"))
@@ -245,6 +248,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var quality := (presentation.quality + 1) % 3
 			presentation.set_quality(quality)
 			bay.set_quality(quality)
+			life.set_quality(quality)
 			cinema.notice(["Performance","Balanced","Ultra"][quality])
 		KEY_N:
 			audio.enabled = not audio.enabled
@@ -333,6 +337,7 @@ func _process(dt: float) -> void:
 		camera.translate_object_local(Vector3(sin(clock*42),cos(clock*55),0)*bump*(0.012 if instruments else 0.06))
 		if pad.device >= 0 and pad.device in Input.get_connected_joypads():
 			Input.start_joy_vibration(pad.device,minf(bump*0.42,1),minf(bump*0.18,1),0.07)
+	life.update(dt)
 	presentation.update(dt)
 	beacon.visible = show_hud and not cinema.replay and not cinema.photo and not cinema.tracking
 	if beacon.visible:
