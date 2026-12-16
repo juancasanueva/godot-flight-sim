@@ -73,6 +73,8 @@ hills and Pacific.
 
 [Low bridge pass](docs/marine.png) · [City lights](docs/night.png) · [Instrument panel](docs/instruments.png)
 
+[3D cockpit](docs/interior.png) · [Bay Bridge](docs/span.png) · [Thunderstorm](docs/storm.png) · [SFO at night](docs/approach_night.png)
+
 ## What is simulated
 
 - [Blender MCP artwork](models/README.md): original unarmed jet and Golden Gate
@@ -121,13 +123,18 @@ air, or **2** then **T** three times from sunrise for night. Use **I** to see
 the gauges. To run the additional checks and fixed-route benchmark:
 
 ```sh
-for check in relief harbor cockpit lighting living; do
+for check in relief harbor cockpit lighting living waterfront weather airframe airport runway cinema pacific; do
   godot --headless -s "tests/$check.gd" || exit 1
 done
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/living.gd
+BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/pacific.gd
+XDG_DATA_HOME="$(mktemp -d)" BAY_TEST_PHOTO=1 godot --fixed-fps 60 --audio-driver Dummy -s tests/cinema.gd
 godot --disable-vsync --fixed-fps 60 --audio-driver Dummy -s tests/flyby.gd
+godot --disable-vsync --fixed-fps 60 --audio-driver Dummy -s tests/performance.gd
 ```
 
-The benchmark uses a 1280×720 TAA viewport and reports wall-clock time per
-rendered frame (24 warm-up frames, 150 samples). It samples fixed positions
-18 m apart along the low pass, not a real-time simulation of airspeed.
+Both benchmarks use a 1280×720 TAA viewport and report wall-clock time per
+rendered frame (24 warm-up frames, 150 samples). The Golden Gate pass samples every
+18 m; the downtown and SFO passes sample every 13 m. They compare rendering
+costs, not real-time simulation of airspeed. The automated photo save check
+above uses an empty Linux data folder to avoid counting existing photos.
