@@ -47,6 +47,7 @@ func contact(p: Vector3, bridge: Node3D) -> bool:
 		var outline: PackedVector2Array = prism[0]
 		# Sloping walls: intersect the shell at the aircraft's height.
 		if prism.size() == 4:
+			outline = outline.duplicate()
 			var fraction := clampf(inverse_lerp(prism[1], prism[2], p.y), 0.0, 1.0)
 			for i in outline.size():
 				outline[i] = outline[i].lerp(prism[3][i], fraction)
