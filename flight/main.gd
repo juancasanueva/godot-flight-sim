@@ -42,6 +42,10 @@ var monitor := preload("res://flight/settings/monitor.gd").new()
 var controls := preload("res://flight/controls.gd").new()
 var hud := preload("res://flight/hud.gd").new()
 var effects := preload("res://flight/effects.gd").new()
+const Hangar := preload("res://flight/director/hangar.gd")
+var hangar: Hangar
+var camera_surge := 0.0
+var last_speed := 0.0
 var state := READY
 var route := 0
 var last_night := -1.0
@@ -120,6 +124,8 @@ func start(index: int, mode := READY) -> void:
 	instruments = false
 	sway = Vector2.ZERO
 	lens_speed = 0.0
+	camera_surge = 0.0
+	last_speed = plane.speed
 	camera_yaw = plane.yaw
 	camera_pitch = 0
 	camera_bank = 0
@@ -149,6 +155,19 @@ func prepare_overlay() -> void:
 	effects.wind.stop()
 	effects.sound.stop()
 
+func _open_hangar() -> void:
+	prepare_overlay()
+	if not hangar:
+		hangar = Hangar.new()
+		add_child(hangar)
+		hangar.closed.connect(_leave_hangar)
+	hangar.open(effects.livery)
+
+func _leave_hangar(launch: bool) -> void:
+	if launch and state != FLYING:
+		toggle()
+	move_camera(0)
+
 func _unhandled_input(event: InputEvent) -> void:
 	var controller := event is InputEventJoypadMotion or event is InputEventJoypadButton
 	if controller:
@@ -159,6 +178,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		button.keycode = action
 		button.pressed = true
 		event = button
+	if hangar and hangar.visible:
+		hangar.handle(event)
+		return
 	if settings.visible:
 		settings.handle(event)
 		return
@@ -195,7 +217,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			dragging = event.pressed
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if dragging else Input.MOUSE_MODE_VISIBLE
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and state != FLYING and not cinema.photo and not cinema.replay:
-			if hud.visible and hud.settings_rect.has_point(event.position):
+			if hud.visible and hud.hangar_rect.has_point(event.position):
+				_open_hangar()
+			elif hud.visible and hud.settings_rect.has_point(event.position):
 				prepare_overlay()
 				settings.open()
 			elif hud.visible and hud.controls_rect.has_point(event.position):
@@ -236,6 +260,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				effects.vapor.clear()
 		return
 	match event.keycode:
+		KEY_TAB: _open_hangar()
 		KEY_M:
 			prepare_overlay()
 			chart.open()
@@ -256,7 +281,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				cinema.toggle_spot(plane.position,bay)
 				move_camera(0)
 		KEY_G:
-			cinema.tracking = cinema.station != 0 or not cinema.tracking
+			var next: bool = event.shift_pressed and cinema.tracking and cinema.station == 0
+			cinema.tracking = next or cinema.station != 0 or not cinema.tracking
+			if not next:
+				cinema.take = 0
 			cinema.station = 0
 			cinema.shot_age = 0
 		KEY_SPACE, KEY_ENTER, KEY_ESCAPE: toggle()
@@ -333,7 +361,7 @@ func held(key: Key) -> float:
 	return float(Input.is_physical_key_pressed(settings.bound(key)))
 
 func _physics_process(dt: float) -> void:
-	if state != FLYING or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
+	if state != FLYING or (hangar and hangar.visible) or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
 		return
 	var stick := Vector3(
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
@@ -374,6 +402,9 @@ func sync_lights() -> void:
 	last_night = darkness
 
 func _process(dt: float) -> void:
+	if hangar and hangar.visible:
+		hangar.advance(dt)
+		return
 	if chart.visible or controls.visible or settings.visible:
 		return
 	sync_lights()
@@ -415,7 +446,12 @@ func move_camera(dt: float) -> void:
 		cinema.frame(camera,cinema.proxy if cinema.replay else plane,bay,dt)
 		return
 	cinema.focus_lens(camera)
-	var lag := 1.0 - exp(-dt * 5.0)
+	var rush := smoothstep(160, 325, plane.speed)
+	var lag := 1.0 - exp(-dt * lerpf(5.2,3.8,rush))
+	if state == FLYING and dt > 0:
+		var kick := clampf((plane.speed-last_speed)*.045,-.62,.62)
+		camera_surge = clampf(camera_surge*exp(-dt*5.2)+kick,-.62,.62)
+		last_speed = plane.speed
 	camera_yaw = lerp_angle(camera_yaw, plane.yaw, lag)
 	camera_pitch = lerpf(camera_pitch, plane.pitch, lag)
 	camera_bank = lerpf(camera_bank, plane.roll * 0.27, lag)
@@ -441,12 +477,12 @@ func move_camera(dt: float) -> void:
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	# Smooth the lens and lateral displacement independently from attitude:
 	# the camera catches up more slowly than a change in bank.
-	var rush := smoothstep(160, 325, plane.speed)
 	lens_speed = lerpf(lens_speed, rush, 1.0-exp(-dt*3.2))
 	var drift := Vector2(plane.roll * 1.48, (plane.pitch-camera_pitch)*4.0)
 	sway = sway.lerp(drift, 1.0-exp(-dt*2.7))
-	var vibration := Vector2(sin(clock*37.0)+0.4*sin(clock*76.0),sin(clock*48.0))
-	vibration *= (0.004 + 0.026*rush) if state == FLYING else 0.0
+	var phase := clock*41 + 1.8*sin(clock*3.7)
+	var vibration := Vector2(sin(phase)+0.4*sin(clock*76.0),sin(phase*1.29))
+	vibration *= (.004 + .040*rush + .013*absf(camera_surge)) if state == FLYING else 0.0
 	var lens := 35.0 if profile_view else 47.0 + 8.0*lens_speed
 	camera.near = 0.045 if inside else 0.25
 	if inside:
@@ -455,11 +491,12 @@ func move_camera(dt: float) -> void:
 	jet.visible = not inside and (view != 2 or showcase or profile_view)
 	if not jet.visible:
 		camera.transform = Transform3D(plane.attitude(1.0 if inside else 0.65) * offset, plane.position)
+		camera.translate_object_local(Vector3(vibration.x*.08,vibration.y*.08,camera_surge*.028))
 		if panel.visible:
 			panel.update_flight(plane, clearance, weather.night_amount > 0.5, camera, dt, weather.direction)
 		return
 	if not profile_view:
-		behind += Vector3(sway.x + vibration.x, sway.y + vibration.y, 1.3*lens_speed)
+		behind += Vector3(sway.x + vibration.x, sway.y + vibration.y, 1.3*lens_speed+camera_surge)
 	camera.position = plane.position + frame * offset * behind
 	var lift := 2.3 if showcase else (3.4 if view == 0 else 4.8)
 	if profile_view:

@@ -18,6 +18,17 @@ Use a desktop GPU with Forward+ support. The first import processes the bundled
 meshes and imagery. Blender, a map account and a network connection are not
 needed to play.
 
+## Inspect the aircraft
+
+Press **Tab** or click **Hangar** before a flight. Drag to orbit, scroll to
+zoom, or use **1–4** for the whole aircraft, canopy, landing gear and exhaust.
+**Space** starts the cinematic departure; press it again to skip. **Esc**
+backs out. For an immediate flight, use **Space** on the normal start screen.
+
+In flight, **G** starts the [flyby reel](flight/director/README.md).
+**Shift+G** cuts to the next shot. **Tab** lets you inspect the aircraft
+without losing your position, except in photo mode where it still selects the drone.
+
 ## Explore the new scenery
 
 - **Golden Gate:** start with **Space**, then press **X** for a ground
@@ -76,6 +87,7 @@ click **Close**, to return to the previous view.
 | Key | Flight control |
 | --- | --- |
 | F1 / F2 | Controls guide / settings |
+| Tab | Hangar (outside photo mode, replay and menus) |
 | Space / Enter / Esc | Start, pause, resume or retry |
 | 1 / 2 / 3 / 4 / 5 | Golden Gate, Downtown, Pacific approach, Above the clouds or Bridge pass |
 | 6 / 7 | SFO departure / approach |
@@ -98,7 +110,7 @@ click **Close**, to return to the previous view.
 | B | Switch between fair skies, rain and thunderstorms (flashing lightning) |
 | F | Toggle the moving fog bank in the Golden Gate |
 | I | Toggle the 3D cockpit; drag the right mouse button to look around |
-| G | Toggle automatic flyby cameras during flight |
+| G / Shift+G | Toggle the automatic flyby reel / cut to the next shot |
 | X | Cycle two fixed spotting cameras and return to flight |
 | L | Replay up to the last 20 seconds of this flight; L or Esc returns to the live aircraft |
 | P | Enter or leave photo mode; Esc also returns |

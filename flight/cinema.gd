@@ -29,6 +29,7 @@ var capture_scale := 1
 var target: SubViewport
 
 func reset() -> void:
+	take = 0
 	history.clear()
 	attitudes.clear()
 	cursor = 0
@@ -218,6 +219,18 @@ func frame(camera: Camera3D, plane: RefCounted, bay: Node3D, dt: float) -> void:
 	if not replay or not paused:
 		shot_age += dt*rate if replay else dt
 	camera.position = anchor
+	if not station and not replay and take % 3 != 1:
+		# Film from a moving rig instead of zooming the entire sequence
+		# from stationary points. Time is relative to each cut.
+		var t := smoothstep(0,4,shot_age)
+		var wing := Vector3(19-5*t,4+4*t,-12+26*t)
+		var rise := Vector3(-13+19*t,3+19*t,15-11*t)
+		camera.position = focus + frame_flat * (wing if take%3 == 2 else rise)
+		camera.position.y = maxf(camera.position.y,bay.height_at(camera.position.x,camera.position.z)+3)
+		camera.look_at(focus,Vector3.UP)
+		camera.fov = 39 if take%3 == 2 else 43
+		focus_lens(camera,camera.position.distance_to(focus))
+		return
 	var distance := maxf(1,focus.distance_to(anchor))
 	if station:
 		# Exclude vegetation at the tripod from the narrow telephoto view.

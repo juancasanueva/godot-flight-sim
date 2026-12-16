@@ -1,0 +1,184 @@
+extends Control
+## A private viewport keeps the live aircraft, replay buffer and weather intact.
+signal closed(launch: bool)
+
+const Hud := preload("res://flight/hud.gd")
+const DURATION := 5.8
+const VIEWS := ["Airframe","Canopy","Gear","Exhaust"]
+const FOCUS := [Vector3(0,.1,0),Vector3(0,.66,-3.73),Vector3(.78,-1.23,.54),Vector3(0,.07,5.94)]
+const ANGLES := [Vector2(-2.28,.215),Vector2(-2.06,.32),Vector2(1.0,.04),Vector2(.44,.16)]
+const DISTANCE := [21.0,5.4,6.3,6.4]
+var screen := SubViewport.new()
+var stage := preload("res://flight/director/stage.gd").new()
+var camera := Camera3D.new()
+var effects := preload("res://flight/effects.gd").new()
+var film := TextureRect.new()
+var ui := Control.new()
+var face := FontVariation.new()
+var view := 0
+var angles := Vector2.ZERO
+var zoom := 1.0
+var starting := false
+var elapsed := 0.0
+var disabled_before := false
+var from_flight := false
+var livery := 0
+var sound := AudioStreamPlayer.new()
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	face.base_font = ThemeDB.fallback_font
+	face.variation_embolden = .86
+	screen.own_world_3d = true
+	screen.use_taa = true
+	screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(screen)
+	screen.add_child(stage)
+	screen.add_child(camera)
+	var aircraft := preload("res://models/jet.glb").instantiate()
+	screen.add_child(aircraft)
+	aircraft.add_child(effects)
+	effects.plume.hide()
+	effects.trim.update(1,true,0,false)
+	camera.near = .055
+	camera.far = 105
+	film.texture = screen.get_texture()
+	film.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	for item in [film,ui]:
+		add_child(item)
+		item.mouse_filter = MOUSE_FILTER_IGNORE
+		item.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	ui.draw.connect(_overlay)
+	resized.connect(_resize)
+	add_child(sound)
+	_resize()
+
+func _resize() -> void:
+	screen.size = Vector2i(size.max(Vector2(32,32)))
+
+func open(index: int) -> void:
+	from_flight = get_parent().state in [get_parent().PAUSED,get_parent().FLYING]
+	disabled_before = get_viewport().disable_3d
+	get_viewport().disable_3d = true
+	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	show()
+	livery = index
+	effects.set_livery(index)
+	_select(0)
+	starting = false
+	elapsed = 0
+	stage.reveal(1.7)
+	advance(1)
+
+func _close(launch: bool) -> void:
+	sound.stop()
+	hide()
+	starting = false
+	screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	get_viewport().disable_3d = disabled_before
+	closed.emit(launch)
+
+func _select(index: int) -> void:
+	view = index
+	angles = ANGLES[view]
+	zoom = 1
+
+func _start() -> void:
+	if starting or from_flight:
+		_close(true)
+		return
+	starting = true
+	elapsed = 0
+	if not effects.sound.stream:
+		return
+	sound.stream = effects.sound.stream
+	sound.volume_db = -45
+	sound.play()
+
+func _button() -> Rect2:
+	return Rect2(size.x-267,size.y-99,217,54)
+
+func handle(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_TAB,KEY_ESCAPE: _close(false)
+			KEY_SPACE,KEY_ENTER: _start()
+			KEY_1,KEY_2,KEY_3,KEY_4:
+				if not starting:
+					_select(event.keycode-KEY_1)
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT and _button().has_point(event.position):
+			_start()
+		elif not starting and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			zoom = clampf(zoom * (0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.11),.52,1.37)
+	elif not starting and event is InputEventMouseMotion and event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT):
+		angles.x -= event.relative.x*.006
+		angles.y = clampf(angles.y + event.relative.y*.005,-.7,1.42)
+
+func advance(dt: float) -> void:
+	elapsed += dt
+	var focus: Vector3 = FOCUS[view]
+	var arm := angles
+	var distance: float = DISTANCE[view]*zoom
+	var lens := 30.0
+	if starting:
+		if elapsed >= DURATION:
+			_close(true)
+			return
+		stage.reveal(elapsed)
+		sound.pitch_scale = .48 + .9*smoothstep(0,5,elapsed)
+		sound.volume_db = lerpf(-36,-5,smoothstep(0,4.7,elapsed))-35*smoothstep(5,5.8,elapsed)
+		# Three editorial cuts: a rack of lights over the pilot, the tail
+		# silhouetted against the opening doors, then a low tracking pass.
+		if elapsed < 1.8:
+			focus = FOCUS[1]
+			arm = Vector2(-2.28+.28*elapsed,.28)
+			distance = 5.3-.45*elapsed
+		elif elapsed < 3.8:
+			focus = Vector3(0,.36,1)
+			arm = Vector2(.42-.12*(elapsed-1.8),.12)
+			distance = 21-2*(elapsed-1.8)
+		else:
+			focus = FOCUS[0]
+			arm = Vector2(1.93+.47*(elapsed-3.8),.088)
+			distance = 22-2*(elapsed-3.8)
+	var offset := Basis(Vector3.UP,arm.x)*Basis(Vector3.RIGHT,-arm.y)
+	var position3 := focus + offset.z*distance
+	position3.y = clampf(position3.y,-1.72,9.3)
+	position3.x = clampf(position3.x,-18.5,18.5)
+	position3.z = clampf(position3.z,-21.5,21.5)
+	var blend := 1.0 if starting else 1-exp(-12*dt)
+	camera.position = camera.position.lerp(position3,blend)
+	camera.basis = camera.basis.slerp(Basis.looking_at(focus-position3),blend).orthonormalized()
+	camera.fov = lens / clampf(size.aspect()/1.6,.6,1)
+	effects.trim.update(dt,true,0,false)
+	ui.queue_redraw()
+
+func _text(at: Vector2, text: String, px: int, color: Color, bold := false) -> void:
+	ui.draw_string(face if bold else ThemeDB.fallback_font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+
+func _overlay() -> void:
+	var y := size.y
+	if starting:
+		var fade := maxf(1-smoothstep(0,.52,elapsed),smoothstep(5.36,DURATION,elapsed))
+		ui.draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,fade))
+		ui.draw_rect(Rect2(0,0,size.x,69),Color.BLACK)
+		ui.draw_rect(Rect2(0,y-69,size.x,69),Color.BLACK)
+		ui.draw_rect(Rect2(0,y-69,size.x*elapsed/DURATION,2),Hud.GOLD)
+		_text(Vector2(48,y-28),"BAY  FLIGHT      /      " + ["POWER","DOORS","DEPARTURE"][int(elapsed>=1.8)+int(elapsed>=3.8)],17,Hud.GOLD,true)
+		_text(Vector2(size.x-208,y-28),"SPACE    Skip",17,Hud.CLOUD)
+		return
+	var shade: Texture2D = get_parent().hud.fade
+	ui.draw_set_transform(Vector2(size.x,200),PI)
+	ui.draw_texture_rect(shade,Rect2(0,0,size.x,200),false,Color(1,1,1,.75))
+	ui.draw_set_transform(Vector2.ZERO)
+	ui.draw_texture_rect(shade,Rect2(0,y-194,size.x,194),false)
+	_text(Vector2(50,62),"SFO    /    HANGAR  07",18,Hud.GOLD,true)
+	_text(Vector2(48,115),"F-16",48,Hud.CLOUD,true)
+	_text(Vector2(52,147),effects.LIVERIES[livery],19,Hud.CLOUD)
+	_text(Vector2(size.x-222,62),"ESC    Return",18,Hud.CLOUD,true)
+	_text(Vector2(50,y-92),"0%d   /   %s" % [view+1,VIEWS[view].to_upper()],20,Hud.GOLD,true)
+	_text(Vector2(50,y-53),"1–4   Views       Drag   Orbit       Wheel   Zoom",18,Hud.CLOUD)
+	ui.draw_rect(_button(), Color.WHITE if _button().has_point(get_local_mouse_position()) else Hud.GOLD)
+	_text(_button().position+Vector2(21,34),"SPACE     Resume" if from_flight else "SPACE     Start flight",18,Hud.INK,true)

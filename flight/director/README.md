@@ -6,6 +6,18 @@ orbit and drone. In the drone, fly with **W A S D**, use **Q / E** to descend
 or climb, hold **Shift** to accelerate and right-drag to turn. Press **J**
 to save or **P** to resume flight.
 
+## Hangar 07
+
+Press **Tab** from the start screen or a flight. The hangar has its own
+camera and lighting. It shows the selected paint with the gear down; inspecting
+it does not change the live aircraft or advance the flight.
+
+- Drag with either mouse button to orbit. Scroll to zoom.
+- **1** frames the aircraft, **2** the canopy, **3** the gear, **4** the exhaust.
+- **Space** or **Enter** runs the departure sequence from the start screen.
+  Press again to skip. If you already have a flight, it resumes directly.
+- **Esc** or **Tab** returns to the previous screen without launching.
+
 ## Replay and spotting
 
 - **L** replays up to the last 20 seconds without rewinding the live flight.
@@ -16,7 +28,10 @@ to save or **P** to resume flight.
   the flight camera. The local pair depends on the aircraft position at
   selection: Golden Gate, waterfront or SFO. The camera pans and zooms from a
   fixed tripod. Distant terrain and buildings can block the view.
-- **G** remains the moving sequence of flyby shots. **H** hides the overlay.
+- **G** starts or stops the four-second cuts: a fixed flyby, a wing-side
+  tracking pass and a rising overhead shot. Use **Shift+G** to cut early
+  and **H** to hide the overlay. Normal chase and cockpit views have
+  speed-sensitive vibration and briefly lag behind acceleration.
 
 ## Focus and export
 

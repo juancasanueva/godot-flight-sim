@@ -6,6 +6,7 @@ const INK := Color("101b26")
 var font := ThemeDB.fallback_font
 var heavy := FontVariation.new()
 var fly_rect := Rect2()
+var hangar_rect := Rect2()
 var controls_rect := Rect2()
 var settings_rect := Rect2()
 var fade := GradientTexture2D.new()
@@ -38,7 +39,7 @@ func _draw() -> void:
 	if mode.photo or mode.replay or (mode.tracking and game.state == game.FLYING):
 		if mode.hint_time > 0:
 			label_at(Vector2(x,65),mode.hint,18,GOLD,true,true)
-		var title := "FLYBY     /     G   Exit"
+		var title := "FLYBY     /     Shift + G   Next shot      G   Exit"
 		draw_texture_rect(fade,Rect2(0,y-135,size.x,135),false,Color(1,1,1,0.74))
 		if mode.station:
 			title = "SPOTTER   %d / 2     •     X   Next / exit" % mode.station
@@ -111,7 +112,7 @@ func _draw() -> void:
 	var titles := [game.STARTS[game.route][2],"","Flight paused","Ground contact","Flight area limit"]
 	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    CUSTOM" if game.route == 12 else "SAN FRANCISCO    /    %02d   —   12" % (game.route+1),17,GOLD,true)
 	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)
-	label_at(Vector2(pad,y-35),"M   Flight map      0   Dusk landing      O   Tours      I   Cockpit      T   Light      B   Weather      K   Quality",17)
+	label_at(Vector2(pad,y-35),"M   Flight map      0   Dusk landing      O   Tours      I   Cockpit      T   Light",17)
 	fly_rect = Rect2(size.x-pad-222,y-139,222,64)
 	draw_rect(fly_rect,Color.WHITE if fly_rect.has_point(get_local_mouse_position()) else GOLD)
 	var verb := "FLY" if game.state == game.READY else ("RESUME" if game.state == game.PAUSED else "RETRY")
@@ -130,3 +131,9 @@ func _draw() -> void:
 	draw_rect(settings_rect, INK if hover else Color(0.06,0.11,0.15,0.6))
 	draw_rect(settings_rect, GOLD if hover else Color(1,1,1,0.35), false, 1)
 	label_at(settings_rect.position+Vector2(111,29),"F2     Settings",18,GOLD if hover else CLOUD,true,true)
+
+	hangar_rect = Rect2(settings_rect.position-Vector2(235,0),controls_rect.size)
+	hover = hangar_rect.has_point(get_local_mouse_position())
+	draw_rect(hangar_rect, INK if hover else Color(0.06,0.11,0.15,0.6))
+	draw_rect(hangar_rect, GOLD if hover else Color(1,1,1,0.35), false, 1)
+	label_at(hangar_rect.position+Vector2(111,29),"Tab     Hangar",18,GOLD if hover else CLOUD,true,true)

@@ -21,7 +21,7 @@ const VIEWS := [
 	["I", "Toggle cockpit"],
 	["V", "Toggle side view"],
 	["Right drag", "Look around or orbit in photo"],
-	["G", "Toggle flyby camera"],
+	["G / Shift + G", "Toggle flyby / next shot"],
 	["X", "Cycle ground spotting cameras"],
 	["H", "Show or hide instruments"],
 ]
@@ -55,6 +55,7 @@ const DISPLAY := [
 	["N", "Toggle airport radio"],
 	["F11", "Toggle fullscreen"],
 	["F2", "Settings and keybindings"],
+	["Tab", "Inspect aircraft in hangar"],
 ]
 const MAP := [
 	["M", "Open or close flight map"],
