@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scenery/terrain/pages.gdshaderinc"
 uniform float night = 0.0;
 uniform sampler2D streets : filter_linear_mipmap_anisotropic, repeat_disable;
 
@@ -85,6 +86,7 @@ void fragment() {
 
 	// Two scales of ridged noise: RG stores the surface gradient, B the relief.
 	vec2 p = (UV - gate_uv) * span;
+	aerial = cached_photo(aerial, p);
 	vec3 strata = texture(micro, p / vec2(480.0, 330.0)).rgb - 0.5;
 	vec3 grain = texture(micro, p.yx / 94.0).grb - 0.5;
 	float grit = strata.b * 0.72 + grain.b * 0.52;

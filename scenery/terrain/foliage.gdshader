@@ -6,6 +6,12 @@ varying float height;
 
 void vertex() {
 	height = VERTEX.y;
+	vec2 root = MODEL_MATRIX[3].xz;
+	float phase = dot(root, vec2(0.13, 0.21));
+	float crown = smoothstep(0.2, 0.8, height);
+	// Vary crown spread by tree and bend tips in the prevailing breeze.
+	VERTEX.xz *= 1.0 + crown * vec2(sin(phase), cos(phase)) * 0.22;
+	VERTEX.x += crown * (0.036 + 0.018 * sin(1.7 * TIME + phase));
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	canopy_uv = (p.xz + p.y * vec2(0.54, 0.81)) / 37.0;
 }

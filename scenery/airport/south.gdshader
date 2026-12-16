@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scenery/terrain/pages.gdshaderinc"
 uniform sampler2D south : filter_linear, repeat_disable;
 uniform sampler2D north : filter_linear, repeat_disable;
 uniform sampler2D wide : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -25,6 +26,7 @@ void fragment() {
 	vec2 uv = (world - vec2(6035.21,18998.73))/5796.55;
 	vec2 edge = min(uv, 1.0-uv);
 	vec3 land = mix(texture(wide, UV).rgb, texture(detail,uv).rgb, smoothstep(0.0,0.024,min(edge.x,edge.y)));
+	land = cached_photo(land, world);
 	float grit = texture(micro,world/105.0).b - 0.5;
 	ALBEDO = land * (0.71+0.11*grit);
 	ROUGHNESS = 0.9;

@@ -15,6 +15,9 @@ const SOUTH := preload("res://scenery/airport/south.png")
 const BAY := preload("res://scenery/bay.jpg")
 const CITY := preload("res://scenery/city.jpg")
 
+var _detail := preload("res://scenery/terrain/detail.gd").new()
+var _pages := preload("res://scenery/terrain/pages.gd").new()
+var _quality := 1
 var facades: ShaderMaterial
 var ground := ShaderMaterial.new()
 var _tiles := Tiles.new()
@@ -27,6 +30,12 @@ func _ready() -> void:
 	_landscape()
 	_peninsula()
 	_city()
+	for airport in [false, true]:
+		preload("res://scenery/terrain/freeways.gd").new().build(self, airport)
+
+
+func set_quality(index: int) -> void:
+	_quality = clampi(index, 0, 2)
 
 
 func _sample(x: int, y: int, source: Image = _heights) -> float:
@@ -83,22 +92,24 @@ func _landscape() -> void:
 	material.set_shader_parameter("span", SPAN)
 
 	_tiles.build(self, material)
-	preload("res://scenery/terrain/detail.gd").apply(self, material)
+	_detail.apply(self, material)
 
 
 func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		_tiles.update(camera.global_position)
+		_detail.update(camera.global_position, _quality)
+		_pages.update(camera.global_position, _quality)
 
 
 func _city() -> void:
 	facades = preload("res://scenery/buildings/city.gd").build(self)
 
 
-func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, limit: float) -> void:
+func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, limit: float) -> MultiMeshInstance3D:
 	if poses.is_empty():
-		return
+		return null
 
 	var block := MultiMesh.new()
 	block.transform_format = MultiMesh.TRANSFORM_3D
@@ -112,10 +123,13 @@ func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, l
 	batch.multimesh = block
 	batch.visibility_range_end = limit
 	add_child(batch)
+	return batch
+
 
 func _peninsula() -> void:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://scenery/airport/south.gdshader")
+	_pages.setup(self, material)
 	material.set_shader_parameter("south", SOUTH)
 	material.set_shader_parameter("north", RELIEF)
 	material.set_shader_parameter("wide", preload("res://scenery/airport/peninsula.jpg"))

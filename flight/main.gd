@@ -244,6 +244,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_K:
 			var quality := (presentation.quality + 1) % 3
 			presentation.set_quality(quality)
+			bay.set_quality(quality)
 			cinema.notice(["Performance","Balanced","Ultra"][quality])
 		KEY_N:
 			audio.enabled = not audio.enabled

@@ -33,3 +33,39 @@ mipmaps. The shader blends back to the wider imagery at the edges.
 Run `godot --headless --path . --script tests/terrain.gd` after import to
 check the insets and tree batches. For visual checks, fly low over the north
 bridge approach, the Presidio and the downtown waterfront.
+
+## Local streaming
+
+The **36** JPEGs in `cache/` extend the zoom-16 coverage along Golden Gate
+Park, the southern city and peninsula, west of SFO and on the southern
+approach. They replace coarser imagery in these areas, not the existing
+zoom-16 insets. Same USDA / USGS The National Map Orthoimagery credit,
+service and retrieval date as above. Each `x_y.jpg` is a 4 × 4 mosaic
+starting at zoom-16 tile (10448 + x, 25280 + y), ordered west to east and
+north to south. Original pixel spacing (~1.89 m), JPEG quality 92,
+GPU compression and mipmaps. The two rows at y=74 and 76 overlap to
+meet the edge of the airport inset.
+
+The nearest page loads first, at most one per frame. Performance retains
+two pages, Balanced and Ultra up to four, with a larger search radius
+on Ultra. Page slots are shared across the two terrain materials.
+At altitude or outside coverage the original mosaics remain available.
+There is no network access at runtime.
+
+## Low passes
+
+- Tree groups exchange a close multi-crown mesh, a middle-distance
+  silhouette and a single distant crown. Presets adjust these distances
+  and ground cover density. At the Marin and Presidio insets, grass,
+  spreading dune vegetation and stones wrap around the camera on a
+  fixed world grid. The shader uses the same elevation function as the
+  ground and fades the grid before it wraps.
+- The Bayshore corridor, SFO ramps and surface junctions, and the elevated
+  approaches west of the Bay Bridge are original sketches traced over
+  `sfo.jpg` and `downtown.jpg`. They are visual details, independent of
+  collision and street traffic. Grades, gantries, bridge supports and
+  intersection markings are stylized; ramps may not match the photos.
+
+After import, run `godot --headless -s tests/habitat.gd` for the tree LOD,
+cover, road geometry and page budgets. For visual checks, try a low pass
+north along Baker Beach, or follow the freeway west of the SFO terminals.
