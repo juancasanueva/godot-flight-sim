@@ -17,6 +17,7 @@ var harbor := preload("res://scenery/harbor/harbor.gd").new()
 var jet := preload("res://models/jet.glb").instantiate()
 var bridge := preload("res://models/gate.glb").instantiate()
 var camera := Camera3D.new()
+var panel := preload("res://flight/cockpit/panel.gd").new()
 var hud := preload("res://flight/hud.gd").new()
 var effects := preload("res://flight/effects.gd").new()
 var state := READY
@@ -24,6 +25,10 @@ var route := 0
 var sun_preset := 0
 var view := 0
 var profile_view := false
+var instruments := false
+var show_hud := true
+var lens_speed := 0.0
+var sway := Vector2.ZERO
 var orbit := Vector2.ZERO
 var clock := 0.0
 var dragging := false
@@ -43,9 +48,11 @@ func _ready() -> void:
 	harbor.setup(bay, weather)
 	add_child(jet)
 	jet.add_child(effects)
+	effects.shimmer.set_shader_parameter("field", weather.atmosphere.get_shader_parameter("field"))
 	camera.far = 60000
 	camera.near = 0.25
 	add_child(camera)
+	add_child(panel)
 	add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start(0)
@@ -54,6 +61,10 @@ func start(index: int, mode := READY) -> void:
 	route = index
 	state = mode
 	plane.spawn(STARTS[index][0], STARTS[index][1])
+	effects.vapor.clear()
+	instruments = false
+	sway = Vector2.ZERO
+	lens_speed = 0.0
 	camera_yaw = plane.yaw
 	camera_pitch = 0
 	camera_bank = 0
@@ -91,12 +102,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			profile_view = not profile_view
 			orbit = Vector2.ZERO
 			move_camera(0)
+		KEY_I:
+			instruments = not instruments
+			profile_view = false
+			orbit = Vector2.ZERO
+			move_camera(0)
 		KEY_C:
+			instruments = false
 			profile_view = false
 			view = (view + 1) % 3
 			orbit = Vector2.ZERO
 			move_camera(0)
-		KEY_H: hud.visible = not hud.visible
+		KEY_H:
+			show_hud = not show_hud
+			move_camera(0)
 		KEY_T:
 			sun_preset = (sun_preset + 1) % SUN_ANGLES.size()
 			var night := sun_preset == 3
@@ -137,7 +156,7 @@ func place_jet() -> void:
 func _process(dt: float) -> void:
 	clock += dt
 	move_camera(dt)
-	effects.update(plane.throttle, state == FLYING)
+	effects.update(plane, state == FLYING, camera, dt, sun_preset == 3)
 	hud.queue_redraw()
 
 func move_camera(dt: float) -> void:
@@ -147,7 +166,12 @@ func move_camera(dt: float) -> void:
 	camera_bank = lerpf(camera_bank, plane.roll * 0.27, lag)
 	if not dragging:
 		orbit = orbit.lerp(Vector2.ZERO, lag)
-	var showcase := state == READY and not profile_view
+	var inside := instruments and not profile_view
+	panel.visible = show_hud and inside and state == FLYING
+	if panel.visible:
+		panel.update_flight(plane, clearance, sun_preset == 3)
+	hud.visible = show_hud and (not inside or state != FLYING)
+	var showcase := state == READY and not profile_view and not inside
 	var turn := orbit.x
 	if showcase:
 		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02][route]
@@ -162,12 +186,25 @@ func move_camera(dt: float) -> void:
 	if profile_view:
 		behind = Vector3(0, 9.5, 37.5)
 	var aspect := get_viewport().get_visible_rect().size.aspect()
-	var lens := 35.0 if profile_view else 47.0
+	# Smooth the lens and lateral displacement independently from attitude:
+	# the camera catches up more slowly than a change in bank.
+	var rush := smoothstep(160, 325, plane.speed)
+	lens_speed = lerpf(lens_speed, rush, 1.0-exp(-dt*3.2))
+	var drift := Vector2(plane.roll * 1.48, (plane.pitch-camera_pitch)*4.0)
+	sway = sway.lerp(drift, 1.0-exp(-dt*2.7))
+	var vibration := Vector2(sin(clock*37.0)+0.4*sin(clock*76.0),sin(clock*48.0))
+	vibration *= (0.004 + 0.026*rush) if state == FLYING else 0.0
+	var lens := 35.0 if profile_view else 47.0 + 8.0*lens_speed
+	camera.near = 0.1 if inside else 0.25
+	if inside:
+		lens = 66.0
 	camera.fov = clampf(lens / minf(aspect / 1.45, 1.0), lens, 94)
-	jet.visible = view != 2 or showcase or profile_view
+	jet.visible = not inside and (view != 2 or showcase or profile_view)
 	if not jet.visible:
-		camera.transform = Transform3D(plane.attitude(0.65) * offset, plane.position)
+		camera.transform = Transform3D(plane.attitude(1.0 if inside else 0.65) * offset, plane.position)
 		return
+	if not profile_view:
+		behind += Vector3(sway.x + vibration.x, sway.y + vibration.y, 1.3*lens_speed)
 	camera.position = plane.position + frame * offset * behind
 	var lift := 2.3 if showcase else (3.4 if view == 0 else 4.8)
 	if profile_view:

@@ -53,7 +53,7 @@ func _draw() -> void:
 		if game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
 		if game.clock < 10:
-			label_at(Vector2(x,y-48),"C   Camera        V   Side        T   Light        H   HUD        Esc   Pause",17,CLOUD,false,true)
+			label_at(Vector2(x,y-48),"C   View      I   Cockpit      V   Side      T   Light      F   Fog      H   HUD      Esc   Pause",17,CLOUD,false,true)
 		return
 
 	for i in 3:
@@ -64,7 +64,7 @@ func _draw() -> void:
 	var titles := [game.STARTS[game.route][2],"","Flight paused","Ground contact","Flight area limit"]
 	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    0%d   —   05" % (game.route+1),17,GOLD,true)
 	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)
-	label_at(Vector2(pad,y-35),"1 – 5   Routes      W / S   Throttle      Arrows   Steer      T   Light      F   Fog      F11   Fullscreen",17)
+	label_at(Vector2(pad,y-35),"1 – 5   Routes      W / S   Throttle      Arrows   Steer      I   Cockpit      T   Light      F   Fog      F11   Fullscreen",17)
 	fly_rect = Rect2(size.x-pad-222,y-139,222,64)
 	draw_rect(fly_rect,Color.WHITE if fly_rect.has_point(get_local_mouse_position()) else GOLD)
 	var verb := "FLY" if game.state == game.READY else ("RESUME" if game.state == game.PAUSED else "RETRY")

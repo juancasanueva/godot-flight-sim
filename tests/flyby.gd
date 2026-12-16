@@ -20,13 +20,20 @@ func benchmark() -> void:
 	game.plane.spawn(Vector3(-1950,135,0),90)
 	game.camera_yaw = game.plane.yaw
 	game.state = game.FLYING
-	game.hud.hide()
+	var hide_hud := InputEventKey.new()
+	hide_hud.keycode = KEY_H
+	hide_hud.pressed = true
+	game._unhandled_input(hide_hud)
 	var samples := PackedFloat64Array()
 	var last := 0
 	for i in range(-24,150):
 		game.plane.position.x = -1950 + max(i,0)*18.0
 		game.place_jet()
 		await RenderingServer.frame_post_draw
+		if game.hud.visible:
+			printerr("Unexpected HUD in flyby")
+			quit(1)
+			return
 		var now := Time.get_ticks_usec()
 		if i >= 0:
 			samples.append((now-last)/1000.0)
