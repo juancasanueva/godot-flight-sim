@@ -47,6 +47,16 @@ without losing your position, except in photo mode where it still selects the dr
 
 ## Explore the new scenery
 
+[The cockpit over the Gate](docs/bay-cockpit.png) · [Flying through the lower deck](docs/cloud-deck.png)
+
+- **Landmarks:** look for the open diamond at Oracle Park south of the Bay
+  Bridge, and the rotunda of the Palace of Fine Arts east of the Presidio.
+  [Districts](scenery/buildings/README.md) includes the new courtyards
+  and street furniture. In rain, nearby roads reflect pools of light.
+- **Clouds:** start above the clouds with **4** and descend through the lower
+  layer. Switch to rain with **B** for a moving weather front. The distant
+  ridges are a scenic backdrop, not new surveyed terrain.
+
 - **Golden Gate:** start with **Space**, then press **X** for a ground
   camera. Try **5** for the fog bank or follow the headlands north to see
   the new cliff faces, surf and cypress groves.
@@ -78,7 +88,8 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
 
 - **3D resolution** sets the upper limit from 60–100%. Choose an adaptive
   target to lower resolution under GPU load and recover it gradually.
-  It is not a frame limiter. The HUD stays at window resolution.
+  The adaptive target trims cloud samples first, then lowers resolution
+  if necessary. It is not a frame limiter. The HUD stays at window resolution.
 - **Performance overlay** shows FPS, measured viewport GPU time and current
   render scale. A dash means timing is unavailable. Stick sensitivity
   adjusts bank, pitch and yaw without changing keyboard response.
@@ -194,7 +205,8 @@ hills and Pacific.
   add ~1.89 m/texel detail around Marin, the Presidio and downtown; the
   relief inset from southern Marin past Twin Peaks samples at ~3.77 m, with a ~30 m
   grid elsewhere. A local cache adds 36 imagery pages along selected flight
-  corridors. Groves follow aerial canopy color; tree detail, coastal ground
+  corridors. Ultra keeps up to eight of these 1.89 m/texel pages nearby;
+  finer source imagery is not included. Groves follow aerial canopy color; tree detail, coastal ground
   cover and imagery budgets depend on the graphics preset.
 - [Waterfront](scenery/waterfront/README.md): Alcatraz, the Bay Bridge,
   Ferry Building, piers, marinas, port cranes and moving road traffic.
@@ -260,7 +272,7 @@ above uses an empty Linux data folder to avoid counting existing photos.
 
 On a Radeon 860M (Vulkan Forward+, Godot 4.8, Balanced, VSync off,
 adaptive scaling off, 100% render scale),
-median / 95th-percentile frame times in milliseconds were **9.94 / 11.85**
-at the Golden Gate, **9.88 / 10.89** downtown, **7.18 / 7.84** at SFO in
-fair weather and **8.07 / 8.83** for Rain at dusk. These are fixed-route
+median / 95th-percentile frame times in milliseconds were **11.05 / 12.37**
+at the Golden Gate, **11.88 / 13.02** downtown, **7.92 / 8.65** at SFO in
+fair weather and **9.07 / 10.84** for Rain at dusk. These are fixed-route
 samples, not guaranteed frame rates at other resolutions or presets.
