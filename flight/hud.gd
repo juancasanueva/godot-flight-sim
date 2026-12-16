@@ -1,0 +1,73 @@
+extends Control
+
+const GOLD := Color("ffbf52")
+const CLOUD := Color("eef4f7")
+const INK := Color("101b26")
+var font := ThemeDB.fallback_font
+var heavy := FontVariation.new()
+var fly_rect := Rect2()
+var fade := GradientTexture2D.new()
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heavy.base_font = font
+	heavy.variation_embolden = 0.9
+	fade.fill_from = Vector2(0,0)
+	fade.fill_to = Vector2(0,1)
+	fade.gradient = Gradient.new()
+	fade.gradient.colors = PackedColorArray([Color(0.01,0.03,0.06,0),Color(0.01,0.03,0.06,0.86)])
+
+func label_at(p: Vector2, text: String, px := 18, color := CLOUD, bold := false, center := false) -> void:
+	var face: Font = heavy if bold else font
+	if center:
+		p.x -= face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x * 0.5
+	draw_string(face,p+Vector2(1,2),text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color(0,0,0,0.24))
+	draw_string(face,p,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+
+func _draw() -> void:
+	var game := get_parent()
+	var plane = game.plane
+	var x := size.x * 0.5
+	var y := size.y
+	var pad := 58.0
+	var cruising: bool = game.state == game.FLYING
+	draw_texture_rect(fade,Rect2(0,y-310,size.x,310),false,Color(1,1,1,0.67 if cruising else 1))
+	draw_set_transform(Vector2(size.x,180),PI)
+	draw_texture_rect(fade,Rect2(0,0,size.x,180),false,Color(1,1,1,0.62))
+	draw_set_transform(Vector2.ZERO)
+	if cruising:
+		var course := wrapf(-rad_to_deg(plane.yaw),0,360)
+		for tick in range(int(course)-28,int(course)+29):
+			if tick % 5 == 0:
+				var pos := Vector2(x + (tick-course)*9, 38)
+				draw_line(pos,pos+Vector2.DOWN*(11 if tick%10==0 else 6),CLOUD,2)
+				if tick%10==0:
+					label_at(pos+Vector2(0,32),"%03d" % wrapi(tick,0,360),14,CLOUD,false,true)
+		draw_colored_polygon([Vector2(x-6,23),Vector2(x+6,23),Vector2(x,33)],GOLD)
+		label_at(Vector2(pad,y-102),"AIRSPEED    /    KT",15,GOLD,true)
+		label_at(Vector2(pad,y-50),"%03d" % roundi(plane.speed * 1.94384),46,CLOUD,true)
+		label_at(Vector2(size.x-214,y-102),"ALTITUDE    /    FT",15,GOLD,true)
+		label_at(Vector2(size.x-214,y-50),str(roundi(plane.position.y * 3.28084)),46,CLOUD,true)
+		draw_rect(Rect2(pad,y-34,144,4),Color(1,1,1,0.35))
+		draw_rect(Rect2(pad,y-34,144*plane.throttle,4),GOLD)
+		if game.clearance < 65:
+			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
+		if game.clock < 10:
+			label_at(Vector2(x,y-48),"C   Camera        T   Light        H   HUD        Esc   Pause",17,CLOUD,false,true)
+		return
+
+	for i in 3:
+		var a := Vector2(pad+i*12,60)
+		draw_line(a,a+Vector2(12,-22),GOLD,7,true)
+	label_at(Vector2(pad+52,60),"BAY  FLIGHT",23,CLOUD,true)
+	label_at(Vector2(size.x-pad-210,58),"F-16    /    FREE FLIGHT",17,CLOUD,true)
+	var titles := [game.STARTS[game.route][2],"","Flight paused","Ground contact","Flight area limit"]
+	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    0%d   —   03" % (game.route+1),17,GOLD,true)
+	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)
+	label_at(Vector2(pad,y-35),"1  2  3   Routes      W / S   Throttle      Arrows   Steer      T   Light      F11   Fullscreen",17)
+	fly_rect = Rect2(size.x-pad-222,y-139,222,64)
+	draw_rect(fly_rect,Color.WHITE if fly_rect.has_point(get_local_mouse_position()) else GOLD)
+	var verb := "FLY" if game.state == game.READY else ("RESUME" if game.state == game.PAUSED else "RETRY")
+	label_at(fly_rect.position+Vector2(22,41),verb,21,INK,true)
+	draw_rect(Rect2(fly_rect.position+Vector2(128,17),Vector2(74,30)),INK,false,1.5)
+	label_at(fly_rect.position+Vector2(165,38),"SPACE",14,INK,true,true)
