@@ -20,6 +20,8 @@ needed to play.
 
 ## Inspect the aircraft
 
+[Hangar 07](docs/hangar.png) · [Wing vapor over the Golden Gate](docs/airflow.png)
+
 Press **Tab** or click **Hangar** before a flight. Drag to orbit, scroll to
 zoom, or use **1–4** for the whole aircraft, canopy, landing gear and exhaust.
 **Space** starts the cinematic departure; press it again to skip. **Esc**
@@ -229,6 +231,7 @@ XDG_DATA_HOME="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/immersion_flight.gd
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/living.gd
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/pacific.gd
+BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/showroom.gd
 XDG_DATA_HOME="$(mktemp -d)" BAY_TEST_PHOTO=1 godot --fixed-fps 60 --audio-driver Dummy -s tests/cinema.gd
 godot --disable-vsync --fixed-fps 60 --audio-driver Dummy -s tests/flyby.gd
 godot --disable-vsync --fixed-fps 60 --audio-driver Dummy -s tests/performance.gd
