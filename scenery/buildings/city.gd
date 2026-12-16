@@ -9,7 +9,7 @@ const PAINT := [
 ]
 
 
-static func build(bay: Node3D) -> void:
+static func build(bay: Node3D) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://scenery/facades.gdshader")
 	var cells := {}
@@ -49,6 +49,7 @@ static func build(bay: Node3D) -> void:
 	var transmitter := Patch.new()
 	transmitter.sutro(bay)
 	transmitter.install(bay, material)
+	return material
 
 
 class Patch:

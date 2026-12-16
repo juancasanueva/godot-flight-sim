@@ -6,8 +6,9 @@ const STARTS := [
 	[Vector3(7980, 354, 2240), 231.0, "Downtown"],
 	[Vector3(3640, 550, -1200), 255.0, "Pacific approach"],
 	[Vector3(0, 3220, 5500), 152.0, "Above the clouds"],
+	[Vector3(-1950, 135, 0), 90.0, "Bridge pass"],
 ]
-const SUN_ANGLES := [9.0, 47.0, 6.0]
+const SUN_ANGLES := [9.0, 47.0, 6.0, 24.0]
 var plane := preload("res://flight/motion.gd").new()
 var obstacles := preload("res://flight/obstacles.gd").new()
 var bay := preload("res://scenery/bay.gd").new()
@@ -85,7 +86,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_SPACE, KEY_ENTER, KEY_ESCAPE: toggle()
 		KEY_R: start(route, FLYING)
-		KEY_1, KEY_2, KEY_3, KEY_4: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
 		KEY_V:
 			profile_view = not profile_view
 			orbit = Vector2.ZERO
@@ -98,7 +99,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_H: hud.visible = not hud.visible
 		KEY_T:
 			sun_preset = (sun_preset + 1) % SUN_ANGLES.size()
-			weather.set_sun(SUN_ANGLES[sun_preset], sun_preset == 0)
+			var night := sun_preset == 3
+			weather.set_sun(SUN_ANGLES[sun_preset], sun_preset == 0, night)
+			harbor.set_night(night)
+			bay.facades.set_shader_parameter("night", float(night))
+		KEY_F:
+			weather.env.volumetric_fog_enabled = not weather.env.volumetric_fog_enabled
 		KEY_F11:
 			var win := get_window()
 			win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
@@ -144,7 +150,7 @@ func move_camera(dt: float) -> void:
 	var showcase := state == READY and not profile_view
 	var turn := orbit.x
 	if showcase:
-		var angle: float = [0.375, -0.024, 0.17, 0.77][route]
+		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02][route]
 		turn += angle + 0.10 * sin(clock * 0.14)
 	if profile_view:
 		turn += 1.49

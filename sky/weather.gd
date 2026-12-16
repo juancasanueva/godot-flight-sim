@@ -5,6 +5,7 @@ var atmosphere := ShaderMaterial.new()
 var ocean := ShaderMaterial.new()
 var cloud_tops := ShaderMaterial.new()
 var ground: ShaderMaterial
+var marine := ShaderMaterial.new()
 var env := Environment.new()
 
 func _ready() -> void:
@@ -26,12 +27,27 @@ func _ready() -> void:
 	env.fog_density = 0.000046
 	env.fog_sky_affect = 0
 	env.fog_sun_scatter = 0.13
+	env.adjustment_enabled = true
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0
+	env.volumetric_fog_length = 4100.0
+	env.volumetric_fog_detail_spread = 1.25
+	env.volumetric_fog_anisotropy = 0.32
+	env.volumetric_fog_temporal_reprojection_amount = 0.68
 	env.ssao_enabled = true
 	env.ssao_radius = 1.5
 	env.ssao_intensity = 1.8
 	var weather := WorldEnvironment.new()
 	weather.environment = env
 	add_child(weather)
+
+	var bank := FogVolume.new()
+	bank.size = Vector3(8100, 340, 3650)
+	bank.position = Vector3(-1250, 143, -140)
+	marine.shader = preload("res://sky/marine.gdshader")
+	marine.set_shader_parameter("field", field)
+	bank.material = marine
+	add_child(bank)
 
 	add_child(sunlight)
 	sunlight.shadow_enabled = true
@@ -71,7 +87,7 @@ func light_ground(material: ShaderMaterial) -> void:
 	ground.set_shader_parameter("field", atmosphere.get_shader_parameter("field"))
 	ground.set_shader_parameter("sun", atmosphere.get_shader_parameter("sun"))
 
-func set_sun(degrees: float, morning := false) -> void:
+func set_sun(degrees: float, morning := false, night := false) -> void:
 	var direction := Vector3(1, 0, 0.73) if morning else Vector3(-1, 0, 0.25)
 	direction = direction.normalized()
 	direction.y = tan(deg_to_rad(degrees))
@@ -82,6 +98,20 @@ func set_sun(degrees: float, morning := false) -> void:
 	sunlight.light_energy = lerpf(1.86, 2.9, warmth)
 	env.tonemap_exposure = lerpf(0.93, 0.72, warmth)
 	env.fog_light_color = Color("aea6b6").lerp(Color("94adc7"), warmth)
+	env.adjustment_saturation = lerpf(1.09, 1.02, warmth)
+	env.adjustment_contrast = lerpf(1.045, 1.025, warmth)
+	env.glow_intensity = 0.78 if night else 0.64
+	env.glow_bloom = 0.0 if night else 0.023
+	env.fog_sun_scatter = 0.01 if night else 0.13
+	if night:
+		sunlight.light_color = Color("98baf9")
+		sunlight.light_energy = 0.26
+		env.fog_light_color = Color("283654")
+		env.tonemap_exposure = 0.91
+		env.adjustment_contrast = 1.0
+	for material in [atmosphere, ocean, cloud_tops, marine, ground]:
+		if material:
+			material.set_shader_parameter("night", float(night))
 	atmosphere.set_shader_parameter("sun", direction)
 	ocean.set_shader_parameter("sun", direction)
 	cloud_tops.set_shader_parameter("sun", direction)

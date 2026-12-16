@@ -60,6 +60,7 @@ void sky() {
 		COLOR = mix(horizon,vec3(0.095,0.20,0.42),smoothstep(0.0,0.82,d.y));
 		COLOR *= mix(0.32,1.0,smoothstep(-0.2,0.05,d.y));
 		COLOR += vec3(2.6,1.44,0.77) * pow(mu,110.0);
+		COLOR *= mix(vec3(1.0),vec3(0.038,0.063,0.11),night);
 	} else if (AT_HALF_RES_PASS) {
 		vec3 eye = POSITION*0.001 + vec3(TIME*0.013,0.0,0.0);
 		vec3 air = scattering(d, max(0.0,eye.y));
@@ -77,6 +78,12 @@ void sky() {
 			+ noise3(vec3(q*7.0,8.0))*0.15;
 		wisps = smoothstep(0.48,0.8,wisps) * smoothstep(0.04,0.4,d.y);
 		air = mix(air, mix(vec3(1.1),vec3(1.1,0.58,0.44),dusk),wisps*0.43);
+		if (night > 0.5) {
+			float glow = max(dot(d.xz,vec2(0.77,0.63)),0.0);
+			air = vec3(0.003,0.009,0.025) + haze * (vec3(0.027,0.045,0.082)
+				+ vec3(0.17,0.067,0.022)*pow(glow,5.0));
+			air += vec3(0.022,0.039,0.069)*pow(mu,18.0);
+		}
 		vec4 bank = clouds(air,eye,d);
 		COLOR = bank.rgb + (1.0-bank.a)*air;
 		ALPHA = 1.0-bank.a;
@@ -84,6 +91,15 @@ void sky() {
 		float radius = length(d-sun);
 		vec3 aureole = vec3(3.5,1.17,0.26)*exp(-19.0*radius);
 		vec3 disc = vec3(23.0,15.0,7.0)*(1.0-smoothstep(0.013,0.015,radius));
+		if (night > 0.5) {
+			// Cubic cells keep star locations fixed as the camera banks.
+			vec3 p = d*178.0;
+			float mark = noise3(floor(p));
+			float star = smoothstep(0.990,1.0,mark) * smoothstep(0.06,0.29,d.y)
+				* (1.0-smoothstep(0.03,0.28,length(fract(p)-0.5)));
+			disc = vec3(2.4,2.7,3.3) * (1.0-smoothstep(0.012,0.013,radius));
+			aureole = vec3(0.19,0.24,0.38)*exp(-25.0*radius) + vec3(1.5)*star;
+		}
 		COLOR = HALF_RES_COLOR.rgb + (disc+aureole)*HALF_RES_COLOR.a;
 	}
 }

@@ -1,3 +1,4 @@
+uniform float night = 0.0;
 #include "res://sky/cover.gdshaderinc"
 
 float cloud(vec3 p) {
@@ -37,6 +38,7 @@ vec4 clouds(vec3 col, vec3 eye, vec3 d) {
 			vec3 indirect = ambient*(0.62+0.93*height) + vec3(0.10,0.065,0.05)*dusk;
 			vec3 shade = indirect + direct*(0.48*lit+0.12*exp(-shadow*0.3))*(1.0+1.5*phase);
 			shade += vec3(1.7,0.54,0.12)*pow(mu,72.0)*lit;
+			shade *= mix(vec3(1.0), vec3(0.019,0.035,0.064), night);
 			// Thin wisps near the sun transmit a warm forward-scattered halo.
 			float alpha = 1.0-exp(-v*ds*3.4*(1.0-0.82*pow(mu,48.0)));
 			light += trans*alpha*mix(shade,col,1.0-exp(-0.026*t));

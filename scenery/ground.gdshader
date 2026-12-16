@@ -1,4 +1,6 @@
 shader_type spatial;
+uniform float night = 0.0;
+uniform sampler2D streets : filter_linear_mipmap_anisotropic, repeat_disable;
 
 #include "res://scenery/relief/height.gdshaderinc"
 
@@ -105,5 +107,11 @@ void fragment() {
 	}
 	vec2 gradient = (strata.rg + grain.rg * 0.67) * (detail * 0.32 + rock * 0.68);
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(gradient.x, rock * beds.g * 0.6, gradient.y));
+	if (night > 0.5) {
+		vec2 road_uv = (p - vec2(-5000.0, -1800.0)) / 16384.0;
+		float road = texture(streets, road_uv).r;
+		float warmth = noise3(vec3(p*0.002,4.0));
+		EMISSION = mix(vec3(2.2,0.81,0.21),vec3(1.42,1.35,1.11),warmth*warmth) * road;
+	}
 	ROUGHNESS = 0.94 - shore * (1.0 - dry) * (0.45 + 0.22 * rock);
 }

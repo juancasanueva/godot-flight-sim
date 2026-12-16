@@ -14,6 +14,7 @@ const FEATHER := 150.0
 const BAY := preload("res://scenery/bay.jpg")
 const CITY := preload("res://scenery/city.jpg")
 
+var facades: ShaderMaterial
 var ground := ShaderMaterial.new()
 var _tiles := Tiles.new()
 var _heights: Image = RELIEF.get_image()
@@ -68,6 +69,7 @@ func _landscape() -> void:
 	material.set_shader_parameter("fine_size", FINE_SIZE)
 	material.set_shader_parameter("feather", FEATHER)
 	material.set_shader_parameter("bay", BAY)
+	material.set_shader_parameter("streets", preload("res://scenery/lights/streets.png"))
 	material.set_shader_parameter("city", CITY)
 	material.set_shader_parameter("gate_uv", GATE_UV)
 	material.set_shader_parameter("span", SPAN)
@@ -83,7 +85,7 @@ func _process(_delta: float) -> void:
 
 
 func _city() -> void:
-	preload("res://scenery/buildings/city.gd").build(self)
+	facades = preload("res://scenery/buildings/city.gd").build(self)
 
 
 func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, limit: float) -> void:

@@ -2,6 +2,7 @@ shader_type spatial;
 
 // UV contains height above the local ground and building height, in metres.
 // Vertex color stores linear paint and a stable, per-building style selector.
+uniform float night = 0.0;
 varying vec3 world;
 
 void vertex() {
@@ -69,6 +70,15 @@ void fragment() {
 	ALBEDO = mix(wall, tar, roof);
 	float spec = windows * (1.0 - roof);
 	EMISSION = vec3(0.53, 0.31, 0.16) * lit * spec;
+	if (night > 0.5) {
+		// Blend to area-averaged light once individual windows are subpixel.
+		float occupied = 0.10 + 0.34*noise_cell(vec2(style*44.0,3.0));
+		float rooms = mix(occupied*0.52,step(1.0-occupied,blinds),detail);
+		vec3 light = mix(vec3(1.8,0.83,0.29),vec3(0.69,1.09,1.56),
+			smoothstep(0.58,0.84,style + detail*blinds*0.23));
+		EMISSION = light * rooms * spec * (0.27+0.9*office);
+		EMISSION += vec3(0.43,0.78,1.5) * crown * louver * (1.0-roof);
+	}
 	ROUGHNESS = mix(0.85, 0.31 - 0.13 * curtain, spec);
 	METALLIC = spec * (0.13 + 0.32 * curtain);
 }
