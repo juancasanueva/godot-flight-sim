@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode ambient_light_disabled, cull_disabled, specular_disabled;
 
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
+uniform sampler2D shore_photo : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D south : filter_linear, repeat_disable;
 uniform vec3 sun;
 uniform float night;
@@ -68,16 +69,34 @@ float bridge(vec3 p, vec3 ray) {
 	return (1.0-smoothstep(0.0,2.0,steel)) * (1.0-smoothstep(980.0,1520.0,d));
 }
 
-// A short heightfield trace catches broad silhouettes, not individual trees.
-float hills(vec2 map, vec3 ray) {
-	float hit = 0.0;
-	float t = 68.0;
-	for (int i=0; i<5; i++) {
-		float height = elevation(map + ray.xz*t) - t * max(0.0,ray.y);
-		hit = max(hit, smoothstep(0.0, 0.04*t, height));
-		t *= 2.26;
+// Keep the first visible ridge in the troughs. Sample its actual aerial
+// color rather than painting every reflection with the same silhouette.
+vec4 hills(vec2 map, vec3 ray) {
+	float t = 34.0;
+	float previous = 0.0;
+	int count = quality == 2 ? 10 : 6;
+	for (int i = 0; i < count; i++) {
+		float rise = t * max(0.0, ray.y);
+		float delta = elevation(map + ray.xz * t) - rise;
+		if (delta > 0.0) {
+			for (int j = 0; j < 3; j++) {
+				float mid = 0.5 * (previous + t);
+				if (elevation(map + ray.xz * mid) > mid * max(0.0, ray.y)) {
+					t = mid;
+				} else {
+					previous = mid;
+				}
+			}
+			vec2 uv = (map + ray.xz * t) / span;
+			vec3 land = textureLod(shore_photo, uv, 0.5 + t * 0.0007).rgb;
+			vec3 haze = vec3(0.13, 0.17, 0.21);
+			land = mix(land, haze, smoothstep(150.0, 3200.0, t));
+			return vec4(land, smoothstep(0.0, 0.03 * t, delta));
+		}
+		previous = t;
+		t *= quality == 2 ? 1.65 : 2.34;
 	}
-	return hit;
+	return vec4(0.0);
 }
 
 void fragment() {
@@ -118,6 +137,7 @@ void fragment() {
 	sky = mix(sky, vec3(0.79,0.37,0.23),dusk*pow(facing,4.0));
 	float foam = 0.0;
 	float shoal = 0.0;
+	vec4 coast_color = vec4(0.0);
 	float shadow = 0.0;
 	float steel = 0.0;
 	float span_shadow = 0.0;
@@ -155,7 +175,8 @@ void fragment() {
 				foam *= smoothstep(0.22,1.1,coast);
 			}
 			if (quality > 0 && ray.y < 0.48 && map.y < span) {
-				shadow = hills(map,ray) * (1.0 - smoothstep(0.34,0.48,ray.y));
+				coast_color = hills(map,ray);
+				shadow = coast_color.a * (1.0 - smoothstep(0.34,0.48,ray.y));
 			}
 			steel = bridge(world,ray);
 			if (p.x > 4500.0 && abs(p.y-1500.0)<5400.0) {
@@ -165,7 +186,15 @@ void fragment() {
 			}
 		}
 	}
-	sky = mix(sky, vec3(0.084,0.095,0.074), shadow*0.9);
+	// Project the wave-reflected sightline into the moving low deck.
+	// Use its low frequencies: capillary waves smear out the fine detail.
+	if (quality > 0 && ray.y > 0.085) {
+		float cloud = (1.0 - cloud_light(world, ray, TIME)) / 0.41;
+		vec3 vapor = mix(vec3(0.88, 0.91, 0.95), light, dusk);
+		vapor = mix(vapor, vec3(0.16, 0.18, 0.23), storm);
+		sky = mix(sky, vapor, cloud * smoothstep(0.085, 0.22, ray.y) * 0.85);
+	}
+	sky = mix(sky, coast_color.rgb, shadow * 0.92);
 	sky = mix(sky, vec3(0.46,0.072,0.033), steel);
 	sky = mix(sky, sky * vec3(0.024,0.06,0.14),night);
 	if (span > 0.0 && ray.y>0.0) {
@@ -187,6 +216,12 @@ void fragment() {
 	ALBEDO *= 1.0-0.63*storm;
 	ALBEDO += flash*vec3(0.17,0.24,0.46)*fresnel;
 	EMISSION = night * (ALBEDO * 0.6 + vec3(0.33,0.092,0.015) * steel * fresnel);
+	// Reflected light is already lit. Retain a little of its radiance
+	// even on water lying in shadow, without lighting up the surf.
+	if (quality > 0) {
+		EMISSION += sky * fresnel * (1.0 - clamp(foam, 0.0, 1.0))
+				* (1.0 - storm * 0.72) * (1.0 - night) * 0.23;
+	}
 	EMISSION += ship.rgb * (0.32*ship.a*fresnel*(1.0-0.7*storm));
 }
 

@@ -94,6 +94,10 @@ There is no network access at runtime.
   `sfo.jpg` and `downtown.jpg`. They are visual details, independent of
   collision and street traffic. Grades, gantries, bridge supports and
   intersection markings are stylized; ramps may not match the photos.
+  Look for arrows on the overhead signs, roadside lamps and cars following
+  the elevated decks. Each row of the in-memory route texture holds 512
+  equally spaced points from one road curve. Cars use that row for both
+  position and heading, including the grade through each interchange.
 
 After import, run `godot --headless -s tests/habitat.gd` for the tree LOD,
 cover, road geometry and page budgets. For visual checks, try a low pass

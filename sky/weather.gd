@@ -5,6 +5,7 @@ var atmosphere := ShaderMaterial.new()
 var ocean := ShaderMaterial.new()
 var cloud_tops := ShaderMaterial.new()
 var ground: ShaderMaterial
+var peninsula: ShaderMaterial
 var marine := ShaderMaterial.new()
 var env := Environment.new()
 var shafts := ShaderMaterial.new()
@@ -116,11 +117,16 @@ func _ready() -> void:
 	add_child(layer)
 	set_hour(hour)
 
-func light_ground(material: ShaderMaterial) -> void:
+func light_ground(material: ShaderMaterial, south: ShaderMaterial = null) -> void:
 	ground = material
 	ground.set_shader_parameter("field", atmosphere.get_shader_parameter("field"))
 	ground.set_shader_parameter("sun", atmosphere.get_shader_parameter("sun"))
 	ground.set_shader_parameter("night", night_amount)
+	peninsula = south
+	if peninsula:
+		peninsula.set_shader_parameter("field", atmosphere.get_shader_parameter("field"))
+		peninsula.set_shader_parameter("sun", direction)
+	ocean.set_shader_parameter("shore_photo", ground.get_shader_parameter("bay"))
 
 func build_rain() -> void:
 	# Depth-limited precipitation in front of opaque geometry, behind the
@@ -183,7 +189,7 @@ func orient(degrees: float, azimuth: float, night: float) -> void:
 	for material in [atmosphere, ocean, cloud_tops, marine, ground, drops, curtain]:
 		if material:
 			material.set_shader_parameter("night", night)
-	for material in [atmosphere, ocean, cloud_tops, shafts, ground, marine, curtain]:
+	for material in [atmosphere, ocean, cloud_tops, shafts, ground, peninsula, marine, curtain]:
 		if material:
 			material.set_shader_parameter("sun", direction)
 	update_lighting()

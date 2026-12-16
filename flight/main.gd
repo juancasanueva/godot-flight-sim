@@ -69,7 +69,7 @@ func _ready() -> void:
 	add_child(audio)
 	add_child(weather)
 	add_child(bay)
-	weather.light_ground(bay.ground)
+	weather.light_ground(bay.ground, bay.peninsula)
 	obstacles.build(bay)
 	bridge.rotation.y = 0.10
 	add_child(bridge)

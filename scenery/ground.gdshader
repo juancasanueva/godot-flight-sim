@@ -14,7 +14,8 @@ uniform sampler2D strait : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D port : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D turf : filter_linear_mipmap, repeat_disable;
 uniform sampler2D micro : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float lod_limits[5];
+uniform float lod_limits[6];
+uniform vec4 city_bounds;
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 
@@ -28,36 +29,52 @@ void vertex() {
 	// Use the main camera even in shadow passes. A vertex arriving at a
 	// parent grid point follows that point through later transitions.
 	vec2 position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-	float step_m = span / 10240.0;
-	vec2 origin = gate_uv * span - vec2(4.0 * step_m);
+	float step_m = span / 20480.0;
+	vec2 origin = gate_uv * span - vec2(8.0 * step_m);
 	vec2 grid = round((position + origin) / step_m);
 	vec3 camera = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
 	camera.xz += origin;
-	for (int i = 0; i < 5; i++) {
+	for (int i = 0; i < 6; i++) {
 		float stride = float(2 << i);
 		vec2 parent = floor(grid / stride + 0.25) * stride;
 		vec2 point = grid * step_m;
 		float dist = length(vec3(point.x, 0.0, point.y) - camera);
 		float collapse = smoothstep(0.75 * lod_limits[i], lod_limits[i], dist);
-		if (i < 3) {
+		if (i < 4) {
 			// Return to the base spacing at all four inset boundaries.
-			collapse = max(collapse, 1.0 - smoothstep(0.0, feather, edge_distance(point)));
+			float edge = edge_distance(point);
+			if (i >= 2) {
+				vec2 city_edge = min(point - city_bounds.xy, city_bounds.zw - point);
+				edge = max(edge, min(city_edge.x, city_edge.y));
+			}
+			collapse = max(collapse, 1.0 - smoothstep(0.0, feather, edge));
 		}
 		grid = mix(grid, parent, collapse);
 	}
-	vec2 map = grid * step_m + vec2(4.0 * step_m);
+	vec2 map = grid * step_m + vec2(8.0 * step_m);
 	float weight = smoothstep(0.0, feather, edge_distance(map));
-	map -= vec2(0.5 * step_m * weight); // fine texel centres
+	map -= vec2(step_m * weight); // fine texel centres
 	VERTEX.xz = map - gate_uv * span - MODEL_MATRIX[3].xz;
 	UV = map / span;
 	altitude = elevation(map);
 	VERTEX.y = altitude;
-	vec2 d = vec2(mix(8.0, 1.0, weight) * step_m, 0.0);
+	vec2 d = vec2(mix(16.0, 2.0, weight) * step_m, 0.0);
 	NORMAL = normalize(vec3(
 		elevation(map - d.xy) - elevation(map + d.xy),
 		2.0 * d.x,
 		elevation(map - d.yx) - elevation(map + d.yx)));
 	steepness = length(NORMAL.xz);
+	// Sub-sample stone relief only on dry slopes. Keep streets and the
+	// sea-level contour anchored to the source terrain.
+	float range_m = length(grid * step_m - camera.xz);
+	float ridges = smoothstep(0.18, 0.60, steepness) * smoothstep(3.0, 12.0, altitude)
+			* (1.0 - smoothstep(260.0, 940.0, range_m));
+	if (ridges > 0.0) {
+		vec2 p = (map - gate_uv * span).yx;
+		vec3 rock = textureLod(micro, p / 94.0, 2.0).grb - 0.5;
+		VERTEX.y += 1.5 * rock.z * ridges;
+		NORMAL = normalize(NORMAL + vec3(rock.x, 0.0, rock.y) * ridges * 0.46);
+	}
 }
 
 // Offsets and sizes in zoom-16 tiles from the bay raster's top-left corner.

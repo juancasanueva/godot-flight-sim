@@ -20,6 +20,7 @@ var _pages := preload("res://scenery/terrain/pages.gd").new()
 var _quality := 1
 var facades: ShaderMaterial
 var ground := ShaderMaterial.new()
+var peninsula := ShaderMaterial.new()
 var _tiles := Tiles.new()
 var _south := SOUTH.get_image()
 var _heights: Image = RELIEF.get_image()
@@ -127,7 +128,7 @@ func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, l
 
 
 func _peninsula() -> void:
-	var material := ShaderMaterial.new()
+	var material := peninsula
 	material.shader = preload("res://scenery/airport/south.gdshader")
 	_pages.setup(self, material)
 	material.set_shader_parameter("south", SOUTH)

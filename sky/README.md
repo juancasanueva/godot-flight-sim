@@ -45,7 +45,7 @@ separately drifting volumes at 1.35–2.9 and 4.1–5.25 km. The clear gap takes
 no samples. Fine noise erodes the cloud rims. Shadow samples spread out
 toward the sun, with an extra contact sample on Balanced and Ultra.
 Sunbeams use the same moving shadow field as the ocean and
-terrain. A fog volume handles the first 4.1 km and occlusion by nearby
+terrain, including the southern peninsula around SFO. A fog volume handles the first 4.1 km and occlusion by nearby
 geometry; the half-resolution sky integrates the more distant shafts.
 For local visibility, the camera samples the same packed noise and deck
 profiles on the CPU. Keep `weather.gd`, `cover.gdshaderinc` and
@@ -58,7 +58,16 @@ cloud, rain and shadow costs and skips ambient occlusion and the lens pass.
 All presets retain automatic exposure, altitude haze and runway contact
 shading. The screen effects run below the HUD and map.
 
-After importing, run `godot --headless -s tests/atmosphere.gd` for seasonal
+On Balanced and Ultra, wave normals also reflect the drifting low cloud
+deck and nearby terrain. A short ray trace through the elevation map
+samples the aerial photo at the first detected ridge. This works even
+when the ridge is off screen, but the trace can miss narrow features.
+Bridges, ships and the skyline retain their separate reflection proxies.
+Performance skips the cloud and terrain traces.
+
+After importing, run `godot --headless -s tests/bay_cinema.gd` to check
+the terrain grids, elevated traffic, reflected textures and SFO shadow
+bindings. Run `godot --headless -s tests/atmosphere.gd` for seasonal
 sun angles, marine inflow, shower drift and rainbow conditions.
 Run `godot --headless -s tests/weather.gd` for clock, lighting,
 precipitation, lightning and reset checks. Run `godot --headless -s tests/immersion.gd`

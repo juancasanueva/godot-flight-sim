@@ -5,7 +5,11 @@ uniform sampler2D north : filter_linear, repeat_disable;
 uniform sampler2D wide : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D detail : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D micro : filter_linear_mipmap, repeat_enable;
+uniform sampler2D field : repeat_enable, filter_linear;
+uniform vec3 sun = vec3(0.0);
+#include "res://sky/cover.gdshaderinc"
 varying vec2 world;
+varying float altitude;
 
 float height(vec2 p) {
 	vec2 height_rg = textureLod(south,p,0.0).rg;
@@ -18,6 +22,7 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xz;
 	UV = (world - vec2(-11354.435,18998.727)) / vec2(38643.66,15457.464);
 	VERTEX.y = height(UV);
+	altitude = VERTEX.y;
 	vec2 d = vec2(1.0/1280.0,1.0/512.0);
 	NORMAL = normalize(vec3(height(UV-d.x*vec2(1,0))-height(UV+d.x*vec2(1,0)),60.38,
 		height(UV-d.y*vec2(0,1))-height(UV+d.y*vec2(0,1))));
@@ -29,5 +34,8 @@ void fragment() {
 	land = cached_photo(land, world);
 	float grit = texture(micro,world/105.0).b - 0.5;
 	ALBEDO = land * (0.71+0.11*grit);
+	if (sun.y > 0.0) {
+		ALBEDO *= cloud_light(vec3(world.x, altitude, world.y), sun, TIME);
+	}
 	ROUGHNESS = 0.9;
 }

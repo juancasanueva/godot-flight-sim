@@ -9,6 +9,8 @@ var _origin: Vector2
 var _scale: float
 var _piers: Array[Transform3D] = []
 var _lanes := PackedVector4Array()
+var _routes: Array[Curve3D] = []
+var _widths: Array[float] = []
 
 
 func build(bay: Node3D, airport: bool) -> void:
@@ -37,6 +39,52 @@ func build(bay: Node3D, airport: bool) -> void:
 	box.material = concrete
 	var structures: MultiMeshInstance3D = bay._scatter(box, _hardware, _colors, 8000)
 	structures.reparent(road)
+	_traffic(road)
+
+
+func _traffic(road: MeshInstance3D) -> void:
+	# Equal arc-length samples let the shader move the fleet at road
+	# speed through bends and overpasses without per-frame CPU uploads.
+	const SAMPLES := 512
+	var atlas := Image.create_empty(SAMPLES, _routes.size(), false, Image.FORMAT_RGBAF)
+	var instances := PackedColorArray()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1989
+	for row in _routes.size():
+		var curve := _routes[row]
+		var length := curve.get_baked_length()
+		for i in SAMPLES:
+			var p := curve.sample_baked(i * length / (SAMPLES - 1))
+			atlas.set_pixel(i, row, Color(p.x, p.y, p.z))
+		for direction in [-1, 1]:
+			var lanes := 3 if _widths[row] >= 13 else (2 if _widths[row] >= 9 else 1)
+			for lane in lanes:
+				var count := ceili(length / (74.0 + lane * 11.0))
+				var speed: float = direction * (26.0 - lane * 2.8)
+				var offset: float = direction * (2.05 + lane * 3.9)
+				var phase := rng.randf()
+				for i in count:
+					var start := (phase + i + rng.randf_range(-0.26, 0.26)) / count
+					instances.append(Color((row + 0.5) / _routes.size(), start, speed / length, offset))
+
+	var cars := MultiMesh.new()
+	cars.transform_format = MultiMesh.TRANSFORM_3D
+	cars.use_custom_data = true
+	cars.mesh = preload("res://scenery/harbor/models.gd").new().car()
+	cars.instance_count = instances.size()
+	for i in instances.size():
+		cars.set_instance_transform(i, Transform3D.IDENTITY)
+		cars.set_instance_custom_data(i, instances[i])
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://scenery/terrain/motorway.gdshader")
+	paint.set_shader_parameter("routes", ImageTexture.create_from_image(atlas))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "FreewayTraffic"
+	batch.multimesh = cars
+	batch.material_override = paint
+	batch.custom_aabb = road.get_aabb().grow(4)
+	batch.visibility_range_end = 3700
+	road.add_child(batch)
 
 
 func _airport() -> void:
@@ -80,10 +128,13 @@ func _route(half: float, points: Array) -> void:
 		var b := path[mini(i+1, path.size()-1)]
 		var tangent := a.direction_to(b) * 0.32
 		curve.add_point(path[i], -tangent * path[i].distance_to(a), tangent * path[i].distance_to(b))
+	_routes.append(curve)
+	_widths.append(half)
 	var samples := curve.get_baked_points()
 	var length := 0.0
 	var next_pier := 20.0
 	var next_sign := 256.0
+	var next_light := 52.0
 	var last_side := Vector3.ZERO
 	for i in samples.size():
 		var center := samples[i]
@@ -99,13 +150,29 @@ func _route(half: float, points: Array) -> void:
 		if length > next_pier:
 			_piers.append(Transform3D(frame.scaled_local(Vector3(half, 1, 1)), center))
 			next_pier += 45.0
+		if length > next_light:
+			var steel := Color(0.16, 0.17, 0.18)
+			var pole := center + side * (half - 0.24)
+			_box(frame, pole + Vector3.UP * 4.7, Vector3(0.19, 9.4, 0.19), steel)
+			_box(frame, pole + Vector3.UP * 9.3 - side * 1.8, Vector3(3.7, 0.18, 0.18), steel)
+			_box(frame, pole + Vector3.UP * 9.2 - side * 3.6, Vector3(1.7, 0.34, 0.74), Color.WHEAT)
+			next_light += 68.0
 		if length > next_sign and half > 10:
 			var steel := Color(0.14, 0.16, 0.16)
 			for edge in [-half, half]:
 				_box(frame, center + side * edge + Vector3.UP * 4, Vector3(0.3, 8, 0.3), steel)
 			_box(frame, center + Vector3.UP * 7.8, Vector3(half*2, 0.45, 0.42), steel)
-			_box(frame, center + Vector3.UP * 7.5 + side * half * 0.55,
-				Vector3(half*0.71, 3.1, 0.22), Color(0.012, 0.13, 0.085))
+			var sign_center := center + Vector3.UP * 7.5 + side * half * 0.55
+			_box(frame, sign_center, Vector3(half*0.71, 3.1, 0.22), Color(0.012, 0.13, 0.085))
+			var enamel := Color(0.76, 0.81, 0.76)
+			for edge in [-1, 1]:
+				_box(frame, sign_center + Vector3.UP * edge * 1.41, Vector3(half*0.68, 0.09, 0.26), enamel)
+				var arrow: Vector3 = sign_center + side * edge * 1.93
+				_box(frame, arrow, Vector3(0.24, 1.84, 0.28), enamel)
+				for tip in [-1, 1]:
+					var tilt := frame * Basis(Vector3.FORWARD, tip * 0.78)
+					var wing: Vector3 = arrow - Vector3.UP * 0.58 - side * tip * 0.37
+					_box(tilt, wing, Vector3(1.11, 0.23, 0.28), enamel)
 			next_sign += 470.0
 
 

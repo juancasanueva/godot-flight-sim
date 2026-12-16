@@ -26,7 +26,7 @@ and north to south, without labels. Accessed 2026-12-16.
   Sample spacing is 3.77 m, not a claim about survey accuracy. To regenerate
   `SUBMERGED` in `relief/tiles.gd`, list the zero-based columns in each row
   whose entire 256² tile plus a 12-pixel margin within the mosaic is below
-  −3 m. These submerged tiles keep the base grid and cast no shadows.
+  −3 m. These submerged tiles skip the finest grids and cast no shadows.
 - USDA, USGS The National Map: Orthoimagery.
   [USGSImageryOnly](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
   (service refreshed June 2024; [NAIP imagery metadata](https://catalog.data.gov/dataset/national-agriculture-imagery-program-naip-imagery)).
@@ -43,10 +43,16 @@ in `bay.gd` uses the same bilinear heights and smooth 150 m blend at the
 inset edges. Flight clearance and placement always use the source data,
 not the camera-dependent mesh.
 
-The closest grid uses one vertex per sample. As distance grows, alternate
-rows and columns slide into the next grid before swapping meshes. The six
-spacings run from 3.77 to 120.76 m by powers of two; the base map starts
-at 30.19 m. Shadow passes follow the flight camera's grid. The material
+On a low pass, the closest grid uses **1.89 m** spacing along the Gate
+corridor and **7.55 m** around downtown and the Bay Bridge. This refines
+the rendered mesh, not the survey: intermediate vertices sample the same
+bilinear elevations, with small procedural rock offsets on dry slopes.
+The source DEM, aerial photos and flight clearance are unchanged.
+
+Half-sized patches limit the finest grid to 256 × 256 quads per draw.
+As distance grows, alternate rows and columns slide into the next grid
+before swapping meshes, up to 120.76 m spacing. Shadow passes follow the
+flight camera's grid. The material
 projects tilted rock strata on steep slopes and darkens wet stone near
 the water. Check heights, shadows and grid transitions with
 `godot --headless --path . -s tests/relief.gd` after import.
