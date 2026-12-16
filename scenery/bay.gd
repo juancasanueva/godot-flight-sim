@@ -11,18 +11,21 @@ const Tiles := preload("res://scenery/relief/tiles.gd")
 const FINE_START := Vector2(Tiles.FINE.position) * (SPAN / 40.0)
 const FINE_SIZE := Vector2(Tiles.FINE.size) * (SPAN / 40.0)
 const FEATHER := 150.0
+const SOUTH := preload("res://scenery/airport/south.png")
 const BAY := preload("res://scenery/bay.jpg")
 const CITY := preload("res://scenery/city.jpg")
 
 var facades: ShaderMaterial
 var ground := ShaderMaterial.new()
 var _tiles := Tiles.new()
+var _south := SOUTH.get_image()
 var _heights: Image = RELIEF.get_image()
 var _fine: Image = GATE.get_image()
 
 
 func _ready() -> void:
 	_landscape()
+	_peninsula()
 	_city()
 
 
@@ -34,8 +37,13 @@ func _sample(x: int, y: int, source: Image = _heights) -> float:
 func height_at(x: float, z: float) -> float:
 	var map := Vector2(x, z) + ORIGIN
 	var p := map / PIXEL - Vector2(0.5, 0.5)
-	if p.x < 0 or p.y < 0 or p.x >= 1279 or p.y >= 1279:
+	if p.x < 0 or p.y < 0 or p.x >= 1279 or p.y >= 1791:
 		return 0.0
+	if p.y >= 1281:
+		return maxf(0, _bilinear(_south, p - Vector2(0,1280)))
+	if p.y >= 1279:
+		var seam := _bilinear(_heights, Vector2(p.x,1279))
+		return maxf(0,lerpf(seam,_bilinear(_south,Vector2(p.x,1)),maxf(0,p.y-1280)))
 	# Match the shader's texel centres and blend before clipping to sea level.
 	var local := map - FINE_START
 	var edge := local.min(FINE_SIZE - local)
@@ -104,3 +112,26 @@ func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, l
 	batch.multimesh = block
 	batch.visibility_range_end = limit
 	add_child(batch)
+
+func _peninsula() -> void:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scenery/airport/south.gdshader")
+	material.set_shader_parameter("south", SOUTH)
+	material.set_shader_parameter("north", RELIEF)
+	material.set_shader_parameter("wide", preload("res://scenery/airport/peninsula.jpg"))
+	material.set_shader_parameter("detail", preload("res://scenery/airport/sfo.jpg"))
+	material.set_shader_parameter("micro", preload("res://scenery/terrain/micro.png"))
+	var patch := PlaneMesh.new()
+	patch.size = Vector2.ONE * (128*PIXEL)
+	patch.subdivide_depth = 127
+	patch.subdivide_width = 127
+	patch.material = material
+	for j in 4:
+		for i in 10:
+			var tile := MeshInstance3D.new()
+			var center := (Vector2(i,j+10)*128 + Vector2.ONE*64.5)*PIXEL - ORIGIN
+			tile.position = Vector3(center.x,0,center.y)
+			tile.mesh = patch
+			tile.custom_aabb = AABB(Vector3(-1933,-16,-1933), Vector3(3866,900,3866))
+			tile.visibility_range_end = 21000
+			add_child(tile)

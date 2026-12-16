@@ -1,0 +1,31 @@
+shader_type spatial;
+uniform sampler2D south : filter_linear, repeat_disable;
+uniform sampler2D north : filter_linear, repeat_disable;
+uniform sampler2D wide : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D detail : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D micro : filter_linear_mipmap, repeat_enable;
+varying vec2 world;
+
+float height(vec2 p) {
+	vec2 height_rg = textureLod(south,p,0.0).rg;
+	if (p.y < 1.0/512.0) {
+		height_rg = textureLod(north,vec2(p.x,1.0),0.0).rg;
+	}
+	return dot(height_rg,vec2(256.0,1.0))*255.0/16.0 - 16.0;
+}
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xz;
+	UV = (world - vec2(-11354.435,18998.727)) / vec2(38643.66,15457.464);
+	VERTEX.y = height(UV);
+	vec2 d = vec2(1.0/1280.0,1.0/512.0);
+	NORMAL = normalize(vec3(height(UV-d.x*vec2(1,0))-height(UV+d.x*vec2(1,0)),60.38,
+		height(UV-d.y*vec2(0,1))-height(UV+d.y*vec2(0,1))));
+}
+void fragment() {
+	vec2 uv = (world - vec2(6035.21,18998.73))/5796.55;
+	vec2 edge = min(uv, 1.0-uv);
+	vec3 land = mix(texture(wide, UV).rgb, texture(detail,uv).rgb, smoothstep(0.0,0.024,min(edge.x,edge.y)));
+	float grit = texture(micro,world/105.0).b - 0.5;
+	ALBEDO = land * (0.71+0.11*grit);
+	ROUGHNESS = 0.9;
+}
