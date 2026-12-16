@@ -9,6 +9,10 @@ uniform sampler2D downtown : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D micro : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 gate_uv;
 uniform float span;
+uniform sampler2D field : repeat_enable, filter_linear;
+uniform vec3 sun = vec3(0.0);
+
+#include "res://sky/cover.gdshaderinc"
 
 varying float altitude;
 varying float steepness;
@@ -72,6 +76,9 @@ void fragment() {
 	vec3 stone = mix(vec3(0.085, 0.069, 0.064), vec3(0.27, 0.24, 0.215), 0.46 + strata.b);
 	land = mix(land, stone, rock * 0.82);
 	ALBEDO = land * 0.72 * (1.0 + grit * (0.10 + detail * 0.72 + rock * 0.58));
+	if (sun.y > 0.0) {
+		ALBEDO *= cloud_light(vec3(p.x, altitude, p.y), sun, TIME);
+	}
 	vec2 gradient = (strata.rg + grain.rg * 0.67) * (detail * 0.32 + rock * 0.68);
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(gradient.x, 0.0, gradient.y));
 	ROUGHNESS = 0.94 - shore * (1.0 - dry) * 0.45;

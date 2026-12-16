@@ -1,18 +1,13 @@
-float noise3(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f*f*(3.0-2.0*f);
-	vec2 uv = i.xz + vec2(37.0,17.0)*i.y + f.xz;
-	vec2 pair = textureLod(field, (uv+0.5)/256.0, 0.0).rg;
-	return mix(pair.x, pair.y, f.y);
-}
+#include "res://sky/cover.gdshaderinc"
 
 float cloud(vec3 p) {
 	float h = (p.y-1.35)/1.55;
+	float coverage = noise3(vec3(p.x*0.19,3.8,p.z*0.19));
 	float profile = smoothstep(0.0, 0.15, h) * (1.0-smoothstep(0.35,1.0,h));
-	vec3 q = p * vec3(0.63,0.96,0.63);
-	float f = noise3(q)*0.55 + noise3(q*2.15)*0.26 + noise3(q*4.5)*0.13 + noise3(q*10.0)*0.06;
-	return max(f - 0.563 - 0.21*(1.0-profile),0.0) * profile * 12.0;
+	vec3 q = p * vec3(0.55,0.93,0.55);
+	float f = noise3(q)*0.49 + noise3(q*2.15)*0.27 + noise3(q*4.5)*0.14
+		+ noise3(q*10.0)*0.066 + noise3(q*23.0)*0.034;
+	return max(f - 0.537 + (coverage-0.5)*0.38 - 0.29*(1.0-profile),0.0) * profile * 12.0;
 }
 
 vec4 clouds(vec3 col, vec3 eye, vec3 d) {
@@ -25,17 +20,26 @@ vec4 clouds(vec3 col, vec3 eye, vec3 d) {
 	float jitter = textureLod(field, d.xy * 5.79, 0.0).b;
 	vec3 light = vec3(0.0);
 	float trans = 1.0;
-	float phase = pow(max(dot(d,sun),0.0),8.0);
+	float mu = max(dot(d,sun),0.0);
+	float phase = pow(mu,12.0);
+	float dusk = 1.0-smoothstep(0.09,0.37,sun.y);
+	vec3 ambient = mix(vec3(0.21,0.31,0.48),vec3(0.16,0.13,0.235),dusk);
+	vec3 direct = mix(vec3(1.38,1.28,1.15),vec3(1.86,0.67,0.34),dusk);
 	for (int i=0; i<36; i++) {
 		float t = a + (float(i)+jitter) * ds;
 		vec3 p = eye + d*t;
 		float v = cloud(p);
 		if (v > 0.005) {
-			float lit = exp(-cloud(p+sun*0.26)*1.6-cloud(p+sun*0.68)*0.75);
-			vec3 indirect = mix(vec3(0.24,0.29,0.4),vec3(0.64,0.76,0.9),smoothstep(1.3,2.8,p.y));
-			vec3 shade = indirect + vec3(1.4,1.04,0.81)*lit*(1.0+1.6*phase);
-			float alpha = 1.0-exp(-v*ds*3.4);
-			light += trans*alpha*mix(shade,col,1.0-exp(-0.034*t));
+			float shadow = cloud(p+sun*0.18)*0.92 + cloud(p+sun*0.55)*1.17
+				+ cloud(p+sun*1.35)*0.87;
+			float lit = exp(-shadow);
+			float height = smoothstep(1.35,2.77,p.y);
+			vec3 indirect = ambient*(0.62+0.93*height) + vec3(0.10,0.065,0.05)*dusk;
+			vec3 shade = indirect + direct*(0.48*lit+0.12*exp(-shadow*0.3))*(1.0+1.5*phase);
+			shade += vec3(1.7,0.54,0.12)*pow(mu,72.0)*lit;
+			// Thin wisps near the sun transmit a warm forward-scattered halo.
+			float alpha = 1.0-exp(-v*ds*3.4*(1.0-0.82*pow(mu,48.0)));
+			light += trans*alpha*mix(shade,col,1.0-exp(-0.026*t));
 			trans *= 1.0-alpha;
 			if (trans < 0.015) { break; }
 		}

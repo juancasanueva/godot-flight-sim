@@ -14,7 +14,7 @@ func test() -> void:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(1600,900)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	viewport.msaa_3d = Viewport.MSAA_2X
+	viewport.use_taa = true
 	root.add_child(viewport)
 	var scene = load("res://flight.tscn").instantiate()
 	viewport.add_child(scene)
@@ -25,9 +25,14 @@ func test() -> void:
 	check(scene.bay.height_at(-1000,-2200) > 100, "Marin Headlands")
 	check(scene.bay.height_at(0,2000) > 10, "Presidio")
 	capture(viewport,"arrival")
-	for i in 3:
+	for i in 4:
 		key(scene, KEY_1+i)
 		check(scene.route == i and scene.clearance > 50, "safe starting location")
+		if i == 3:
+			for j in 5:
+				await process_frame
+			capture(viewport, "cloud_route")
+			check(scene.plane.position.y > 2900, "route above cloud layer")
 		key(scene,KEY_SPACE)
 		var before: Vector3 = scene.plane.position
 		for j in 12:
@@ -37,6 +42,7 @@ func test() -> void:
 		key(scene,KEY_ESCAPE)
 		check(scene.state == scene.PAUSED, "pause")
 	key(scene, KEY_R)
+	check(scene.route == 3 and scene.plane.position.y > 2900, "retry over cloud layer")
 	key(scene, KEY_C)
 	key(scene, KEY_C)
 	await process_frame
@@ -47,6 +53,22 @@ func test() -> void:
 	for j in 8:
 		await process_frame
 	capture(viewport,"clouds")
+	key(scene, KEY_V)
+	key(scene, KEY_H)
+	for j in 6:
+		await process_frame
+	var side = scene.jet.to_local(scene.camera.position)
+	check(scene.jet.visible and abs(side.x) > abs(side.z)*3.0, "side tracking shot")
+	check(not scene.hud.visible, "clean frame")
+	capture(viewport, "side")
+	key(scene, KEY_H)
+	key(scene, KEY_V)
+	check(not scene.jet.visible, "return to forward view")
+	key(scene, KEY_T)
+	key(scene, KEY_3)
+	for j in 8:
+		await process_frame
+	capture(viewport, "sunset")
 	scene.plane.position.y = 0
 	await physics_frame
 	await physics_frame

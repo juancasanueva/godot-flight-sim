@@ -4,6 +4,7 @@ var sunlight := DirectionalLight3D.new()
 var atmosphere := ShaderMaterial.new()
 var ocean := ShaderMaterial.new()
 var cloud_tops := ShaderMaterial.new()
+var ground: ShaderMaterial
 var env := Environment.new()
 
 func _ready() -> void:
@@ -15,17 +16,16 @@ func _ready() -> void:
 	env.sky.process_mode = Sky.PROCESS_MODE_REALTIME
 	env.sky.sky_material = atmosphere
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.86
+	env.ambient_light_energy = 0.84
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 5
 	env.glow_enabled = true
-	env.glow_intensity = 0.44
+	env.glow_intensity = 0.64
 	env.glow_bloom = 0.023
 	env.fog_enabled = true
-	env.fog_density = 0.000075
+	env.fog_density = 0.000046
 	env.fog_sky_affect = 0
-	env.fog_light_color = Color("a8c4df")
-	env.fog_sun_scatter = 0.28
+	env.fog_sun_scatter = 0.13
 	env.ssao_enabled = true
 	env.ssao_radius = 1.5
 	env.ssao_intensity = 1.8
@@ -63,18 +63,27 @@ func _ready() -> void:
 	add_child(layer)
 	set_sun(9.0, true)
 
+func light_ground(material: ShaderMaterial) -> void:
+	ground = material
+	ground.set_shader_parameter("field", atmosphere.get_shader_parameter("field"))
+	ground.set_shader_parameter("sun", atmosphere.get_shader_parameter("sun"))
+
 func set_sun(degrees: float, morning := false) -> void:
-	var direction := Vector3(1, 0, 0.62) if morning else Vector3(-1, 0, 0.25)
+	var direction := Vector3(1, 0, 0.73) if morning else Vector3(-1, 0, 0.25)
 	direction = direction.normalized()
 	direction.y = tan(deg_to_rad(degrees))
 	direction = direction.normalized()
 	sunlight.look_at(-direction)
 	var warmth := smoothstep(4.0, 40.0, degrees)
-	sunlight.light_color = Color("ffb57e").lerp(Color("fff7ec"), warmth)
-	sunlight.light_energy = lerpf(1.65, 2.9, warmth)
+	sunlight.light_color = Color("ffb287").lerp(Color("fff7ec"), warmth)
+	sunlight.light_energy = lerpf(1.86, 2.9, warmth)
+	env.tonemap_exposure = lerpf(0.93, 0.72, warmth)
+	env.fog_light_color = Color("aea6b6").lerp(Color("94adc7"), warmth)
 	atmosphere.set_shader_parameter("sun", direction)
 	ocean.set_shader_parameter("sun", direction)
 	cloud_tops.set_shader_parameter("sun", direction)
+	if ground:
+		ground.set_shader_parameter("sun", direction)
 
 func noise_field() -> ImageTexture:
 	# Two adjacent volume slices packed into RG, independent wave noise in B.

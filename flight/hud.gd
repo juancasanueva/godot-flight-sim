@@ -31,9 +31,9 @@ func _draw() -> void:
 	var y := size.y
 	var pad := 58.0
 	var cruising: bool = game.state == game.FLYING
-	draw_texture_rect(fade,Rect2(0,y-310,size.x,310),false,Color(1,1,1,0.67 if cruising else 1))
+	draw_texture_rect(fade,Rect2(0,y-310,size.x,310),false,Color(1,1,1,0.49 if cruising else 0.89))
 	draw_set_transform(Vector2(size.x,180),PI)
-	draw_texture_rect(fade,Rect2(0,0,size.x,180),false,Color(1,1,1,0.62))
+	draw_texture_rect(fade,Rect2(0,0,size.x,180),false,Color(1,1,1,0.32))
 	draw_set_transform(Vector2.ZERO)
 	if cruising:
 		var course := wrapf(-rad_to_deg(plane.yaw),0,360)
@@ -53,7 +53,7 @@ func _draw() -> void:
 		if game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
 		if game.clock < 10:
-			label_at(Vector2(x,y-48),"C   Camera        T   Light        H   HUD        Esc   Pause",17,CLOUD,false,true)
+			label_at(Vector2(x,y-48),"C   Camera        V   Side        T   Light        H   HUD        Esc   Pause",17,CLOUD,false,true)
 		return
 
 	for i in 3:
@@ -62,9 +62,9 @@ func _draw() -> void:
 	label_at(Vector2(pad+52,60),"BAY  FLIGHT",23,CLOUD,true)
 	label_at(Vector2(size.x-pad-210,58),"F-16    /    FREE FLIGHT",17,CLOUD,true)
 	var titles := [game.STARTS[game.route][2],"","Flight paused","Ground contact","Flight area limit"]
-	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    0%d   —   03" % (game.route+1),17,GOLD,true)
+	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    0%d   —   04" % (game.route+1),17,GOLD,true)
 	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)
-	label_at(Vector2(pad,y-35),"1  2  3   Routes      W / S   Throttle      Arrows   Steer      T   Light      F11   Fullscreen",17)
+	label_at(Vector2(pad,y-35),"1  2  3  4   Routes      W / S   Throttle      Arrows   Steer      T   Light      F11   Fullscreen",17)
 	fly_rect = Rect2(size.x-pad-222,y-139,222,64)
 	draw_rect(fly_rect,Color.WHITE if fly_rect.has_point(get_local_mouse_position()) else GOLD)
 	var verb := "FLY" if game.state == game.READY else ("RESUME" if game.state == game.PAUSED else "RETRY")

@@ -34,9 +34,12 @@ void fragment() {
 	edge.x += 0.045 * sin(style * 37.0) * (1.0 - curtain);
 	edge.y += 0.034 * cos(style * 29.0) * office;
 	vec2 pane = 1.0 - smoothstep(edge - 0.04, edge + 0.04, inset);
-	float panes = pane.x * pane.y;
-	float detail = 1.0 - smoothstep(0.17, 0.88, length(fwidth(cells)));
-	float windows = mix(4.0 * edge.x * edge.y, panes, detail);
+	// Vertical mullions disappear before horizontal floors on receding facades.
+	// Filter each direction independently to retain the readable bands.
+	vec2 keep = 1.0 - smoothstep(vec2(0.22), vec2(0.87), fwidth(cells));
+	vec2 glazing = mix(2.0 * edge, pane, keep);
+	float detail = min(keep.x, keep.y);
+	float windows = glazing.x * glazing.y;
 	windows *= step(0.005, style) * (1.0 - crown);
 	float blinds = noise_cell(floor(cells) + 71.0 * style);
 	float lit = smoothstep(0.986, 0.998, blinds) * detail;
@@ -44,7 +47,10 @@ void fragment() {
 	glass *= 1.0 + detail * (blinds - 0.5) * 0.63;
 	vec3 wall = mix(COLOR.rgb, glass, windows) * shade;
 	// Narrow roof fascia and bands under the slab edges.
-	wall *= 1.0 - 0.23 * detail * step(0.435, inset.y);
+	wall *= 1.0 - 0.28 * keep.y * step(0.421, inset.y);
+	float ribs = smoothstep(0.4,0.48,abs(fract(span / 7.5) - 0.5));
+	wall *= 1.0 - 0.22 * ribs * office * (1.0 - smoothstep(1.7,5.4,fwidth(span)));
+	wall += vec3(0.008,0.026,0.053) * curtain * shade * windows;
 	wall = mix(wall, COLOR.rgb, 0.6 * (1.0 - smoothstep(0.25, 0.95, UV.y - UV.x)));
 
 	// Service plant, steel trusses and the translucent tower crowns use no glazing.

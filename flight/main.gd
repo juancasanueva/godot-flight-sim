@@ -2,9 +2,10 @@ extends Node3D
 
 enum { READY, FLYING, PAUSED, CRASH, LIMIT }
 const STARTS := [
-	[Vector3(-1640, 310, -250), 99.0, "Golden Gate"],
-	[Vector3(8900, 430, 1770), 213.0, "Downtown"],
-	[Vector3(3640, 550, -1200), 286.0, "Pacific approach"],
+	[Vector3(-1640, 310, -250), 123.0, "Golden Gate"],
+	[Vector3(7980, 354, 2240), 231.0, "Downtown"],
+	[Vector3(3640, 550, -1200), 255.0, "Pacific approach"],
+	[Vector3(0, 3220, 5500), 152.0, "Above the clouds"],
 ]
 const SUN_ANGLES := [9.0, 47.0, 6.0]
 var plane := preload("res://flight/motion.gd").new()
@@ -20,6 +21,7 @@ var state := READY
 var route := 0
 var sun_preset := 0
 var view := 0
+var profile_view := false
 var orbit := Vector2.ZERO
 var clock := 0.0
 var dragging := false
@@ -31,6 +33,7 @@ var clearance := 0.0
 func _ready() -> void:
 	add_child(weather)
 	add_child(bay)
+	weather.light_ground(bay.ground)
 	obstacles.build(bay)
 	bridge.rotation.y = 0.10
 	add_child(bridge)
@@ -53,6 +56,7 @@ func start(index: int, mode := READY) -> void:
 	orbit = Vector2.ZERO
 	clock = 0
 	view = 0
+	profile_view = false
 	place_jet()
 	move_camera(0)
 
@@ -78,8 +82,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_SPACE, KEY_ENTER, KEY_ESCAPE: toggle()
 		KEY_R: start(route, FLYING)
-		KEY_1, KEY_2, KEY_3: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
+		KEY_1, KEY_2, KEY_3, KEY_4: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
+		KEY_V:
+			profile_view = not profile_view
+			orbit = Vector2.ZERO
+			move_camera(0)
 		KEY_C:
+			profile_view = false
 			view = (view + 1) % 3
 			orbit = Vector2.ZERO
 			move_camera(0)
@@ -129,21 +138,30 @@ func move_camera(dt: float) -> void:
 	camera_bank = lerpf(camera_bank, plane.roll * 0.27, lag)
 	if not dragging:
 		orbit = orbit.lerp(Vector2.ZERO, lag)
-	var showcase := state == READY
+	var showcase := state == READY and not profile_view
 	var turn := orbit.x
 	if showcase:
-		turn += -0.143 + 0.07 * sin(clock * 0.16)
+		var angle: float = [0.375, -0.024, 0.17, 0.77][route]
+		turn += angle + 0.10 * sin(clock * 0.14)
+	if profile_view:
+		turn += 1.49
 	var frame := Basis.from_euler(Vector3(camera_pitch, camera_yaw, camera_bank))
 	var offset := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, -orbit.y)
-	var behind := Vector3(0, 5.6, 20.0) if view == 0 else Vector3(0, 8, 29)
+	var behind := Vector3(0, 6.6, 23.8) if view == 0 else Vector3(0, 12, 35)
 	if showcase:
-		behind = Vector3(0, 6.0, 18.5)
+		behind = Vector3(0, 6.1, 21.0) if route != 3 else Vector3(0, 10.1, 27.0)
+	if profile_view:
+		behind = Vector3(0, 9.5, 37.5)
 	var aspect := get_viewport().get_visible_rect().size.aspect()
-	camera.fov = clampf(47.0 / minf(aspect / 1.45, 1.0), 47, 94)
-	jet.visible = view != 2 or showcase
+	var lens := 35.0 if profile_view else 47.0
+	camera.fov = clampf(lens / minf(aspect / 1.45, 1.0), lens, 94)
+	jet.visible = view != 2 or showcase or profile_view
 	if not jet.visible:
 		camera.transform = Transform3D(plane.attitude(0.65) * offset, plane.position)
 		return
 	camera.position = plane.position + frame * offset * behind
-	var focus := plane.position + frame * offset * Vector3(0, 1.65, 0)
+	var lift := 2.3 if showcase else (3.4 if view == 0 else 4.8)
+	if profile_view:
+		lift = 0.9
+	var focus := plane.position + frame * offset * Vector3(0, lift, 0)
 	camera.look_at(focus, frame.y)

@@ -8,6 +8,8 @@ const ORIGIN := GATE_UV * SPAN
 const RELIEF := preload("res://scenery/relief.png")
 const BAY := preload("res://scenery/bay.jpg")
 const CITY := preload("res://scenery/city.jpg")
+
+var ground := ShaderMaterial.new()
 var _heights: Image = RELIEF.get_image()
 
 
@@ -33,7 +35,7 @@ func height_at(x: float, z: float) -> float:
 
 
 func _landscape() -> void:
-	var material := ShaderMaterial.new()
+	var material := ground
 	material.shader = preload("res://scenery/ground.gdshader")
 	material.set_shader_parameter("relief", RELIEF)
 	material.set_shader_parameter("bay", BAY)
