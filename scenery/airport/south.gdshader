@@ -35,7 +35,7 @@ void fragment() {
 	float grit = texture(micro,world/105.0).b - 0.5;
 	ALBEDO = land * (0.71+0.11*grit);
 	if (sun.y > 0.0) {
-		ALBEDO *= cloud_light(vec3(world.x, altitude, world.y), sun, TIME);
+		ALBEDO *= cloud_light(vec3(world.x, altitude, world.y), sun, cloud_time);
 	}
 	ROUGHNESS = 0.9;
 }

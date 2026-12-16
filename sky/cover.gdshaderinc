@@ -1,3 +1,5 @@
+uniform float cloud_time;
+
 float noise3(vec3 p) {
 	vec3 i = floor(p);
 	vec3 f = fract(p);
@@ -5,6 +7,11 @@ float noise3(vec3 p) {
 	vec2 uv = i.xz + vec2(37.0,17.0)*i.y + f.xz;
 	vec2 pair = textureLod(field, (uv+0.5)/256.0, 0.0).rg;
 	return mix(pair.x, pair.y, f.y);
+}
+
+float front_strength(vec2 p) {
+	float axis = p.x + 0.42*p.y + 1.2*sin(0.47*p.y);
+	return smoothstep(-0.4,0.42,cos(axis*0.32));
 }
 
 // Coordinates in kilometres in the low deck's moving frame. Keep the
@@ -24,5 +31,6 @@ float cloud_light(vec3 world_pos, vec3 to_sun, float time) {
 	float coverage = noise3(vec3(p.x*0.19,3.8,p.z*0.19));
 	vec3 q = p * vec3(0.55,0.93,0.55);
 	float f = noise3(q)*0.49 + noise3(q*2.15)*0.27 + 0.12 + (coverage-0.5)*0.38;
+	f += 0.12*(front_strength(p.xz)-0.75);
 	return 1.0 - 0.41*smoothstep(0.46,0.68,f);
 }

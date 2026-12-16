@@ -29,7 +29,10 @@ streaks below the cloud deck. In storms, a forked discharge illuminates a
 nearby patch of the clouds and changes the light on the scene; a synthesized
 rumble follows. The first strike is one second after selection.
 
-Dense showers move with the low deck over a background of drizzle.
+Fly east across the Bay in rain to leave the darker cloud bank. A curved
+front travels west with the low deck at 13 m/s. Sunlight, haze, cloud cover
+and rain intensity change together. Rain and thunderstorm modes retain
+light drizzle in the gaps; fair mode stays dry.
 `atmosphere/showers.gdshader` integrates the slanted columns out to 12 km,
 stopping at opaque geometry. The broader rain bands still drive gusts,
 turbulence, runway wetness and nearby precipitation; fair weather restores still air. In cockpit view
@@ -40,10 +43,13 @@ water film instead of rendering a second view of the airport.
 
 ## Rendering
 
-The sky and the transparent cloud-top surface share a ray march through two
+The sky and a depth-clipped pass over opaque surfaces share a ray march through two
 separately drifting volumes at 1.35–2.9 and 4.1–5.25 km. The clear gap takes
-no samples. Fine noise erodes the cloud rims. Shadow samples spread out
-toward the sun, with an extra contact sample on Balanced and Ultra.
+no samples. Inside a bank, samples cluster near the camera so the nearest
+wisps stay visible on long horizontal sightlines. Shadow samples spread out
+toward the sun, with an extra contact sample at 30 steps or more.
+Haze thins rapidly above the marine layer. Two procedural inland ridges
+extend the horizon beyond the terrain; they are not surveyed or collidable.
 Sunbeams use the same moving shadow field as the ocean and
 terrain, including the southern peninsula around SFO. A fog volume handles the first 4.1 km and occlusion by nearby
 geometry; the half-resolution sky integrates the more distant shafts.
@@ -58,6 +64,13 @@ cloud, rain and shadow costs and skips ambient occlusion and the lens pass.
 All presets retain automatic exposure, altitude haze and runway contact
 shading. The screen effects run below the HUD and map.
 
+With an adaptive target in F2, the monitor compares the measured GPU
+frame time with the target every half second. Two over-budget windows
+reduce cloud samples before reducing resolution. Three windows with
+headroom restore resolution first. Performance, Balanced and Ultra allow
+12–18, 16–30 and 22–44 low-deck samples respectively. The upper deck
+uses about 40% as many. Manual resolution keeps the preset maximum.
+
 On Balanced and Ultra, wave normals also reflect the drifting low cloud
 deck and nearby terrain. A short ray trace through the elevation map
 samples the aerial photo at the first detected ridge. This works even
@@ -65,6 +78,9 @@ when the ridge is off screen, but the trace can miss narrow features.
 Bridges, ships and the skyline retain their separate reflection proxies.
 Performance skips the cloud and terrain traces.
 
+Run `godot --headless -s tests/fronts.gd` for the front, both cloud decks,
+weather replay and adaptive sample limits. Set `BAY_CAPTURE` to an existing
+directory and omit `--headless` to save views inside each deck and at dawn.
 After importing, run `godot --headless -s tests/bay_cinema.gd` to check
 the terrain grids, elevated traffic, reflected textures and SFO shadow
 bindings. Run `godot --headless -s tests/atmosphere.gd` for seasonal

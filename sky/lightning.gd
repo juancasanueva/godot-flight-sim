@@ -41,12 +41,22 @@ func strike(camera: Camera3D) -> void:
 	ahead = ahead.normalized().rotated(Vector3.UP,rng.randf_range(-0.49,0.49))
 	global_position = camera.global_position + ahead*rng.randf_range(4900,7400)
 	global_position.y = 1820
-	var right := ahead.cross(Vector3.UP)
+	draw_at(global_position, camera)
+	delay = 1.6
+
+func draw_at(point: Vector3, camera: Camera3D) -> void:
+	global_position = point
+	var right := (point-camera.global_position).cross(Vector3.UP).normalized() if camera else Vector3.RIGHT
+	if right == Vector3.ZERO:
+		right = Vector3.RIGHT
+	# Rebuild the recorded channel without advancing the live storm RNG.
+	var saved := rng.state
+	rng.seed = hash(point)
 	channel.clear_surfaces()
 	channel.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	trace(Vector3.ZERO, right, 48, 5.4, rng.randf_range(-9,9))
 	channel.surface_end()
-	delay = 1.6
+	rng.state = saved
 
 func trace(start: Vector3, right: Vector3, steps: int, width: float, drift: float) -> void:
 	var p := start

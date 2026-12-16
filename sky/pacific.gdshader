@@ -50,6 +50,17 @@ vec3 scattering(vec3 dir, float elevation) {
 #include "res://sky/clouds.gdshaderinc"
 #include "res://sky/beam.gdshaderinc"
 
+// Two world-anchored Coast Range profiles beyond the surveyed terrain.
+// The open Pacific stays clear. Heights and distances are in kilometres.
+float ridge(vec3 eye, vec3 d, float range_km, float scale) {
+	vec3 p = eye + d*range_km;
+	float inland = smoothstep(-0.74,-0.23,p.x/range_km);
+	vec3 q = vec3(p.x*0.19,7.0,p.z*0.19);
+	float peaks = noise3(q)*0.54 + noise3(q*2.7)*0.27 + noise3(q*7.9)*0.13 + noise3(q*21.0)*0.06;
+	float height = (0.18 + peaks*peaks*1.72)*scale;
+	return inland*(1.0-smoothstep(height-0.045,height+0.045,p.y));
+}
+
 // Keep the low-sun disk out of the half-resolution pass. Its opacity
 // comes from the same optical depth as the silver lining on the clouds.
 void sky() {
@@ -76,7 +87,7 @@ void sky() {
 		air += sunset * vec3(0.52,0.085,0.01)*pow(mu,18.0);
 		air += dusk * vec3(0.22,0.045,0.075) * exp(-abs(d.y-0.18)*6.0);
 		// Thin upper-level streaks remain overhead when flying above the deck.
-		vec2 q = (eye.xz+vec2(TIME*0.022,0.0)+d.xz*(8.0-eye.y)/max(0.04,d.y))*vec2(0.17,0.55);
+		vec2 q = (eye.xz+vec2(drift*0.022,0.0)+d.xz*(8.0-eye.y)/max(0.04,d.y))*vec2(0.17,0.55);
 		float wisps = noise3(vec3(q,1.0))*0.54 + noise3(vec3(q*2.7,4.0))*0.31
 			+ noise3(vec3(q*7.0,8.0))*0.15;
 		wisps = smoothstep(0.48,0.8,wisps) * smoothstep(0.04,0.4,d.y);
@@ -88,12 +99,24 @@ void sky() {
 			dark += vec3(0.022,0.039,0.069)*pow(mu,18.0);
 			air = mix(air,dark,night);
 		}
-		air = mix(air,vec3(0.14,0.19,0.26)*(1.0-0.91*night)*(0.64+0.36*haze),storm);
+		vec2 column = eye.xz + d.xz*min(10.0,1.6/max(0.01,d.y)) + vec2(drift*0.013,0.0);
+		float local = storm*mix(0.25,1.0,front_strength(column));
+		air = mix(air,vec3(0.14,0.19,0.26)*(1.0-0.91*night)*(0.64+0.36*haze),local);
+		float occlusion = 0.0;
+		if (d.y < 0.1) {
+			float distant = ridge(eye,d,49.0,1.85);
+			float foothills = ridge(eye,d,32.0,1.03);
+			vec3 slate = mix(vec3(0.105,0.163,0.27),vec3(0.006,0.011,0.024),night);
+			float clarity = (1.0-0.85*local)*(1.0-0.51*pow(mu,14.0));
+			air = mix(air,slate,distant*0.24*clarity);
+			air = mix(air,slate,foothills*0.38*clarity);
+			occlusion = max(distant,foothills);
+		}
 		if (flash > 0.0) {
 			float pulse = max(0.0,dot(d,normalize(strike-eye)));
 			air += flash*vec3(0.32,0.42,0.79)*pow(pulse,8.0);
 		}
-		vec4 bank = clouds(air,eye,d);
+		vec4 bank = clouds(air,eye,d,32.0);
 		COLOR = bank.rgb + (1.0-bank.a)*air;
 		// Continue the near fog grid out to the cloud base. Sample the same
 		// projected holes along each sightline so the rays follow the sun.
@@ -104,14 +127,14 @@ void sky() {
 			float jitter = 0.41 + 0.18*textureLod(field,d.xy*5.79,0.0).b;
 			for (int i=0; i<14; i++) {
 				float t = 4.1 + (float(i)+jitter)*length_km/14.0;
-				rays += beam(eye+d*t,sun,TIME);
+				rays += beam(eye+d*t,sun,drift);
 			}
 			vec3 tint = mix(vec3(0.87,0.93,1.0),vec3(1.0,0.65,0.24),dusk);
 			strength *= smoothstep(-0.02,0.08,d.y)*smoothstep(0.0,0.1,sun.y);
 			COLOR *= 1.0 - 0.29*strength*smoothstep(0.0,5.0,length_km);
 			COLOR += tint*rays*length_km*0.009*strength;
 		}
-		ALPHA = 1.0-bank.a;
+		ALPHA = (1.0-bank.a)*(1.0-occlusion);
 	} else {
 		float radius = length(d-sun);
 		vec3 aureole = vec3(3.5,1.17,0.26)*exp(-19.0*radius);

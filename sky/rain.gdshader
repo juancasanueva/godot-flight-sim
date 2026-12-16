@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
 
 uniform float intensity;
+uniform float drift;
 uniform float night;
 uniform vec3 streak = vec3(-5.5,-21.0,1.5);
 varying float strength;
@@ -9,7 +10,7 @@ varying float strength;
 void vertex() {
 	// Keep the lattice in world space; expose ribbons along relative motion.
 	vec3 fall = vec3(-5.5,-21.0,1.5);
-	vec3 offset = mod(MODEL_MATRIX[3].xyz + TIME*fall - CAMERA_POSITION_WORLD, 40.0) - 20.0;
+	vec3 offset = mod(MODEL_MATRIX[3].xyz + drift*fall - CAMERA_POSITION_WORLD, 40.0) - 20.0;
 	float distance = length(offset);
 	vec3 side = normalize(cross(offset,streak));
 	vec3 p = offset + streak*VERTEX.y*min(0.026,1.3/length(streak)) + side*VERTEX.x*0.026;

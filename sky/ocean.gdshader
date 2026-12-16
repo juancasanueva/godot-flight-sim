@@ -189,7 +189,7 @@ void fragment() {
 	// Project the wave-reflected sightline into the moving low deck.
 	// Use its low frequencies: capillary waves smear out the fine detail.
 	if (quality > 0 && ray.y > 0.085) {
-		float cloud = (1.0 - cloud_light(world, ray, TIME)) / 0.41;
+		float cloud = (1.0 - cloud_light(world, ray, cloud_time)) / 0.41;
 		vec3 vapor = mix(vec3(0.88, 0.91, 0.95), light, dusk);
 		vapor = mix(vapor, vec3(0.16, 0.18, 0.23), storm);
 		sky = mix(sky, vapor, cloud * smoothstep(0.085, 0.22, ray.y) * 0.85);
@@ -212,7 +212,7 @@ void fragment() {
 	water *= (0.78+0.52*texture(field, p/179000.0+wind*0.02).b)*mix(1.0,0.094,night);
 	vec3 froth = mix(vec3(0.74,0.86,0.86), vec3(0.044,0.078,0.122), night);
 	ALBEDO = mix(mix(water,sky,fresnel) + highlight, froth, clamp(foam,0.0,1.0));
-	ALBEDO *= cloud_light(world, sun, TIME);
+	ALBEDO *= cloud_light(world, sun, cloud_time);
 	ALBEDO *= 1.0-0.63*storm;
 	ALBEDO += flash*vec3(0.17,0.24,0.46)*fresnel;
 	EMISSION = night * (ALBEDO * 0.6 + vec3(0.33,0.092,0.015) * steel * fresnel);

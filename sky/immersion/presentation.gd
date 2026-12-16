@@ -6,6 +6,8 @@ var game: Node3D
 var wind := Vector3.ZERO
 var wetness := 0.0
 var quality := 1
+const CLOUD_LIMITS := [18,30,44]
+var cloud_samples := 30
 var lens := ColorRect.new()
 var optics := ShaderMaterial.new()
 var spray := MultiMeshInstance3D.new()
@@ -58,22 +60,26 @@ func setup(scene: Node3D) -> void:
 func set_quality(index: int) -> void:
 	quality = clampi(index,0,2)
 	var sky = game.weather
-	for mat in [sky.atmosphere, sky.cloud_tops]:
-		mat.set_shader_parameter("samples", [18,30,44][quality])
+	set_cloud_samples(CLOUD_LIMITS[quality])
 	sky.env.ssao_enabled = quality > 0
 	sky.sunlight.directional_shadow_max_distance = [1250,2300,3200][quality]
 	sky.rain.multimesh.visible_instance_count = [2200,3600,4400][quality]
 	optics.set_shader_parameter("taps", 6 if quality == 2 else 4)
 	lens.visible = quality > 0
 
+func set_cloud_samples(count: int) -> void:
+	cloud_samples = clampi(count, [12,16,22][quality], CLOUD_LIMITS[quality])
+	for mat in [game.weather.atmosphere, game.weather.cloud_tops]:
+		mat.set_shader_parameter("samples", cloud_samples)
+
 func update(dt: float) -> void:
 	var sky = game.weather
 	var p: Vector3 = game.jet.global_position
 	var speed: float = game.cinema.proxy.speed if game.cinema.replay else game.plane.speed
 	sky.visibility_at(game.camera.global_position)
-	var rain: float = sky.rain_at(p)
+	var rain: float = sky.precipitation_at(p)
 	var phase: float = sky.drift + p.x*0.0013 + p.z*0.003
-	wind = rain * Vector3(-7-3*sin(phase*1.7), 2*sin(phase*5.2)+sin(phase*13), 4+2*cos(phase))
+	wind = sky.rain_at(p) * Vector3(-7-3*sin(phase*1.7), 2*sin(phase*5.2)+sin(phase*13), 4+2*cos(phase))
 	sky.drops.set_shader_parameter("intensity", rain*0.88)
 	if rain > 0:
 		var streak: Vector3 = wind + game.jet.global_basis.z * speed

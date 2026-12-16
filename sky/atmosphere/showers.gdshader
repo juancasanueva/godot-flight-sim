@@ -45,7 +45,7 @@ void fragment() {
 		if (t > far_km+0.25) { break; }
 		vec3 p = eye + dir*t;
 		vec2 q = p.xz + vec2(drift*0.013,0.0) + vec2(0.16,-0.06)*p.y;
-		float core = smoothstep(0.48,0.96,rain_band(q));
+		float core = smoothstep(0.48,0.96,rain_band(q))*mix(0.15,1.0,front_strength(q));
 		float veil = noise3(vec3(q.x*6.0,p.y*0.45,q.y*6.0));
 		float base = 1.0-smoothstep(1.18,1.59,p.y);
 		float weight = smoothstep(-0.25,0.25,far_km-t);

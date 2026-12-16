@@ -30,6 +30,8 @@ var warmth := 0.0
 var drift := 0.0
 var volume: Image
 var haze_factor := 1.0
+var local_front := 1.0
+var lightning_energy := 0.0
 var cloud_amount := 0.0
 var haze := Color.WHITE
 
@@ -50,6 +52,8 @@ func _ready() -> void:
 	env.glow_bloom = 0.023
 	env.fog_enabled = true
 	env.fog_density = 0.000046
+	# The sky already integrates cloud extinction. A second fog tint would
+	# leave a bright seam at the edge of the depth-clipped cloud pass.
 	env.fog_sky_affect = 0
 	env.fog_sun_scatter = 0.13
 	env.adjustment_enabled = true
@@ -107,9 +111,9 @@ func _ready() -> void:
 	add_child(sea)
 	# Looking down above cloud base hits terrain, not the sky pass.
 	var layer := MeshInstance3D.new()
-	layer.mesh = PlaneMesh.new()
-	layer.mesh.size = Vector2(130000, 130000)
-	layer.position.y = 1350
+	layer.mesh = QuadMesh.new()
+	layer.mesh.size = Vector2(2,2)
+	layer.extra_cull_margin = 90000
 	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cloud_tops.shader = preload("res://sky/cloud_tops.gdshader")
 	cloud_tops.set_shader_parameter("field", field)
@@ -198,7 +202,7 @@ func update_lighting(flash := 0.0) -> void:
 	var night := night_amount
 	var light := Color("ffb287").lerp(Color("fff7ec"),warmth).lerp(Color("98baf9"),night)
 	sunlight.light_color = light.lerp(Color("bbceff"),storm*0.53+flash*0.43)
-	sunlight.light_energy = lerpf(lerpf(1.86,2.9,warmth),0.26,night)*(1-0.8*storm) + flash*1.1
+	lightning_energy = flash*1.1
 	env.tonemap_exposure = lerpf(lerpf(0.93,0.72,warmth),0.91,night)
 	haze = Color("aea6b6").lerp(Color("94adc7"),warmth).lerp(Color("697a90"),storm)
 	haze = haze.lerp(Color("283654"),night).lerp(Color("a0afdc"),flash*0.47)
@@ -207,7 +211,6 @@ func update_lighting(flash := 0.0) -> void:
 	env.adjustment_contrast = lerpf(lerpf(1.045,1.025,warmth),1.0,night)
 	env.glow_intensity = lerpf(0.64,0.78,night)
 	env.glow_bloom = 0.023*(1-night)
-	env.fog_sun_scatter = lerpf(0.13,0.01,night)*(1-storm)
 	shafts.set_shader_parameter("strength", (1-night)*(1-storm)*smoothstep(0,0.11,direction.y))
 	marine.set_shader_parameter("inflow", 1.0 - 0.62*warmth*(1.0-night)*(1.0-storm))
 	curtain.set_shader_parameter("bow", (1.0-night)*smoothstep(0.0,0.09,direction.y) if condition == 1 else 0.0)
@@ -226,10 +229,46 @@ func set_weather(index: int) -> void:
 	age = 10.0
 	update_lighting()
 
-func _process(dt: float) -> void:
-	drift += dt
-	for material in [atmosphere, cloud_tops, marine, curtain]:
+func _set_drift(seconds: float) -> void:
+	drift = seconds
+	for material in [atmosphere, cloud_tops, marine, curtain, shafts, drops]:
 		material.set_shader_parameter("drift", drift)
+	for material in [ground, peninsula, ocean]:
+		if material:
+			material.set_shader_parameter("cloud_time", drift)
+
+func _strike_light() -> float:
+	for material in [atmosphere, cloud_tops]:
+		material.set_shader_parameter("strike",bolt.global_position*0.001)
+	return exp(-18*age) + 0.61*exp(-23*absf(age-0.18))
+
+# The caller suspends live processing while scrubbing. Recreate the optical
+# pulse, but never reschedule thunder or consume a live random strike.
+func seek_weather(seconds: float, time_hour: float, mode: int, fog: bool,
+		strike_age := 10.0, strike_at := Vector3.ZERO) -> void:
+	_set_drift(seconds)
+	if condition != mode:
+		set_weather(mode)
+	env.volumetric_fog_enabled = fog
+	set_hour(time_hour)
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		visibility_at(camera.global_position)
+		_place_rain(camera)
+	bolt.clear()
+	age = strike_age
+	if condition == 2 and age < 0.62:
+		bolt.draw_at(strike_at, camera)
+		var flash := _strike_light()
+		bolt.illuminate(flash,0)
+		update_lighting(flash)
+
+func _place_rain(camera: Camera3D) -> void:
+	# Keep the draw bounds near the camera without moving the world lattice.
+	rain.global_position = camera.global_position.snapped(Vector3.ONE*40.0) - Vector3.ONE*20.0
+
+func _process(dt: float) -> void:
+	_set_drift(drift + dt)
 	if cycling:
 		set_hour(hour + dt*0.1)
 	if not rain.visible:
@@ -237,8 +276,7 @@ func _process(dt: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return
-	# Keep the draw bounds near the camera without moving the world lattice.
-	rain.global_position = camera.global_position.snapped(Vector3.ONE*40.0) - Vector3.ONE*20.0
+	_place_rain(camera)
 	if condition == 2:
 		until_strike -= dt
 		age += dt
@@ -246,9 +284,7 @@ func _process(dt: float) -> void:
 			bolt.strike(camera)
 			age = 0
 			until_strike = bolt.rng.randf_range(5.5,11.0)
-			for material in [atmosphere, cloud_tops]:
-				material.set_shader_parameter("strike",bolt.global_position*0.001)
-		var flash := exp(-18*age) + 0.61*exp(-23*absf(age-0.18)) if age < 0.62 else 0.0
+		var flash := _strike_light() if age < 0.62 else 0.0
 		bolt.illuminate(flash,dt)
 		if age < 0.62+dt:
 			update_lighting(flash)
@@ -285,11 +321,21 @@ func _noise(p: Vector3) -> float:
 	var rg := a.lerp(b,f.z)
 	return lerpf(rg.r,rg.g,f.y)
 
+# A curved leading edge in the low deck's moving frame. Mirror front_strength
+# in cover.gdshaderinc so the boundary crosses flight and scenery together.
+func front_at(world: Vector3) -> float:
+	var p := world*0.001
+	var axis := p.x + drift*0.013 + 0.42*p.z + 1.2*sin(0.47*p.z)
+	return smoothstep(-0.4,0.42,cos(axis*0.32))
+
 # Keep the broad band driving handling and runway wetness independent of
 # the fine structure used to render distant showers.
 func rain_at(world: Vector3) -> float:
 	var p := world*0.001 + Vector3.RIGHT*drift*0.013
 	return storm*(0.78 + 0.22*sin(p.x*2.7 + p.z*1.3 + sin(p.z*2.2)))
+
+func precipitation_at(world: Vector3) -> float:
+	return rain_at(world)*lerpf(0.15,1.0,front_at(world))
 
 # Embedded cells sweep west with the low deck. Mirror rain_band in cover.gdshaderinc.
 func shower_at(world: Vector3) -> float:
@@ -298,18 +344,22 @@ func shower_at(world: Vector3) -> float:
 	var p := world*0.001 + Vector3.RIGHT*drift*0.013
 	var band := sin(p.x*2.7 + p.z*1.3 + sin(p.z*2.2))
 	var core := _noise(Vector3(p.x*0.42,2.6,p.z*0.29)) + band*0.105
-	return storm*(0.17 + 0.06*band + 0.77*smoothstep(0.39,0.69,core))
+	return storm*lerpf(0.15,1.0,front_at(world))*(0.17 + 0.06*band + 0.77*smoothstep(0.39,0.69,core))
 
 func visibility_at(eye: Vector3) -> void:
-	haze_factor = 0.19 + 0.81*exp(-maxf(0,eye.y)/2400)
+	local_front = front_at(eye)
+	var height := maxf(0,eye.y)
+	haze_factor = 0.19 + 0.58*exp(-height/2400) + 0.23*exp(-height/380)
 	cloud_amount = smoothstep(0.01,0.65,_cloud(eye))
 	_apply_visibility()
 
 func _apply_visibility() -> void:
-	env.fog_density = (0.000046 + storm*0.000122)*haze_factor + cloud_amount*0.011
+	var aerosol := storm*lerpf(0.25,1.0,local_front)
+	sunlight.light_energy = lerpf(lerpf(1.86,2.9,warmth),0.26,night_amount)*(1-0.8*aerosol) + lightning_energy
+	env.fog_sun_scatter = lerpf(0.13,0.01,night_amount)*(1-aerosol)
+	env.fog_density = (0.000046 + aerosol*0.000122)*haze_factor + cloud_amount*0.004
 	var mist := Color("b9cada").lerp(Color("344366"),night_amount)
 	env.fog_light_color = haze.lerp(mist, cloud_amount*0.75)
-	env.fog_sky_affect = cloud_amount*0.92
 
 # Mirror the density profiles in clouds.gdshaderinc, including gaps and wind shear.
 func _cloud(world: Vector3) -> float:
@@ -331,4 +381,5 @@ func _cloud(world: Vector3) -> float:
 	var f := _noise(q)*0.49 + _noise(q*2.15)*0.27 + _noise(q*4.5)*0.14
 	var rim := q + Vector3(0.47,0.25,-0.41)*(f-0.45)
 	f += _noise(rim*10)*0.075 + _noise(rim*23)*0.045 + _noise(rim*49)*0.02 - 0.02
+	f += 0.12*(front_at(world)-0.75)
 	return (f-0.537 + 0.26*shower_at(world) + (coverage-0.5)*0.38 - 0.29*(1-profile))*profile*12

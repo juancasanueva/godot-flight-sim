@@ -28,7 +28,9 @@ float cloud(vec3 p, bool high, bool detail) {
 	} else {
 		f += 0.05;
 	}
-	float rain = storm > 0.0 ? storm*rain_band(p.xz) : 0.0;
+	float band = front_strength(p.xz);
+	f += 0.12*(band-0.75);
+	float rain = storm > 0.0 ? storm*mix(0.15,1.0,band)*rain_band(p.xz) : 0.0;
 	return max(f - 0.537 + 0.26*rain + (coverage-0.5)*0.38 - 0.29*(1.0-profile),0.0) * profile * 12.0;
 }
 
@@ -45,17 +47,20 @@ float optical_depth(vec3 p, bool high, float density) {
 	return tau*min(span*1.25,1.15);
 }
 
-vec4 deck(vec3 col, vec3 eye, vec3 d, bool high) {
+vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
 	vec2 heights = high ? vec2(4.1,5.25) : vec2(1.35,2.9);
 	vec3 wind = high ? vec3(0.027,0.0,0.011) : vec3(0.013,0.0,0.0);
-	float dy = abs(d.y) < 0.001 ? 0.001 : d.y;
+	float dy = abs(d.y) < 0.00001 ? 0.00001 : d.y;
 	vec2 limits = (heights - eye.y) / dy;
 	float a = max(min(limits.x,limits.y),0.0);
-	float b = min(max(limits.x,limits.y),32.0);
+	float b = min(max(limits.x,limits.y),limit);
 	if (b <= a) { return vec4(0.0); }
 	int steps = high ? (samples*4+9)/10 : samples;
-	float ds = (b-a)/float(steps);
-	float jitter = textureLod(field, d.xy * 5.79, 0.0).b;
+	// Quadratic intervals resolve nearby wisps even on a 32 km sightline.
+	// Blend back to equal steps when the entire slab is distant.
+	float focus = 1.0-smoothstep(0.0,2.0,a);
+	float jitter = 0.30 + textureLod(field, d.xy * 5.79, 0.0).b*0.40;
+	float edge = a;
 	vec3 light = vec3(0.0);
 	float trans = 1.0;
 	float mu = max(dot(d,sun),0.0);
@@ -64,7 +69,11 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high) {
 	vec3 ambient = mix(vec3(0.21,0.31,0.48),vec3(0.16,0.13,0.235),dusk);
 	vec3 direct = mix(vec3(1.38,1.28,1.15),vec3(1.86,0.67,0.34),dusk);
 	for (int i=0; i<steps; i++) {
-		float t = a + (float(i)+jitter) * ds;
+		float x = float(i+1)/float(steps);
+		float next_edge = mix(a,b,mix(x,x*x,focus));
+		float ds = next_edge-edge;
+		float t = edge + jitter*ds;
+		edge = next_edge;
 		vec3 p = eye + d*t + wind*drift;
 		float v = cloud(p,high,true);
 		if (v > 0.005) {
@@ -76,7 +85,8 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high) {
 			vec3 shade = indirect + direct*(0.48*lit+0.12*exp(-shadow*0.3))*(1.0+1.5*phase);
 			shade += vec3(1.7,0.54,0.12)*pow(mu,72.0)*lit;
 			shade *= mix(vec3(1.0), vec3(0.019,0.035,0.064), night);
-			shade = mix(shade, (shade*0.15 + vec3(0.013,0.025,0.053)*(1.0-night)),storm);
+			float local = storm*mix(0.25,1.0,front_strength((eye+d*t).xz+vec2(drift*0.013,0.0)));
+			shade = mix(shade, (shade*0.15 + vec3(0.013,0.025,0.053)*(1.0-night)),local);
 			if (flash > 0.0) {
 				vec3 dist = (eye + d*t) - strike;
 				shade += vec3(1.9,2.1,3.8)*flash*exp(-dot(dist,dist)*0.18);
@@ -93,9 +103,9 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high) {
 
 
 // March only the occupied slabs, composite in ray order from any altitude.
-vec4 clouds(vec3 col, vec3 eye, vec3 d) {
+vec4 clouds(vec3 col, vec3 eye, vec3 d, float limit) {
 	bool descending = d.y < 0.0;
-	vec4 front = deck(col,eye,d,descending);
+	vec4 front = deck(col,eye,d,descending,limit);
 	if (front.a > 0.985) { return front; }
-	return front + (1.0-front.a)*deck(col,eye,d,!descending);
+	return front + (1.0-front.a)*deck(col,eye,d,!descending,limit);
 }
