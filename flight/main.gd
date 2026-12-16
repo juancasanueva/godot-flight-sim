@@ -434,6 +434,8 @@ func _process(dt: float) -> void:
 			Input.start_joy_vibration(pad.device,minf(bump*0.42,1),minf(bump*0.18,1),0.07)
 	life.update(dt)
 	presentation.update(dt)
+	bay.set_traffic_time(coast.elapsed)
+	bay.set_street_weather(weather.precipitation_at(camera.global_position),weather.night_amount)
 	beacon.visible = show_hud and not cinema.replay and not cinema.photo and not cinema.tracking
 	if beacon.visible:
 		beacon.refresh(book,camera.position)

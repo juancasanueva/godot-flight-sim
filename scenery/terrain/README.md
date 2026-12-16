@@ -76,8 +76,10 @@ GPU compression and mipmaps. The two rows at y=74 and 76 overlap to
 meet the edge of the airport inset.
 
 The nearest page loads first, at most one per frame. Performance retains
-two pages, Balanced and Ultra up to four, with a larger search radius
-on Ultra. Page slots are shared across the two terrain materials.
+two pages, Balanced up to four and Ultra up to eight, with centre search
+radii of 2.0, 2.45 and 3.8 km. Photos blend back to the wider mosaics
+with camera distance and at tile borders. Ultra extends the area showing
+the local zoom-16 imagery, not the underlying pixel resolution. Page slots are shared across the two terrain materials.
 At altitude or outside coverage the original mosaics remain available.
 There is no network access at runtime.
 

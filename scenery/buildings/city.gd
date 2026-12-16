@@ -4,6 +4,7 @@ extends RefCounted
 
 const FOOTPRINTS := preload("res://scenery/buildings/sf.res")
 const Blocks := preload("res://scenery/buildings/districts/blocks.gd")
+const Landmarks := preload("res://scenery/buildings/landmarks.gd")
 const PAINT := [
 	Color(0.54, 0.48, 0.42), Color(0.45, 0.40, 0.35), Color(0.62, 0.57, 0.49),
 	Color(0.54, 0.55, 0.53), Color(0.37, 0.39, 0.41), Color(0.39, 0.29, 0.23),
@@ -22,6 +23,8 @@ static func build(bay: Node3D) -> ShaderMaterial:
 		var height := data[i].y
 		var outline := data.slice(i + 1, i + 1 + count)
 		i += 1 + count
+		if outline[0] in Landmarks.REPLACED:
+			continue
 		var center := Vector2.ZERO
 		for point in outline:
 			center += point
@@ -34,6 +37,8 @@ static func build(bay: Node3D) -> ShaderMaterial:
 		var seed_value := hash(center) % 10000
 		var paint: Color = PAINT[seed_value % PAINT.size()]
 		paint.a = 0.04 + seed_value * 0.00009
+		if count == 4 and height > 9 and height < 32 and patch.courtyard(outline, center, ground, height, paint):
+			continue
 		if height < 34:
 			paint = blocks.residence(outline, center, ground, height, seed_value, paint)
 		# 555 California: fluted bronze walls, with a second tier over the offices.
@@ -53,6 +58,9 @@ static func build(bay: Node3D) -> ShaderMaterial:
 	var transmitter := Patch.new()
 	transmitter.sutro(bay)
 	transmitter.install(bay, material)
+	var sites := Landmarks.new()
+	sites.palace(bay, Patch.new(), material)
+	sites.park(bay, Patch.new(), material)
 	blocks.install(bay)
 	return material
 
@@ -64,6 +72,28 @@ class Patch:
 	var indices := PackedInt32Array()
 	var obstacles: Array = []
 	var tallest := 0.0
+	var courts := 0
+
+	func courtyard(ring: PackedVector2Array, center: Vector2, ground: float, h: float, paint: Color) -> bool:
+		# Only carve broad, nearly rectangular apartment blocks.
+		for i in 4:
+			var edge := ring[i] - ring[i-1]
+			if edge.length() < 33 or edge.length() > 84:
+				return false
+			if absf(edge.normalized().dot(ring[i].direction_to(ring[(i+1)%4]))) > 0.08:
+				return false
+		courts += 1
+		for i in 4:
+			var a := ring[i-1]
+			var b := ring[i]
+			var wing := PackedVector2Array([a, b, b.lerp(center, 0.54), a.lerp(center, 0.54)])
+			extrude(wing, ground, h, paint)
+			var rail := PackedVector2Array([a, b, b.lerp(center, 0.04), a.lerp(center, 0.04)])
+			extrude(rail, ground+h, 0.95, Color(0.65,0.61,0.53,0), rail, 0)
+			var axis := (b-a).angle()
+			var plant := rectangle(((a+b)*0.5).lerp(center, 0.27), Vector2(4,1.9), axis)
+			extrude(plant, ground+h, 2.2, Color(0.21,0.25,0.28,0), plant, 0)
+		return true
 
 	func extrude(ring: PackedVector2Array, base: float, height: float, paint: Color,
 			top := PackedVector2Array(), skirt := 8.0) -> void:
@@ -188,7 +218,7 @@ class Patch:
 						extrude(mast, y + 30 + 15 * j, 15, white if j % 2 == 0 else red, mast, 0)
 		tallest = 285
 
-	func install(bay: Node3D, material: ShaderMaterial) -> void:
+	func install(bay: Node3D, material: ShaderMaterial, site := "") -> void:
 		if vertices.is_empty():
 			return
 		var arrays := []
@@ -203,5 +233,10 @@ class Patch:
 		batch.mesh = mesh
 		batch.material_override = material
 		batch.visibility_range_end = 20000 if tallest > 45 else 6500
+		if site:
+			batch.name = site
+			batch.visibility_range_end = 11000
+		if courts:
+			batch.set_meta("courts", courts)
 		batch.set_meta("prisms", obstacles)
 		bay.add_child(batch)

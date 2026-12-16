@@ -31,8 +31,9 @@ height in meters from `hgt_median_m`), then its (east, south) vertices.
 The renderer samples local terrain under each building, batches indexed
 walls and roofs by square kilometer and culls low-rise cells beyond 6.5 km.
 The collision grid uses those same outlines, interpolating the section of
-tapered buildings at the aircraft's height. Courtyards and secondary rings
-are filled; terrain slopes, roof shapes, equipment, windows and colors are
+tapered buildings at the aircraft's height. Secondary rings are not in the source cache; broad rectangular
+mid-rise lots have illustrative open courts, parapets and rooftop plants.
+Elsewhere, holes are filled; terrain slopes, roof shapes, equipment, windows and colors are
 approximations. Median height may miss a narrow tower on a wide podium.
 Salesforce Tower, Transamerica Pyramid and Sutro Tower use original,
 hand-shaped geometry. 555 California Street keeps its surveyed fluted
@@ -57,6 +58,23 @@ and an approximate grid around Alamo Square. The strips share the terrain
 height sampler. Lane widths, sidewalk joints, crosswalks and parking are
 illustrative. Not every road is covered, and the surface can clip into
 steep terrain or vegetation. Detail batches retire by 2.4 km.
+
+## Ballpark and rotunda
+
+Fly over **Oracle Park** (7810, 4610) from the bay to see the open
+diamond, stepped grandstand, canopy, lights and scoreboard. The **Palace
+of Fine Arts** (2629, 1889) replaces the sealed rotunda and flank shells
+with an open dome, paired columns and curved colonnades. These are original
+interpretations of the local aerials, not measured architectural models.
+The same section outlines drive collision even when distant details retire.
+
+Curbside furniture streams in one kilometre cell per frame, nearest first.
+Signals, lamps and benches shrink into the pavement at the preset limit.
+Rain darkens the asphalt; projected highlights approximate reflections of
+the paired lamps, without tracing rays through other buildings. Check these
+districts after import with `godot --headless -s tests/neighborhoods.gd`.
+
+## Rebuild district kit
 
 To regenerate the meshes locally, run the Blender command below from
 the project root. The bundled copy was built with Blender MCP's local

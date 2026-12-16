@@ -7,7 +7,7 @@ const EMPTY := Vector2(-1, -1)
 
 var _materials: Array[ShaderMaterial]
 var _centers: Dictionary[Vector2, String]
-var _resident := [EMPTY, EMPTY, EMPTY, EMPTY]
+var _resident := [EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY]
 var _wanted: Array[Vector2] = []
 var _previous := Vector3.INF
 var _quality := -1
@@ -30,7 +30,7 @@ func _nearest(camera: Vector3, quality: int) -> void:
 	_previous = camera
 	_quality = quality
 	_wanted.clear()
-	var range_m: float = [2000, 2450, 2900][quality]
+	var range_m: float = [2000, 2450, 3800][quality]
 	var position := Vector2(camera.x, camera.z)
 	var distances := {}
 	for center in _centers:
@@ -39,13 +39,17 @@ func _nearest(camera: Vector3, quality: int) -> void:
 			_wanted.append(center)
 			distances[center] = distance
 	_wanted.sort_custom(func(a, b): return distances[a] < distances[b])
-	_wanted.resize(mini(2 if quality == 0 else 4, _wanted.size()))
+	_wanted.resize(mini(2 << quality, _wanted.size()))
+	for material in _materials:
+		material.set_shader_parameter("page_reach", range_m)
 	for i in _resident.size():
-		if _resident[i] != EMPTY and not _wanted.has(_resident[i]):
+		if _resident[i] != EMPTY and (i >= (2 << quality) or not _wanted.has(_resident[i])):
 			_set_page(i, EMPTY, null)
 
 
 func update(camera: Vector3, quality: int) -> void:
+	for material in _materials:
+		material.set_shader_parameter("page_camera", camera)
 	if quality != _quality or camera.distance_squared_to(_previous) > 80 * 80:
 		_nearest(camera, quality)
 	for center in _wanted:

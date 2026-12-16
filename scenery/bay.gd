@@ -18,6 +18,9 @@ const CITY := preload("res://scenery/city.jpg")
 var _detail := preload("res://scenery/terrain/detail.gd").new()
 var _pages := preload("res://scenery/terrain/pages.gd").new()
 var _quality := 1
+var furniture: Node3D
+var street := ShaderMaterial.new()
+var _traffic: Array[ShaderMaterial] = []
 var facades: ShaderMaterial
 var ground := ShaderMaterial.new()
 var peninsula := ShaderMaterial.new()
@@ -33,6 +36,19 @@ func _ready() -> void:
 	_city()
 	for airport in [false, true]:
 		preload("res://scenery/terrain/freeways.gd").new().build(self, airport)
+	for cars in find_children("FreewayTraffic", "MultiMeshInstance3D", true, false):
+		_traffic.append(cars.material_override)
+
+
+func set_traffic_time(seconds: float) -> void:
+	for paint in _traffic:
+		paint.set_shader_parameter("elapsed", seconds)
+
+
+func set_street_weather(wetness: float, night: float) -> void:
+	ground.set_shader_parameter("wetness", wetness)
+	street.set_shader_parameter("wetness", wetness)
+	street.set_shader_parameter("night", night)
 
 
 func set_quality(index: int) -> void:
@@ -102,9 +118,11 @@ func _process(_delta: float) -> void:
 		_tiles.update(camera.global_position)
 		_detail.update(camera.global_position, _quality)
 		_pages.update(camera.global_position, _quality)
+		furniture.update(self, camera.global_position, _quality)
 
 
 func _city() -> void:
+	furniture = preload("res://scenery/buildings/districts/corners.gd").new()
 	facades = preload("res://scenery/buildings/city.gd").build(self)
 
 

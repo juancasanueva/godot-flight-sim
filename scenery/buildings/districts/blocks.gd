@@ -89,6 +89,10 @@ func _streets() -> void:
 		var length := a.distance_to(b)
 		var angle := axis.angle() - PI / 2
 		_add("Street", (a+b)/2, 0, angle, Vector3(1, 1, length))
+		if length > 33:
+			var curb := axis.orthogonal() * 6.8
+			_add("Corners", a + 12*axis + curb, 0, angle)
+			_add("Corners", b - 12*axis - curb, 0, angle + PI)
 		for j in range(16, int(length)-15, 10):
 			var seed_value := hash(a + axis*j)
 			if seed_value % 3 == 0:
@@ -104,15 +108,26 @@ func install(bay: Node3D) -> void:
 	var kit := preload("res://scenery/buildings/districts/kit.glb").instantiate()
 	var finish := ShaderMaterial.new()
 	finish.shader = preload("res://scenery/harbor/paint.gdshader")
-	var street := ShaderMaterial.new()
+	var street: ShaderMaterial = bay.street
 	street.shader = preload("res://scenery/buildings/districts/avenue.gdshader")
 	for parameter in ["relief", "gate", "fine_start", "fine_size", "feather", "span", "gate_uv"]:
 		street.set_shader_parameter(parameter, bay.ground.get_shader_parameter(parameter))
 	var strip := PlaneMesh.new()
 	strip.size = Vector2(17, 1)
-	strip.subdivide_width = 5
+	strip.subdivide_width = 15
 	strip.subdivide_depth = 31
-	var meshes := {"Street": strip, "Parked": preload("res://scenery/harbor/models.gd").new().car()}
+	var car := preload("res://scenery/harbor/models.gd").new()
+	for side in [-1, 1]:
+		for z in [-1.57, 1.57]:
+			car.box(side*0.89, 0.35, z, 0.26, 0.7, 0.74, Color(0.02,0.02,0.02))
+			car.box(side*0.90, 0.35, z, 0.28, 0.39, 0.4, car.WHITE)
+		car.box(side*0.85, 1.26, 0.32, 0.19, 0.67, 0.14, car.WHITE)
+		car.box(side*1.03, 1.18, -1.02, 0.33, 0.14, 0.23, car.STEEL)
+	var meshes := {"Street": strip, "Parked": car.car()}
+	bay.furniture.cells = _batches["Corners"]
+	_batches.erase("Corners")
+	bay.furniture.name = "StreetFurniture"
+	bay.add_child(bay.furniture)
 	for model: MeshInstance3D in kit.get_children():
 		meshes[String(model.name)] = model.mesh
 	for kind in _batches:

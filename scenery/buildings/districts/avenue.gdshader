@@ -1,19 +1,37 @@
 shader_type spatial;
+uniform float wetness = 0.0;
+uniform float night = 0.0;
 #include "res://scenery/relief/height.gdshaderinc"
 
 // Lateral distance to centre line and metres to the closest junction.
 varying vec2 block;
+varying vec3 eye;
+varying float road_length;
+instance uniform bool furniture = false;
+uniform float furniture_range = 750.0;
 
 void vertex() {
+	if (furniture) {
+		vec3 anchor = MODEL_MATRIX[3].xyz;
+		anchor.y += elevation(anchor.xz + gate_uv * span);
+		float d = distance(MAIN_CAM_INV_VIEW_MATRIX[3].xyz, anchor);
+		VERTEX *= 1.0 - smoothstep(furniture_range*0.68, furniture_range, d);
+	}
 	float span_z = length(MODEL_MATRIX[2].xyz);
-	block = vec2(VERTEX.x, (0.5 - abs(VERTEX.z)) * span_z);
+	road_length = span_z;
+	block = vec2(VERTEX.x, (0.5 + VERTEX.z) * span_z);
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	VERTEX.y += max(0.0, elevation(p + gate_uv * span)) + 0.19;
 	if (span_z > 5.0) {
 		// Lower one overlap in the intersection, not the parked cars.
 		VERTEX.y -= 0.04 * abs(MODEL_MATRIX[0].x);
+		float end = min(block.y, span_z - block.y);
+		VERTEX.y += 0.14 * step(6.0, abs(VERTEX.x)) * smoothstep(8.5, 13.0, end);
+		vec3 view = MAIN_CAM_INV_VIEW_MATRIX[3].xyz - (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		eye = vec3(dot(view, MODEL_MATRIX[0].xyz), view.y, dot(view, MODEL_MATRIX[2].xyz)/span_z);
 	} else {
 		block.y = -1.0;
+		eye = vec3(0.0);
 	}
 }
 
@@ -24,7 +42,7 @@ void fragment() {
 	ALBEDO = COLOR.rgb;
 	if (block.y >= -0.001) {
 		float x = abs(block.x);
-		float y = block.y;
+		float y = min(block.y, road_length - block.y);
 		float fade = 1.0 - smoothstep(0.2, 1.5, length(fwidth(block)));
 		float median = 1.0 - smoothstep(0.06, 0.15, abs(x - 0.18));
 		float verge = 1.0 - smoothstep(0.05, 0.15, abs(x - 3.5));
@@ -37,6 +55,22 @@ void fragment() {
 		vec3 walk = vec3(0.38,0.36,0.32) * (1.0 - 0.43 * joint * fade);
 		walk *= mix(0.61, 1.0, smoothstep(6.0,6.35,x));
 		ALBEDO = mix(asphalt, walk, step(6.0, x) * step(8.5, y));
-		ROUGHNESS = 0.88;
+		float curb = step(5.96, x) * step(x, 6.32) * step(9.0, y);
+		float ramp = step(6.32, x) * step(x, 7.3) * step(9.0, y) * step(y, 10.1);
+		ALBEDO = mix(ALBEDO, vec3(0.67,0.07,0.028), curb * step(y, 16.0));
+		ALBEDO = mix(ALBEDO, vec3(0.88,0.53,0.03), ramp);
+		float wet = wetness * (1.0 - 0.7 * step(6.0, x) * step(8.5, y));
+		ALBEDO *= 1.0 - 0.38 * wet;
+		ROUGHNESS = mix(0.88, 0.13, wet);
+		if (wet * night > 0.0 && road_length > 33.0) {
+			// Project the mirrored pair of corner lamps onto the road plane.
+			vec2 reflected = block - eye.xz * (7.72 / max(eye.y, 0.4));
+			vec2 a = (reflected - vec2(4.97,12.0)) / vec2(1.05,3.8);
+			vec2 b = (reflected - vec2(-4.97,road_length-12.0)) / vec2(1.05,3.8);
+			float streak = 1.0 / (0.42 + min(dot(a,a), dot(b,b)));
+			EMISSION = vec3(2.1,1.05,0.4) * wet * night * streak;
+		}
+	} else if (COLOR.a < 0.75 && COLOR.a > 0.25) {
+		EMISSION = COLOR.rgb * night * 5.0;
 	}
 }

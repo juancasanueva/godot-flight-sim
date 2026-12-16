@@ -1,12 +1,13 @@
 shader_type spatial;
 
+uniform float elapsed;
 uniform sampler2D routes : filter_linear, repeat_disable;
 
 void vertex() {
 	// Each row runs from one deck endpoint to the other. The sign of
 	// speed chooses the heading; the signed lane offset stays fixed.
 	float speed = INSTANCE_CUSTOM.z;
-	float phase = fract(INSTANCE_CUSTOM.y + TIME * speed);
+	float phase = fract(INSTANCE_CUSTOM.y + elapsed * speed);
 	float step_uv = 1.0 / float(textureSize(routes, 0).x);
 	vec2 uv = vec2(mix(step_uv * 0.5, 1.0 - step_uv * 0.5, phase), INSTANCE_CUSTOM.x);
 	vec3 center = textureLod(routes, uv, 0.0).xyz;

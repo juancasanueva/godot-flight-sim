@@ -105,6 +105,12 @@ void fragment() {
 	// The environment supplies reflections; vary the sky tint at grazing angles.
 	float fresnel = pow(1.0 - clamp(dot(NORMAL,VIEW),0.0,1.0), 4.0);
 	ALBEDO += vec3(0.09,0.14,0.18) * fresnel * spec;
-	ROUGHNESS = mix(0.85, 0.22 - 0.12 * curtain, spec);
+	// Bow each curtain-wall pane slightly between its mullions. Reflections
+	// follow the view while the pane boundaries stay fixed on the building.
+	vec3 up = mat3(VIEW_MATRIX) * vec3(0.0,1.0,0.0);
+	vec3 tangent = cross(up, NORMAL);
+	vec2 bend = (fract(cells) - 0.5) * (0.06 + 0.09 * blinds);
+	NORMAL = normalize(NORMAL + (tangent*bend.x + up*bend.y) * curtain * spec * detail);
+	ROUGHNESS = mix(0.85, 0.22 - 0.12 * curtain + (blinds-0.5)*0.07*detail, spec);
 	METALLIC = spec * (0.23 + 0.41 * curtain);
 }
