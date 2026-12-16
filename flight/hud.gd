@@ -68,12 +68,20 @@ func _draw() -> void:
 		label_at(Vector2(size.x-214,y-50),str(roundi(plane.position.y * 3.28084)),46,CLOUD,true)
 		draw_rect(Rect2(pad,y-34,144,4),Color(1,1,1,0.35))
 		draw_rect(Rect2(pad,y-34,144*plane.throttle,4),GOLD)
+		var book = game.book
+		if book.finished:
+			label_at(Vector2(x,137),book.result,20,GOLD,true,true)
+		elif not book.points().is_empty():
+			var target: Vector3 = book.points()[book.gate] - plane.position
+			var heading := wrapf(rad_to_deg(atan2(target.x,-target.z)),0,360)
+			var line := "GATE  %02d / %02d      •      %03d°      %.2f km      •      %.1f s"
+			label_at(Vector2(x,134),line % [book.gate+1,book.points().size(),heading,target.length()/1000,book.seconds],18,GOLD,true,true)
 		if game.runway.rolling:
 			var prompt := "W   Accelerate      ↓   Lift off"
 			if game.runway.landed:
 				prompt = "LANDED    /    S   Brake" if plane.speed > 0 else "LANDED    /    W   Go again"
 			label_at(Vector2(x,y-112),prompt,18,GOLD,true,true)
-		elif game.route == 6 and plane.position.y < 240:
+		elif game.route in [6,9] and plane.position.y < 240:
 			var help := "Hold S   Assisted landing" if not game.runway.assist else "LANDING ASSIST    /    Steer to cancel"
 			label_at(Vector2(x,y-112),help,18,GOLD,true,true)
 		elif game.clearance < 65:
@@ -88,7 +96,7 @@ func _draw() -> void:
 	label_at(Vector2(pad+52,60),"BAY  FLIGHT",23,CLOUD,true)
 	label_at(Vector2(size.x-pad-210,58),"F-16    /    FREE FLIGHT",17,CLOUD,true)
 	var titles := [game.STARTS[game.route][2],"","Flight paused","Ground contact","Flight area limit"]
-	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    0%d   —   09" % (game.route+1),17,GOLD,true)
+	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    %02d   —   12" % (game.route+1),17,GOLD,true)
 	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)
 	label_at(Vector2(pad,y-35),"1 – 9   Routes      W / S   Throttle      Arrows   Steer      I   Cockpit      T   Light      B   Weather      Y   Time lapse      F   Fog",17)
 	fly_rect = Rect2(size.x-pad-222,y-139,222,64)

@@ -11,10 +11,15 @@ const STARTS := [
 	[Vector3.ZERO, 0.0, "SFO approach"],
 	[Vector3(4200,160,-1270), 126.0, "Alcatraz"],
 	[Vector3(8640,155,3440), 301.0, "Bay Bridge"],
+	[Vector3.ZERO,0.0,"Rain at dusk"],
+	[Vector3(-2150,320,380),80.0,"Strait circuit"],
+	[Vector3(11100,370,23800),346.4,"Peninsula run"],
 ]
 const HOURS := [7.0, 12.0, 17.5, 23.0]
 var pad := preload("res://flight/pilot/controller.gd").new()
 var audio := preload("res://flight/pilot/soundscape.gd").new()
+var book := preload("res://flight/activity/logbook.gd").new()
+var beacon := preload("res://flight/activity/beacon.gd").new()
 var plane := preload("res://flight/motion.gd").new()
 var obstacles := preload("res://flight/obstacles.gd").new()
 var bay := preload("res://scenery/bay.gd").new()
@@ -61,6 +66,7 @@ func _ready() -> void:
 	harbor.setup(bay, weather)
 	add_child(coast)
 	coast.setup(bay)
+	add_child(beacon)
 	add_child(airport)
 	airport.setup(bay)
 	add_child(jet)
@@ -80,11 +86,18 @@ func start(index: int, mode := READY) -> void:
 	cinema.reset()
 	audio.reset()
 	runway.reset()
-	if index == 5 or index == 6:
-		runway.start(plane,index == 6)
+	if index == 9:
+		weather.cycling = false
+		sun_preset = 2
+		weather.set_hour(17.65)
+		weather.set_weather(1)
+		sync_lights()
+	if index in [5,6,9]:
+		runway.start(plane,index != 5)
 	else:
 		plane.spawn(STARTS[index][0], STARTS[index][1])
-	effects.trim.extension = 1.0 if index in [5,6] else 0.0
+	book.begin(plane,index)
+	effects.trim.extension = 1.0 if index in [5,6,9] else 0.0
 	effects.vapor.clear()
 	instruments = false
 	sway = Vector2.ZERO
@@ -171,6 +184,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_SPACE, KEY_ENTER, KEY_ESCAPE: toggle()
 		KEY_R: start(route, FLYING)
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
+		KEY_0: start(9,FLYING)
+		KEY_O: start(11 if route == 10 else 10,FLYING)
 		KEY_V:
 			cinema.tracking = false
 			profile_view = not profile_view
@@ -249,6 +264,8 @@ func _physics_process(dt: float) -> void:
 		state = CRASH
 	elif p.x < -9900 or p.x > 21000 or p.z < -16000 or p.z > 30000 or p.y > 5800:
 		state = LIMIT
+	if state == FLYING:
+		book.advance(plane,runway,dt)
 
 func place_jet() -> void:
 	var p := plane.position
@@ -289,6 +306,9 @@ func _process(dt: float) -> void:
 		camera.translate_object_local(Vector3(sin(clock*42),cos(clock*55),0)*bump*(0.012 if instruments else 0.06))
 		if pad.device >= 0 and pad.device in Input.get_connected_joypads():
 			Input.start_joy_vibration(pad.device,minf(bump*0.42,1),minf(bump*0.18,1),0.07)
+	beacon.visible = show_hud and not cinema.replay and not cinema.photo and not cinema.tracking
+	if beacon.visible:
+		beacon.refresh(book,camera.position)
 	hud.queue_redraw()
 
 func move_camera(dt: float) -> void:
@@ -310,7 +330,7 @@ func move_camera(dt: float) -> void:
 	var showcase := state == READY and not profile_view and not inside
 	var turn := orbit.x
 	if showcase:
-		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16][route]
+		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16, 0.055, 0.04, 0.15][route]
 		turn += angle + 0.10 * sin(clock * 0.14)
 	if profile_view:
 		turn += 1.49
