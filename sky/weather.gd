@@ -7,6 +7,19 @@ var cloud_tops := ShaderMaterial.new()
 var ground: ShaderMaterial
 var marine := ShaderMaterial.new()
 var env := Environment.new()
+var shafts := ShaderMaterial.new()
+var rain := MultiMeshInstance3D.new()
+var drops := ShaderMaterial.new()
+var bolt := preload("res://sky/lightning.gd").new()
+var hour := 7.0
+var night_amount := 0.0
+var condition := 0
+var cycling := false
+var storm := 0.0
+var until_strike := 0.0
+var age := 0.0
+var direction := Vector3.RIGHT
+var warmth := 0.0
 
 func _ready() -> void:
 	var field := noise_field()
@@ -49,6 +62,16 @@ func _ready() -> void:
 	bank.material = marine
 	add_child(bank)
 
+	var rays := FogVolume.new()
+	rays.size = Vector3(70000,1800,60000)
+	rays.position = Vector3(5000,690,0)
+	shafts.shader = preload("res://sky/shafts.gdshader")
+	shafts.set_shader_parameter("field", field)
+	rays.material = shafts
+	add_child(rays)
+	add_child(bolt)
+	build_rain()
+
 	add_child(sunlight)
 	sunlight.shadow_enabled = true
 	sunlight.directional_shadow_max_distance = 2300
@@ -80,43 +103,110 @@ func _ready() -> void:
 	cloud_tops.set_shader_parameter("field", field)
 	layer.material_override = cloud_tops
 	add_child(layer)
-	set_sun(9.0, true)
+	set_hour(hour)
 
 func light_ground(material: ShaderMaterial) -> void:
 	ground = material
 	ground.set_shader_parameter("field", atmosphere.get_shader_parameter("field"))
 	ground.set_shader_parameter("sun", atmosphere.get_shader_parameter("sun"))
+	ground.set_shader_parameter("night", night_amount)
+
+func build_rain() -> void:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = QuadMesh.new()
+	batch.instance_count = 4400
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 713
+	for i in batch.instance_count:
+		var offset := Vector3(rng.randf(),rng.randf(),rng.randf())*40.0
+		batch.set_instance_transform(i,Transform3D(Basis.IDENTITY, offset))
+	rain.multimesh = batch
+	rain.extra_cull_margin = 30
+	drops.shader = preload("res://sky/rain.gdshader")
+	rain.material_override = drops
+	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rain.visible = false
+	add_child(rain)
 
 func set_sun(degrees: float, morning := false, night := false) -> void:
-	var direction := Vector3(1, 0, 0.73) if morning else Vector3(-1, 0, 0.25)
-	direction = direction.normalized()
-	direction.y = tan(deg_to_rad(degrees))
-	direction = direction.normalized()
+	orient(degrees, atan2(0.73,1.0) if morning else atan2(0.25,-1.0),float(night))
+
+func set_hour(value: float) -> void:
+	hour = fposmod(value,24.0)
+	var phase := (hour - 6)*TAU/24
+	var solar := sin(phase)
+	# Retrace the arc with a dim moon. Both paths meet at the horizon
+	# with the same azimuth, avoiding a reversal of the shadow camera.
+	var arc := 0.5 - cos(phase)*0.5
+	var elevation := solar*47.0*(0.72+0.28*solar) if solar > 0 else -solar*24.0
+	orient(elevation,lerpf(0.59,2.935,arc),1.0-smoothstep(-0.15,0.12,solar))
+
+func orient(degrees: float, azimuth: float, night: float) -> void:
+	direction = Vector3(cos(azimuth),tan(deg_to_rad(degrees)),sin(azimuth)).normalized()
 	sunlight.look_at(-direction)
-	var warmth := smoothstep(4.0, 40.0, degrees)
-	sunlight.light_color = Color("ffb287").lerp(Color("fff7ec"), warmth)
-	sunlight.light_energy = lerpf(1.86, 2.9, warmth)
-	env.tonemap_exposure = lerpf(0.93, 0.72, warmth)
-	env.fog_light_color = Color("aea6b6").lerp(Color("94adc7"), warmth)
-	env.adjustment_saturation = lerpf(1.09, 1.02, warmth)
-	env.adjustment_contrast = lerpf(1.045, 1.025, warmth)
-	env.glow_intensity = 0.78 if night else 0.64
-	env.glow_bloom = 0.0 if night else 0.023
-	env.fog_sun_scatter = 0.01 if night else 0.13
-	if night:
-		sunlight.light_color = Color("98baf9")
-		sunlight.light_energy = 0.26
-		env.fog_light_color = Color("283654")
-		env.tonemap_exposure = 0.91
-		env.adjustment_contrast = 1.0
-	for material in [atmosphere, ocean, cloud_tops, marine, ground]:
+	warmth = smoothstep(4.0,40.0,degrees)
+	night_amount = night
+	for material in [atmosphere, ocean, cloud_tops, marine, ground, drops]:
 		if material:
-			material.set_shader_parameter("night", float(night))
-	atmosphere.set_shader_parameter("sun", direction)
-	ocean.set_shader_parameter("sun", direction)
-	cloud_tops.set_shader_parameter("sun", direction)
-	if ground:
-		ground.set_shader_parameter("sun", direction)
+			material.set_shader_parameter("night", night)
+	for material in [atmosphere, ocean, cloud_tops, shafts, ground]:
+		if material:
+			material.set_shader_parameter("sun", direction)
+	update_lighting()
+
+func update_lighting(flash := 0.0) -> void:
+	var night := night_amount
+	var light := Color("ffb287").lerp(Color("fff7ec"),warmth).lerp(Color("98baf9"),night)
+	sunlight.light_color = light.lerp(Color("bbceff"),storm*0.53+flash*0.43)
+	sunlight.light_energy = lerpf(lerpf(1.86,2.9,warmth),0.26,night)*(1-0.8*storm) + flash*1.1
+	env.tonemap_exposure = lerpf(lerpf(0.93,0.72,warmth),0.91,night)
+	var haze := Color("aea6b6").lerp(Color("94adc7"),warmth).lerp(Color("697a90"),storm)
+	env.fog_light_color = haze.lerp(Color("283654"),night).lerp(Color("a0afdc"),flash*0.47)
+	env.fog_density = 0.000046 + storm*0.000122
+	env.adjustment_saturation = lerpf(1.09,1.02,warmth) - storm*0.14
+	env.adjustment_contrast = lerpf(lerpf(1.045,1.025,warmth),1.0,night)
+	env.glow_intensity = lerpf(0.64,0.78,night)
+	env.glow_bloom = 0.023*(1-night)
+	env.fog_sun_scatter = lerpf(0.13,0.01,night)*(1-storm)
+	shafts.set_shader_parameter("strength", (1-night)*(1-storm)*smoothstep(0,0.11,direction.y))
+	for material in [atmosphere, ocean, cloud_tops]:
+		material.set_shader_parameter("storm", storm)
+		material.set_shader_parameter("flash", flash)
+
+func set_weather(index: int) -> void:
+	condition = clampi(index,0,2)
+	storm = [0.0,0.55,1.0][condition]
+	rain.visible = condition != 0
+	drops.set_shader_parameter("intensity", storm*0.72)
+	bolt.clear()
+	until_strike = 1.0
+	age = 10.0
+	update_lighting()
+
+func _process(dt: float) -> void:
+	if cycling:
+		set_hour(hour + dt*0.1)
+	if not rain.visible:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if not camera:
+		return
+	# Keep the draw bounds near the camera without moving the world lattice.
+	rain.global_position = camera.global_position.snapped(Vector3.ONE*40.0) - Vector3.ONE*20.0
+	if condition == 2:
+		until_strike -= dt
+		age += dt
+		if until_strike <= 0:
+			bolt.strike(camera)
+			age = 0
+			until_strike = bolt.rng.randf_range(5.5,11.0)
+			for material in [atmosphere, cloud_tops]:
+				material.set_shader_parameter("strike",bolt.global_position*0.001)
+		var flash := exp(-18*age) + 0.61*exp(-23*absf(age-0.18)) if age < 0.62 else 0.0
+		bolt.illuminate(flash,dt)
+		if age < 0.62+dt:
+			update_lighting(flash)
 
 func noise_field() -> ImageTexture:
 	# Two adjacent volume slices packed into RG, independent wave noise in B.

@@ -4,6 +4,8 @@ render_mode ambient_light_disabled, cull_disabled, specular_disabled;
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
 uniform vec3 sun;
 uniform float night;
+uniform float storm;
+uniform float flash;
 varying vec3 world;
 #include "res://sky/cover.gdshaderinc"
 #include "res://scenery/harbor/swell.gdshaderinc"
@@ -114,6 +116,8 @@ void fragment() {
 	vec3 froth = mix(vec3(0.74,0.86,0.86), vec3(0.044,0.078,0.122), night);
 	ALBEDO = mix(mix(water,sky,fresnel) + highlight, froth, clamp(foam,0.0,1.0));
 	ALBEDO *= cloud_light(world, sun, TIME);
+	ALBEDO *= 1.0-0.63*storm;
+	ALBEDO += flash*vec3(0.17,0.24,0.46)*fresnel;
 	EMISSION = night * (ALBEDO * 0.6 + vec3(0.33,0.092,0.015) * steel * fresnel);
 }
 

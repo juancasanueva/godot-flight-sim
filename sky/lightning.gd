@@ -1,0 +1,73 @@
+extends MeshInstance3D
+## Short-lived, world-anchored discharge. Branches share a single draw call.
+
+var channel := ImmediateMesh.new()
+var glow := StandardMaterial3D.new()
+var rng := RandomNumberGenerator.new()
+var rumble := AudioStreamPlayer.new()
+var delay := 0.0
+
+func _ready() -> void:
+	mesh = channel
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material_override = glow
+	add_child(rumble)
+	visible = false
+	if DisplayServer.get_name() == "headless":
+		return
+	var thunder := AudioStreamWAV.new()
+	thunder.format = AudioStreamWAV.FORMAT_16_BITS
+	thunder.mix_rate = 16000
+	var samples := PackedByteArray()
+	samples.resize(thunder.mix_rate*6)
+	var low := 0.0
+	for i in samples.size()/2:
+		var t := float(i)/thunder.mix_rate
+		low = lerpf(low,rng.randf_range(-1,1),0.042)
+		var pulse := exp(-2.0*t) + 0.54*exp(-3.2*absf(t-0.64)) + 0.35*exp(-3.0*absf(t-1.21))
+		samples.encode_s16(i*2, int(low * pulse * smoothstep(0,0.08,t)*30000))
+	thunder.data = samples
+	rumble.stream = thunder
+
+func strike(camera: Camera3D) -> void:
+	var ahead := -camera.global_basis.z
+	ahead.y = 0
+	if ahead.length_squared() < 0.001:
+		ahead = Vector3.FORWARD
+	ahead = ahead.normalized().rotated(Vector3.UP,rng.randf_range(-0.49,0.49))
+	global_position = camera.global_position + ahead*rng.randf_range(4900,7400)
+	global_position.y = 1820
+	var right := ahead.cross(Vector3.UP)
+	channel.clear_surfaces()
+	channel.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	trace(Vector3.ZERO, right, 48, 5.4, rng.randf_range(-9,9))
+	channel.surface_end()
+	delay = 1.6
+
+func trace(start: Vector3, right: Vector3, steps: int, width: float, drift: float) -> void:
+	var p := start
+	for i in steps:
+		var q := p + Vector3.DOWN*39.0 + right*(drift+rng.randf_range(-39,39))
+		var w := right * width
+		for point in [p-w,p+w,q+w,p-w,q+w,q-w]:
+			channel.surface_add_vertex(point)
+		if width > 3 and i in [9,20,29]:
+			trace(q,right,rng.randi_range(7,14),1.8,rng.randf_range(22,37)*(-1 if i==20 else 1))
+		p = q
+
+func illuminate(flash: float, dt: float) -> void:
+	visible = flash > 0.035
+	glow.albedo_color = Color(4.0,4.5,6.0,flash)
+	if delay > 0:
+		delay -= dt
+		if delay <= 0 and rumble.stream:
+			rumble.play()
+
+func clear() -> void:
+	visible = false
+	delay = 0
+	rumble.stop()

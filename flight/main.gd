@@ -8,7 +8,7 @@ const STARTS := [
 	[Vector3(0, 3220, 5500), 152.0, "Above the clouds"],
 	[Vector3(-1950, 135, 0), 90.0, "Bridge pass"],
 ]
-const SUN_ANGLES := [9.0, 47.0, 6.0, 24.0]
+const HOURS := [7.0, 12.0, 17.5, 23.0]
 var plane := preload("res://flight/motion.gd").new()
 var obstacles := preload("res://flight/obstacles.gd").new()
 var bay := preload("res://scenery/bay.gd").new()
@@ -23,6 +23,7 @@ var hud := preload("res://flight/hud.gd").new()
 var effects := preload("res://flight/effects.gd").new()
 var state := READY
 var route := 0
+var last_night := -1.0
 var sun_preset := 0
 var view := 0
 var profile_view := false
@@ -120,12 +121,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			show_hud = not show_hud
 			move_camera(0)
 		KEY_T:
-			sun_preset = (sun_preset + 1) % SUN_ANGLES.size()
-			var night := sun_preset == 3
-			weather.set_sun(SUN_ANGLES[sun_preset], sun_preset == 0, night)
-			coast.set_night(night)
-			harbor.set_night(night)
-			bay.facades.set_shader_parameter("night", float(night))
+			sun_preset = (sun_preset + 1) % HOURS.size()
+			weather.set_hour(HOURS[sun_preset])
+			sync_lights()
+		KEY_Y:
+			weather.cycling = not weather.cycling
+		KEY_B:
+			weather.set_weather((weather.condition+1)%3)
+		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
+			weather.cycling = false
+			weather.set_hour(weather.hour + (0.25 if event.keycode == KEY_BRACKETRIGHT else -0.25))
+			sync_lights()
 		KEY_F:
 			weather.env.volumetric_fog_enabled = not weather.env.volumetric_fog_enabled
 		KEY_F11:
@@ -157,10 +163,22 @@ func place_jet() -> void:
 	jet.transform = Transform3D(plane.attitude(), p)
 	clearance = p.y - maxf(0, bay.height_at(p.x, p.z))
 
+func sync_lights() -> void:
+	var darkness := weather.night_amount
+	if darkness == last_night:
+		return
+	bay.facades.set_shader_parameter("night", darkness)
+	var night := darkness > 0.5
+	if last_night < 0 or night != (last_night > 0.5):
+		coast.set_night(night)
+		harbor.set_night(night)
+	last_night = darkness
+
 func _process(dt: float) -> void:
+	sync_lights()
 	clock += dt
 	move_camera(dt)
-	effects.update(plane, state == FLYING, camera, dt, sun_preset == 3)
+	effects.update(plane, state == FLYING, camera, dt, weather.night_amount > 0.5)
 	hud.queue_redraw()
 
 func move_camera(dt: float) -> void:
@@ -173,7 +191,7 @@ func move_camera(dt: float) -> void:
 	var inside := instruments and not profile_view
 	panel.visible = show_hud and inside and state == FLYING
 	if panel.visible:
-		panel.update_flight(plane, clearance, sun_preset == 3)
+		panel.update_flight(plane, clearance, weather.night_amount > 0.5)
 	hud.visible = show_hud and (not inside or state != FLYING)
 	var showcase := state == READY and not profile_view and not inside
 	var turn := orbit.x
