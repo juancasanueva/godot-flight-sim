@@ -18,6 +18,12 @@ pauses the live flight.
   replay recording. Inspecting the same aircraft keeps the existing replay.
 - Drag with either mouse button to orbit. Scroll to zoom.
 - **1** frames the aircraft, **2** the canopy, **3** the gear, **4** the exhaust.
+- On the [F-15E](../../models/README.md#local-strike-eagle), click **Loadout**
+  or press **5** to open or close the panel. Click each item to preview it,
+  or use **L / C / R** for the left, centre and right tanks, **B / W** for
+  body and wing artwork, and **P** for pods. **0** clears all six options.
+  You can still orbit and zoom. The selection carries into flight and lasts
+  until you change it or restart. It affects appearance only.
 - **Space** or **Enter** runs the departure sequence from the start screen.
   Press again to skip. If you already have a flight, it resumes directly.
 - **Esc** or **Tab** returns to the previous screen without launching.

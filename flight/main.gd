@@ -196,6 +196,7 @@ func _open_hangar() -> void:
 func _leave_hangar(launch: bool) -> void:
 	if hangar.effects.trim.airframe != effects.trim.airframe:
 		_switch_aircraft(hangar.effects.trim.airframe)
+	hangar.loadout.apply(jet)
 	if launch and state != FLYING:
 		toggle()
 	move_camera(0)

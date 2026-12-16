@@ -24,8 +24,17 @@ def batch(index, point):
         return label + "Wheel"
     if index in (10, 18, 21, 24) or (index == 31 and z < 1.4):
         return label + "Gear"
+    if index == 44:
+        return "TankCenter"
     if index == 45:
-        return label + "Gear" if abs(x) < 1.5 else None
+        if abs(x) < 1.5:
+            return label + "Gear"
+        return "TankLeft" if x < 0 else "TankRight"
+    if index == 69:
+        # This material spans two separate layers of the source artwork.
+        return "WingArt" if z > 1.95 else "BodyArt"
+    if index == 70:
+        return "PodArt"
     if index == 20 or (index == 36 and y < .51 and z < 1.56):
         return label + "Door"
     if index == 34 or (index == 17 and y > 4.5 and z < 1.78) or (index == 19 and y > 5.9 and z < 1.81):
@@ -47,7 +56,7 @@ def split(obj, index):
     obj.data.transform(obj.matrix_world)
     obj.parent = None
     obj.matrix_world = Matrix.Identity(4)
-    if index not in (17, 19, 20, 31, 36, 45, 61, 72, 73):
+    if index not in (17, 19, 20, 31, 36, 45, 61, 69, 72, 73):
         yield batch(index, obj.data.vertices[0].co), obj
         return
     mesh = bmesh.new()
@@ -105,8 +114,8 @@ def convert(source):
         raise ValueError("Expected the 74-part McDonnell Douglas Eagle GLB in models/README.md")
     groups = defaultdict(list)
     for i in range(74):
-        if i in (7, 44, 69, 70):
-            continue  # Omit the stray reference triangle and external loads.
+        if i == 7:
+            continue  # Stray reference triangle.
         for name, part in split(objects[f"Object_{i + 2}"], i):
             if name:
                 groups[name].append(part)

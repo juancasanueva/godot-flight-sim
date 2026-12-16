@@ -6,16 +6,17 @@ const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Hud := preload("res://flight/hud.gd")
 const DURATION := 5.8
 const EAGLE_LIFT := .32
-const VIEWS := ["Airframe","Canopy","Gear","Exhaust"]
-const FOCUS := [Vector3(0,.1,0),Vector3(0,.66,-3.73),Vector3(.78,-1.23,.54),Vector3(0,.07,5.94)]
-const ANGLES := [Vector2(-2.28,.215),Vector2(-2.06,.32),Vector2(1.0,.04),Vector2(.44,.16)]
-const DISTANCE := [21.0,5.4,6.3,6.4]
+const VIEWS := ["Airframe","Canopy","Gear","Exhaust","Loadout"]
+const FOCUS := [Vector3(0,.1,0),Vector3(0,.66,-3.73),Vector3(.78,-1.23,.54),Vector3(0,.07,5.94),Vector3(0,-.38,0)]
+const ANGLES := [Vector2(-2.28,.215),Vector2(-2.06,.32),Vector2(1.0,.04),Vector2(.44,.16),Vector2(-2.78,-.079)]
+const DISTANCE := [21.0,5.4,6.3,6.4,17.8]
 var screen := SubViewport.new()
 var stage := preload("res://flight/director/stage.gd").new()
 var camera := Camera3D.new()
 const Effects := preload("res://flight/effects.gd")
 var effects: Effects
 var choices := Aircraft.available()
+var loadout := preload("res://flight/director/loadout.gd").new()
 var idle := preload("res://flight/motion.gd").new()
 var film := TextureRect.new()
 var ui := Control.new()
@@ -64,6 +65,7 @@ func _display(airframe: String) -> void:
 	effects = Effects.new()
 	screen.add_child(aircraft)
 	aircraft.add_child(effects)
+	loadout.preview(aircraft)
 	effects.trim.pilot.hide()
 	effects.plume.hide()
 	effects.trim.update(1,true,0,false)
@@ -86,7 +88,7 @@ func _pick(index: int) -> void:
 	if starting or choices.size() < 2:
 		return
 	_display(choices[posmod(index, choices.size())])
-	_select(view)
+	_select(0 if view == loadout.VIEW and not loadout.available else view)
 	advance(1.0)
 
 
@@ -139,7 +141,33 @@ func _start() -> void:
 func _button() -> Rect2:
 	return Rect2(size.x-267,size.y-99,217,54)
 
+func _loadout_input(event: InputEvent) -> bool:
+	var editing := view == loadout.VIEW
+	var index := -1
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_5:
+			_select(0 if editing else loadout.VIEW)
+			return true
+		if editing:
+			index = loadout.KEYS.find(event.keycode)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if loadout.button(size).has_point(event.position):
+			_select(0 if editing else loadout.VIEW)
+			return true
+		if editing:
+			for i in loadout.KEYS.size():
+				if loadout.slot(size, i).has_point(event.position):
+					index = i
+					break
+	if index < 0:
+		return false
+	loadout.toggle(index, effects.get_parent())
+	return true
+
+
 func handle(event: InputEvent) -> void:
+	if not starting and loadout.available and _loadout_input(event):
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_LEFT,KEY_RIGHT:
@@ -173,7 +201,7 @@ func advance(dt: float) -> void:
 	var canopy: Vector3 = FOCUS[1]
 	if effects.trim.airframe == "Strike":
 		canopy = Vector3(0,1.35,-4.24)
-		focus = [FOCUS[0],canopy,Vector3(1.28,-1.02,2.25),Vector3(0,.40,8.1)][view]
+		focus = [FOCUS[0],canopy,Vector3(1.28,-1.02,2.25),Vector3(0,.40,8.1),FOCUS[4]][view]
 		distance *= 1.12 if view == 0 else 1.24
 	elif effects.trim.airframe == "Eagle":
 		canopy = Vector3(0,1.13 + EAGLE_LIFT,-4.30)
@@ -253,6 +281,9 @@ func _overlay() -> void:
 	_text(Vector2(52,147),effects.livery_name(livery),19,Hud.CLOUD)
 	_text(Vector2(size.x-222,62),"ESC    Return",18,Hud.CLOUD,true)
 	_text(Vector2(50,y-92),"0%d   /   %s" % [view+1,VIEWS[view].to_upper()],20,Hud.GOLD,true)
-	_text(Vector2(50,y-53),"1–4   Views       Drag   Orbit       Wheel   Zoom",18,Hud.CLOUD)
+	var hint := "Drag   Orbit      Wheel   Zoom" if view == loadout.VIEW else "1–4   Views       Drag   Orbit       Wheel   Zoom"
+	_text(Vector2(50,y-53),hint,18,Hud.CLOUD)
+	if loadout.available:
+		loadout.draw(ui,face,view == loadout.VIEW)
 	ui.draw_rect(_button(), Color.WHITE if _button().has_point(get_local_mouse_position()) else Hud.GOLD)
 	_text(_button().position+Vector2(21,34),"SPACE     Resume" if from_flight else "SPACE     Start flight",18,Hud.INK,true)

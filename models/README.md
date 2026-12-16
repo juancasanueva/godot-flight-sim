@@ -15,17 +15,20 @@ blender -b --factory-startup --offline-mode --disable-autoexec \
   "$HOME/Downloads/mcdonnell_douglas_f-15_eagle_fighter_jet.glb"
 godot --headless --import
 BAY_REQUIRE_STRIKE=1 godot --headless -s tests/strike.gd
+BAY_REQUIRE_LOADOUT=1 godot --headless -s tests/loadout.gd
 ```
 
 Press **Tab**, then click **F-15E** or press **←** from the F-16.
+Press **5** to open [Loadout](../flight/director/README.md#hangar-07).
+If the button is missing on an older export, rerun the conversion and import above.
 The two Eagles share the same scale, flight model and first-person view,
 but have different exterior models, cockpit artwork and paint maps.
 
 Source: [McDonnell Douglas F-15 Eagle Fighter Jet](https://sketchfab.com/3d-models/mcdonnell-douglas-f-15-eagle-fighter-jet-703a300c4e0546429a9f9038b3344a5d)
 by [Muhamad Mirza Arrafi](https://sketchfab.com/MirzaArrafiERV_45),
 credited in the GLB under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The converter centres and scales the model, omits external loads, separates
-the original gear for animation and adds the bundled crew. It leaves the
+The converter centres and scales the model, separates the optional artwork
+and animated gear, and adds the bundled crew. It leaves the
 source untouched and writes `models/local/strike.glb` outside Git.
 
 ## Local Eagle II

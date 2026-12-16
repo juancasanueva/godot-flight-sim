@@ -43,6 +43,8 @@ Press **← / →** or click an aircraft name to switch between the F-16,
 [F-15EX](models/README.md#local-eagle-ii) and
 [F-15E](models/README.md#local-strike-eagle). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
+On the F-15E, press **5** for [Loadout](flight/director/README.md#hangar-07).
+Click to preview optional equipment or press **0** for a clean aircraft.
 **Space** starts the cinematic departure; press it again to skip. **Esc**
 backs out. For an immediate flight, use **Space** on the normal start screen.
 
@@ -120,7 +122,7 @@ click **Close**, to return to the previous view.
 | --- | --- |
 | F1 / F2 | Controls guide / settings |
 | Shift+F2 | Run the graphics benchmark from the start screen |
-| Tab | Hangar (outside photo mode, replay and menus) |
+| Tab | Hangar (outside photo mode, replay and menus) · **5** opens the F-15E loadout inside the hangar |
 | Space / Enter / Esc | Start, pause, resume or retry |
 | 1 / 2 / 3 / 4 / 5 | Golden Gate, Downtown, Pacific approach, Above the clouds or Bridge pass |
 | 6 / 7 | SFO departure / approach |
