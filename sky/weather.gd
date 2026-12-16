@@ -1,5 +1,7 @@
 extends Node3D
 
+signal sea_state_changed
+
 var sunlight := DirectionalLight3D.new()
 var atmosphere := ShaderMaterial.new()
 var ocean := ShaderMaterial.new()
@@ -219,6 +221,7 @@ func update_lighting(flash := 0.0) -> void:
 		material.set_shader_parameter("flash", flash)
 
 func set_weather(index: int) -> void:
+	var previous := condition
 	condition = clampi(index,0,2)
 	storm = [0.0,0.55,1.0][condition]
 	rain.visible = condition != 0
@@ -228,6 +231,8 @@ func set_weather(index: int) -> void:
 	until_strike = 1.0
 	age = 10.0
 	update_lighting()
+	if condition != previous:
+		sea_state_changed.emit()
 
 func _set_drift(seconds: float) -> void:
 	drift = seconds

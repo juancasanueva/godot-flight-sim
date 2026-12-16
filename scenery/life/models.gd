@@ -77,3 +77,42 @@ func gull() -> ArrayMesh:
 		for i in [0,1,2, 1,3,2, 2,3,4]:
 			indices.append(base+i)
 	return finish()
+
+
+func regional_jet() -> ArrayMesh:
+	# Oval cabin, tapered radome and raised tail cone, nose toward -Z.
+	for ring in [[-12.6, 0.15, -0.37], [-11, 0.91, -0.29], [-9.1, 1.37, 0],
+			[5.7, 1.37, 0], [8, 1.12, 0.11], [11.8, 0.24, 0.67]]:
+		var k := vertices.size()
+		for j in 16:
+			var t := TAU * j / 16
+			vertices.append(Vector3(cos(t)*ring[1], 1.09*sin(t)*ring[1]+ring[2], ring[0]))
+			var windshield: bool = ring[0] in [-11, -9.1] and j in [1, 2, 6, 7]
+			colors.append(GLASS if windshield else (STEEL if j >= 10 else WHITE))
+			if k:
+				var a := k+j
+				var b := k+(j+1)%16
+				for i in [a-16,b,b-16,a-16,a,b]:
+					indices.append(i)
+	for side in [-1, 1]:
+		for i in 16:
+			box(side*1.35, 0.33, -7.5+i*0.81, 0.1, 0.42, 0.31, GLASS)
+		box(side*1.34, -0.38, -1.6, 0.11, 0.17, 13.6, RED)
+		# Swept wings and high stabilizers, with a narrower tip chord.
+		for wing in [[11.7, -0.64, 0.5, 4.7], [4.1, 4.6, 10.1, 2.4]]:
+			var k := vertices.size()
+			box(side*wing[0]*0.5, wing[1], wing[2], wing[0], 0.29, wing[3], WHITE)
+			for i in range(k, vertices.size()):
+				if absf(vertices[i].x) > 0.1:
+					vertices[i].z = wing[2] + (vertices[i].z - wing[2])*0.35 + wing[0]*0.33
+					vertices[i].y += wing[0]*0.083
+		box(side*11.7, 0.86, 4.55, 0.16, 1.32, 1.4, RED, 1, 0.61)
+		var lamp := TAIL if side < 0 else Color(0.01, 1, 0.11, 0)
+		box(side*11.73, 0.36, 3.47, 0.32, 0.35, 0.32, lamp)
+		# Paired aft nacelles, pylons and dark inlets.
+		box(side*1.74, 0.32, 6.4, 1.45, 0.32, 2.2, STEEL)
+		box(side*2.39, 0.4, 6.5, 1.29, 1.44, 3.95, WHITE, 1.11, 0.79)
+		box(side*2.39, 0.4, 4.55, 1.01, 1.09, 0.2, STEEL)
+	box(0, 2.68, 9.69, 0.32, 4.3, 5.3, RED, 1, 0.42)
+	box(0, 4.93, 10.4, 0.34, 0.36, 0.45, HEADLIGHT)
+	return finish()

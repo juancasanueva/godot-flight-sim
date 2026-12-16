@@ -6,9 +6,12 @@ water. Use **[** and **]** to step through the evening.
 
 ## Ocean
 
-- The camera-centered grid and both wakes share the same world-space
-  swell. Depth from the terrain maps controls water color and the
-  direction of the breaking crests. The maps bottom out at 16 m.
+- The camera-centered grid, hulls and both wakes share two crossing
+  swells and the same replay clock. Watch the cutters pitch and roll;
+  larger ships span several crests and move less. Storms raise the
+  swells and spread whitecaps across the open water. The shoreline
+  foam advances and retreats with the crests. Depth comes from the
+  terrain maps, which bottom out at 16 m.
 - Two phase-blended noise samples follow a fictional flood current.
   Short bow waves turn with each hull; stern foam follows 48 seconds
   of sampled world positions, including through turns.
@@ -21,7 +24,8 @@ water. Use **[** and **]** to step through the evening.
 ## Living bay
 
 Two freighters, four ferries and four sailing cutters follow fictional
-circuits. Three helicopters orbit the Gate, waterfront and airport.
+circuits. Two regional jets bank around Marin and the Peninsula.
+Three helicopters orbit the Gate, waterfront and airport.
 Six flocks of gulls circle by day outside thunderstorms.
 
 SFO's touch-and-go service runs 06:00–23:00. A second commuter departs
@@ -31,8 +35,10 @@ changes active services without speeding up the planes. A fixed sun
 does not freeze traffic.
 
 City cars queue at block ends on alternating 16-second phases. Traffic
-thins overnight and the Gate slows at rush hour. Office and residential
-windows follow different lighting schedules. Vehicles loop within their
+thins overnight and the Gate slows at rush hour. At night, freeway lamps
+cast amber pools on the elevated decks; rain stretches the pools along
+the lanes. Office suites share banks of lights while residential windows
+follow a different schedule. Vehicles loop within their
 own blocks, not through a simulated road network. All traffic and wildlife
 are decorative, not collision objects.
 
@@ -42,6 +48,7 @@ After import, run from the project root:
 
 ```sh
 godot --headless -s tests/tides.gd
+godot --headless -s tests/city_live.gd
 godot --headless -s tests/harbor.gd
 godot --headless -s tests/waterfront.gd
 godot --headless -s tests/airport.gd

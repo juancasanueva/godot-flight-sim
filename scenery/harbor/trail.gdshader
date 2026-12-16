@@ -8,11 +8,11 @@ varying vec2 world;
 
 void vertex() {
 	world = VERTEX.xz;
-	VERTEX.y = 0.19 + swell(world, CAMERA_POSITION_WORLD, TIME).y;
+	VERTEX.y = 0.19 + surface_height(world, CAMERA_POSITION_WORLD);
 }
 
 void fragment() {
-	float phase = fract(TIME / 36.0);
+	float phase = fract(sea_time / 36.0);
 	vec2 flow = tidal_flow(world)*36.0;
 	vec2 current = world - flow*phase;
 	vec2 next = world - flow*fract(phase+0.5);

@@ -1,5 +1,8 @@
 shader_type spatial;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+uniform float night;
+uniform float wetness;
+uniform bool hardware = false;
 
 void fragment() {
 	float grit = texture(grain, UV / 59.0).b - 0.5;
@@ -17,6 +20,18 @@ void fragment() {
 		paint = mix(paint, vec3(0.85, 0.61, 0.13), fade * median);
 		paint = mix(paint, vec3(0.84, 0.81, 0.74), fade * max(dash, verge));
 	}
-	ALBEDO = paint * (1.0 + 0.48 * grit);
-	ROUGHNESS = 0.82;
+	if (hardware) {
+		ALBEDO = COLOR.rgb;
+		EMISSION = COLOR.rgb * night * (1.0 - COLOR.a) * 7.5;
+		ROUGHNESS = 0.82;
+	} else {
+		ALBEDO = paint * (1.0 + 0.48 * grit) * (1.0 - 0.4 * wetness);
+		ROUGHNESS = mix(0.82, 0.24, wetness);
+		// Arc length in UV.y tracks each elevated deck independently.
+		// The lamp arms reach 3.84 m in from the right kerb every 68 m.
+		vec2 gap = vec2(UV.x - UV2.x + 3.84, mod(UV.y - 52.0 + 34.0, 68.0) - 34.0);
+		vec2 spread = gap / vec2(12.0, 14.0 + wetness * 8.0);
+		float pool = exp(-dot(spread, spread));
+		EMISSION = paint * vec3(1.0, 0.68, 0.32) * pool * night * UV2.y;
+	}
 }

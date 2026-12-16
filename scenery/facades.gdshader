@@ -96,11 +96,23 @@ void fragment() {
 		float illumination = max(night, 0.42*arrival*step(16.0,hour));
 		// Blend to area-averaged light once individual windows are subpixel.
 		float occupied = occupancy*(0.66 + 0.62*tenant);
-		float rooms = mix(occupied*0.52,smoothstep(0.98-occupied,1.02-occupied,blinds),detail);
+		// Adjacent bays share an office tenant. Keep variation between
+		// desks, then average the larger suites separately at altitude.
+		vec2 suite = vec2(cells.x / 5.0, cells.y);
+		float lease = noise_cell(floor(suite) + 157.0 * style);
+		float row = smoothstep(0.94-occupied,1.06-occupied,lease);
+		float suite_detail = min(keep.y, 1.0 - smoothstep(0.2,0.87,fwidth(suite.x)));
+		float individual = smoothstep(0.98-occupied,1.02-occupied,blinds);
+		float rooms = mix(occupied*0.52,individual,detail);
+		rooms = mix(rooms, row*(0.69 + detail*0.52*blinds),0.72*office*suite_detail);
 		vec3 light = mix(vec3(1.8,0.83,0.29),vec3(0.69,1.09,1.56),
 			smoothstep(0.58,0.84,style + detail*blinds*0.23));
 		EMISSION = mix(EMISSION, light * rooms * spec * (0.27+0.9*office), illumination);
 		EMISSION += vec3(0.43,0.78,1.5) * crown * louver * (1.0-roof) * night;
+		// Light reflected from the street, strongest at shopfront height.
+		float spill = 1.0 - smoothstep(1.0, 15.0, UV.x);
+		EMISSION += vec3(0.098,0.044,0.014) * spill * spill * night *
+				(1.0-roof) * (1.0-landmark) * (0.5 + tenant);
 	}
 	// The environment supplies reflections; vary the sky tint at grazing angles.
 	float fresnel = pow(1.0 - clamp(dot(NORMAL,VIEW),0.0,1.0), 4.0);

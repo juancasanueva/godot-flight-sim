@@ -3,6 +3,7 @@ extends Node3D
 const Models := preload("res://scenery/life/models.gd")
 var helicopters: Array[Node3D] = []
 var flocks: Array[MultiMeshInstance3D] = []
+var flights := Node3D.new()
 var elapsed := 0.0
 var scene: Node3D
 var last_hour := -1.0
@@ -20,6 +21,13 @@ const COLONIES := [
 func setup(game: Node3D) -> void:
 	name = "BayLife"
 	scene = game
+	flights.name = "CivilFlights"
+	add_child(flights)
+	var regional := Models.new().regional_jet()
+	for route in ["Marin", "Peninsula"]:
+		var flight := _part(flights, regional, Vector3.ZERO)
+		flight.name = route
+		flight.visibility_range_end = 14500
 	var body := Models.new().helicopter()
 	var rotor := Models.new().rotor()
 	for orbit in ORBITS:
@@ -69,6 +77,8 @@ func set_quality(index: int) -> void:
 
 func update(dt: float) -> void:
 	elapsed += dt
+	_circuit(flights.get_child(0), Vector3(2600, 730, 2500), 4600, -2.35, 108)
+	_circuit(flights.get_child(1), Vector3(7900, 1380, 11200), 8100, -1.6, -142)
 	var hour: float = scene.weather.hour
 	if hour != last_hour:
 		scene.airport.set_hour(hour, scene.weather.cycling)
@@ -90,3 +100,13 @@ func update(dt: float) -> void:
 		var theta := i + elapsed * 0.121
 		flock.position = COLONIES[i] + Vector3(128*cos(theta),8*sin(theta*3),128*sin(theta))
 		flock.rotation = Vector3(0,PI-theta,-0.34)
+
+
+func _circuit(plane: Node3D, center: Vector3, radius: float, phase: float, speed: float) -> void:
+	# Analytic paths keep bank, heading and climb continuous on replay.
+	var angle := phase + elapsed * speed / radius
+	var radial := Vector3(cos(angle), 0, sin(angle))
+	var tangent := Vector3(-radial.z, 170.0 * cos(angle*2.0) / radius, radial.x)
+	plane.position = center + radius * radial + Vector3.UP * 85.0 * sin(angle*2.0)
+	plane.basis = Basis.looking_at(tangent * signf(speed), Vector3.UP)
+	plane.rotate_object_local(Vector3.FORWARD, atan(speed * absf(speed) / (radius * 9.81)))

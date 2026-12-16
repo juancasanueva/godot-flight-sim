@@ -25,6 +25,7 @@ func build(bay: Node3D, airport: bool) -> void:
 	_supports()
 	var pavement := ShaderMaterial.new()
 	pavement.shader = preload("res://scenery/terrain/freeway.gdshader")
+	bay.freeway_materials.append(pavement)
 	pavement.set_shader_parameter("grain", preload("res://scenery/terrain/micro.png"))
 	_surface.set_material(pavement)
 	_surface.generate_normals()
@@ -34,8 +35,10 @@ func build(bay: Node3D, airport: bool) -> void:
 	road.visibility_range_end = 10500
 	bay.add_child(road)
 	var box := BoxMesh.new()
-	var concrete := StandardMaterial3D.new()
-	concrete.vertex_color_use_as_albedo = true
+	var concrete := ShaderMaterial.new()
+	concrete.shader = pavement.shader
+	concrete.set_shader_parameter("hardware", true)
+	bay.freeway_materials.append(concrete)
 	box.material = concrete
 	var structures: MultiMeshInstance3D = bay._scatter(box, _hardware, _colors, 8000)
 	structures.reparent(road)
@@ -59,7 +62,7 @@ func _traffic(road: MeshInstance3D) -> void:
 		for direction in [-1, 1]:
 			var lanes := 3 if _widths[row] >= 13 else (2 if _widths[row] >= 9 else 1)
 			for lane in lanes:
-				var count := ceili(length / (74.0 + lane * 11.0))
+				var count := ceili(length / (46.0 + lane * 8.0))
 				var speed: float = direction * (26.0 - lane * 2.8)
 				var offset: float = direction * (2.05 + lane * 3.9)
 				var phase := rng.randf()
@@ -152,10 +155,10 @@ func _route(half: float, points: Array) -> void:
 			next_pier += 45.0
 		if length > next_light:
 			var steel := Color(0.16, 0.17, 0.18)
-			var pole := center + side * (half - 0.24)
+			var pole := curve.sample_baked(next_light) + side * (half - 0.24)
 			_box(frame, pole + Vector3.UP * 4.7, Vector3(0.19, 9.4, 0.19), steel)
 			_box(frame, pole + Vector3.UP * 9.3 - side * 1.8, Vector3(3.7, 0.18, 0.18), steel)
-			_box(frame, pole + Vector3.UP * 9.2 - side * 3.6, Vector3(1.7, 0.34, 0.74), Color.WHEAT)
+			_box(frame, pole + Vector3.UP * 9.2 - side * 3.6, Vector3(1.7, 0.34, 0.74), Color(1, 0.83, 0.56, 0))
 			next_light += 68.0
 		if length > next_sign and half > 10:
 			var steel := Color(0.14, 0.16, 0.16)

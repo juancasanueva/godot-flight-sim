@@ -90,6 +90,12 @@ func _signal(a: Vector2, b: Vector2) -> float:
 	return float((hash(b.round()) + shift) % 32)
 
 
+func _capacity(lane: Array) -> int:
+	var length: float = lane[0].distance_to(lane[1])
+	# Signals can release five vehicles within one 16-second green.
+	return ceili(length / 64.0) if lane[4] < 0 else mini(5, ceili(length / 82.0))
+
+
 func _streets(bay: Node3D, sectors: Dictionary) -> void:
 	traffic.shader = preload("res://scenery/waterfront/traffic.gdshader")
 	for parameter in ["relief", "gate", "fine_start", "fine_size", "feather", "span", "gate_uv"]:
@@ -112,7 +118,7 @@ func _streets(bay: Node3D, sectors: Dictionary) -> void:
 		var count := 0
 		var bounds := AABB(Vector3(lanes[0][0].x, 0, lanes[0][0].y), Vector3.UP * 350)
 		for lane in lanes:
-			count += ceili(lane[0].distance_to(lane[1]) / 125)
+			count += _capacity(lane)
 			for p: Vector2 in [lane[0], lane[1]]:
 				bounds = bounds.expand(Vector3(p.x, 0, p.y))
 		var cars := MultiMesh.new()
@@ -126,7 +132,7 @@ func _streets(bay: Node3D, sectors: Dictionary) -> void:
 			var a: Vector2 = lane[0]
 			var b: Vector2 = lane[1]
 			var length := a.distance_to(b)
-			var n := ceili(length / 125)
+			var n := _capacity(lane)
 			var pose := Transform3D(Basis(Vector3.UP, -a.angle_to_point(b) - PI / 2),
 					Vector3(a.x, lane[3], a.y))
 			var phase := rng.randf()

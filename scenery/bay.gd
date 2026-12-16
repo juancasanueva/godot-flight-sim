@@ -21,6 +21,7 @@ var _quality := 1
 var furniture: Node3D
 var street := ShaderMaterial.new()
 var _traffic: Array[ShaderMaterial] = []
+var freeway_materials: Array[ShaderMaterial] = []
 var facades: ShaderMaterial
 var ground := ShaderMaterial.new()
 var peninsula := ShaderMaterial.new()
@@ -49,6 +50,11 @@ func set_street_weather(wetness: float, night: float) -> void:
 	ground.set_shader_parameter("wetness", wetness)
 	street.set_shader_parameter("wetness", wetness)
 	street.set_shader_parameter("night", night)
+	for surface in freeway_materials:
+		surface.set_shader_parameter("wetness", wetness)
+		surface.set_shader_parameter("night", night)
+	for paint in _traffic:
+		paint.set_shader_parameter("night", night)
 
 
 func set_quality(index: int) -> void:

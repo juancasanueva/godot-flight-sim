@@ -6,7 +6,6 @@ uniform sampler2D shore_photo : source_color, filter_linear_mipmap, repeat_disab
 uniform sampler2D south : filter_linear, repeat_disable;
 uniform vec3 sun;
 uniform float night;
-uniform float storm;
 uniform float flash;
 varying vec3 world;
 #include "res://sky/cover.gdshaderinc"
@@ -25,7 +24,7 @@ float bed(vec2 map) {
 }
 
 float front(float depth) {
-	return depth*1.52 + TIME*1.54;
+	return depth*1.52 + sea_time*1.54;
 }
 
 void vertex() {
@@ -34,7 +33,7 @@ void vertex() {
 	vec2 u = VERTEX.xz / 70000.0;
 	vec2 warp = u*u*u;
 	VERTEX.xz = CAMERA_POSITION_WORLD.xz + 520.0*u + 69480.0*sign(u)*warp*warp;
-	VERTEX.y = swell(VERTEX.xz, CAMERA_POSITION_WORLD, TIME).y;
+	VERTEX.y = surface_height(VERTEX.xz, CAMERA_POSITION_WORLD);
 	vec2 map = VERTEX.xz + gate_uv * span;
 	if (quality > 0 && in_bay(map) && length(VERTEX.xz-CAMERA_POSITION_WORLD.xz)<940.0) {
 		float depth = -bed(map);
@@ -102,14 +101,14 @@ vec4 hills(vec2 map, vec3 ray) {
 void fragment() {
 	vec3 view = normalize(CAMERA_POSITION_WORLD - world);
 	vec2 p = world.xz;
-	vec2 wind = vec2(TIME*0.009, TIME*0.003);
+	vec2 wind = vec2(sea_time*0.009, sea_time*0.003);
 	vec2 drift = ripple(p/34000.0 - wind*0.04);
 	vec2 flow = tidal_flow(p);
 	vec2 stream = p + drift*47.0;
 	float tide = texture(field, stream/vec2(46000.0,12500.0) - wind*0.013).b;
 	// Phase-blend two advected samples so the flow can turn without
 	// accumulating a permanent shear after a long flight.
-	float phase = fract(TIME / 36.0);
+	float phase = fract(sea_time / 36.0);
 	vec2 channel = normalize(flow);
 	vec2 eddy = vec2(dot(stream,channel),dot(stream,vec2(-channel.y,channel.x)));
 	vec2 offset = vec2(36.0*length(flow),0.0);
@@ -126,7 +125,10 @@ void fragment() {
 	}
 	slope += ripple(stream/vec2(3800.0,5900.0) + wind*0.25)*0.052;
 	slope *= (0.49 + tide*0.74 + 0.38*storm);
-	slope -= swell(p, CAMERA_POSITION_WORLD, TIME).xz;
+	vec3 sea = swell(p);
+	float range_m = length(p - CAMERA_POSITION_WORLD.xz);
+	float resolved = 1.0 - smoothstep(720.0, 4100.0, range_m);
+	slope -= sea.xz * resolved;
 	vec3 n = normalize(vec3(slope.x,1.0,slope.y));
 	vec3 r = reflect(-view,n);
 	float fresnel = 0.044 + 0.91*pow(1.0-clamp(dot(view,n),0.0,1.0),4.0);
@@ -135,7 +137,15 @@ void fragment() {
 	float dusk = (1.0-smoothstep(0.08,0.32,sun.y))*(1.0-night);
 	vec3 light = mix(vec3(1.0,0.95,0.86),vec3(1.0,0.46,0.16),dusk);
 	sky = mix(sky, vec3(0.79,0.37,0.23),dusk*pow(facing,4.0));
-	float foam = 0.0;
+	// Only interfering crests break. Wind tears gaps in the cap and
+	// spreads a thinner plume down the back of the travelling ridge.
+	float crest_height = sea.y / (pacific.w + crossing.w);
+	float frothing = 0.92 - 0.28 * storm;
+	float gust = 0.31 * chop.x + 0.54 * streak + 0.19 * drift.x;
+	float cap = smoothstep(frothing, frothing + 0.18, crest_height + gust);
+	float spray = smoothstep(frothing - 0.23, frothing, crest_height + gust)
+			* smoothstep(0.0, 0.029, sea.x) * 0.27;
+	float foam = resolved * (0.72 * cap + spray) * smoothstep(-0.49, 0.35, chop.y + gust);
 	float shoal = 0.0;
 	vec4 coast_color = vec4(0.0);
 	float shadow = 0.0;
@@ -159,11 +169,11 @@ void fragment() {
 				float breaker = smoothstep(0.45,0.87,crest);
 				float swash = 1.0-smoothstep(1.0,11.0,edge);
 				float froth = smoothstep(-0.74,0.26,chop.y+streak*0.52);
-				foam = (1.0-smoothstep(15.0,62.0,edge)) * (0.18+0.92*breaker+swash) * froth;
+				foam += (1.0-smoothstep(15.0,62.0,edge)) * (0.18+0.92*breaker+swash) * froth;
 				if (quality > 0) {
 					// Advect the lace left behind the breaker back down the beach.
 					vec2 normal = grad / max(coast, 0.001);
-					vec2 wash = p + normal * (2.8 * sin(TIME * 0.93) + 2.5 * chop.x);
+					vec2 wash = p + normal * (2.8 * sin(sea_time * 0.93) + 2.5 * chop.x);
 					vec2 bubbles = textureLod(field, wash / 64.0, 0.0).rb;
 					float remnants = smoothstep(0.39, 0.67, bubbles.r + 0.31 * chop.x);
 					float runup = 1.0 - smoothstep(4.0, 15.0, edge + 6.0 * bubbles.g);
@@ -172,6 +182,13 @@ void fragment() {
 					foam += (remnants * (0.24 + 0.38 * rim) + 0.28 * runup) *
 							(1.0 - smoothstep(10.0, 43.0, edge));
 				}
+				// Incoming sets push a bright wet edge up the beach. The
+				// broader, ragged trail drains away between successive sets.
+				float reach = 4.5 + 2.8 * sin(front(depth)) + 3.6 * storm + 4.5 * sea.y;
+				float line = edge - reach;
+				float curl = 1.0 - smoothstep(0.5, 2.9, abs(line));
+				float lace = 1.0 - smoothstep(0.0, 19.0, max(0.0, line));
+				foam += 0.59 * curl + lace * smoothstep(0.04, 0.43, chop.x + chop.y) * 0.48;
 				foam *= smoothstep(0.22,1.1,coast);
 			}
 			if (quality > 0 && ray.y < 0.48 && map.y < span) {

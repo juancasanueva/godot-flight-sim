@@ -13,6 +13,7 @@ var paint := ShaderMaterial.new()
 var spray := ShaderMaterial.new()
 var wash := ShaderMaterial.new()
 var ocean: ShaderMaterial
+var climate: Node3D
 var poses := PackedVector4Array()
 var cars: Array[Transform3D] = []
 var routes: Array[Route] = []
@@ -53,6 +54,7 @@ class Route:
 
 
 func setup(bay: Node3D, weather: Node3D) -> void:
+	climate = weather
 	ocean = weather.ocean
 	ocean.set_shader_parameter("south", bay.SOUTH)
 	ocean.set_shader_parameter("skyline", preload("res://scenery/harbor/skyline.gd").profile(bay))
@@ -85,6 +87,8 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 	for i in 4:
 		var sail := yachts.new().cutter([Color.CORAL, Color.DEEP_SKY_BLUE, Color.GOLD, Color.RED][i])
 		_launch("Sail_%d" % (i+1), sail, Route.new(Vector2(2220,174), 2580, 218, 640+i*1604, 5.3))
+	# A replay can capture the new weather before the next simulation tick.
+	weather.sea_state_changed.connect(func(): seek(elapsed, road_time))
 	poses.resize(routes.size())
 	_process(0.0)
 
@@ -130,8 +134,8 @@ func _road() -> void:
 	for side in [-1, 1]:
 		for lane in [2.28, 5.75, 9.05]:
 			var phase := rng.randf_range(0, 100)
-			for i in 32:
-				var p := Vector3(side * lane, 73.08, -1400 + (i + rng.randf_range(0.16, 0.84)) * 96)
+			for i in 50:
+				var p := Vector3(side * lane, 73.08, -1400 + (i + rng.randf_range(0.16, 0.84)) * 62)
 				p.z = wrapf(p.z + phase, -1400, 1700)
 				start_z.append(p.z)
 				cars.append(Transform3D(Basis(Vector3.UP, PI if side < 0 else 0.0), p))
@@ -153,6 +157,16 @@ func seek(seconds: float, road: float) -> void:
 	var delta := seconds-elapsed
 	elapsed = seconds
 	road_time = road
+	var storm: float = climate.storm
+	# Wave vector, phase and height. Share the exact two trains with the
+	# shaders so a manual time seek also restores pitch, roll and wakes.
+	var pacific := Vector4(0.072, 0.019, seconds * 0.87, 0.43 + 0.51 * storm)
+	var crossing := Vector4(0.037, -0.096, seconds * 1.1, 0.18 + 0.32 * storm)
+	for surface in [ocean, spray, wash]:
+		surface.set_shader_parameter("sea_time", seconds)
+		surface.set_shader_parameter("storm", storm)
+		surface.set_shader_parameter("pacific", pacific)
+		surface.set_shader_parameter("crossing", crossing)
 	for i in cars.size():
 		var p := cars[i].origin
 		var velocity := -signf(p.x) * (25.0 - absf(p.x) * 0.86)
@@ -162,7 +176,21 @@ func seek(seconds: float, road: float) -> void:
 	for i in routes.size():
 		var vessel := fleet.get_child(i)
 		var pose := routes[i].advance(delta)
-		vessel.transform = pose
+		vessel.transform = _afloat(pose, vessel.mesh.get_aabb().size.z, pacific, crossing)
 		vessel.get_node("Trail").record(routes[i],delta)
 		poses[i] = Vector4(pose.origin.x, pose.origin.z, pose.basis.z.x, pose.basis.z.z)
 	ocean.set_shader_parameter("vessels", poses)
+
+
+func _afloat(pose: Transform3D, length: float, pacific: Vector4, crossing: Vector4) -> Transform3D:
+	# Long hulls span several crests; damp their response to short seas.
+	var response := 1.0 / (1.0 + pow(length / 65.0, 2))
+	var normal := Vector3.UP
+	for wave: Vector4 in [pacific, crossing]:
+		var axis := Vector3(wave.x, 0, wave.y)
+		var phase := pose.origin.dot(axis) - wave.z
+		var height := sin(phase)
+		pose.origin.y += response * wave.w * (height + 0.2 * (height * height - 0.5))
+		normal -= axis * (response * wave.w * cos(phase) * (1.0 + 0.4 * height))
+	pose.basis = Basis.looking_at(-pose.basis.z.slide(normal.normalized()), normal)
+	return pose

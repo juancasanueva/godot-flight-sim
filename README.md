@@ -45,6 +45,11 @@ Press **← / →** or click an aircraft name to switch between the F-16,
 that aren't installed. Your choice lasts until you switch again or restart.
 On the F-15E, press **5** for [Loadout](flight/director/README.md#hangar-07).
 Click to preview optional equipment or press **0** for a clean aircraft.
+The selection and each aircraft’s saved **F2** paint survive a restart.
+
+Press **O** to lift the canopy, **T** to cycle studio lighting or **F** to hide
+the interface. **J** saves a clean hangar photo. Press **F** again to return.
+Look for the moving tug, crew and lift behind the aircraft.
 **Space** starts the cinematic departure; press it again to skip. **Esc**
 backs out. For an immediate flight, use **Space** on the normal start screen.
 
@@ -52,10 +57,17 @@ In flight, **G** starts the [flyby reel](flight/director/README.md).
 **Shift+G** cuts to the next shot. **Tab** lets you inspect the aircraft
 without losing your position, except in photo mode where it still selects the drone.
 
+Each aircraft has its own dashboard layout, synthesized engine voice and
+departure camera sequence. Press **I** in flight to compare interiors.
+Try a bank in wet weather for denser condensation.
+
 ## Explore the new scenery
 
 [The cockpit over the Gate](docs/bay-cockpit.png) · [Flying through the lower deck](docs/cloud-deck.png)
 
+- **Bay traffic:** follow the civilian jets over Marin and the peninsula.
+  Watch the boat wakes change in a storm, or switch to night to follow
+  headlights and reflections along the waterfront.
 - **Landmarks:** look for the open diamond at Oracle Park south of the Bay
   Bridge, and the rotunda of the Palace of Fine Arts east of the Presidio.
   [Districts](scenery/buildings/README.md) includes the new courtyards

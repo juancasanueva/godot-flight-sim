@@ -1,6 +1,7 @@
 shader_type spatial;
 
 uniform float elapsed;
+uniform float night;
 uniform sampler2D routes : filter_linear, repeat_disable;
 
 void vertex() {
@@ -31,6 +32,6 @@ void fragment() {
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 0.45;
 	if (COLOR.a < 0.25) {
-		EMISSION = COLOR.rgb * 4.0;
+		EMISSION = COLOR.rgb * mix(0.45, 9.0, night);
 	}
 }
