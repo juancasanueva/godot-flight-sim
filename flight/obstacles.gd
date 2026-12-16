@@ -7,7 +7,7 @@ var blocks := {}
 func _cell(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / CELL), floori(p.z / CELL))
 
-func _insert(box: AABB) -> void:
+func _insert(box: AABB, shape: Array) -> void:
 	var start := _cell(box.position)
 	var end := _cell(box.end)
 	for x in range(start.x, end.x+1):
@@ -15,18 +15,19 @@ func _insert(box: AABB) -> void:
 			var key := Vector2i(x,z)
 			if not blocks.has(key):
 				blocks[key] = []
-			blocks[key].append(box)
+			blocks[key].append([box, shape])
 
 func build(bay: Node3D) -> void:
 	for child in bay.get_children():
-		if child is MultiMeshInstance3D and child.multimesh.mesh is BoxMesh:
-			var batch: MultiMesh = child.multimesh
-			var box := batch.mesh.get_aabb()
-			for i in batch.instance_count:
-				var transform: Transform3D = child.transform * batch.get_instance_transform(i)
-				_insert((transform * box).grow(1.5))
-		elif child is MeshInstance3D and child.mesh is CylinderMesh:
-			_insert((child.transform * child.get_aabb()).grow(1.5))
+		for prism in child.get_meta("prisms", []):
+			var outline: PackedVector2Array = prism[0]
+			var box := AABB(Vector3(outline[0].x, prism[1], outline[0].y), Vector3.ZERO)
+			for vertex in outline:
+				box = box.expand(Vector3(vertex.x, prism[2], vertex.y))
+			if prism.size() == 4:
+				for vertex in prism[3]:
+					box = box.expand(Vector3(vertex.x, prism[2], vertex.y))
+			_insert(box.grow(1.5), prism)
 
 func contact(p: Vector3, bridge: Node3D) -> bool:
 	var local := bridge.to_local(p)
@@ -39,7 +40,16 @@ func contact(p: Vector3, bridge: Node3D) -> bool:
 		for bar in [28,58,98,133,164,191,215]:
 			if absf(local.y-bar) < 5:
 				return true
-	for box: AABB in blocks.get(_cell(p), []):
-		if box.has_point(p):
+	for entry in blocks.get(_cell(p), []):
+		if not entry[0].has_point(p):
+			continue
+		var prism: Array = entry[1]
+		var outline: PackedVector2Array = prism[0]
+		# Sloping walls: intersect the shell at the aircraft's height.
+		if prism.size() == 4:
+			var fraction := clampf(inverse_lerp(prism[1], prism[2], p.y), 0.0, 1.0)
+			for i in outline.size():
+				outline[i] = outline[i].lerp(prism[3][i], fraction)
+		if Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), outline):
 			return true
 	return false

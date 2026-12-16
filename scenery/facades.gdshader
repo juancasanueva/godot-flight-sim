@@ -1,30 +1,68 @@
 shader_type spatial;
 
-varying vec2 facade;
-varying float roof;
-varying float height;
-varying float shade;
+// UV contains height above the local ground and building height, in metres.
+// Vertex color stores linear paint and a stable, per-building style selector.
+varying vec3 world;
 
 void vertex() {
-	vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz),
-		length(MODEL_MATRIX[2].xyz));
-	roof = abs(NORMAL.y);
-	height = size.y;
-	facade = vec2(UV.x * mix(size.x, size.z, abs(NORMAL.x)), UV.y * size.y);
-	shade = smoothstep(0.0, 0.9, VERTEX.y + 0.5);
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+float noise_cell(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
 void fragment() {
-	float office = smoothstep(33.0, 72.0, height);
-	vec2 cells = facade / vec2(3.0, 3.6);
-	vec2 frame = abs(fract(cells) - 0.5);
-	float panes = 1.0 - smoothstep(0.27, 0.34, max(frame.x, frame.y) - office * 0.13);
-	float detail = 1.0 - smoothstep(0.35, 1.15, length(fwidth(cells)));
-	float windows = mix(0.37 + office * 0.32, panes, detail);
-	vec3 glass = mix(vec3(0.052, 0.073, 0.095), vec3(0.061, 0.133, 0.185), office);
-	vec3 wall = mix(COLOR.rgb, glass, windows) * (0.53 + 0.47 * shade);
-	float parapet = step(0.46, max(abs(UV.x - 0.5), abs(UV.y - 0.5)));
-	ALBEDO = mix(wall, COLOR.rgb * (0.74 + 0.21 * parapet), roof);
-	ROUGHNESS = mix(0.84, 0.29, windows * (1.0 - roof));
-	METALLIC = office * windows * 0.28;
+	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	NORMAL = dot(n, VIEW) < 0.0 ? -n : n;
+	vec3 face = abs(mat3(INV_VIEW_MATRIX) * NORMAL);
+	float style = COLOR.a;
+	float landmark = step(0.99, style);
+	float crown = step(0.96, style) - landmark;
+	float office = max(landmark, smoothstep(19.0, 50.0, UV.y));
+	float curtain = smoothstep(0.24, 0.78, style) * office;
+	float shade = mix(0.51, 1.0, smoothstep(0.0, UV.y * 0.85, UV.x));
+	shade = mix(shade, 0.96, landmark);
+	float span = face.x > face.z ? world.z : world.x;
+	float floor_y = mix(UV.x, world.y, landmark);
+	vec2 cells = vec2(span, floor_y) / mix(vec2(3.1, 3.2), vec2(2.35, 3.85), office);
+	vec2 inset = abs(fract(cells) - 0.5);
+	vec2 edge = mix(vec2(0.24, 0.28), vec2(0.39, 0.32), office);
+	edge = mix(edge, vec2(0.475, 0.43), curtain);
+	edge.x += 0.045 * sin(style * 37.0) * (1.0 - curtain);
+	edge.y += 0.034 * cos(style * 29.0) * office;
+	vec2 pane = 1.0 - smoothstep(edge - 0.04, edge + 0.04, inset);
+	float panes = pane.x * pane.y;
+	float detail = 1.0 - smoothstep(0.17, 0.88, length(fwidth(cells)));
+	float windows = mix(4.0 * edge.x * edge.y, panes, detail);
+	windows *= step(0.005, style) * (1.0 - crown);
+	float blinds = noise_cell(floor(cells) + 71.0 * style);
+	float lit = smoothstep(0.986, 0.998, blinds) * detail;
+	vec3 glass = mix(vec3(0.045, 0.055, 0.068), vec3(0.055, 0.125, 0.18), curtain);
+	glass *= 1.0 + detail * (blinds - 0.5) * 0.63;
+	vec3 wall = mix(COLOR.rgb, glass, windows) * shade;
+	// Narrow roof fascia and bands under the slab edges.
+	wall *= 1.0 - 0.23 * detail * step(0.435, inset.y);
+	wall = mix(wall, COLOR.rgb, 0.6 * (1.0 - smoothstep(0.25, 0.95, UV.y - UV.x)));
+
+	// Service plant, steel trusses and the translucent tower crowns use no glazing.
+	wall = mix(COLOR.rgb, wall, step(0.005, style));
+	float louver = 0.69 + 0.24 * detail * cos(world.y * 4.6);
+	wall = mix(wall, COLOR.rgb * louver, crown);
+	float roof = smoothstep(0.65, 0.9, face.y);
+	vec2 panels = world.xz / 5.5;
+	vec2 seam = abs(fract(panels) - 0.5);
+	float sheets = noise_cell(floor(panels));
+	float close_range = 1.0 - smoothstep(0.12, 0.52, length(fwidth(panels)));
+	float grooves = smoothstep(0.45, 0.5, max(seam.x, seam.y));
+	vec3 tar = mix(vec3(0.145, 0.14, 0.13), COLOR.rgb * 0.91, style);
+	tar *= 1.0 + close_range * ((sheets - 0.5) * 0.11 - grooves * 0.19);
+	tar = mix(COLOR.rgb, tar, step(0.005, style));
+	ALBEDO = mix(wall, tar, roof);
+	float spec = windows * (1.0 - roof);
+	EMISSION = vec3(0.53, 0.31, 0.16) * lit * spec;
+	ROUGHNESS = mix(0.85, 0.31 - 0.13 * curtain, spec);
+	METALLIC = spec * (0.13 + 0.32 * curtain);
 }

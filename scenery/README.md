@@ -34,7 +34,8 @@ and north to south, without labels. Accessed 2026-12-16.
 The projection uses a constant scale at the bridge, not geodesic distances.
 The coast is the DEM's zero crossing; the photographed tide, survey dates and
 terrain may disagree. Narrow piers and small islands may disappear. Streets
-are visible in the imagery; city blocks approximate neighborhood orientations
-with gaps for roads. Towers, setbacks, street clearances and trees are artistic
-approximations, not footprint or height surveys. Only the terrain contributes
-to `height_at`, which returns sea level over water and beyond the map.
+are visible in the imagery. [Building geometry](buildings/README.md) comes
+from historical DataSF footprints with LiDAR-derived median heights and
+custom landmarks. Facades and roof details are artistic approximations.
+Only the terrain contributes to `height_at`, which returns sea level over
+water and beyond the map; structures use their own collision outlines.
