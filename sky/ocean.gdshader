@@ -137,15 +137,7 @@ void fragment() {
 	float dusk = (1.0-smoothstep(0.08,0.32,sun.y))*(1.0-night);
 	vec3 light = mix(vec3(1.0,0.95,0.86),vec3(1.0,0.46,0.16),dusk);
 	sky = mix(sky, vec3(0.79,0.37,0.23),dusk*pow(facing,4.0));
-	// Only interfering crests break. Wind tears gaps in the cap and
-	// spreads a thinner plume down the back of the travelling ridge.
-	float crest_height = sea.y / (pacific.w + crossing.w);
-	float frothing = 0.92 - 0.28 * storm;
-	float gust = 0.31 * chop.x + 0.54 * streak + 0.19 * drift.x;
-	float cap = smoothstep(frothing, frothing + 0.18, crest_height + gust);
-	float spray = smoothstep(frothing - 0.23, frothing, crest_height + gust)
-			* smoothstep(0.0, 0.029, sea.x) * 0.27;
-	float foam = resolved * (0.72 * cap + spray) * smoothstep(-0.49, 0.35, chop.y + gust);
+	float foam = 0.0;
 	float shoal = 0.0;
 	vec4 coast_color = vec4(0.0);
 	float shadow = 0.0;
@@ -169,7 +161,7 @@ void fragment() {
 				float breaker = smoothstep(0.45,0.87,crest);
 				float swash = 1.0-smoothstep(1.0,11.0,edge);
 				float froth = smoothstep(-0.74,0.26,chop.y+streak*0.52);
-				foam += (1.0-smoothstep(15.0,62.0,edge)) * (0.18+0.92*breaker+swash) * froth;
+				foam = (1.0-smoothstep(15.0,62.0,edge)) * (0.18+0.92*breaker+swash) * froth;
 				if (quality > 0) {
 					// Advect the lace left behind the breaker back down the beach.
 					vec2 normal = grad / max(coast, 0.001);

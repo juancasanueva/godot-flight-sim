@@ -9,8 +9,8 @@ water. Use **[** and **]** to step through the evening.
 - The camera-centered grid, hulls and both wakes share two crossing
   swells and the same replay clock. Watch the cutters pitch and roll;
   larger ships span several crests and move less. Storms raise the
-  swells and spread whitecaps across the open water. The shoreline
-  foam advances and retreats with the crests. Depth comes from the
+  swells without adding foam to open water. Shoreline foam advances
+  and retreats with the crests. Depth comes from the
   terrain maps, which bottom out at 16 m.
 - Two phase-blended noise samples follow a fictional flood current.
   Short bow waves turn with each hull; stern foam follows 48 seconds
