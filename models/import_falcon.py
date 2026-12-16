@@ -52,15 +52,17 @@ def gear_part(group):
     return label + "Gear", Vector((.31 * side, -.84, -.83))
 
 
-def split_gear(source):
+def split_gear(source, classify=gear_part):
     mesh = bmesh.new()
     mesh.from_mesh(source.data)
     groups = {}
     pivots = {}
     for group in islands(mesh):
-        name, pivot = gear_part(group)
+        name, pivot = classify(group)
         groups.setdefault(name, set()).update(v.index for v in group)
         pivots[name] = pivot
+    # Keep any pose corrections made on the islands in the mesh we split.
+    mesh.to_mesh(source.data)
     mesh.free()
     assert len(groups) == 9, "Unexpected landing assembly in source file"
     for name, indices in groups.items():
@@ -78,54 +80,66 @@ def split_gear(source):
         yield part
 
 
-def convert():
+def export_aircraft(source, prefix, alignment, output, classify, seats):
     scene = bpy.context.scene
-    names = {"airframe": "FalconBody", "cockpit": "FalconDeck", "canopy": "FalconCanopy",
-             "hud": "FalconHud", "instrGlass": "FalconLenses", "landingOff": "FalconClosed",
-             "landingOn": "FalconOpen", "landingOnLight": "FalconLamps"}
+    names = {"airframe": "Body", "cockpit": "Deck", "canopy": "Canopy",
+             "hud": "Hud", "landingOff": "Closed", "landingOn": "Open",
+             "landingOnLight": "Lamps"}
+    if source + "instrGlass" in scene.objects:
+        names["instrGlass"] = "Lenses"
     export = []
-    for key, name in names.items():
-        obj = scene.objects["F-16-" + key]
+    for key, suffix in names.items():
+        obj = scene.objects[source + key]
         obj.hide_set(False)
-        obj.data.transform(ALIGN @ obj.matrix_world)
+        obj.data.transform(alignment @ obj.matrix_world)
         obj.matrix_world = Matrix.Identity(4)
-        obj.name = name
+        obj.name = prefix + suffix
         if key == "landingOn":
-            export.extend(split_gear(obj))
+            export.extend(split_gear(obj, classify))
         else:
             export.append(obj)
 
     # Glass BSDFs don't survive glTF. The simulator shades the bubble itself.
-    for name in ("FalconCanopy", "FalconHud", "FalconLenses", "FalconLamps"):
+    for suffix in ("Canopy", "Hud", "Lenses", "Lamps"):
+        name = prefix + suffix
+        if name not in scene.objects:
+            continue
         mat = bpy.data.materials.new(name)
-        mat.use_nodes = True
+        if not mat.node_tree:
+            mat.use_nodes = True
         shader = mat.node_tree.nodes.get("Principled BSDF")
-        color = (.72, .79, .84, 1) if name == "FalconLamps" else (.055, .12, .15, 1)
+        color = (.72, .79, .84, 1) if suffix == "Lamps" else (.055, .12, .15, 1)
         shader.inputs["Base Color"].default_value = color
         shader.inputs["Roughness"].default_value = .14
-        if name == "FalconHud":
+        if suffix == "Hud":
             shader.inputs["Alpha"].default_value = .27
             mat.surface_render_method = 'BLENDED'
         scene.objects[name].data.materials[0] = mat
-    lamp = scene.objects["FalconLamps"]
+    lamp = scene.objects[prefix + "Lamps"]
     lamp.parent = scene.objects["NoseDoor"]
     lamp.location = -lamp.parent.location
 
-    # Keep the animated crew from the bundled artwork in the empty seat.
+    # Keep the animated crew from the bundled artwork in the empty seats.
     bpy.ops.import_scene.gltf(filepath=str(MODELS / "jet.glb"))
     for name in ("Pilot", "Helmet"):
-        crew = scene.objects[name]
-        crew.location.y -= .25
-        crew.location.z -= .025
-        export.append(crew)
+        original = scene.objects[name]
+        origin = original.location.copy()
+        for index, (forward, up) in enumerate(seats):
+            crew = original
+            if index:
+                crew = original.copy()
+                crew.name = "Rear" + name
+                scene.collection.objects.link(crew)
+            crew.location = origin + Vector((0, forward, up))
+            export.append(crew)
     bpy.ops.object.select_all(action='DESELECT')
     for obj in export:
         obj.select_set(True)
-    OUTPUT.parent.mkdir(exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(OUTPUT), export_format='GLB', use_selection=True,
+    output.parent.mkdir(exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=str(output), export_format='GLB', use_selection=True,
                               export_apply=True, export_animations=False, export_tangents=True,
                               export_cameras=False, export_lights=False)
 
 
 if __name__ == "__main__":
-    convert()
+    export_aircraft("F-16-", "Falcon", ALIGN, OUTPUT, gear_part, [(-.25, -.025)])
