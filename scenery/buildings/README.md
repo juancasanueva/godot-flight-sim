@@ -37,3 +37,35 @@ approximations. Median height may miss a narrow tower on a wide podium.
 Salesforce Tower, Transamerica Pyramid and Sutro Tower use original,
 hand-shaped geometry. 555 California Street keeps its surveyed fluted
 outline with an added crown. The game makes no network requests for buildings.
+
+## Low-altitude detail
+
+Fly east from Alamo Square (X 3950, Z 4857) for gabled Queen Anne rows,
+then north to Pacific Heights for Italianate cornices. The two styles fit
+narrow DataSF lots with approximate street-facing orientation. Downtown,
+look for rooftop condenser fans, planted decks, projecting balconies,
+window sashes and sun blinds. Reflections use the environment, not a
+second city render. The shader filters out fine patterns at distance.
+
+Coit Tower (6372, 1948) and the City Hall dome (5190, 4521) extend the
+surveyed bases. Both have simplified contact volumes. Small fittings,
+Victorian trim, gables and parked cars are decorative. All seven original
+kit meshes are bundled; Blender is not required to fly.
+
+Street strips follow the [traffic centerlines](../waterfront/README.md)
+and an approximate grid around Alamo Square. The strips share the terrain
+height sampler. Lane widths, sidewalk joints, crosswalks and parking are
+illustrative. Not every road is covered, and the surface can clip into
+steep terrain or vegetation. Detail batches retire by 2.4 km.
+
+To regenerate the meshes locally, run the Blender command below from
+the project root. The bundled copy was built with Blender MCP's local
+code executor in offline Blender 5.3. The second district check also
+reads back the Alamo Square instance positions on the GPU renderer.
+
+```sh
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P scenery/buildings/districts/build.py
+godot --headless --import
+godot --headless -s tests/districts.gd
+godot --audio-driver Dummy --disable-vsync -s tests/districts.gd
+```

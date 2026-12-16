@@ -3,6 +3,7 @@ extends RefCounted
 ## flat normals from the rendered triangles, so adjacent faces can share them.
 
 const FOOTPRINTS := preload("res://scenery/buildings/sf.res")
+const Blocks := preload("res://scenery/buildings/districts/blocks.gd")
 const PAINT := [
 	Color(0.54, 0.48, 0.42), Color(0.45, 0.40, 0.35), Color(0.62, 0.57, 0.49),
 	Color(0.54, 0.55, 0.53), Color(0.37, 0.39, 0.41), Color(0.39, 0.29, 0.23),
@@ -13,6 +14,7 @@ static func build(bay: Node3D) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://scenery/facades.gdshader")
 	var cells := {}
+	var blocks := Blocks.new()
 	var data: PackedVector2Array = FOOTPRINTS.get_meta("footprints")
 	var i := 0
 	while i < data.size():
@@ -32,15 +34,17 @@ static func build(bay: Node3D) -> ShaderMaterial:
 		var seed_value := hash(center) % 10000
 		var paint: Color = PAINT[seed_value % PAINT.size()]
 		paint.a = 0.04 + seed_value * 0.00009
+		if height < 34:
+			paint = blocks.residence(outline, center, ground, height, seed_value, paint)
 		# 555 California: fluted bronze walls, with a second tier over the offices.
 		if height > 218 and center.distance_to(Vector2(6555, 3094)) < 45:
 			paint = Color(0.27, 0.145, 0.075, 0.46)
 			var crown := patch.rectangle(Vector2(6555, 3094), Vector2(26, 13), -0.16)
 			patch.extrude(crown, ground + height, 17.0, paint, crown, 0.15)
-			patch.rooftop(crown, ground + height + 17, paint)
+			patch.rooftop(crown, ground + height + 17, paint, blocks)
 		patch.extrude(outline, ground, height, paint)
 		if height > 35 and height < 218:
-			patch.rooftop(outline, ground + height, paint)
+			patch.rooftop(outline, ground + height, paint, blocks)
 	for patch: Patch in cells.values():
 		patch.install(bay, material)
 	var landmarks := Patch.new()
@@ -49,6 +53,7 @@ static func build(bay: Node3D) -> ShaderMaterial:
 	var transmitter := Patch.new()
 	transmitter.sutro(bay)
 	transmitter.install(bay, material)
+	blocks.install(bay)
 	return material
 
 
@@ -88,7 +93,7 @@ class Patch:
 			prism.append(top)
 		obstacles.append(prism)
 
-	func rooftop(ring: PackedVector2Array, y: float, paint: Color) -> void:
+	func rooftop(ring: PackedVector2Array, y: float, paint: Color, blocks: Blocks) -> void:
 		# Place mechanical penthouses inside the footprint, including concave roofs.
 		var bounds := Rect2(ring[0], Vector2.ZERO)
 		for p in ring:
@@ -106,12 +111,14 @@ class Patch:
 		var box := rectangle(plant, half_size, angle)
 		var penthouse := Color(0.26, 0.26, 0.24, 0.0)
 		extrude(box, y, 2.5 + paint.a * 5.0, penthouse, box, 0.25)
+		blocks.plant(plant, y + 2.5 + paint.a * 5.0, angle, radius, paint.a)
 		var metal := Color(0.12, 0.13, 0.14, 0.0)
 		for i in 3:
 			var offset := Vector2((i - 1) * 0.36, 0.48) * radius
 			var unit := center + offset.rotated(angle)
 			var vent := rectangle(unit, Vector2(0.14, 0.23) * radius, angle)
 			extrude(vent, y, 1.7, metal, vent, 0.25)
+			blocks.condenser(unit, y + 1.7, angle, radius)
 
 	func rectangle(center: Vector2, size: Vector2, angle: float) -> PackedVector2Array:
 		var result := PackedVector2Array()

@@ -47,6 +47,19 @@ void fragment() {
 	float lit = smoothstep(0.986, 0.998, blinds) * detail;
 	vec3 glass = mix(vec3(0.045, 0.055, 0.068), vec3(0.055, 0.125, 0.18), curtain);
 	glass *= 1.0 + detail * (blinds - 0.5) * 0.63;
+	// Recessed reveals, split sashes and partially drawn Venetian blinds.
+	// Fade sub-pane details before they break up into moire at altitude.
+	float near_view = 1.0 - smoothstep(0.02, 0.12, length(fwidth(cells)));
+	if (near_view > 0.0) {
+		vec2 sill = edge - inset;
+		float shade_line = smoothstep(0.0, 0.06, min(sill.x, sill.y));
+		float screen = step(0.58, blinds) * step(fract(cells.y), 1.42 - blinds);
+		vec3 blind = vec3(0.31,0.28,0.22) * (0.9 + 0.1 * cos(cells.y * 96.0));
+		float sash = 1.0 - smoothstep(0.009,0.022,min(inset.x,inset.y));
+		vec3 pane_color = mix(glass, blind, screen * 0.53);
+		pane_color = mix(pane_color, COLOR.rgb * 0.86, sash * (1.0 - curtain));
+		glass = mix(glass, pane_color * (0.46 + 0.54*shade_line), near_view);
+	}
 	vec3 wall = mix(COLOR.rgb, glass, windows) * shade;
 	// Narrow roof fascia and bands under the slab edges.
 	wall *= 1.0 - 0.28 * keep.y * step(0.421, inset.y);
@@ -89,6 +102,9 @@ void fragment() {
 		EMISSION = mix(EMISSION, light * rooms * spec * (0.27+0.9*office), illumination);
 		EMISSION += vec3(0.43,0.78,1.5) * crown * louver * (1.0-roof) * night;
 	}
-	ROUGHNESS = mix(0.85, 0.31 - 0.13 * curtain, spec);
-	METALLIC = spec * (0.13 + 0.32 * curtain);
+	// The environment supplies reflections; vary the sky tint at grazing angles.
+	float fresnel = pow(1.0 - clamp(dot(NORMAL,VIEW),0.0,1.0), 4.0);
+	ALBEDO += vec3(0.09,0.14,0.18) * fresnel * spec;
+	ROUGHNESS = mix(0.85, 0.22 - 0.12 * curtain, spec);
+	METALLIC = spec * (0.23 + 0.41 * curtain);
 }
