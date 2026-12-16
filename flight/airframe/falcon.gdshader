@@ -9,6 +9,7 @@ uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 uniform int scheme = 0;
 uniform bool twin = false;
+uniform bool diffuse_only = false;
 uniform float pitch;
 uniform float flex;
 
@@ -51,7 +52,7 @@ void vertex() {
 
 void fragment() {
 	vec3 base = texture(livery, UV).rgb;
-	vec2 orm = texture(wear, UV).gb;
+	vec2 orm = diffuse_only ? vec2(0.55, 0.12) : texture(wear, UV).gb;
 	vec3 local = twin ? (shell - vec3(0.0, 0.55, 0.0)) / vec3(1.38, 1.0, 1.21) : shell;
 	if (scheme > 0 && local.y > -0.28 && local.z < 6.1 && local.z > -5.8) {
 		bool fin = local.y > 0.95 && local.z > 2.0;
@@ -61,5 +62,5 @@ void fragment() {
 	ALBEDO = base * daylight;
 	ROUGHNESS = orm.x;
 	METALLIC = orm.y;
-	NORMAL_MAP = texture(rivets, UV).rgb;
+	NORMAL_MAP = diffuse_only ? vec3(0.5, 0.5, 1.0) : texture(rivets, UV).rgb;
 }

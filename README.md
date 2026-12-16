@@ -39,8 +39,9 @@ godot --disable-vsync --fixed-fps 60 --audio-driver Dummy -- --benchmark
 Press **Tab** or click **Hangar** before a flight. Drag to orbit, scroll to
 zoom, or use **1–4** for the whole aircraft, canopy, landing gear and exhaust.
 Press **← / →** or click an aircraft name to switch between the F-16,
-[local F/A-18F](models/README.md#local-super-hornet) and
-[local F-15EX](models/README.md#local-eagle-ii). The hangar skips models
+[F/A-18F](models/README.md#local-super-hornet),
+[F-15EX](models/README.md#local-eagle-ii) and
+[F-15E](models/README.md#local-strike-eagle). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
 **Space** starts the cinematic departure; press it again to skip. **Esc**
 backs out. For an immediate flight, use **Space** on the normal start screen.

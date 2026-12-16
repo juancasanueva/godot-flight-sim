@@ -13,7 +13,7 @@ camera and lighting. It shows the selected paint with the gear down and
 pauses the live flight.
 
 - Click a name or press **← / →** to cycle through the F-16 and any installed
-  F/A-18F or F-15EX. Leaving the hangar applies your selection, including on **Esc**.
+  F/A-18F, F-15EX or F-15E. Leaving the hangar applies your selection, including on **Esc**.
   Switching aircraft keeps your position and paint slot but starts a fresh
   replay recording. Inspecting the same aircraft keeps the existing replay.
 - Drag with either mouse button to orbit. Scroll to zoom.

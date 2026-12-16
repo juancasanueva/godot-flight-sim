@@ -18,6 +18,7 @@ var vapor := ShaderMaterial.new()
 var clock := 0.0
 var extension := 0.0
 var finish := ShaderMaterial.new()
+var paints: Array[ShaderMaterial] = [finish]
 var joints := ShaderMaterial.new()
 var glass := ShaderMaterial.new()
 var tabs: Array[MeshInstance3D] = []
@@ -41,11 +42,11 @@ func _ready() -> void:
 	helmet.reparent(pilot)
 	joints.shader = preload("res://flight/airframe/surfaces.gdshader")
 	glass.shader = preload("res://flight/airframe/bubble.gdshader")
-	if jet.has_node("HornetBody"):
-		airframe = "Hornet"
-	elif jet.has_node("EagleBody"):
-		airframe = "Eagle"
-	twin = airframe in ["Hornet", "Eagle"]
+	for prefix in Aircraft.PATHS:
+		if jet.has_node(prefix + "Body"):
+			airframe = prefix
+			break
+	twin = airframe in ["Hornet", "Eagle", "Strike"]
 	if twin:
 		var rear := jet.get_node("RearPilot")
 		jet.get_node("RearHelmet").reparent(rear)
@@ -53,14 +54,7 @@ func _ready() -> void:
 	closed_covers = jet.get_node_or_null(airframe + "Closed")
 	local_body = jet.has_node(airframe + "Body")
 	if local_body:
-		finish.shader = preload("res://flight/airframe/falcon.gdshader")
-		finish.set_shader_parameter("twin", twin)
-		var body := jet.get_node(airframe + "Body") as MeshInstance3D
-		var paint := body.mesh.surface_get_material(0) as StandardMaterial3D
-		finish.set_shader_parameter("livery", paint.albedo_texture)
-		finish.set_shader_parameter("wear", paint.roughness_texture)
-		finish.set_shader_parameter("rivets", paint.normal_texture)
-		body.material_override = finish
+		_paint_body(jet.get_node(airframe + "Body"))
 		jet.get_node(airframe + "Canopy").material_override = glass
 	else:
 		_pacific(jet)
@@ -72,7 +66,11 @@ func _ready() -> void:
 	vapor.shader = preload("res://flight/airframe/mist.gdshader")
 	var tip := Vector3(4.93,0.045,1.82)
 	var tail := Vector3(0,3.37,5.86)
-	if airframe == "Eagle":
+	if airframe == "Strike":
+		tip = Vector3(6.64,.54,4.12)
+		trail_tip = Vector3(6.63,.54,4.45)
+		tail = Vector3(1.76,3.91,8.35)
+	elif airframe == "Eagle":
 		tip = Vector3(6.45,.34,4.12)
 		trail_tip = Vector3(6.40,.32,4.71)
 		tail = Vector3(1.73,3.52,8.26)
@@ -103,13 +101,30 @@ func _ready() -> void:
 		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)
 		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
 		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
-		if airframe == "Eagle":
+		if airframe in ["Eagle", "Strike"]:
 			veil.scale = Vector3(1.31,1,1.37)
-			veil.position.y = .42
+			veil.position.y = .58 if airframe == "Strike" else .42
 		elif airframe == "Hornet":
 			veil.scale = Vector3(1.31,1,1.15)
 			veil.position.y = 0.55
 		veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _paint_body(body: MeshInstance3D) -> void:
+	# The Strike Eagle splits its skin across separate UV maps. Share
+	# animation and paint controls without replacing the artist's textures.
+	for i in body.mesh.get_surface_count():
+		var paint := body.mesh.surface_get_material(i) as StandardMaterial3D
+		if i > 0:
+			paints.append(ShaderMaterial.new())
+		var material := paints[i]
+		material.shader = preload("res://flight/airframe/falcon.gdshader")
+		material.set_shader_parameter("twin", twin)
+		material.set_shader_parameter("livery", paint.albedo_texture)
+		material.set_shader_parameter("wear", paint.roughness_texture)
+		material.set_shader_parameter("rivets", paint.normal_texture)
+		material.set_shader_parameter("diffuse_only", airframe == "Strike")
+		body.set_surface_override_material(i, material)
 
 
 func _pacific(jet: Node3D) -> void:
@@ -139,8 +154,10 @@ func _pacific(jet: Node3D) -> void:
 
 func environment(weather: Node3D, bay: Node3D) -> void:
 	sky = weather
-	for material in [glass, finish]:
-		material.set_shader_parameter("field", sky.atmosphere.get_shader_parameter("field"))
+	var field: Texture2D = sky.atmosphere.get_shader_parameter("field")
+	glass.set_shader_parameter("field", field)
+	for material in paints:
+		material.set_shader_parameter("field", field)
 	glass.set_shader_parameter("bay", bay.BAY)
 	glass.set_shader_parameter("south", preload("res://scenery/airport/peninsula.jpg"))
 	glass.set_shader_parameter("gate_uv", bay.GATE_UV)
@@ -149,8 +166,9 @@ func environment(weather: Node3D, bay: Node3D) -> void:
 
 func animate(plane: RefCounted, dt: float) -> void:
 	if sky:
-		finish.set_shader_parameter("sun", sky.direction)
-		finish.set_shader_parameter("cloud_time", sky.drift)
+		for material in paints:
+			material.set_shader_parameter("sun", sky.direction)
+			material.set_shader_parameter("cloud_time", sky.drift)
 		glass.set_shader_parameter("sun", sky.direction)
 		glass.set_shader_parameter("drift", sky.drift)
 		glass.set_shader_parameter("storm", sky.storm)
@@ -188,8 +206,9 @@ func pose(pitch: float, bank: float) -> void:
 	var flex := 0.039 * smoothstep(0.0, 1.36, absf(bank))
 	vapor.set_shader_parameter("flex", flex)
 	if local_body:
-		finish.set_shader_parameter("pitch", pitch)
-		finish.set_shader_parameter("flex", flex)
+		for material in paints:
+			material.set_shader_parameter("pitch", pitch)
+			material.set_shader_parameter("flex", flex)
 	for light in tip_flashes:
 		light.position.y = flash_height + flex * (absf(light.position.x) - 1.54)
 	port.position.y = tip_height + flex * (absf(port.position.x) - 1.54)

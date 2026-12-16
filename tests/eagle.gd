@@ -11,7 +11,10 @@ func test() -> void:
 	var original: Node3D = game.jet
 	key(KEY_TAB)
 	var room = game.hangar
+	var strike := ResourceLoader.exists("res://models/local/strike.glb")
 	key(KEY_LEFT)
+	if strike:
+		key(KEY_LEFT)
 	if not ResourceLoader.exists("res://models/local/eagle.glb"):
 		check(OS.get_environment("BAY_REQUIRE_EAGLE") != "1", "Eagle must be installed")
 		check(not room.effects.get_parent().has_node("EagleBody"), "Skip absent Eagle")
@@ -19,7 +22,7 @@ func test() -> void:
 		return
 	var display: Node3D = room.effects.get_parent()
 	if not display.has_node("EagleBody"):
-		push_error("Left from the Falcon wraps to the Eagle")
+		push_error("The F-15EX precedes the optional F-15E")
 		quit(1)
 		return
 	var bounds: AABB = display.get_node("EagleBody").get_aabb()
@@ -37,6 +40,8 @@ func test() -> void:
 		room.advance(1.0)
 		await shot("eagle-view-" + str(i - KEY_0))
 	key(KEY_RIGHT)
+	if strike:
+		key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Right wraps to Falcon")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -60,6 +65,8 @@ func test() -> void:
 	var pose: Transform3D = game.jet.transform
 	key(KEY_TAB)
 	key(KEY_RIGHT)
+	if strike:
+		key(KEY_RIGHT)
 	key(KEY_ESCAPE)
 	check(game.effects.trim.airframe == "Falcon" and game.jet.transform == pose, "Switch back without respawn")
 	quit(1 if failed else 0)

@@ -163,7 +163,11 @@ func advance(dt: float) -> void:
 	var distance: float = DISTANCE[view]*zoom
 	var lens := 30.0
 	var canopy: Vector3 = FOCUS[1]
-	if effects.trim.airframe == "Eagle":
+	if effects.trim.airframe == "Strike":
+		canopy = Vector3(0,1.35,-4.24)
+		focus = [FOCUS[0],canopy,Vector3(1.28,-1.02,2.25),Vector3(0,.40,8.1)][view]
+		distance *= 1.12 if view == 0 else 1.24
+	elif effects.trim.airframe == "Eagle":
 		canopy = Vector3(0,1.13,-4.30)
 		focus = [FOCUS[0],canopy,Vector3(1.27,-1.04,1.45),Vector3(0,.07,7.8)][view]
 		distance *= 1.12 if view == 0 else 1.22

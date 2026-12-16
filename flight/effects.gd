@@ -21,7 +21,8 @@ func livery_name(index: int) -> String:
 
 func set_livery(index: int) -> void:
 	livery = clampi(index, 0, LIVERIES.size() - 1)
-	trim.finish.set_shader_parameter("scheme", livery)
+	for material in trim.paints:
+		material.set_shader_parameter("scheme", livery)
 
 
 func _ready() -> void:
@@ -31,7 +32,10 @@ func _ready() -> void:
 	var falcon := get_parent().has_node("FalconBody")
 	var outlet := Vector3(0, -0.1125, 6.405) if falcon else Vector3(0, -0.04, 6.99)
 	var width := 0.74 if falcon else 1.0
-	if trim.airframe == "Eagle":
+	if trim.airframe == "Strike":
+		outlet = Vector3(-.707, .397, 8.33)
+		width = 1.02
+	elif trim.airframe == "Eagle":
 		outlet = Vector3(-.68, .07, 8.04)
 		width = 1.04
 	elif trim.airframe == "Hornet":

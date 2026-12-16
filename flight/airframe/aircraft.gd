@@ -4,9 +4,10 @@ extends RefCounted
 const LOCAL := "res://models/local/falcon.glb"
 const HORNET := "res://models/local/hornet.glb"
 const EAGLE := "res://models/local/eagle.glb"
-const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE}
-const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II"}
-const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX"}
+const STRIKE := "res://models/local/strike.glb"
+const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE}
+const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle"}
+const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E"}
 
 
 static func available() -> Array[String]:
@@ -40,9 +41,9 @@ static func _load_rig(path: String, prefix: String) -> Node3D:
 
 static func _compatible(model: Node3D, prefix: String) -> bool:
 	var parts := [prefix + "Body", prefix + "Canopy", "Pilot", "Helmet"]
-	if prefix != "Eagle":
+	if prefix in ["Falcon", "Hornet"]:
 		parts.append(prefix + "Closed")
-	if prefix in ["Hornet", "Eagle"]:
+	if prefix in ["Hornet", "Eagle", "Strike"]:
 		parts.append_array(["RearPilot", "RearHelmet"])
 	for part in parts:
 		if not model.get_node_or_null(part) is MeshInstance3D:

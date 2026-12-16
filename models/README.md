@@ -5,6 +5,29 @@ with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.
 
+## Local Strike Eagle
+
+Install the F-15E as a separate aircraft from the F-15EX. From the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_strike.py -- \
+  "$HOME/Downloads/mcdonnell_douglas_f-15_eagle_fighter_jet.glb"
+godot --headless --import
+BAY_REQUIRE_STRIKE=1 godot --headless -s tests/strike.gd
+```
+
+Press **Tab**, then click **F-15E** or press **←** from the F-16.
+The two Eagles share the same scale, flight model and first-person view,
+but have different exterior models, cockpit artwork and paint maps.
+
+Source: [McDonnell Douglas F-15 Eagle Fighter Jet](https://sketchfab.com/3d-models/mcdonnell-douglas-f-15-eagle-fighter-jet-703a300c4e0546429a9f9038b3344a5d)
+by [Muhamad Mirza Arrafi](https://sketchfab.com/MirzaArrafiERV_45),
+credited in the GLB under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The converter centres and scales the model, omits external loads, separates
+the original gear for animation and adds the bundled crew. It leaves the
+source untouched and writes `models/local/strike.glb` outside Git.
+
 ## Local Eagle II
 
 Install the F-15EX independently of the Super Hornet. From the project root:
@@ -17,8 +40,7 @@ godot --headless --import
 BAY_REQUIRE_EAGLE=1 godot --headless -s tests/eagle.gd
 ```
 
-Open the hangar with **Tab** and click **F-15EX** or press **←** from
-the F-16. The Eagle is about 19.4 game metres long. It shares the arcade
+Open the hangar with **Tab** and click **F-15EX**. The Eagle is about 19.4 game metres long. It shares the arcade
 flight model and first-person cockpit with the other aircraft.
 
 Source: [F-15EX Eagle II](https://sketchfab.com/3d-models/f-15ex-eagle-ii-with-aim-9m-and-aim-120c-f4fdc58333bd4fddbc8dcf999005d750)
