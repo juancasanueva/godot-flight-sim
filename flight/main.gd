@@ -13,6 +13,7 @@ var plane := preload("res://flight/motion.gd").new()
 var obstacles := preload("res://flight/obstacles.gd").new()
 var bay := preload("res://scenery/bay.gd").new()
 var weather := preload("res://sky/weather.gd").new()
+var coast := preload("res://scenery/waterfront/coast.gd").new()
 var harbor := preload("res://scenery/harbor/harbor.gd").new()
 var jet := preload("res://models/jet.glb").instantiate()
 var bridge := preload("res://models/gate.glb").instantiate()
@@ -46,6 +47,8 @@ func _ready() -> void:
 	add_child(bridge)
 	add_child(harbor)
 	harbor.setup(bay, weather)
+	add_child(coast)
+	coast.setup(bay)
 	add_child(jet)
 	jet.add_child(effects)
 	effects.shimmer.set_shader_parameter("field", weather.atmosphere.get_shader_parameter("field"))
@@ -120,6 +123,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			sun_preset = (sun_preset + 1) % SUN_ANGLES.size()
 			var night := sun_preset == 3
 			weather.set_sun(SUN_ANGLES[sun_preset], sun_preset == 0, night)
+			coast.set_night(night)
 			harbor.set_night(night)
 			bay.facades.set_shader_parameter("night", float(night))
 		KEY_F:
@@ -143,7 +147,7 @@ func _physics_process(dt: float) -> void:
 	plane.step(dt, stick, held(KEY_W) - held(KEY_S))
 	place_jet()
 	var p := plane.position
-	if clearance < 2.0 or obstacles.contact(p, bridge):
+	if clearance < 2.0 or obstacles.contact(p, bridge) or coast.contact(p):
 		state = CRASH
 	elif p.x < -9900 or p.x > 21000 or p.z < -16000 or p.z > 16000 or p.y > 5800:
 		state = LIMIT

@@ -9,6 +9,8 @@ uniform sampler2D city : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D marin : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D presidio : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D downtown : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D strait : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D port : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D micro : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float lod_limits[5];
 uniform sampler2D field : repeat_enable, filter_linear;
@@ -78,6 +80,8 @@ void fragment() {
 	aerial = inset(aerial, marin, tiles, vec2(12.0, 28.0), vec2(16.0, 12.0));
 	aerial = inset(aerial, presidio, tiles, vec2(16.0, 42.0), vec2(16.0, 12.0));
 	aerial = inset(aerial, downtown, tiles, vec2(32.0, 42.0), vec2(12.0));
+	aerial = inset(aerial, strait, tiles, vec2(29.0, 37.0), vec2(15.0, 5.0));
+	aerial = inset(aerial, port, tiles, vec2(44.0, 37.0), vec2(16.0, 15.0));
 
 	// Two scales of ridged noise: RG stores the surface gradient, B the relief.
 	vec2 p = (UV - gate_uv) * span;
