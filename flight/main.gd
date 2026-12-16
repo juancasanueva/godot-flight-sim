@@ -44,6 +44,8 @@ var hud := preload("res://flight/hud.gd").new()
 var effects := preload("res://flight/effects.gd").new()
 const Hangar := preload("res://flight/director/hangar.gd")
 var hangar: Hangar
+const Benchmark := preload("res://flight/director/benchmark.gd")
+var benchmark: Benchmark
 var camera_surge := 0.0
 var last_speed := 0.0
 var state := READY
@@ -100,6 +102,13 @@ func _ready() -> void:
 	settings.restore()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start(0)
+	if "--benchmark" in OS.get_cmdline_user_args():
+		if DisplayServer.get_name() == "headless":
+			printerr("The graphics benchmark needs a display.")
+			get_tree().quit(1)
+			return
+		benchmark = Benchmark.new()
+		benchmark.begin(self,true)
 
 func start(index: int, mode := READY) -> void:
 	if cinema.replay:
@@ -172,6 +181,10 @@ func _leave_hangar(launch: bool) -> void:
 	move_camera(0)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if benchmark:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			benchmark.close(self)
+		return
 	var controller := event is InputEventJoypadMotion or event is InputEventJoypadButton
 	if controller:
 		var action := pad.accept(event)
@@ -188,6 +201,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		settings.handle(event)
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
+		if event.shift_pressed and state == READY and not (cinema.photo or chart.visible or controls.visible):
+			prepare_overlay()
+			benchmark = Benchmark.new()
+			benchmark.begin(self)
+			return
 		prepare_overlay()
 		settings.open()
 		return
@@ -359,7 +377,7 @@ func held(key: Key) -> float:
 	return float(Input.is_physical_key_pressed(settings.bound(key)))
 
 func _physics_process(dt: float) -> void:
-	if state != FLYING or (hangar and hangar.visible) or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
+	if benchmark or state != FLYING or (hangar and hangar.visible) or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
 		return
 	var stick := Vector3(
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
@@ -400,6 +418,9 @@ func sync_lights() -> void:
 	last_night = darkness
 
 func _process(dt: float) -> void:
+	if benchmark:
+		benchmark.step(self,Time.get_ticks_usec())
+		dt = 1.0/60
 	if hangar and hangar.visible:
 		hangar.advance(dt)
 		return

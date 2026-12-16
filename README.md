@@ -18,6 +18,20 @@ Use a desktop GPU with Forward+ support. The first import processes the bundled
 meshes and imagery. Blender, a map account and a network connection are not
 needed to play.
 
+## Graphics benchmark
+
+Press **Shift+F2** on the start screen. The benchmark flies the Golden Gate,
+downtown, the cloud deck and a rainy SFO arrival. **Esc** returns to the
+start screen. Each pass warms up for 45 frames, then measures 180 frames
+at the selected preset and resolution ceiling with adaptive scaling paused.
+The results show wall-clock frame times, including any display sync.
+
+For a repeatable command-line run that prints results and exits:
+
+```sh
+godot --disable-vsync --fixed-fps 60 --audio-driver Dummy -- --benchmark
+```
+
 ## Inspect the aircraft
 
 [Hangar 07](docs/hangar.png) · [Wing vapor over the Golden Gate](docs/airflow.png)
@@ -89,6 +103,7 @@ click **Close**, to return to the previous view.
 | Key | Flight control |
 | --- | --- |
 | F1 / F2 | Controls guide / settings |
+| Shift+F2 | Run the graphics benchmark from the start screen |
 | Tab | Hangar (outside photo mode, replay and menus) |
 | Space / Enter / Esc | Start, pause, resume or retry |
 | 1 / 2 / 3 / 4 / 5 | Golden Gate, Downtown, Pacific approach, Above the clouds or Bridge pass |

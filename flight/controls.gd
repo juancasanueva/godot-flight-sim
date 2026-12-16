@@ -56,6 +56,7 @@ const DISPLAY := [
 	["F11", "Toggle fullscreen"],
 	["F2", "Settings and keybindings"],
 	["Tab", "Inspect aircraft in hangar"],
+	["Shift + F2", "Benchmark on start screen"],
 ]
 const MAP := [
 	["M", "Open or close flight map"],
