@@ -2,3 +2,6 @@
 .atl/
 *.blend1
 __pycache__/
+
+# Local artwork and its Godot-extracted maps (not distributed).
+/models/local/
