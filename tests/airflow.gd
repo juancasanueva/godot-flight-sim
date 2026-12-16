@@ -27,6 +27,8 @@ func test() -> void:
 	jet.add_child(effects)
 	var wake = effects.vapor
 	var plume = effects.plume
+	var origin: Vector3 = plume.position + Vector3.FORWARD * plume.get_aabb().size.z * 0.5
+	check(origin.is_equal_approx(Vector3(0, -0.04, 6.99)), "Pacific Haze retains its original glow position")
 	plume.hide()
 	check(plume.get_child_count() == 1 and not plume.get_child(0).is_visible_in_tree(),
 		"Hiding the hangar plume also hides heat distortion")
@@ -35,6 +37,9 @@ func test() -> void:
 	var low: float = effects.shimmer.get_shader_parameter("thrust")
 	plane.throttle = 1
 	effects.update(plane, true, camera, 0.02, false)
+	var strip: PackedVector3Array = wake.mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+	var wingtip: Vector3 = plane.attitude() * Vector3(4.89, effects.trim.port.position.y, 3.64)
+	check(((strip[0] + strip[1]) * 0.5).distance_to(wingtip) < 0.01, "Pacific Haze retains its trail origin")
 	var glow := plume.mesh.surface_get_material(0) as ShaderMaterial
 	check(glow != null and glow.get_shader_parameter("heat") > 0.9 and
 		effects.shimmer.get_shader_parameter("thrust") > low, "Throttle drives plume and distortion")

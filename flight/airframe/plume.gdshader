@@ -23,9 +23,12 @@ void fragment() {
 	vec3 dir = normalize(ray);
 	vec3 to_exit = (extent - sign(dir) * entry) / max(abs(dir), vec3(0.00001));
 	float step_size = min(to_exit.x, min(to_exit.y, to_exit.z)) / 12.0;
+	// Evaluate the same radial profile across each model's box width.
+	float radial_scale = 0.68 / bounds.x;
 	vec3 light = vec3(0.0);
 	for (int i = 0; i < 12; i++) {
 		vec3 p = entry + dir * (float(i) + 0.5) * step_size;
+		p.xy *= radial_scale;
 		float t = 0.5 + 0.5 * p.z / extent.z;
 		float flow = 22.0 * t - airflow_time * 39.0;
 		vec2 eddy = sin(p.yx * 12.0 + vec2(flow, flow * 1.4));

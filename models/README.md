@@ -1,13 +1,38 @@
 # Bay Flight models
 
-Both GLBs are original, visual-only artwork. The jet is an unarmed interpretation
+Both bundled GLBs are original, visual-only artwork. The jet is an unarmed interpretation
 with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.
 
+## Local Fighting Falcon
+
+The flight and hangar scenes prefer `models/local/falcon.glb` when installed.
+Choose **Fighting Falcon** in the aircraft paint setting to see the source
+finish. The other three paints use the same local airframe.
+
+To install from the **f-16-fighting-falcon-fighter-jet-free** download, run
+from the project root (tested with Blender 5.3 and Godot 4.8):
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  "$HOME/Downloads/f-16-fighting-falcon-fighter-jet-free/source/F-16.blend" \
+  --python-exit-code 1 -P models/import_falcon.py
+godot --headless --import
+BAY_REQUIRE_FALCON=1 godot --headless -s tests/local_falcon.gd
+```
+
+The converter expects this file's mesh names and packed maps. It adds
+the bundled pilot and helmet, separates the animated landing gear and
+leaves the downloaded file untouched. To restore Pacific Haze, move
+`models/local/` outside the project and restart Godot.
+
+The converted model and extracted textures are ignored by Git. Check the
+source asset's distribution terms before shipping a game export containing it.
+
 ## Pacific Haze
 
-Godot loads [jet.glb](jet.glb). Open [Pacific-Haze.blend](source/Pacific-Haze.blend)
+Without the local model Godot loads [jet.glb](jet.glb). Open [Pacific-Haze.blend](source/Pacific-Haze.blend)
 in Blender for the editable, gear-down model with packed textures. The source
 folder is excluded from Godot import so it doesn't load a second aircraft.
 

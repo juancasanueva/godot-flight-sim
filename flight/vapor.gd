@@ -5,7 +5,7 @@ const LIFE := 4.0
 const INTERVAL := 1.0 / 30.0
 const BREEZE := Vector3(-1.6, 0.0, 0.55)
 var wind := Vector3.ZERO
-var tip_height := 0.03
+var trail_tip := Vector3.ZERO
 var advection := Vector3.ZERO
 var ribbon := ImmediateMesh.new()
 var paint := ShaderMaterial.new()
@@ -45,7 +45,7 @@ func advance(plane: RefCounted, camera: Camera3D, dt: float, night: bool) -> voi
 	if history.size() < 2 or history[0].time - history[1].time >= INTERVAL - 0.0001:
 		history.push_front({})
 	history[0] = {"pose": Transform3D(plane.attitude(), plane.position),
-		"time": elapsed, "alpha": strength, "offset": advection, "height": tip_height}
+		"time": elapsed, "alpha": strength, "offset": advection, "tip": trail_tip}
 	# Stop extending the strip once the last visible sample fades.
 	if strength == 0 and not history.any(func(s): return s.alpha > 0):
 		clear()
@@ -63,7 +63,8 @@ func redraw(camera: Camera3D, night: bool) -> void:
 		for point in history:
 			var pose: Transform3D = point.pose
 			var age: float = (elapsed - point.time) / LIFE
-			var tip := pose * Vector3(4.89 * side, point.height, 3.64)
+			var anchor: Vector3 = point.tip
+			var tip := pose * Vector3(anchor.x * side, anchor.y, anchor.z)
 			tip += advection - point.offset
 			var swirl: float = point.time * 8.0 + age * 5.0
 			tip += pose.basis * Vector3(side * cos(swirl), sin(swirl), 0.0) * age * 1.42

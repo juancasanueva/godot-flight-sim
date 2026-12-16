@@ -179,7 +179,7 @@ func _draw() -> void:
 		label(box.position+Vector2(22,35),["Flight & graphics","Keyboard"][i],20,GOLD if active else INFO,true)
 	var names := [QUALITY[values[0]], "%d%%" % (10*values[1]), "%d FPS" % target if target else "Off",
 		"On" if metrics else "Off", "%d%%" % (10*values[4]), "On" if values[5] else "Off", date_label(),
-		get_parent().effects.LIVERIES[values[7]], ["Off","Soft","Shallow"][values[8]],
+		get_parent().effects.livery_name(values[7]), ["Off","Soft","Shallow"][values[8]],
 		"Native" if values[9] == 1 else "2× dimensions"]
 	for i in (keys.size() if keyboard else values.size()):
 		var box := row(i)

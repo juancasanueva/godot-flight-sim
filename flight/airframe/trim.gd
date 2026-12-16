@@ -1,6 +1,7 @@
 extends Node3D
-## Visual-only details on the Pacific Haze mesh, in airframe coordinates.
+## Visual-only details on the active aircraft, in airframe coordinates.
 
+var closed_covers: MeshInstance3D
 var gear := Node3D.new()
 var flash := Node3D.new()
 var mist := Node3D.new()
@@ -15,6 +16,9 @@ var glass := ShaderMaterial.new()
 var tabs: Array[MeshInstance3D] = []
 var tails: Array[MeshInstance3D] = []
 var wings: Array[MeshInstance3D] = []
+var tip_height := 0.045
+var flash_height := 0.06
+var trail_tip := Vector3(4.89, 0.045, 3.64)
 var tip_flashes: Array[MeshInstance3D] = []
 var rest_height: Dictionary[Node3D, float] = {}
 var sky: Node3D
@@ -28,9 +32,51 @@ func _ready() -> void:
 	pilot = jet.get_node("Pilot")
 	helmet = jet.get_node("Helmet")
 	helmet.reparent(pilot)
-	finish.shader = preload("res://flight/airframe/finish.gdshader")
 	joints.shader = preload("res://flight/airframe/surfaces.gdshader")
 	glass.shader = preload("res://flight/airframe/bubble.gdshader")
+	closed_covers = jet.get_node_or_null("FalconClosed")
+	if closed_covers:
+		finish.shader = preload("res://flight/airframe/falcon.gdshader")
+		var body := jet.get_node("FalconBody") as MeshInstance3D
+		var paint := body.mesh.surface_get_material(0) as StandardMaterial3D
+		finish.set_shader_parameter("livery", paint.albedo_texture)
+		finish.set_shader_parameter("wear", paint.roughness_texture)
+		finish.set_shader_parameter("rivets", paint.normal_texture)
+		body.material_override = finish
+		jet.get_node("FalconCanopy").material_override = glass
+	else:
+		_pacific(jet)
+	add_child(gear)
+	gear.visible = false
+	add_child(flash)
+	add_child(mist)
+	mist.visible = false
+	vapor.shader = preload("res://flight/airframe/mist.gdshader")
+	if closed_covers:
+		tip_height = -0.03
+		# The Falcon's trailing corners carry both the strobes and the wake.
+		trail_tip = Vector3(4.60, 0.006, 3.13)
+		flash_height = trail_tip.y
+	var tip := Vector3(4.56,tip_height,2.42) if closed_covers else Vector3(4.93,tip_height,1.82)
+	port = beacon(self, Vector3(-tip.x,tip.y,tip.z), Color("ff2115"), 0.96)
+	starboard = beacon(self, tip, Color("17ff94"), 0.96)
+	beacon(flash, Vector3(0,3.14,6.27) if closed_covers else Vector3(0,3.37,5.86), Color("ff2612"), 1.82)
+	for label in ["Nose", "Port", "Starboard"]:
+		var leg := preload("res://flight/airframe/rig.gd").new()
+		gear.add_child(leg)
+		leg.attach(jet, self, label)
+	for part in jet.get_children():
+		if part is MeshInstance3D or part == get_parent():
+			rest_height[part as Node3D] = part.position.y
+	for side in [-1,1]:
+		var aft := trail_tip * Vector3(side,1,1) if closed_covers else Vector3(4.91*side,flash_height,3.65)
+		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
+		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
+		veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _pacific(jet: Node3D) -> void:
+	finish.shader = preload("res://flight/airframe/finish.gdshader")
 	for name in ["jet", "PortTail", "StarboardTail", "PortTab", "StarboardTab", "PortWing", "StarboardWing"]:
 		var part := jet.get_node(name) as MeshInstance3D
 		if name.ends_with("Tab"):
@@ -52,26 +98,6 @@ func _ready() -> void:
 				part.set_surface_override_material(i, joints)
 			elif paint.resource_name == "Amber smoke":
 				part.set_surface_override_material(i, glass)
-	add_child(gear)
-	gear.visible = false
-	add_child(flash)
-	add_child(mist)
-	mist.visible = false
-	vapor.shader = preload("res://flight/airframe/mist.gdshader")
-	port = beacon(self, Vector3(-4.93,0.045,1.82), Color("ff2115"), 0.96)
-	starboard = beacon(self, Vector3(4.93,0.045,1.82), Color("17ff94"), 0.96)
-	beacon(flash, Vector3(0,3.37,5.86), Color("ff2612"), 1.82)
-	for label in ["Nose", "Port", "Starboard"]:
-		var leg := preload("res://flight/airframe/rig.gd").new()
-		gear.add_child(leg)
-		leg.attach(jet, self, label)
-	for part in jet.get_children():
-		if part is MeshInstance3D or part == get_parent():
-			rest_height[part as Node3D] = part.position.y
-	for side in [-1,1]:
-		tip_flashes.append(beacon(flash, Vector3(4.91*side,0.06,3.65), Color("dbefff"), 1.47))
-		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
-		veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func environment(weather: Node3D, bay: Node3D) -> void:
@@ -124,13 +150,18 @@ func pose(pitch: float, bank: float) -> void:
 	joints.set_shader_parameter("rudder", rudder)
 	var flex := 0.039 * smoothstep(0.0, 1.36, absf(bank))
 	vapor.set_shader_parameter("flex", flex)
+	if closed_covers:
+		finish.set_shader_parameter("pitch", pitch)
+		finish.set_shader_parameter("flex", flex)
+	for light in tip_flashes:
+		light.position.y = flash_height + flex * (absf(light.position.x) - 1.54)
+	port.position.y = tip_height + flex * (absf(port.position.x) - 1.54)
+	starboard.position.y = port.position.y
+	trail_tip.y = flash_height + flex * (trail_tip.x - 1.54) if closed_covers else port.position.y
 	for i in wings.size():
 		var side := signf(wings[i].position.x)
 		wings[i].rotation.z = side * flex
 		tabs[i].rotation = Vector3(side * clampf(bank, -1.0, 1.0) * 0.47, 0, side * flex)
-		tip_flashes[i].position.y = 0.06 + flex * (4.91 - 1.54)
-	port.position.y = 0.045 + flex * (4.93 - 1.54)
-	starboard.position.y = port.position.y
 	for part in tails:
 		part.rotation.x = clampf(pitch, -0.6, 0.6) * 0.55
 
@@ -159,6 +190,8 @@ func update(dt: float, down: bool, strength: float, night: bool) -> void:
 	flash.visible = clock < 0.078 or (clock > 0.184 and clock < 0.243)
 	extension = move_toward(extension, float(down), dt * 1.45)
 	gear.visible = extension > 0.0
+	if closed_covers:
+		closed_covers.visible = not gear.visible
 	for arm in gear.get_children():
 		arm.deploy(extension)
 	mist.visible = strength > 0.01

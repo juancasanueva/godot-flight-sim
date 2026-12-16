@@ -95,8 +95,9 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
   adjusts bank, pitch and yaw without changing keyboard response.
 - **Sun date** changes seasonal lighting in fixed Pacific Standard Time.
   Hold Shift while adjusting to skip 30 days at a time.
-- **Aircraft paint** switches between Pacific Haze, Sunset Relay, Blue
-  Comet and Sea Glass. The four schemes share 4K surface maps.
+- **Aircraft paint** switches between the original finish, Sunset Relay, Blue
+  Comet and Sea Glass. The first slot is Pacific Haze by default or Fighting
+  Falcon with the [local Blender model](models/README.md#local-fighting-falcon).
 - **Cinematic focus** selects off, soft or shallow depth of field.
   **Photo resolution** switches between native and 2× width and height.
   The 2× option renders four times as many pixels and uses more GPU memory.

@@ -13,6 +13,12 @@ var shimmer := ShaderMaterial.new()
 var glow := ShaderMaterial.new()
 var airflow_time := 0.0
 
+func livery_name(index: int) -> String:
+	if index == 0 and trim.closed_covers:
+		return "Fighting Falcon"
+	return LIVERIES[index]
+
+
 func set_livery(index: int) -> void:
 	livery = clampi(index, 0, LIVERIES.size() - 1)
 	trim.finish.set_shader_parameter("scheme", livery)
@@ -21,20 +27,24 @@ func set_livery(index: int) -> void:
 func _ready() -> void:
 	add_child(trim)
 	set_livery(livery)
+	# Anchor both effects to the model's rim, not the rearmost tail vertex.
+	var falcon := get_parent().has_node("FalconBody")
+	var outlet := Vector3(0, -0.1125, 6.405) if falcon else Vector3(0, -0.04, 6.99)
+	var width := 0.74 if falcon else 1.0
 	var shape := BoxMesh.new()
-	shape.size = Vector3(1.36, 1.36, 4)
+	shape.size = Vector3(1.36 * width, 1.36 * width, 4)
 	glow.shader = preload("res://flight/airframe/plume.gdshader")
 	glow.set_shader_parameter("bounds", shape.size * 0.5)
 	shape.material = glow
 	plume.mesh = shape
-	plume.position = Vector3(0, -0.04, 6.99 + shape.size.z * 0.5)
+	plume.position = outlet + Vector3.BACK * shape.size.z * 0.5
 	plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(plume)
 
 	var distortion := MeshInstance3D.new()
 	var cone := CylinderMesh.new()
 	cone.top_radius = 1.37
-	cone.bottom_radius = 0.43
+	cone.bottom_radius = 0.43 * width
 	cone.height = 9.0
 	cone.cap_top = false
 	cone.cap_bottom = false
@@ -92,7 +102,7 @@ func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night:
 	trim.pose(plane.pitch, plane.roll)
 	if flying and dt > 0:
 		airflow_time += dt
-		vapor.tip_height = trim.port.position.y
+		vapor.trail_tip = trim.trail_tip
 		vapor.advance(plane, camera, dt, night)
 	trim.vapor.set_shader_parameter("airflow_time", airflow_time)
 	shimmer.set_shader_parameter("airflow_time", airflow_time)
