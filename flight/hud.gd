@@ -39,15 +39,24 @@ func _draw() -> void:
 		if mode.hint_time > 0:
 			label_at(Vector2(x,65),mode.hint,18,GOLD,true,true)
 		var title := "FLYBY     /     G   Exit"
+		draw_texture_rect(fade,Rect2(0,y-135,size.x,135),false,Color(1,1,1,0.74))
+		if mode.station:
+			title = "SPOTTER   %d / 2     •     X   Next / exit" % mode.station
 		if mode.photo:
-			title = "PHOTO    /    %d mm     •     Drag RMB   Orbit     Wheel   Lens     J   Save     H   Hide     P   Exit" % roundi(mode.lens)
+			var style := "DRONE    /    W A S D   Move    Q E   Height    Tab   Orbit" if mode.drone else "PHOTO    /    Tab   Drone"
+			title = style + "    •    %d mm    RMB   Drag    J   Save %d×    P   Exit" % [roundi(mode.lens),mode.capture_scale]
 			var sky = game.weather
 			var stamp := "%02d:%02d" % [int(sky.hour),int(sky.hour*60)%60]
 			var climate: String = ["Fair","Rain","Storm"][sky.condition]
 			label_at(Vector2(x,y-72),stamp+"    [ ]   Time      "+climate+"    B   Weather",17,GOLD,true,true)
 		elif mode.replay:
-			title = "REPLAY    /    %.1f s     •     L   Exit" % mode.play_time
-		draw_texture_rect(fade,Rect2(0,y-135,size.x,135),false,Color(1,1,1,0.74))
+			var bar: Rect2 = mode.timeline(size)
+			draw_rect(bar,Color(1,1,1,0.34))
+			bar.size.x *= mode.play_time / mode.duration()
+			draw_rect(bar,GOLD)
+			draw_circle(Vector2(bar.end.x,bar.get_center().y),7,CLOUD)
+			var action := "Play" if mode.paused else "Pause"
+			title = "REPLAY    %.1f / %.1f s    •    ← →   Seek     ↑ ↓   %.2f×     Enter   %s     L   Exit" % [mode.play_time,mode.duration(),mode.rate,action]
 		label_at(Vector2(x,y-38),title,17,CLOUD,true,true)
 		return
 	if mode.hint_time > 0:

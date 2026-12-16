@@ -7,12 +7,12 @@ const ACTIONS := {
 	KEY_G:"Flyby", KEY_H:"Instruments", KEY_L:"Replay", KEY_P:"Photo mode", KEY_J:"Save photo",
 	KEY_T:"Lighting", KEY_Y:"Time lapse", KEY_B:"Weather", KEY_F:"Fog", KEY_K:"Graphics quality",
 	KEY_N:"Airport radio", KEY_M:"Flight map", KEY_O:"Sightseeing", KEY_R:"Retry",
-	KEY_BRACKETLEFT:"Earlier", KEY_BRACKETRIGHT:"Later",
+	KEY_BRACKETLEFT:"Earlier", KEY_BRACKETRIGHT:"Later", KEY_X:"Spotting camera",
 }
 const QUALITY := ["Performance","Balanced","Ultra"]
 const TARGETS := [0,60,90,120,45,30]
-const DEFAULTS := [1,10,0,0,10,1,264]
-const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365]]
+const DEFAULTS := [1,10,0,0,10,1,264,0,0,1]
+const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365],[0,3],[0,2],[1,2]]
 var path := "user://bay-settings.json"
 var values := DEFAULTS.duplicate()
 var keys := ACTIONS.keys()
@@ -97,6 +97,9 @@ func apply() -> void:
 	if game.weather.day_of_year != values[6]:
 		game.weather.set_day(values[6])
 		game.sync_lights()
+	game.effects.set_livery(values[7])
+	game.cinema.dof = values[8]
+	game.cinema.capture_scale = values[9]
 	game.monitor.configure()
 
 func key_name(code: int) -> String:

@@ -22,13 +22,24 @@ const VIEWS := [
 	["V", "Toggle side view"],
 	["Right drag", "Look around or orbit in photo"],
 	["G", "Toggle flyby camera"],
+	["X", "Cycle ground spotting cameras"],
 	["H", "Show or hide instruments"],
 ]
 const CINEMA := [
 	["P / Esc", "Toggle photo mode / exit photo"],
 	["Wheel / + / = / −", "Zoom photo  •  includes numpad"],
 	["J", "Save photo without overlays"],
+	["Tab", "Switch orbit / free drone"],
+	["W S / A D", "Drone forward, back / strafe"],
+	["Q / E", "Drone down / up"],
+	["Shift", "Move drone faster"],
+]
+const REPLAY := [
 	["L", "Toggle instant replay"],
+	["Enter", "Pause or play"],
+	["← / →   or drag", "Seek by 1 second or drag bar"],
+	["Home / End", "First / last frame"],
+	["↓ / ↑", "Slower / faster playback"],
 	["Esc or Space", "Leave replay"],
 ]
 const WORLD := [
@@ -37,6 +48,9 @@ const WORLD := [
 	["[ / ]", "Move time back / ahead 15 min"],
 	["B", "Cycle fair, rain and storm"],
 	["F", "Toggle fog bank"],
+]
+const DISPLAY := [
+	["F1", "Show or hide this guide"],
 	["K", "Cycle graphics quality"],
 	["N", "Toggle airport radio"],
 	["F11", "Toggle fullscreen"],
@@ -54,8 +68,7 @@ const MAP := [
 const PAD := [
 	["Left stick", "Bank and pitch  •  axes 0, 1"],
 	["Right stick X", "Yaw  •  axis 2"],
-	["RT / LT", "Throttle up / down"],
-	["RB / LB", "Throttle up / down"],
+	["RT, RB / LT, LB", "Throttle up / down"],
 	["A / Start", "Same as Space / Esc"],
 	["B", "Restart route"],
 	["X / Y", "Cycle camera / cockpit"],
@@ -80,7 +93,6 @@ func _ready() -> void:
 		["8 / 9", starts[7][2] + " / " + starts[8][2]],
 		["0  (zero)", starts[9][2]],
 		["O", "Start or switch sightseeing tour"],
-		["M", "Map, custom starts and records"],
 	]
 	resized.connect(queue_redraw)
 	hide()
@@ -107,18 +119,18 @@ func label(p: Vector2, text: String, px: int, color: Color, heavy := false) -> v
 	var face: Font = bold if heavy else ThemeDB.fallback_font
 	draw_string(face, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
-func group(x: float, y: float, title: String, rows: Array, step := 38) -> void:
+func group(x: float, y: float, title: String, rows: Array) -> void:
 	draw_line(Vector2(x,y), Vector2(x+468,y), LINE, 1)
 	draw_line(Vector2(x,y), Vector2(x+40,y), Hud.GOLD, 3)
-	label(Vector2(x,y+30), title, 18, Hud.GOLD, true)
+	label(Vector2(x,y+26), title, 18, Hud.GOLD, true)
 	for row in rows:
 		var cap_text: String = row[0] if title == "GAMEPAD & JOYSTICK" else get_parent().settings.hints(row[0])
 		var width := bold.get_string_size(cap_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		var cap := Rect2(x, y+45, maxf(34,width+20), 26)
+		var cap := Rect2(x, y+36, maxf(34,width+18), 24)
 		draw_rect(cap, KEY_BG)
-		label(Vector2(cap.get_center().x-width*0.5,y+64), cap_text, 16, TEAL, true)
-		label(Vector2(x+174,y+64), row[1], 18, Hud.CLOUD)
-		y += step
+		label(Vector2(cap.get_center().x-width*0.5,y+54), cap_text, 16, TEAL, true)
+		label(Vector2(x+174,y+54), row[1], 17, Hud.CLOUD)
+		y += 30
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size), Color("0d1925"))
@@ -129,10 +141,12 @@ func _draw() -> void:
 	label(Vector2(325,72), "BAY  FLIGHT     /     KEYBOARD, MOUSE & GAMEPAD", 16, Color("a3b8c5"), true)
 	draw_rect(CLOSE, Color("ffe1a1") if close_rect().has_point(get_local_mouse_position()) else Hud.GOLD)
 	label(CLOSE.position + Vector2(31,31), "F1  /  Esc      Close", 19, Hud.INK, true)
-	group(58, 121, "FLIGHT", FLIGHT)
-	group(58, 504, "STARTING LOCATIONS", routes)
-	group(566, 121, "CAMERA", VIEWS, 30)
-	group(566, 362, "PHOTO & REPLAY", CINEMA, 30)
-	group(566, 572, "WORLD & DISPLAY", WORLD, 30)
-	group(1074, 121, "FLIGHT MAP", MAP)
-	group(1074, 466, "GAMEPAD & JOYSTICK", PAD)
+	group(58, 112, "FLIGHT", FLIGHT)
+	group(58, 404, "STARTING LOCATIONS", routes)
+	group(58, 666, "LIGHT & WEATHER", WORLD)
+	group(566, 112, "CAMERA", VIEWS)
+	group(566, 374, "PHOTO & DRONE", CINEMA)
+	group(566, 636, "REPLAY", REPLAY)
+	group(1074, 112, "FLIGHT MAP", MAP)
+	group(1074, 374, "GAMEPAD & JOYSTICK", PAD)
+	group(1074, 666, "DISPLAY & AUDIO", DISPLAY)

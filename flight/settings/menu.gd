@@ -10,7 +10,8 @@ const APPLY := Rect2(475,782,246,60)
 const RESET := Rect2(50,782,184,60)
 const CANCEL := Rect2(246,782,206,60)
 const PANEL := Rect2(0,0,770,900)
-const TITLES := ["Graphics preset","3D resolution","Adaptive target","Performance overlay","Stick sensitivity","Airport radio","Sun date  /  PST"]
+const TITLES := ["Graphics preset","3D resolution","Adaptive target","Performance overlay","Stick sensitivity","Airport radio","Sun date  /  PST",
+	"Aircraft paint","Cinematic focus","Photo resolution"]
 var strong := FontVariation.new()
 var was_hud := false
 var original := []
@@ -36,6 +37,9 @@ func open() -> void:
 	values[0] = game.presentation.quality
 	values[5] = int(game.audio.enabled)
 	values[6] = game.weather.day_of_year
+	values[7] = game.effects.livery
+	values[8] = game.cinema.dof
+	values[9] = game.cinema.capture_scale
 	original = values.duplicate()
 	previous_keys = keys.duplicate()
 	switch(false)
@@ -174,7 +178,9 @@ func _draw() -> void:
 			draw_rect(Rect2(box.position,Vector2(3,box.size.y)),GOLD)
 		label(box.position+Vector2(22,35),["Flight & graphics","Keyboard"][i],20,GOLD if active else INFO,true)
 	var names := [QUALITY[values[0]], "%d%%" % (10*values[1]), "%d FPS" % target if target else "Off",
-		"On" if metrics else "Off", "%d%%" % (10*values[4]), "On" if values[5] else "Off", date_label()]
+		"On" if metrics else "Off", "%d%%" % (10*values[4]), "On" if values[5] else "Off", date_label(),
+		get_parent().effects.LIVERIES[values[7]], ["Off","Soft","Shallow"][values[8]],
+		"Native" if values[9] == 1 else "2× dimensions"]
 	for i in (keys.size() if keyboard else values.size()):
 		var box := row(i)
 		var selected := focus == i
@@ -195,6 +201,8 @@ func _draw() -> void:
 	var hint := "Tab   Switch panel      ↑ ↓   Select      ← →   Adjust      Enter   Apply"
 	if not keyboard and focus == 6:
 		hint = "← →   Adjust day      Shift + ← →   Jump 30 days      Enter   Apply"
+	if not keyboard and focus == 9:
+		hint = "2× renders four times the pixels. Use J in photo mode."
 	if keyboard:
 		hint = "Click an action or press Enter to rebind.   Tab   Flight & graphics      Home   Reset all"
 	label(Vector2(50,750),hint if message.is_empty() else message,17,INFO if message.is_empty() else GOLD)

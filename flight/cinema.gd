@@ -19,6 +19,14 @@ var take := 0
 var hint := ""
 var hint_time := 0.0
 var tick_rate := Engine.physics_ticks_per_second
+var paused := false
+var scrubbing := false
+var rate := 1.0
+var drone := false
+var station := 0
+var dof := 0
+var capture_scale := 1
+var target: SubViewport
 
 func reset() -> void:
 	history.clear()
@@ -26,7 +34,12 @@ func reset() -> void:
 	cursor = 0
 	tracking = false
 	photo = false
-	shutter = 0
+	cancel_capture()
+	drone = false
+	station = 0
+	scrubbing = false
+	paused = false
+	rate = 1.0
 	replay = false
 	shot_age = 0
 	hint_time = 0
@@ -49,6 +62,10 @@ func toggle_replay() -> void:
 		return
 	replay = not replay
 	tracking = false
+	station = 0
+	scrubbing = false
+	paused = false
+	rate = 1.0
 	shot_age = 0
 	play_time = 0
 	if replay:
@@ -57,6 +74,47 @@ func toggle_replay() -> void:
 func notice(message: String) -> void:
 	hint = message
 	hint_time = 3
+
+func duration() -> float:
+	return maxf(0,history.size()-1)/tick_rate
+
+func seek(seconds: float) -> void:
+	if not replay:
+		return
+	play_time = clampf(seconds,0,duration())
+	paused = true
+	shot_age = 0
+	_playback()
+
+func playback_key(key: Key) -> void:
+	match key:
+		KEY_LEFT: seek(play_time-1)
+		KEY_RIGHT: seek(play_time+1)
+		KEY_HOME: seek(0)
+		KEY_END: seek(duration())
+		KEY_DOWN: rate = maxf(0.25,rate*0.5)
+		KEY_UP: rate = minf(1,rate*2)
+		KEY_ENTER:
+			if play_time >= duration():
+				seek(0)
+			paused = not paused
+
+func timeline(size: Vector2) -> Rect2:
+	var width := minf(760,size.x*0.78)
+	return Rect2((size.x-width)*0.5,size.y-84,width,6)
+
+func scrub(event: InputEvent, size: Vector2) -> bool:
+	var bar := timeline(size)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if not event.pressed:
+			scrubbing = false
+			return false
+		scrubbing = bar.grow(12).has_point(event.position)
+	elif not event is InputEventMouseMotion:
+		return false
+	if scrubbing:
+		seek((event.position.x-bar.position.x)/bar.size.x*duration())
+	return scrubbing
 
 func _playback() -> void:
 	var sample := play_time*tick_rate
@@ -73,40 +131,135 @@ func _playback() -> void:
 
 func advance(dt: float) -> void:
 	hint_time -= dt
-	if not replay:
+	if not replay or paused:
 		return
-	play_time += dt
+	play_time += dt*rate
 	if play_time*tick_rate >= history.size()-1:
 		replay = false
 		shot_age = 0
 	else:
 		_playback()
 
+func drag(camera: Camera3D, delta: Vector2) -> void:
+	if drone:
+		camera.rotation.y -= delta.x*0.004
+		camera.rotation.x = clampf(camera.rotation.x-delta.y*0.004,-1.55,1.55)
+	else:
+		orbit.x -= delta.x*0.006
+		orbit.y = clampf(orbit.y+delta.y*0.005,-1.35,1.35)
+
+func drive(camera: Camera3D, bay: Node3D, input: Vector3, fast: bool, dt: float) -> void:
+	var motion := camera.basis.x*input.x + Vector3.UP*input.y + camera.basis.z*input.z
+	var p := camera.position + motion.normalized()*(150.0 if fast else 24.0)*dt
+	p.x = clampf(p.x,-9900,21000)
+	p.z = clampf(p.z,-16000,30000)
+	p.y = clampf(p.y,bay.height_at(p.x,p.z)+1.4,6500)
+	camera.position = p
+
+func toggle_spot(focus: Vector3, bay: Node3D) -> void:
+	station = (station+1)%3
+	tracking = station != 0
+	shot_age = 0
+	if not tracking:
+		return
+	# Select the local pair once. The tripod must not jump to another site
+	# when the aircraft crosses a district boundary.
+	var site := Vector2(-780,-1440) if station == 1 else Vector2(350,1500)
+	var floor_m := 0.0
+	if focus.z > 15000:
+		site = Vector2(10490,22780) if station == 1 else Vector2(8160,21700)
+		floor_m = preload("res://scenery/airport/field.gd").PAVEMENT
+	elif focus.x > 4500:
+		site = Vector2(6710,1780) if station == 1 else Vector2(7200,2990)
+	anchor = Vector3(site.x,maxf(floor_m,bay.height_at(site.x,site.y))+2.2,site.y)
+
+func focus_lens(camera: Camera3D, distance := 0.0) -> void:
+	var eye := camera.attributes as CameraAttributesPractical
+	if not eye:
+		return
+	var enabled := distance > 0 and dof > 0
+	if not enabled and not (eye.dof_blur_near_enabled or eye.dof_blur_far_enabled):
+		return
+	eye.dof_blur_near_enabled = enabled
+	eye.dof_blur_far_enabled = enabled
+	if enabled:
+		var depth := maxf(9.0,distance*(0.14 if dof == 1 else 0.045))
+		eye.dof_blur_near_distance = maxf(0.1,distance-depth)
+		eye.dof_blur_far_distance = distance+depth
+		eye.dof_blur_near_transition = depth*2
+		eye.dof_blur_far_transition = depth*4
+		eye.dof_blur_amount = 0.055 if dof == 1 else 0.14
+
 func frame(camera: Camera3D, plane: RefCounted, bay: Node3D, dt: float) -> void:
 	camera.near = 0.18
 	var focus: Vector3 = plane.position
 	if photo:
+		camera.fov = rad_to_deg(2*atan(12.0/lens))
+		if drone:
+			focus_lens(camera,camera.position.distance_to(focus))
+			return
 		var arm := Basis(Vector3.UP,plane.yaw+orbit.x) * Basis(Vector3.RIGHT,-orbit.y)
 		camera.position = focus + arm.z * 24
 		camera.position.y = maxf(camera.position.y,bay.height_at(camera.position.x,camera.position.z)+1.4)
-		camera.fov = rad_to_deg(2*atan(12.0/lens))
 		camera.look_at(focus,Vector3.UP)
+		focus_lens(camera,camera.position.distance_to(focus))
 		return
 
 	var frame_flat := Basis(Vector3.UP,plane.yaw)
-	if shot_age <= 0 or shot_age > 4.0:
+	if station == 0 and (shot_age <= 0 or shot_age > 4.0):
 		take += 1
 		var forward: Vector3 = -plane.attitude().z
 		var side := 1 if take % 2 == 0 else -1
 		anchor = focus + forward * plane.speed * 1.8 + frame_flat.x * 46 * side
 		anchor.y += 14 if take % 3 == 0 else -9
 		anchor.y = maxf(anchor.y,bay.height_at(anchor.x,anchor.z)+5)
-		shot_age = 0
-	shot_age += dt
+		# A paused seek still needs exactly one camera cut.
+		shot_age = 1.0/tick_rate if replay and paused else 0.0
+	if not replay or not paused:
+		shot_age += dt*rate if replay else dt
 	camera.position = anchor
 	var distance := maxf(1,focus.distance_to(anchor))
-	camera.fov = clampf(rad_to_deg(2*atan(14.5/distance)),3.0,66.0)
+	if station:
+		# Exclude vegetation at the tripod from the narrow telephoto view.
+		camera.near = clampf(distance*0.16,0.18,320.0)
+	camera.fov = clampf(rad_to_deg(2*atan(14.5/distance)),0.54 if station else 3.0,66.0)
 	camera.look_at(focus,Vector3.UP)
+	focus_lens(camera,distance)
+
+func cancel_capture() -> void:
+	shutter = 0
+	if is_instance_valid(target):
+		target.queue_free()
+	target = null
+
+func snap(screen: Viewport, camera: Camera3D) -> void:
+	if shutter != 0:
+		return
+	shutter = 2
+	if capture_scale != 2:
+		return
+	# A fresh full-scale render, not a resampled copy of the HUD viewport.
+	var pixels := screen.get_texture().get_size()*2
+	if pixels.x*pixels.y > 34000000 or maxf(pixels.x,pixels.y) > 16384:
+		notice("Photo too large for 2× capture")
+		cancel_capture()
+		return
+	target = SubViewport.new()
+	target.size = Vector2i(pixels)
+	target.world_3d = screen.world_3d
+	target.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	target.use_taa = screen.use_taa
+	target.msaa_3d = screen.msaa_3d
+	screen.add_child(target)
+	var lens_camera := Camera3D.new()
+	lens_camera.transform = camera.global_transform
+	lens_camera.set_perspective(camera.fov,camera.near,camera.far)
+	lens_camera.keep_aspect = camera.keep_aspect
+	lens_camera.cull_mask = camera.cull_mask
+	lens_camera.attributes = camera.attributes
+	lens_camera.environment = camera.environment
+	target.add_child(lens_camera)
+	shutter = 4
 
 # Read back the last fully rendered frame after hiding the overlay.
 func expose(screen: Viewport) -> void:
@@ -121,7 +274,9 @@ func expose(screen: Viewport) -> void:
 	while FileAccess.file_exists(path):
 		path = "user://Bay-%s-%d.png" % [stamp,i]
 		i += 1
-	var image := screen.get_texture().get_image()
+	var source := target if target else screen
+	var image := source.get_texture().get_image()
+	cancel_capture()
 	if image and image.save_png(path) == OK:
 		notice("Saved   /   " + path.get_file())
 	else:

@@ -137,9 +137,12 @@ func toggle() -> void:
 		_: start(route, FLYING)
 
 func _exit_tree() -> void:
+	cinema.cancel_capture()
 	Input.joy_connection_changed.disconnect(pad.connection)
 
 func prepare_overlay() -> void:
+	cinema.cancel_capture()
+	cinema.scrubbing = false
 	dragging = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	audio.reset()
@@ -180,6 +183,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if chart.visible:
 		chart.handle(event)
 		return
+	if cinema.replay and show_hud and cinema.scrub(event,hud.size):
+		effects.vapor.clear()
+		return
 	if cinema.photo and event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			zoom_photo(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
@@ -199,8 +205,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle()
 	if event is InputEventMouseMotion and dragging:
 		if cinema.photo:
-			cinema.orbit.x -= event.relative.x*0.006
-			cinema.orbit.y = clampf(cinema.orbit.y + event.relative.y*0.005,-1.35,1.35)
+			cinema.drag(camera,event.relative)
 			return
 		orbit.x -= event.relative.x * 0.005
 		if instruments and not profile_view:
@@ -212,33 +217,47 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_ESCAPE:
 				cinema.photo = false
-				cinema.shutter = 0
+				cinema.drone = false
+				cinema.cancel_capture()
+			KEY_TAB:
+				cinema.drone = not cinema.drone
 			KEY_J:
 				if DisplayServer.get_name() != "headless":
-					cinema.shutter = 2
+					cinema.snap(get_viewport(),camera)
 			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: zoom_photo(1)
 			KEY_MINUS, KEY_KP_SUBTRACT: zoom_photo(-1)
 		return
 	if cinema.replay and event.keycode not in [KEY_L, KEY_H, KEY_F11]:
 		if event.keycode in [KEY_ESCAPE,KEY_SPACE]:
 			stop_replay()
+		else:
+			cinema.playback_key(event.keycode)
+			if cinema.paused:
+				effects.vapor.clear()
 		return
 	match event.keycode:
 		KEY_M:
 			prepare_overlay()
 			chart.open()
 		KEY_P:
-			cinema.shutter = 0
+			cinema.cancel_capture()
+			cinema.drone = false
 			cinema.photo = not cinema.photo
 			cinema.shot_age = 0
+			move_camera(0)
 		KEY_L:
 			if cinema.replay:
 				stop_replay()
 			else:
 				cinema.toggle_replay()
 				effects.vapor.clear()
+		KEY_X:
+			if state == FLYING:
+				cinema.toggle_spot(plane.position,bay)
+				move_camera(0)
 		KEY_G:
-			cinema.tracking = not cinema.tracking
+			cinema.tracking = cinema.station != 0 or not cinema.tracking
+			cinema.station = 0
 			cinema.shot_age = 0
 		KEY_SPACE, KEY_ENTER, KEY_ESCAPE: toggle()
 		KEY_R: start(route, FLYING)
@@ -247,17 +266,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_O: start(11 if route == 10 else 10,FLYING)
 		KEY_V:
 			cinema.tracking = false
+			cinema.station = 0
 			profile_view = not profile_view
 			orbit = Vector2.ZERO
 			move_camera(0)
 		KEY_I:
 			cinema.tracking = false
+			cinema.station = 0
 			instruments = not instruments
 			profile_view = false
 			orbit = Vector2.ZERO
 			move_camera(0)
 		KEY_C:
 			cinema.tracking = false
+			cinema.station = 0
 			instruments = false
 			profile_view = false
 			view = (view + 1) % 3
@@ -366,7 +388,7 @@ func _process(dt: float) -> void:
 	if cinema.replay:
 		jet.transform = Transform3D(subject.attitude(), subject.position)
 	move_camera(dt)
-	var moving := (state == FLYING and not cinema.photo) or cinema.replay
+	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo)
 	effects.gear_down = subject.position.z > 19000 and subject.position.y < 190
 	effects.update(subject, moving, camera, dt, weather.night_amount > 0.5)
 	audio.update(self,subject,moving,weather.storm,dt)
@@ -387,8 +409,12 @@ func move_camera(dt: float) -> void:
 		panel.visible = false
 		jet.visible = true
 		hud.visible = show_hud and cinema.shutter == 0
+		if cinema.photo and cinema.drone:
+			var axes := Vector3(held(KEY_D)-held(KEY_A),held(KEY_E)-held(KEY_Q),held(KEY_S)-held(KEY_W))
+			cinema.drive(camera,bay,axes,held(KEY_SHIFT)>0,dt)
 		cinema.frame(camera,cinema.proxy if cinema.replay else plane,bay,dt)
 		return
+	cinema.focus_lens(camera)
 	var lag := 1.0 - exp(-dt * 5.0)
 	camera_yaw = lerp_angle(camera_yaw, plane.yaw, lag)
 	camera_pitch = lerpf(camera_pitch, plane.pitch, lag)
