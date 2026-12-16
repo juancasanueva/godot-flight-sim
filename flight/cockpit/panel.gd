@@ -1,7 +1,7 @@
 extends Control
 
-## A fictional instrument binnacle. All positions are relative to the bottom
-## center of the glass, except for the canopy bows which follow the window edges.
+## Instrument atlas. The six display UV islands in models/interior/build.py
+## share this 1024 × 268 layout, with its origin at the bottom center.
 const INK := Color("070d14")
 const LIP := Color("34404b")
 const AMBER := Color("ffbe54")
@@ -43,13 +43,7 @@ func _draw() -> void:
 	light = MINT if night else Color("e6f5f7")
 	rim = Color("416477") if night else Color("a99f89")
 	origin = Vector2(size.x * 0.5, size.y)
-	zoom = minf(size.y / 900, size.x / 1210)
-	var edge := origin.x / zoom
-	for side in [-1, 1]:
-		draw_set_transform(origin, 0, Vector2(side, 1) * zoom)
-		canopy(edge, size.y / zoom)
-		shell(edge)
-	local_frame()
+	zoom = size.x / 1024.0
 	compass()
 	attitude()
 	dial(Vector2(-240, -106), "SPEED", "KT", speed_kt, 700.0)
@@ -62,87 +56,6 @@ func local_frame(center := Vector2.ZERO, angle := 0.0) -> void:
 func label(at: Vector2, text: String, px: int, color: Color) -> void:
 	at.x -= face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * 0.5
 	draw_string(face, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
-
-func bolt(at: Vector2, angle: float) -> void:
-	draw_circle(at + Vector2.DOWN, 6, LIP)
-	draw_circle(at, 6, INK)
-	draw_circle(at, 4, rim.darkened(0.35))
-	var slot := Vector2.from_angle(angle) * 3
-	draw_line(at - slot, at + slot, INK, 1.8, true)
-
-func canopy(edge: float, height: float) -> void:
-	# Two nested bows with a narrow strip of reflected sky on the inner seal.
-	var bow := PackedVector2Array()
-	for i in 41:
-		var angle := i * PI / 80
-		bow.append(Vector2(edge - 378 + 386 * sin(angle), -height + 384 - 465 * cos(angle)))
-	bow.append(Vector2(edge + 8, -240))
-	draw_polyline(bow, Color(0.59, 0.79, 0.92, 0.04), 126, true)
-	draw_polyline(bow, Color(0.67, 0.84, 0.92, 0.07), 98, true)
-	draw_polyline(bow, INK, 82, true)
-	draw_polyline(bow, LIP, 72, true)
-	draw_polyline(bow, Color("141f2b"), 66, true)
-	draw_polyline(bow, rim, 46, true)
-	draw_polyline(bow, INK, 43, true)
-	for i in [20, 26, 32, 38]:
-		bolt(bow[i] + Vector2.LEFT * 12, i)
-	for i in 3:
-		var latch := Vector2(edge-15, -346 + i*23)
-		draw_rect(Rect2(latch, Vector2(26, 17)), LIP)
-		draw_rect(Rect2(latch, Vector2(25, 13)), INK)
-		draw_line(latch, latch + Vector2(25, 0), rim, 2)
-	# Foreground rails converge on the instrument hood.
-	var rail := Vector2(edge + 10, -275)
-	var end := Vector2(365, -26)
-	draw_colored_polygon([rail, end, Vector2(390, 0), Vector2(edge + 10, 0)], INK)
-	draw_line(rail, end, INK, 44, true)
-	draw_line(rail, end, rim, 34, true)
-	draw_line(rail, end, LIP, 28, true)
-	draw_line(rail, end, INK, 11, true)
-	for i in 5:
-		var p := rail.lerp(end, 0.06 + i * 0.055)
-		draw_line(p + Vector2(-4, 17), p + Vector2(4, -17), AMBER, 8, true)
-	for i in 3:
-		var p := rail.lerp(end, 0.42 + i * 0.12)
-		bolt(p, i)
-	# Recessed louvers below the rail, in perspective.
-	for i in 5:
-		var a := rail.lerp(end, 0.03) + Vector2(0, 40 + i * 20)
-		var b := rail.lerp(end, 0.38) + Vector2(0, 37 + i * 8)
-		draw_line(a, b, Color("1c2630"), 9, true)
-		draw_line(a, b, LIP, 2, true)
-
-func shell(edge: float) -> void:
-	var crest := [Vector2(0, -285), Vector2(132, -285), Vector2(166, -254),
-		Vector2(334, -235), Vector2(378, -188), Vector2(501, -172), Vector2(551, -111),
-		Vector2(edge, -53)]
-	var front := [Vector2(0, -267), Vector2(111, -267), Vector2(152, -226),
-		Vector2(320, -205), Vector2(364, -163), Vector2(488, -145), Vector2(534, -87),
-		Vector2(edge, -29)]
-	for i in crest.size() - 1:
-		var tint := rim.darkened(0.42 if i % 2 == 0 else 0.62)
-		draw_polygon([crest[i], crest[i+1], front[i+1], front[i]], [tint, tint, LIP, LIP])
-		var bottom := Color("111923")
-		draw_polygon([front[i], front[i+1], Vector2(front[i+1].x, 0), Vector2(front[i].x, 0)],
-			[LIP, LIP, bottom, bottom])
-	draw_polyline(crest, rim, 3, true)
-	draw_polyline(front, Color("0d151e"), 13, true)
-	draw_polyline(front, Color("222c36"), 6, true)
-	for i in 10:
-		var p := Vector2(177 + 13*i, -244 + 1.5*i)
-		draw_line(p, p + Vector2(-7, 9), INK, 7, true)
-	draw_polyline([Vector2(137, -221), Vector2(132, -20), Vector2(118, 0)], INK, 3, true)
-	draw_line(Vector2(346, -170), Vector2(350, 0), INK, 4, true)
-	for p in [Vector2(115,-233), Vector2(149,-196), Vector2(324,-177),
-			Vector2(149,-20), Vector2(324,-20), Vector2(510,-82)]:
-		bolt(p, p.x)
-	for x in range(546, int(edge)-18, 60):
-		var p := Vector2(x, -25)
-		draw_circle(p, 22, INK)
-		draw_circle(p, 18, LIP)
-		draw_arc(p, 17, PI, TAU, 30, rim, 2, true)
-		draw_circle(p, 15, Color("18212b"))
-		draw_line(p, p + Vector2.from_angle(x) * 12, rim, 4, true)
 
 func compass() -> void:
 	local_frame(Vector2(0, -235))
@@ -185,7 +98,7 @@ func attitude() -> void:
 	local_frame(center, bank)
 	# Clip the earth to a chord of the glass. Pitch moves the chord; bank
 	# rotates the scale and the horizon together behind the fixed wings.
-	var horizon := pitch * 83
+	var horizon := clampf(pitch * 83, -R + 0.1, R - 0.1)
 	var start := asin(horizon / R)
 	var ground := PackedVector2Array()
 	for i in 65:

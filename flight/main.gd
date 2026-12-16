@@ -18,7 +18,7 @@ var harbor := preload("res://scenery/harbor/harbor.gd").new()
 var jet := preload("res://models/jet.glb").instantiate()
 var bridge := preload("res://models/gate.glb").instantiate()
 var camera := Camera3D.new()
-var panel := preload("res://flight/cockpit/panel.gd").new()
+var panel := preload("res://flight/cockpit/interior.gd").new()
 var hud := preload("res://flight/hud.gd").new()
 var effects := preload("res://flight/effects.gd").new()
 var state := READY
@@ -95,7 +95,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle()
 	if event is InputEventMouseMotion and dragging:
 		orbit.x -= event.relative.x * 0.005
-		orbit.y = clampf(orbit.y + event.relative.y * 0.004, -0.65, 1.15)
+		if instruments and not profile_view:
+			orbit.x = clampf(orbit.x,-1.92,1.92)
+		orbit.y = clampf(orbit.y + event.relative.y * 0.004, -1.04 if instruments else -0.65, 1.13 if instruments else 1.15)
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.keycode:
@@ -190,8 +192,6 @@ func move_camera(dt: float) -> void:
 		orbit = orbit.lerp(Vector2.ZERO, lag)
 	var inside := instruments and not profile_view
 	panel.visible = show_hud and inside and state == FLYING
-	if panel.visible:
-		panel.update_flight(plane, clearance, weather.night_amount > 0.5)
 	hud.visible = show_hud and (not inside or state != FLYING)
 	var showcase := state == READY and not profile_view and not inside
 	var turn := orbit.x
@@ -217,13 +217,15 @@ func move_camera(dt: float) -> void:
 	var vibration := Vector2(sin(clock*37.0)+0.4*sin(clock*76.0),sin(clock*48.0))
 	vibration *= (0.004 + 0.026*rush) if state == FLYING else 0.0
 	var lens := 35.0 if profile_view else 47.0 + 8.0*lens_speed
-	camera.near = 0.1 if inside else 0.25
+	camera.near = 0.045 if inside else 0.25
 	if inside:
 		lens = 66.0
 	camera.fov = clampf(lens / minf(aspect / 1.45, 1.0), lens, 94)
 	jet.visible = not inside and (view != 2 or showcase or profile_view)
 	if not jet.visible:
 		camera.transform = Transform3D(plane.attitude(1.0 if inside else 0.65) * offset, plane.position)
+		if panel.visible:
+			panel.update_flight(plane, clearance, weather.night_amount > 0.5, camera, dt, weather.direction)
 		return
 	if not profile_view:
 		behind += Vector3(sway.x + vibration.x, sway.y + vibration.y, 1.3*lens_speed)

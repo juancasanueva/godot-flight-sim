@@ -20,9 +20,13 @@ func clear() -> void:
 	history.clear()
 	ribbon.clear_surfaces()
 
+func condensation(plane: RefCounted) -> float:
+	var load_factor := maxf(absf(plane.roll), 1.15 * absf(plane.pitch))
+	return smoothstep(0.27, 1.12, load_factor) * smoothstep(95, 220, plane.speed)
+
 func advance(plane: RefCounted, camera: Camera3D, dt: float, night: bool) -> void:
 	elapsed += dt
-	var strength := smoothstep(0.27, 1.12, absf(plane.roll)) * smoothstep(95, 220, plane.speed)
+	var strength := condensation(plane)
 	while not history.is_empty() and elapsed - history.back().time > LIFE:
 		history.pop_back()
 	if strength == 0 and history.is_empty():
@@ -44,12 +48,14 @@ func advance(plane: RefCounted, camera: Camera3D, dt: float, night: bool) -> voi
 		for point in history:
 			var pose: Transform3D = point.pose
 			var age: float = (elapsed - point.time) / LIFE
-			var tip := pose * Vector3(4.78 * side, 0.0, 2.0)
-			tip.y += age * (0.32 * sin(point.time * 17.0) - 0.68)
+			var tip := pose * Vector3(4.89 * side, 0.03, 3.64)
+			var swirl: float = point.time * 18.0 + age * 5.0
+			tip += pose.basis * Vector3(side * cos(swirl), sin(swirl), 0.0) * age * 0.56
+			tip.y -= 0.84 * age
 			var across := pose.basis.z.cross(camera.global_position - tip).normalized()
 			if across.dot(pose.basis.x) < 0:
 				across = -across
-			var width := 0.06 + age * 0.73
+			var width := 0.10 + age * (1.33 + 0.16 * sin(swirl))
 			var color := Color("587199") if night else Color("def2ff")
 			color.a = point.alpha * 0.56 * (1.0 - age) * (1.0 - age)
 			ribbon.surface_set_color(color)

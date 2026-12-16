@@ -1,5 +1,7 @@
 extends Node3D
 
+var gear_down := false
+var trim := preload("res://flight/airframe/trim.gd").new()
 var plume := MeshInstance3D.new()
 var sound := AudioStreamPlayer.new()
 var wind := AudioStreamPlayer.new()
@@ -8,6 +10,7 @@ var shimmer := ShaderMaterial.new()
 var glow := StandardMaterial3D.new()
 
 func _ready() -> void:
+	add_child(trim)
 	var shape := CylinderMesh.new()
 	shape.top_radius = 0.06
 	shape.bottom_radius = 0.39
@@ -74,6 +77,8 @@ func _ready() -> void:
 
 func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night: bool) -> void:
 	var power: float = plane.throttle
+	var strength := vapor.condensation(plane) if flying else 0.0
+	trim.update(dt, gear_down, strength, night)
 	shimmer.set_shader_parameter("thrust", 0.43 + power)
 	if flying:
 		vapor.advance(plane, camera, dt, night)
