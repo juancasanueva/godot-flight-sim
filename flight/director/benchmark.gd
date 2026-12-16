@@ -78,7 +78,7 @@ func close(game: Node) -> void:
 	game.instruments = cockpit
 	game.profile_view = profile
 	game.move_camera(0)
-	saved.apply(game)
+	saved.apply(game,true)
 	for node in simulations:
 		node.set_process(true)
 	get_viewport().scaling_3d_scale = previous_scale

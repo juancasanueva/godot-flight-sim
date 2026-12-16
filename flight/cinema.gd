@@ -88,7 +88,7 @@ func leave(scene: Node) -> void:
 	replay = false
 	edit = null
 	if live:
-		live.apply(scene)
+		live.apply(scene,true)
 		live = null
 		for node in [scene.weather,scene.airport,scene.harbor,scene.coast]:
 			node.set_process(true)

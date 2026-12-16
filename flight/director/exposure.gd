@@ -2,6 +2,9 @@ extends RefCounted
 ## One physics sample. Store the clocks behind the scenery rather than
 ## copying hundreds of transforms. Nothing here owns a live scene node.
 
+var day: int
+var gust: Vector3
+var thunder: float
 var hour: float
 var fog: bool
 var condition: int
@@ -28,6 +31,9 @@ var travel: float
 
 func _init(game: Node) -> void:
 	var sky = game.weather
+	day = sky.day_of_year
+	gust = game.presentation.wind
+	thunder = sky.bolt.delay
 	hour = sky.hour
 	condition = sky.condition
 	drift = sky.drift
@@ -55,9 +61,18 @@ func _init(game: Node) -> void:
 	# Emissions are immutable dictionaries. Only the list needs copying.
 	wake = fx.vapor.history.duplicate()
 
-func apply(game: Node) -> void:
+func apply(game: Node, resume := false) -> void:
 	var sky = game.weather
+	# Calculate the recorded sun without replacing the calendar preference
+	# that Settings reads (and may change) while the reel is open.
+	var preference: int = sky.day_of_year
+	if not resume:
+		sky.day_of_year = day
 	sky.seek_weather(drift,hour,condition,fog,age,lightning)
+	sky.day_of_year = preference
+	if resume:
+		sky.bolt.delay = thunder
+		game.presentation.wind = gust
 	sky.until_strike = next_strike
 	game.sync_lights()
 	game.life.elapsed = wildlife
