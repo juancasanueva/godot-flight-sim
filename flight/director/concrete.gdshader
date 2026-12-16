@@ -2,6 +2,8 @@ shader_type spatial;
 
 // Polished concrete, expansion joints and flush paint in hangar coordinates.
 varying vec2 point;
+uniform vec2 nose_contact;
+uniform vec2 main_contact;
 
 float grain(vec2 p) {
 	vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -33,8 +35,8 @@ void fragment() {
 	float lane = step(8.7,r)*step(abs(abs(p.x)-.115),.044);
 	float paint = max(lane,rim) * smoothstep(.08,.38,mottling);
 	ALBEDO = mix(vec3(.055,.078,.099)*(.56+.78*mottling),vec3(.88,.47,.09),paint)*(1.-.6*crack);
-	// Ground the display model at its three tire contact patches.
-	float wheel = min(length(p-vec2(0,-2.73)),length(vec2(abs(p.x)-1.205,p.y-1.3)));
+	vec2 mirrored = vec2(abs(p.x), p.y);
+	float wheel = min(distance(mirrored, nose_contact), distance(mirrored, main_contact));
 	ALBEDO *= (1.-.91*exp(-5.*wheel))*(.5+.5*smoothstep(.0,4.7,length(p*vec2(1.,.58))));
 	ROUGHNESS = .085 + .21*mottling + .17*paint;
 	METALLIC = .29;

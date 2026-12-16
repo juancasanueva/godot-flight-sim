@@ -38,6 +38,9 @@ godot --disable-vsync --fixed-fps 60 --audio-driver Dummy -- --benchmark
 
 Press **Tab** or click **Hangar** before a flight. Drag to orbit, scroll to
 zoom, or use **1–4** for the whole aircraft, canopy, landing gear and exhaust.
+With the [local Super Hornet](models/README.md#local-super-hornet) installed,
+press **← / →** or click an aircraft name to switch between the F-16 and
+F/A-18F. Your choice stays active until you switch again or restart the game.
 **Space** starts the cinematic departure; press it again to skip. **Esc**
 backs out. For an immediate flight, use **Space** on the normal start screen.
 
@@ -95,9 +98,8 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
   adjusts bank, pitch and yaw without changing keyboard response.
 - **Sun date** changes seasonal lighting in fixed Pacific Standard Time.
   Hold Shift while adjusting to skip 30 days at a time.
-- **Aircraft paint** switches between the original finish, Sunset Relay, Blue
-  Comet and Sea Glass. The first slot is Pacific Haze by default or Fighting
-  Falcon with the [local Blender model](models/README.md#local-fighting-falcon).
+- **Aircraft paint** switches between the selected aircraft's original finish,
+  Sunset Relay, Blue Comet and Sea Glass.
 - **Cinematic focus** selects off, soft or shallow depth of field.
   **Photo resolution** switches between native and 2× width and height.
   The 2× option renders four times as many pixels and uses more GPU memory.

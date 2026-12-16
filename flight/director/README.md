@@ -9,9 +9,13 @@ to save or **P** to resume flight.
 ## Hangar 07
 
 Press **Tab** from the start screen or a flight. The hangar has its own
-camera and lighting. It shows the selected paint with the gear down; inspecting
-it does not change the live aircraft or advance the flight.
+camera and lighting. It shows the selected paint with the gear down and
+pauses the live flight.
 
+- With the Super Hornet installed, click an aircraft or press **← / →** to
+  preview it. Leaving the hangar applies your selection, including on **Esc**.
+  Switching aircraft keeps your position and paint slot but starts a fresh
+  replay recording. Inspecting the same aircraft keeps the existing replay.
 - Drag with either mouse button to orbit. Scroll to zoom.
 - **1** frames the aircraft, **2** the canopy, **3** the gear, **4** the exhaust.
 - **Space** or **Enter** runs the departure sequence from the start screen.

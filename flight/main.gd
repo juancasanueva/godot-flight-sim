@@ -84,10 +84,7 @@ func _ready() -> void:
 	airport.setup(bay)
 	add_child(life)
 	life.setup(self)
-	add_child(jet)
-	jet.add_child(effects)
-	effects.trim.environment(weather, bay)
-	effects.shimmer.set_shader_parameter("field", weather.atmosphere.get_shader_parameter("field"))
+	_attach_aircraft()
 	camera.far = 60000
 	camera.near = 0.25
 	add_child(camera)
@@ -167,6 +164,27 @@ func prepare_overlay() -> void:
 	effects.wind.stop()
 	effects.sound.stop()
 
+func _attach_aircraft() -> void:
+	add_child(jet)
+	jet.add_child(effects)
+	effects.trim.environment(weather, bay)
+	effects.shimmer.set_shader_parameter("field", weather.atmosphere.get_shader_parameter("field"))
+
+func _switch_aircraft(hornet: bool) -> void:
+	var paint := effects.livery
+	var extension := effects.trim.extension
+	jet.free()
+	jet = preload("res://flight/airframe/aircraft.gd").create(hornet)
+	effects = preload("res://flight/effects.gd").new()
+	_attach_aircraft()
+	effects.set_livery(paint)
+	effects.trim.extension = extension
+	effects.trim.update(0, extension > 0.5, 0, false)
+	place_jet()
+	# Previous replay samples carry the former airframe's wake and wheels.
+	cinema.clear_recording()
+
+
 func _open_hangar() -> void:
 	prepare_overlay()
 	if not hangar:
@@ -176,6 +194,8 @@ func _open_hangar() -> void:
 	hangar.open(effects.livery)
 
 func _leave_hangar(launch: bool) -> void:
+	if hangar.effects.trim.hornet != effects.trim.hornet:
+		_switch_aircraft(hangar.effects.trim.hornet)
 	if launch and state != FLYING:
 		toggle()
 	move_camera(0)

@@ -1,6 +1,7 @@
 extends Node3D
 ## Visual-only details on the active aircraft, in airframe coordinates.
 
+var hornet := false
 var closed_covers: MeshInstance3D
 var gear := Node3D.new()
 var flash := Node3D.new()
@@ -34,16 +35,23 @@ func _ready() -> void:
 	helmet.reparent(pilot)
 	joints.shader = preload("res://flight/airframe/surfaces.gdshader")
 	glass.shader = preload("res://flight/airframe/bubble.gdshader")
-	closed_covers = jet.get_node_or_null("FalconClosed")
+	hornet = jet.has_node("HornetBody")
+	var prefix := "Hornet" if hornet else "Falcon"
+	if hornet:
+		var rear := jet.get_node("RearPilot")
+		jet.get_node("RearHelmet").reparent(rear)
+		rear.reparent(pilot)
+	closed_covers = jet.get_node_or_null(prefix + "Closed")
 	if closed_covers:
 		finish.shader = preload("res://flight/airframe/falcon.gdshader")
-		var body := jet.get_node("FalconBody") as MeshInstance3D
+		finish.set_shader_parameter("hornet", hornet)
+		var body := jet.get_node(prefix + "Body") as MeshInstance3D
 		var paint := body.mesh.surface_get_material(0) as StandardMaterial3D
 		finish.set_shader_parameter("livery", paint.albedo_texture)
 		finish.set_shader_parameter("wear", paint.roughness_texture)
 		finish.set_shader_parameter("rivets", paint.normal_texture)
 		body.material_override = finish
-		jet.get_node("FalconCanopy").material_override = glass
+		jet.get_node(prefix + "Canopy").material_override = glass
 	else:
 		_pacific(jet)
 	add_child(gear)
@@ -52,15 +60,23 @@ func _ready() -> void:
 	add_child(mist)
 	mist.visible = false
 	vapor.shader = preload("res://flight/airframe/mist.gdshader")
+	var tip := Vector3(4.93,0.045,1.82)
+	var tail := Vector3(0,3.37,5.86)
+	if hornet:
+		tip = Vector3(6.48,0.53,3.3)
+		trail_tip = Vector3(6.40,0.52,4.04)
+		tail = Vector3(1.83,3.42,6.46)
+		beacon(flash, Vector3(-tail.x,tail.y,tail.z), Color("ff2612"), 1.82)
+	elif closed_covers:
+		tip = Vector3(4.56,-0.03,2.42)
+		trail_tip = Vector3(4.60,0.006,3.13)
+		tail = Vector3(0,3.14,6.27)
+	tip_height = tip.y
 	if closed_covers:
-		tip_height = -0.03
-		# The Falcon's trailing corners carry both the strobes and the wake.
-		trail_tip = Vector3(4.60, 0.006, 3.13)
 		flash_height = trail_tip.y
-	var tip := Vector3(4.56,tip_height,2.42) if closed_covers else Vector3(4.93,tip_height,1.82)
 	port = beacon(self, Vector3(-tip.x,tip.y,tip.z), Color("ff2115"), 0.96)
 	starboard = beacon(self, tip, Color("17ff94"), 0.96)
-	beacon(flash, Vector3(0,3.14,6.27) if closed_covers else Vector3(0,3.37,5.86), Color("ff2612"), 1.82)
+	beacon(flash, tail, Color("ff2612"), 1.82)
 	for label in ["Nose", "Port", "Starboard"]:
 		var leg := preload("res://flight/airframe/rig.gd").new()
 		gear.add_child(leg)
@@ -72,6 +88,9 @@ func _ready() -> void:
 		var aft := trail_tip * Vector3(side,1,1) if closed_covers else Vector3(4.91*side,flash_height,3.65)
 		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
 		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
+		if hornet:
+			veil.scale = Vector3(1.31,1,1.15)
+			veil.position.y = 0.55
 		veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

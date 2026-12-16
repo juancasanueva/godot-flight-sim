@@ -34,7 +34,7 @@ var dof := 0
 var capture_scale := 1
 var target: SubViewport
 
-func reset() -> void:
+func clear_recording() -> void:
 	take = 0
 	history.clear()
 	frames.clear()
@@ -43,6 +43,9 @@ func reset() -> void:
 	current = null
 	attitudes.clear()
 	cursor = 0
+
+func reset() -> void:
+	clear_recording()
 	tracking = false
 	photo = false
 	cancel_capture()

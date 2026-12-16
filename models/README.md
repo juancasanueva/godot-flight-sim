@@ -5,6 +5,24 @@ with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.
 
+## Local Super Hornet
+
+Install the optional F/A-18F alongside either F-16. From the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  "$HOME/Downloads/boeing-fa-18f-super-hornet-free/source/F-18.blend" \
+  --python-exit-code 1 -P models/import_hornet.py
+godot --headless --import
+BAY_REQUIRE_HORNET=1 godot --headless -s tests/hornet.gd
+```
+
+Press **Tab**, then **← / →** or click the aircraft name. Both converters
+apply the same scale: the imported F/A-18F is about 18.3 game metres long
+and the imported F-16 about 15.1. The flight model and first-person view
+are shared. The downloaded originals are not modified. Converted files
+stay under `models/local/`, outside Git.
+
 ## Local Fighting Falcon
 
 The flight and hangar scenes prefer `models/local/falcon.glb` when installed.

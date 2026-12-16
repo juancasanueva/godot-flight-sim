@@ -109,7 +109,8 @@ func _draw() -> void:
 		var a := Vector2(pad+i*12,60)
 		draw_line(a,a+Vector2(12,-22),GOLD,7,true)
 	label_at(Vector2(pad+52,60),"BAY  FLIGHT",23,CLOUD,true)
-	label_at(Vector2(size.x-pad-210,58),"F-16    /    FREE FLIGHT",17,CLOUD,true)
+	var airframe := "F/A-18F" if game.effects.trim.hornet else "F-16"
+	label_at(Vector2(size.x-pad-235,58),airframe + "    /    FREE FLIGHT",17,CLOUD,true)
 	if game.state == game.READY:
 		label_at(Vector2(size.x-pad-210,86),"Shift + F2    Benchmark",16,CLOUD)
 	var titles := [game.STARTS[game.route][2],"","Flight paused","Ground contact","Flight area limit"]

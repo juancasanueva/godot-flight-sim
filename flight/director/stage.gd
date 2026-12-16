@@ -7,6 +7,11 @@ var fixtures: Array[StandardMaterial3D] = []
 var key := DirectionalLight3D.new()
 var cube := BoxMesh.new()
 var paints := {}
+var floor_mat := ShaderMaterial.new()
+
+func place_shadows(nose: Vector3, main: Vector3, spacing: float) -> void:
+	floor_mat.set_shader_parameter("nose_contact", Vector2(spacing * 0.5, nose.z))
+	floor_mat.set_shader_parameter("main_contact", Vector2(absf(main.x), main.z))
 
 func paint(hex: String, glow := 0.0) -> StandardMaterial3D:
 	if not paints.has(hex):
@@ -76,7 +81,6 @@ func _ready() -> void:
 	var wall := paint("273743")
 	var amber := paint("ff9c39",2.4)
 	var white := paint("dceffd",4.0)
-	var floor_mat := ShaderMaterial.new()
 	floor_mat.shader = preload("res://flight/director/concrete.gdshader")
 	bar(Vector3(0,-2.1,0),Vector3(76,.2,86),floor_mat)
 	# Keep the fill lights outside the building; only the aircraft casts
