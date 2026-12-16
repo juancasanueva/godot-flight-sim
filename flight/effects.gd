@@ -14,8 +14,8 @@ var glow := ShaderMaterial.new()
 var airflow_time := 0.0
 
 func livery_name(index: int) -> String:
-	if index == 0 and trim.closed_covers:
-		return "Super Hornet" if trim.hornet else "Fighting Falcon"
+	if index == 0 and trim.local_body:
+		return trim.Aircraft.NAMES[trim.airframe]
 	return LIVERIES[index]
 
 
@@ -31,7 +31,10 @@ func _ready() -> void:
 	var falcon := get_parent().has_node("FalconBody")
 	var outlet := Vector3(0, -0.1125, 6.405) if falcon else Vector3(0, -0.04, 6.99)
 	var width := 0.74 if falcon else 1.0
-	if trim.hornet:
+	if trim.airframe == "Eagle":
+		outlet = Vector3(-.68, .07, 8.04)
+		width = 1.04
+	elif trim.airframe == "Hornet":
 		outlet = Vector3(-0.47, 0.56, 8.16)
 		width = 0.60
 	var shape := BoxMesh.new()
@@ -60,7 +63,7 @@ func _ready() -> void:
 	distortion.position = Vector3(0, 0, cone.height * 0.5 - shape.size.z * 0.5)
 	distortion.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plume.add_child(distortion)
-	if trim.hornet:
+	if trim.twin:
 		# Both copies share the live heat and shimmer materials. Parenting
 		# the second under the first also hides both for hangar inspection.
 		var twin := plume.duplicate() as MeshInstance3D

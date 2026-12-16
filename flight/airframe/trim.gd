@@ -1,8 +1,14 @@
 extends Node3D
 ## Visual-only details on the active aircraft, in airframe coordinates.
 
-var hornet := false
+const Aircraft := preload("res://flight/airframe/aircraft.gd")
+
+var airframe := "Falcon"
+var twin := false
+var aircraft_label: String:
+	get: return Aircraft.LABELS[airframe]
 var closed_covers: MeshInstance3D
+var local_body := false
 var gear := Node3D.new()
 var flash := Node3D.new()
 var mist := Node3D.new()
@@ -35,23 +41,27 @@ func _ready() -> void:
 	helmet.reparent(pilot)
 	joints.shader = preload("res://flight/airframe/surfaces.gdshader")
 	glass.shader = preload("res://flight/airframe/bubble.gdshader")
-	hornet = jet.has_node("HornetBody")
-	var prefix := "Hornet" if hornet else "Falcon"
-	if hornet:
+	if jet.has_node("HornetBody"):
+		airframe = "Hornet"
+	elif jet.has_node("EagleBody"):
+		airframe = "Eagle"
+	twin = airframe in ["Hornet", "Eagle"]
+	if twin:
 		var rear := jet.get_node("RearPilot")
 		jet.get_node("RearHelmet").reparent(rear)
 		rear.reparent(pilot)
-	closed_covers = jet.get_node_or_null(prefix + "Closed")
-	if closed_covers:
+	closed_covers = jet.get_node_or_null(airframe + "Closed")
+	local_body = jet.has_node(airframe + "Body")
+	if local_body:
 		finish.shader = preload("res://flight/airframe/falcon.gdshader")
-		finish.set_shader_parameter("hornet", hornet)
-		var body := jet.get_node(prefix + "Body") as MeshInstance3D
+		finish.set_shader_parameter("twin", twin)
+		var body := jet.get_node(airframe + "Body") as MeshInstance3D
 		var paint := body.mesh.surface_get_material(0) as StandardMaterial3D
 		finish.set_shader_parameter("livery", paint.albedo_texture)
 		finish.set_shader_parameter("wear", paint.roughness_texture)
 		finish.set_shader_parameter("rivets", paint.normal_texture)
 		body.material_override = finish
-		jet.get_node(prefix + "Canopy").material_override = glass
+		jet.get_node(airframe + "Canopy").material_override = glass
 	else:
 		_pacific(jet)
 	add_child(gear)
@@ -62,20 +72,25 @@ func _ready() -> void:
 	vapor.shader = preload("res://flight/airframe/mist.gdshader")
 	var tip := Vector3(4.93,0.045,1.82)
 	var tail := Vector3(0,3.37,5.86)
-	if hornet:
+	if airframe == "Eagle":
+		tip = Vector3(6.45,.34,4.12)
+		trail_tip = Vector3(6.40,.32,4.71)
+		tail = Vector3(1.73,3.52,8.26)
+	elif airframe == "Hornet":
 		tip = Vector3(6.48,0.53,3.3)
 		trail_tip = Vector3(6.40,0.52,4.04)
 		tail = Vector3(1.83,3.42,6.46)
-		beacon(flash, Vector3(-tail.x,tail.y,tail.z), Color("ff2612"), 1.82)
-	elif closed_covers:
+	elif local_body:
 		tip = Vector3(4.56,-0.03,2.42)
 		trail_tip = Vector3(4.60,0.006,3.13)
 		tail = Vector3(0,3.14,6.27)
 	tip_height = tip.y
-	if closed_covers:
+	if local_body:
 		flash_height = trail_tip.y
 	port = beacon(self, Vector3(-tip.x,tip.y,tip.z), Color("ff2115"), 0.96)
 	starboard = beacon(self, tip, Color("17ff94"), 0.96)
+	if twin:
+		beacon(flash, Vector3(-tail.x,tail.y,tail.z), Color("ff2612"), 1.82)
 	beacon(flash, tail, Color("ff2612"), 1.82)
 	for label in ["Nose", "Port", "Starboard"]:
 		var leg := preload("res://flight/airframe/rig.gd").new()
@@ -85,10 +100,13 @@ func _ready() -> void:
 		if part is MeshInstance3D or part == get_parent():
 			rest_height[part as Node3D] = part.position.y
 	for side in [-1,1]:
-		var aft := trail_tip * Vector3(side,1,1) if closed_covers else Vector3(4.91*side,flash_height,3.65)
+		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)
 		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
 		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
-		if hornet:
+		if airframe == "Eagle":
+			veil.scale = Vector3(1.31,1,1.37)
+			veil.position.y = .42
+		elif airframe == "Hornet":
 			veil.scale = Vector3(1.31,1,1.15)
 			veil.position.y = 0.55
 		veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -169,14 +187,14 @@ func pose(pitch: float, bank: float) -> void:
 	joints.set_shader_parameter("rudder", rudder)
 	var flex := 0.039 * smoothstep(0.0, 1.36, absf(bank))
 	vapor.set_shader_parameter("flex", flex)
-	if closed_covers:
+	if local_body:
 		finish.set_shader_parameter("pitch", pitch)
 		finish.set_shader_parameter("flex", flex)
 	for light in tip_flashes:
 		light.position.y = flash_height + flex * (absf(light.position.x) - 1.54)
 	port.position.y = tip_height + flex * (absf(port.position.x) - 1.54)
 	starboard.position.y = port.position.y
-	trail_tip.y = flash_height + flex * (trail_tip.x - 1.54) if closed_covers else port.position.y
+	trail_tip.y = flash_height + flex * (trail_tip.x - 1.54) if local_body else port.position.y
 	for i in wings.size():
 		var side := signf(wings[i].position.x)
 		wings[i].rotation.z = side * flex

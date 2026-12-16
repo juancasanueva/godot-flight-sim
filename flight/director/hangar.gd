@@ -14,7 +14,7 @@ var stage := preload("res://flight/director/stage.gd").new()
 var camera := Camera3D.new()
 const Effects := preload("res://flight/effects.gd")
 var effects: Effects
-var can_switch := ResourceLoader.exists(Aircraft.HORNET)
+var choices := Aircraft.available()
 var idle := preload("res://flight/motion.gd").new()
 var film := TextureRect.new()
 var ui := Control.new()
@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_child(screen)
 	screen.add_child(stage)
 	screen.add_child(camera)
-	_display(false)
+	_display("Falcon")
 	camera.near = .055
 	camera.far = 105
 	film.texture = screen.get_texture()
@@ -54,12 +54,12 @@ func _ready() -> void:
 	add_child(sound)
 	_resize()
 
-func _display(hornet: bool) -> void:
+func _display(airframe: String) -> void:
 	if effects:
-		if hornet == effects.trim.hornet:
+		if airframe == effects.trim.airframe:
 			return
 		effects.get_parent().free()
-	var aircraft := Aircraft.create(hornet)
+	var aircraft := Aircraft.create(airframe)
 	effects = Effects.new()
 	screen.add_child(aircraft)
 	aircraft.add_child(effects)
@@ -68,22 +68,22 @@ func _display(hornet: bool) -> void:
 	effects.trim.update(1,true,0,false)
 	var gear := effects.trim.gear
 	stage.place_shadows(gear.get_node("NoseGear/Wheel").global_position,
-		gear.get_node("StarboardGear/Wheel").global_position, 0.42 if effects.trim.hornet else 0.0)
+		gear.get_node("StarboardGear/Wheel").global_position, 0.42 if effects.trim.airframe == "Hornet" else 0.0)
 	effects.set_livery(livery)
-	if hornet and not effects.trim.hornet:
-		can_switch = false
+	if airframe != effects.trim.airframe:
+		choices.erase(airframe)
 
 
 func _pick(index: int) -> void:
-	if starting or not can_switch:
+	if starting or choices.size() < 2:
 		return
-	_display(index == 1)
+	_display(choices[posmod(index, choices.size())])
 	_select(view)
 	advance(1.0)
 
 
 func _slot(index: int) -> Rect2:
-	return Rect2(floor(size.x / 2.0) + (index - 1) * 142, 35, 142, 42)
+	return Rect2(floor(size.x / 2.0) + (index - choices.size() * .5) * 142, 35, 142, 42)
 
 
 func _resize() -> void:
@@ -134,7 +134,8 @@ func _button() -> Rect2:
 func handle(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_LEFT,KEY_RIGHT: _pick(int(not effects.trim.hornet))
+			KEY_LEFT,KEY_RIGHT:
+				_pick(choices.find(effects.trim.airframe) + (1 if event.keycode == KEY_RIGHT else -1))
 			KEY_TAB,KEY_ESCAPE: _close(false)
 			KEY_SPACE,KEY_ENTER: _start()
 			KEY_1,KEY_2,KEY_3,KEY_4:
@@ -144,8 +145,8 @@ func handle(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if _button().has_point(event.position):
 				_start()
-			elif can_switch:
-				for i in 2:
+			elif choices.size() > 1:
+				for i in choices.size():
 					if _slot(i).has_point(event.position):
 						_pick(i)
 						return
@@ -161,8 +162,14 @@ func advance(dt: float) -> void:
 	var arm := angles
 	var distance: float = DISTANCE[view]*zoom
 	var lens := 30.0
-	if effects.trim.hornet:
-		focus = [FOCUS[0],Vector3(0,1.22,-3.65),Vector3(1.15,-1.05,1.9),Vector3(0,.56,7.27)][view]
+	var canopy: Vector3 = FOCUS[1]
+	if effects.trim.airframe == "Eagle":
+		canopy = Vector3(0,1.13,-4.30)
+		focus = [FOCUS[0],canopy,Vector3(1.27,-1.04,1.45),Vector3(0,.07,7.8)][view]
+		distance *= 1.12 if view == 0 else 1.22
+	elif effects.trim.airframe == "Hornet":
+		canopy = Vector3(0,1.22,-3.65)
+		focus = [FOCUS[0],canopy,Vector3(1.15,-1.05,1.9),Vector3(0,.56,7.27)][view]
 		distance *= 1.055 if view == 0 else 1.16
 	if starting:
 		if elapsed >= DURATION:
@@ -174,7 +181,7 @@ func advance(dt: float) -> void:
 		# Three editorial cuts: a rack of lights over the pilot, the tail
 		# silhouetted against the opening doors, then a low tracking pass.
 		if elapsed < 1.8:
-			focus = Vector3(0,1.22,-3.65) if effects.trim.hornet else FOCUS[1]
+			focus = canopy
 			arm = Vector2(-2.28+.28*elapsed,.28)
 			distance = 5.3-.45*elapsed
 		elif elapsed < 3.8:
@@ -218,18 +225,19 @@ func _overlay() -> void:
 	ui.draw_set_transform(Vector2.ZERO)
 	ui.draw_texture_rect(shade,Rect2(0,y-194,size.x,194),false)
 	_text(Vector2(50,62),"SFO    /    HANGAR  07",18,Hud.GOLD,true)
-	_text(Vector2(48,115),"F/A-18F" if effects.trim.hornet else "F-16",48,Hud.CLOUD,true)
-	if can_switch:
-		for i in 2:
+	_text(Vector2(48,115),effects.trim.aircraft_label,48,Hud.CLOUD,true)
+	if choices.size() > 1:
+		for i in choices.size():
 			var slot := _slot(i)
-			var active := i == int(effects.trim.hornet)
+			var active := choices[i] == effects.trim.airframe
 			var hover := slot.has_point(get_local_mouse_position())
 			var ink := Hud.GOLD if active else (Color.WHITE if hover else Hud.CLOUD)
 			ui.draw_rect(slot, Color(0.03,0.06,0.09,0.92 if active else 0.68))
 			ui.draw_rect(Rect2(slot.position,Vector2(slot.size.x,2)), ink if active else Color(1,1,1,.25))
-			ui.draw_string(face, slot.position + Vector2(0,28), "F-16" if i == 0 else "F/A-18F",
+			ui.draw_string(face, slot.position + Vector2(0,28), Aircraft.LABELS[choices[i]],
 				HORIZONTAL_ALIGNMENT_CENTER, slot.size.x, 18, ink)
-			_text(slot.position + Vector2(11 if i == 0 else 109,28), "←" if i == 0 else "→",18,ink)
+			if i == 0 or i == choices.size() - 1:
+				_text(slot.position + Vector2(11 if i == 0 else 109,28), "←" if i == 0 else "→",18,ink)
 	_text(Vector2(52,147),effects.livery_name(livery),19,Hud.CLOUD)
 	_text(Vector2(size.x-222,62),"ESC    Return",18,Hud.CLOUD,true)
 	_text(Vector2(50,y-92),"0%d   /   %s" % [view+1,VIEWS[view].to_upper()],20,Hud.GOLD,true)

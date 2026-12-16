@@ -5,6 +5,29 @@ with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.
 
+## Local Eagle II
+
+Install the F-15EX independently of the Super Hornet. From the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_eagle.py -- \
+  "$HOME/Downloads/f-15ex_eagle_ii_with_aim-9m_and_aim-120c.glb"
+godot --headless --import
+BAY_REQUIRE_EAGLE=1 godot --headless -s tests/eagle.gd
+```
+
+Open the hangar with **Tab** and click **F-15EX** or press **←** from
+the F-16. The Eagle is about 19.4 game metres long. It shares the arcade
+flight model and first-person cockpit with the other aircraft.
+
+Source: [F-15EX Eagle II](https://sketchfab.com/3d-models/f-15ex-eagle-ii-with-aim-9m-and-aim-120c-f4fdc58333bd4fddbc8dcf999005d750)
+by [Jeyhun1985](https://sketchfab.com/Jeyhun1985), credited in the GLB
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The converter aligns and batches the clean exterior, retains the cockpit and
+textures, and adds the bundled animated crew and landing gear. It writes
+`models/local/eagle.glb` outside Git and leaves the original unchanged.
+
 ## Local Super Hornet
 
 Install the optional F/A-18F alongside either F-16. From the project root:
@@ -17,7 +40,7 @@ godot --headless --import
 BAY_REQUIRE_HORNET=1 godot --headless -s tests/hornet.gd
 ```
 
-Press **Tab**, then **← / →** or click the aircraft name. Both converters
+Press **Tab**, then **← / →** or click the aircraft name. The converters
 apply the same scale: the imported F/A-18F is about 18.3 game metres long
 and the imported F-16 about 15.1. The flight model and first-person view
 are shared. The downloaded originals are not modified. Converted files

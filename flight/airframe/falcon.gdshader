@@ -1,5 +1,5 @@
 shader_type spatial;
-// Both local GLBs use double-sided paint, including the exhaust interiors.
+// Local GLBs use double-sided paint, including the exhaust interiors.
 render_mode cull_disabled;
 
 uniform sampler2D livery : source_color, filter_linear_mipmap_anisotropic;
@@ -8,7 +8,7 @@ uniform sampler2D rivets : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 uniform int scheme = 0;
-uniform bool hornet = false;
+uniform bool twin = false;
 uniform float pitch;
 uniform float flex;
 
@@ -23,11 +23,11 @@ void vertex() {
 	// This artist's wings and tail share vertices with the body. Blend
 	// deformation into their roots instead of cutting the painted mesh.
 	shell = VERTEX;
-	if (!hornet) {
+	if (!twin) {
 		deflect(VERTEX, NORMAL, TANGENT, BINORMAL);
 	}
 	float span = abs(shell.x);
-	if (hornet) {
+	if (twin) {
 		VERTEX.y += flex * max(0.0, span - 1.54) * (1.0 - smoothstep(4.2, 5.2, shell.z));
 	} else if (shell.z > 3.9 && span > 0.8) {
 		float angle = 0.55 * clamp(pitch, -0.6, 0.6) * smoothstep(0.8, 1.15, span);
@@ -52,7 +52,7 @@ void vertex() {
 void fragment() {
 	vec3 base = texture(livery, UV).rgb;
 	vec2 orm = texture(wear, UV).gb;
-	vec3 local = hornet ? (shell - vec3(0.0, 0.55, 0.0)) / vec3(1.38, 1.0, 1.21) : shell;
+	vec3 local = twin ? (shell - vec3(0.0, 0.55, 0.0)) / vec3(1.38, 1.0, 1.21) : shell;
 	if (scheme > 0 && local.y > -0.28 && local.z < 6.1 && local.z > -5.8) {
 		bool fin = local.y > 0.95 && local.z > 2.0;
 		vec2 p = vec2(fin ? 8.0 + local.y : abs(local.x) + 0.35, local.z);

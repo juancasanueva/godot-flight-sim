@@ -3,17 +3,27 @@ extends RefCounted
 
 const LOCAL := "res://models/local/falcon.glb"
 const HORNET := "res://models/local/hornet.glb"
+const EAGLE := "res://models/local/eagle.glb"
+const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE}
+const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II"}
+const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX"}
 
 
-static func create(hornet := false) -> Node3D:
-	if hornet and ResourceLoader.exists(HORNET):
-		var model := _load_rig(HORNET, "Hornet")
+static func available() -> Array[String]:
+	var choices: Array[String] = ["Falcon"]
+	for prefix in PATHS:
+		if prefix != "Falcon" and ResourceLoader.exists(PATHS[prefix]):
+			choices.append(prefix)
+	return choices
+
+
+static func create(prefix := "Falcon") -> Node3D:
+	if ResourceLoader.exists(PATHS[prefix]):
+		var model := _load_rig(PATHS[prefix], prefix)
 		if model:
 			return model
-	if ResourceLoader.exists(LOCAL):
-		var model := _load_rig(LOCAL, "Falcon")
-		if model:
-			return model
+	if prefix != "Falcon":
+		return create()
 	return (load("res://models/jet.glb") as PackedScene).instantiate()
 
 
@@ -29,8 +39,10 @@ static func _load_rig(path: String, prefix: String) -> Node3D:
 
 
 static func _compatible(model: Node3D, prefix: String) -> bool:
-	var parts := [prefix + "Body", prefix + "Canopy", prefix + "Closed", "Pilot", "Helmet"]
-	if prefix == "Hornet":
+	var parts := [prefix + "Body", prefix + "Canopy", "Pilot", "Helmet"]
+	if prefix != "Eagle":
+		parts.append(prefix + "Closed")
+	if prefix in ["Hornet", "Eagle"]:
 		parts.append_array(["RearPilot", "RearHelmet"])
 	for part in parts:
 		if not model.get_node_or_null(part) is MeshInstance3D:

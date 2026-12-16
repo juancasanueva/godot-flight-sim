@@ -17,7 +17,8 @@ func test() -> void:
 	var display: Node3D = room.effects.get_parent()
 	if not ResourceLoader.exists("res://models/local/hornet.glb"):
 		check(OS.get_environment("BAY_REQUIRE_HORNET") != "1", "Super Hornet must be installed")
-		check(display.has_node(falcon), "Missing optional artwork leaves the F-16 usable")
+		var next := "EagleBody" if ResourceLoader.exists("res://models/local/eagle.glb") else falcon
+		check(display.has_node(next), "Skip absent Hornet")
 		quit(1 if failed else 0)
 		return
 	if not display.has_node("HornetBody"):

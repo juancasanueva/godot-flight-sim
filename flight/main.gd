@@ -170,11 +170,11 @@ func _attach_aircraft() -> void:
 	effects.trim.environment(weather, bay)
 	effects.shimmer.set_shader_parameter("field", weather.atmosphere.get_shader_parameter("field"))
 
-func _switch_aircraft(hornet: bool) -> void:
+func _switch_aircraft(airframe: String) -> void:
 	var paint := effects.livery
 	var extension := effects.trim.extension
 	jet.free()
-	jet = preload("res://flight/airframe/aircraft.gd").create(hornet)
+	jet = preload("res://flight/airframe/aircraft.gd").create(airframe)
 	effects = preload("res://flight/effects.gd").new()
 	_attach_aircraft()
 	effects.set_livery(paint)
@@ -194,8 +194,8 @@ func _open_hangar() -> void:
 	hangar.open(effects.livery)
 
 func _leave_hangar(launch: bool) -> void:
-	if hangar.effects.trim.hornet != effects.trim.hornet:
-		_switch_aircraft(hangar.effects.trim.hornet)
+	if hangar.effects.trim.airframe != effects.trim.airframe:
+		_switch_aircraft(hangar.effects.trim.airframe)
 	if launch and state != FLYING:
 		toggle()
 	move_camera(0)
