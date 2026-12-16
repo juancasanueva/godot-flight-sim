@@ -3,7 +3,7 @@
 An offline, arcade-style San Francisco free flight built with Godot 4.8 Forward+.
 The starting view is live, not a prerender.
 
-![Golden Gate at sunrise](docs/sunrise.png)
+![Golden Gate at sunrise](docs/headlands.png)
 
 ## Run
 
@@ -17,6 +17,21 @@ godot
 Use a desktop GPU with Forward+ support. The first import processes the bundled
 meshes and imagery. Blender, a map account and a network connection are not
 needed to play.
+
+## Explore the new scenery
+
+- **Golden Gate:** start with **Space**, then press **X** for a ground
+  camera. Try **5** for the fog bank or follow the headlands north to see
+  the new cliff faces, surf and cypress groves.
+- **City:** use **M** to start over the northern waterfront. Explore Coit
+  Tower, then head southwest to City Hall and the Victorian rows in Alamo
+  Square. The [district guide](scenery/buildings/README.md) lists the locations.
+- **SFO:** choose **6** and set the clock to 08:00 with the bracket keys.
+  Use **P**, then **Tab** to fly a free camera toward the terminals.
+  Watch the [apron](scenery/airport/README.md) for moving jet bridges,
+  taxiing commuters, baggage trains and service trucks.
+
+[Sunset Relay over Marin](docs/paint.png) · [Flight settings](docs/options.png) · [Rainy approach](docs/glass.png)
 
 ## Try the rainy sunset arrival
 
@@ -42,6 +57,11 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
   adjusts bank, pitch and yaw without changing keyboard response.
 - **Sun date** changes seasonal lighting in fixed Pacific Standard Time.
   Hold Shift while adjusting to skip 30 days at a time.
+- **Aircraft paint** switches between Pacific Haze, Sunset Relay, Blue
+  Comet and Sea Glass. The four schemes share 4K surface maps.
+- **Cinematic focus** selects off, soft or shallow depth of field.
+  **Photo resolution** switches between native and 2× width and height.
+  The 2× option renders four times as many pixels and uses more GPU memory.
 - **Keyboard**: choose a shortcut, press Enter, then a letter, bracket or
   F3–F10. Assigning an occupied key swaps the shortcuts. Navigation, number
   keys, F1, F2, F11 and gamepad buttons stay fixed. F1 shows live bindings.
@@ -55,6 +75,7 @@ click **Close**, to return to the previous view.
 
 | Key | Flight control |
 | --- | --- |
+| F1 / F2 | Controls guide / settings |
 | Space / Enter / Esc | Start, pause, resume or retry |
 | 1 / 2 / 3 / 4 / 5 | Golden Gate, Downtown, Pacific approach, Above the clouds or Bridge pass |
 | 6 / 7 | SFO departure / approach |
@@ -71,15 +92,17 @@ click **Close**, to return to the previous view.
 | C | Cycle close chase, distant chase and unobstructed forward view |
 | V | Toggle a side tracking shot; press again to return to the previous view |
 | Right mouse drag | Look around; release to recenter |
-| T | Jump to sunrise, daylight, sunset or night |
+| T | Jump to 07:00, noon, 17:30 or 23:00 PST |
 | Y | Start or stop the continuous four-minute day/night cycle |
 | [ / ] | Step the clock back / forward 15 minutes and stop the cycle |
 | B | Switch between fair skies, rain and thunderstorms (flashing lightning) |
 | F | Toggle the moving fog bank in the Golden Gate |
 | I | Toggle the 3D cockpit; drag the right mouse button to look around |
 | G | Toggle automatic flyby cameras during flight |
+| X | Cycle two fixed spotting cameras and return to flight |
 | L | Replay up to the last 20 seconds of this flight; L or Esc returns to the live aircraft |
 | P | Enter or leave photo mode; Esc also returns |
+| Tab in photo mode | Switch between orbit and drone |
 | H / F11 | Toggle instruments / fullscreen |
 | R | Restart the current route |
 
@@ -107,7 +130,14 @@ and **F** for fog. Press **J** to save an overlay-free PNG in the Godot
 user-data folder (`user://`, normally `~/.local/share/godot/app_userdata/Bay Flight/`
 on Linux). Changes to time and weather remain after exiting.
 
-**Replay:** The game records the aircraft trajectory in memory, not a video.
+**Drone:** In photo mode press **Tab**, then use **W A S D** to move,
+**Q / E** to descend or climb and **Shift** to move faster. Right-drag
+to look around. The [camera guide](flight/director/README.md) explains
+spotting positions and high-resolution capture limits.
+
+**Replay:** Drag the timeline to scrub, tap ←/→ to seek a second,
+or use Home/End to jump to either end. Enter pauses or resumes.
+↓/↑ changes speed between ¼×, ½× and 1×. The game records the aircraft trajectory in memory, not a video.
 Playback uses new camera cuts. Photo mode and replay suspend live flight;
 weather, traffic and other scenery animations continue. Changing routes or
 restarting clears the replay.
@@ -133,7 +163,7 @@ hills and Pacific.
   heights. Landmark silhouettes, windows and rooftops are approximations,
   not current photogrammetry. The [terrain insets](scenery/terrain/README.md)
   add ~1.89 m/texel detail around Marin, the Presidio and downtown; the
-  local Golden Gate relief is sampled at ~3.77 m, with a coarser ~30 m
+  relief inset from southern Marin past Twin Peaks samples at ~3.77 m, with a ~30 m
   grid elsewhere. A local cache adds 36 imagery pages along selected flight
   corridors. Groves follow aerial canopy color; tree detail, coastal ground
   cover and imagery budgets depend on the graphics preset.
@@ -146,11 +176,11 @@ hills and Pacific.
   Look for scheduled airliners, helicopters, sailboats and gulls. Wakes
   drift in the current. Reflections use simplified geometry, not a second
   render of the city. Water motion does not change the collision plane.
-  The chase camera reacts to
-  speed and bank, with wind noise, exhaust shimmer and fading wingtip vapor.
+  The chase camera reacts to speed and bank, with wind noise, exhaust shimmer and fading wingtip vapor.
 - The sky integrates single scattering through exponential molecular and aerosol
   density layers. Two moving cloud decks share a [weather system](sky/README.md) with sun shafts, rain and lightning. A second pass
-  shows their tops from altitude. Sun direction drives the sky, shadows and
+  shows their tops from altitude. Look away from the low sun during rain
+  for a rainbow. Sun direction drives the sky, shadows and
   ocean highlights. The model approximates weather, not live conditions.
 - Most flights start airborne. The simplified controls self-level and maintain a
   minimum speed. The [instrument panel](flight/cockpit/README.md) reflects the
@@ -176,9 +206,14 @@ air, or **2** then **T** three times from sunrise for night. Use **I** to see
 the gauges. To run the additional checks and fixed-route benchmark:
 
 ```sh
-for check in relief harbor cockpit lighting living waterfront weather airframe airport runway cinema pacific activity chart controls settings pilot habitat immersion tides immersion_flight; do
-  godot --headless -s "tests/$check.gd" || exit 1
+# On Linux, isolate preferences, records and test photos from your profile.
+export XDG_DATA_HOME="$(mktemp -d)"
+for check in tests/*.gd; do
+  case "$check" in tests/flyby.gd|tests/performance.gd) continue ;; esac
+  godot --headless -s "$check" || exit 1
 done
+BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/bay_detail.gd
+XDG_DATA_HOME="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/director.gd
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/immersion_flight.gd
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/living.gd
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/pacific.gd
@@ -193,8 +228,9 @@ rendered frame (24 warm-up frames, 150 samples). The Golden Gate pass samples ev
 costs, not real-time simulation of airspeed. The automated photo save check
 above uses an empty Linux data folder to avoid counting existing photos.
 
-On a Radeon 860M (Vulkan Forward+, Godot 4.8, Balanced, VSync off),
-median / 95th-percentile frame times in milliseconds were **9.87 / 10.83**
-at the Golden Gate, **9.21 / 9.76** downtown, **7.01 / 7.68** at SFO in
-fair weather and **7.24 / 8.86** for Rain at dusk. These are fixed-route
+On a Radeon 860M (Vulkan Forward+, Godot 4.8, Balanced, VSync off,
+adaptive scaling off, 100% render scale),
+median / 95th-percentile frame times in milliseconds were **9.94 / 11.85**
+at the Golden Gate, **9.88 / 10.89** downtown, **7.18 / 7.84** at SFO in
+fair weather and **8.07 / 8.83** for Rain at dusk. These are fixed-route
 samples, not guaranteed frame rates at other resolutions or presets.
