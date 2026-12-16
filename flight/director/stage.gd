@@ -4,6 +4,9 @@ extends Node3D
 var doors: Array[Node3D] = []
 var pools: Array[SpotLight3D] = []
 var fixtures: Array[StandardMaterial3D] = []
+var env := Environment.new()
+var edge := DirectionalLight3D.new()
+var service := preload("res://flight/director/service.gd").new()
 var key := DirectionalLight3D.new()
 var cube := BoxMesh.new()
 var paints := {}
@@ -37,7 +40,6 @@ func bar(p: Vector3, size: Vector3, m: Material, base: Node3D = self) -> MeshIns
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
-	var env := Environment.new()
 	world.environment = env
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
@@ -70,7 +72,6 @@ func _ready() -> void:
 	key.shadow_bias = .012
 	key.shadow_normal_bias = .45
 	key.light_angular_distance = 2.4
-	var edge := DirectionalLight3D.new()
 	edge.rotation_degrees = Vector3(-21,-37,0)
 	edge.light_color = Color("b8daff")
 	edge.light_energy = .68
@@ -160,6 +161,7 @@ func _ready() -> void:
 		if strip not in fixtures:
 			fixtures.append(strip)
 		bar(Vector3(0,10.48,j*6),Vector3(8,.15,.25),strip)
+	add_child(service)
 	# The canopy and body are the shadow casters, not the enclosing set.
 	for mesh in find_children("*","MeshInstance3D",true,false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -168,8 +170,23 @@ func reveal(t: float) -> void:
 	var opening := 9.7*smoothstep(1.7,5.1,t)
 	doors[0].position.x = -opening
 	doors[1].position.x = opening
-	key.light_energy = .06 + .94*smoothstep(.35,2.4,t)
+	key.light_energy = (.06 + .94*smoothstep(.35,2.4,t))*[1.0,2.45,.31][lighting]
 	for i in pools.size():
-		pools[i].light_energy = 55*smoothstep(.33+i*.55,.8+i*.55,t)
+		pools[i].light_energy = [55,32,49][lighting]*smoothstep(.33+i*.55,.8+i*.55,t)
 	for i in fixtures.size():
 		fixtures[i].emission_energy_multiplier = 5*smoothstep(.32+i*.4,.47+i*.4,t)
+
+const LIGHTING := ["Studio", "Sunset", "Blue hour"]
+var lighting := 0
+
+func cycle_lighting() -> void:
+	lighting = (lighting+1) % LIGHTING.size()
+	key.light_color = [Color("fff0d6"),Color("ffaf65"),Color("8caaff")][lighting]
+	key.rotation_degrees = [Vector3(-48,145,0),Vector3(-12,163,0),Vector3(-33,112,0)][lighting]
+	edge.light_color = [Color("b8daff"),Color("ffd3ad"),Color("70bcff")][lighting]
+	var sky := env.sky.sky_material as ProceduralSkyMaterial
+	sky.sky_horizon_color = [Color("ffc590"),Color("ff893a"),Color("243765")][lighting]
+	sky.sky_top_color = [Color("6c91c2"),Color("874b65"),Color("070e21")][lighting]
+	sky.ground_horizon_color = sky.sky_horizon_color
+	env.ambient_light_energy = [.27,.19,.09][lighting]
+	reveal(1.7)

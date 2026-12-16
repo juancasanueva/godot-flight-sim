@@ -30,6 +30,23 @@ var disabled_before := false
 var from_flight := false
 var livery := 0
 var sound := AudioStreamPlayer.new()
+var canopy_open := false
+var lift := 0.0
+var photo := false
+var last_photo := ""
+var message := ""
+var notice_until := 0.0
+# Rear edge of each model's glass in local Y/Z. The bundled cockpit uses
+# a different origin from the optional Falcon.
+const HINGES := {"Falcon":Vector2(.47,-1.93), "Hornet":Vector2(1.03,-1.48),
+	"Eagle":Vector2(.84,-2.31), "Strike":Vector2(1.18,-2.29)}
+# Opening camera, tail camera and final pass per airframe.
+const SHOTS := {
+	"Falcon":[-2.28,.42,1.93],
+	"Hornet":[2.23,-.76,-1.68],
+	"Eagle":[-1.42,.09,-2.04],
+	"Strike":[1.68,.78,1.39],
+}
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -66,6 +83,10 @@ func _display(airframe: String) -> void:
 	screen.add_child(aircraft)
 	aircraft.add_child(effects)
 	loadout.preview(aircraft)
+	var hinge: Vector2 = HINGES[effects.trim.airframe] if effects.trim.local_body else Vector2(.38,-1.61)
+	effects.trim.glass.set_shader_parameter("hinge", hinge)
+	var shell := aircraft.get_node(effects.trim.airframe + "Canopy" if effects.trim.local_body else "jet") as MeshInstance3D
+	shell.extra_cull_margin = 3.0
 	effects.trim.pilot.hide()
 	effects.plume.hide()
 	effects.trim.update(1,true,0,false)
@@ -105,6 +126,10 @@ func open(index: int) -> void:
 	get_viewport().disable_3d = true
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	show()
+	photo = false
+	message = ""
+	canopy_open = false
+	lift = 0.0
 	livery = index
 	effects.set_livery(index)
 	_select(0)
@@ -130,6 +155,7 @@ func _start() -> void:
 	if starting or from_flight:
 		_close(true)
 		return
+	canopy_open = false
 	starting = true
 	elapsed = 0
 	if not effects.sound.stream:
@@ -165,8 +191,46 @@ func _loadout_input(event: InputEvent) -> bool:
 	return true
 
 
+func _save_photo() -> void:
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+	var path := "user://Hangar-" + stamp + ".png"
+	var i := 1
+	while FileAccess.file_exists(path):
+		path = "user://Hangar-%s-%d.png" % [stamp,i]
+		i += 1
+	# All labels are drawn outside the hangar viewport.
+	if DisplayServer.get_name() != "headless" and screen.get_texture().get_image().save_png(path) == OK:
+		last_photo = path
+		message = "Saved   /   " + path.get_file()
+	else:
+		message = "Unable to save photo"
+	notice_until = elapsed + 2.0
+
+
 func handle(event: InputEvent) -> void:
-	if not starting and loadout.available and _loadout_input(event):
+	if not starting and event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_O:
+				canopy_open = not canopy_open
+				return
+			KEY_T:
+				stage.cycle_lighting()
+				return
+			KEY_J:
+				_save_photo()
+				return
+			KEY_F:
+				photo = not photo
+				message = ""
+				return
+		if photo:
+			match event.keycode:
+				KEY_ESCAPE, KEY_TAB: photo = false
+				KEY_1,KEY_2,KEY_3,KEY_4: _select(event.keycode-KEY_1)
+			return
+	if photo and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		return
+	if not starting and not photo and loadout.available and _loadout_input(event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -194,6 +258,9 @@ func handle(event: InputEvent) -> void:
 
 func advance(dt: float) -> void:
 	elapsed += dt
+	stage.service.advance(dt)
+	lift = move_toward(lift, float(canopy_open), dt*1.14)
+	effects.trim.glass.set_shader_parameter("opening", .51*smoothstep(.0,1.0,lift))
 	var focus: Vector3 = FOCUS[view]
 	var arm := angles
 	var distance: float = DISTANCE[view]*zoom
@@ -211,26 +278,30 @@ func advance(dt: float) -> void:
 		canopy = Vector3(0,1.22,-3.65)
 		focus = [FOCUS[0],canopy,Vector3(1.15,-1.05,1.9),Vector3(0,.56,7.27)][view]
 		distance *= 1.055 if view == 0 else 1.16
+	if view == 1:
+		focus.y += lift*.49
+		distance *= 1.0 + lift*.28
 	if starting:
+		var shots: Array = SHOTS[effects.trim.airframe]
 		if elapsed >= DURATION:
 			_close(true)
 			return
 		stage.reveal(elapsed)
 		sound.pitch_scale = .48 + .9*smoothstep(0,5,elapsed)
 		sound.volume_db = lerpf(-36,-5,smoothstep(0,4.7,elapsed))-35*smoothstep(5,5.8,elapsed)
-		# Three editorial cuts: a rack of lights over the pilot, the tail
+		# Three editorial cuts: a rack of lights over closing glass, the tail
 		# silhouetted against the opening doors, then a low tracking pass.
 		if elapsed < 1.8:
-			focus = canopy
-			arm = Vector2(-2.28+.28*elapsed,.28)
-			distance = 5.3-.45*elapsed
+			focus = canopy + Vector3.UP*lift*.56
+			arm = Vector2(shots[0]+.28*elapsed,.28)
+			distance = DISTANCE[1]*(1.0 if effects.trim.airframe == "Falcon" else 1.26)-.45*elapsed
 		elif elapsed < 3.8:
 			focus = Vector3(0,.36,1)
-			arm = Vector2(.42-.12*(elapsed-1.8),.12)
+			arm = Vector2(shots[1]-.12*(elapsed-1.8),.12)
 			distance = 21-2*(elapsed-1.8)
 		else:
 			focus = FOCUS[0]
-			arm = Vector2(1.93+.47*(elapsed-3.8),.088)
+			arm = Vector2(shots[2]+signf(shots[2])*.47*(elapsed-3.8),.088)
 			distance = 22-2*(elapsed-3.8)
 	var offset := Basis(Vector3.UP,arm.x)*Basis(Vector3.RIGHT,-arm.y)
 	var position3 := focus + offset.z*distance
@@ -250,6 +321,12 @@ func _text(at: Vector2, text: String, px: int, color: Color, bold := false) -> v
 
 func _overlay() -> void:
 	var y := size.y
+	if not starting and not message.is_empty() and elapsed < notice_until:
+		var toast := Rect2(size.x*.5-230, size.y-199, 460, 42)
+		ui.draw_rect(toast,Color("101b26ed"))
+		ui.draw_string(face,toast.position+Vector2(0,28),message,HORIZONTAL_ALIGNMENT_CENTER,460,18,Hud.GOLD)
+	if photo:
+		return
 	if starting:
 		var fade := maxf(1-smoothstep(0,.52,elapsed),smoothstep(5.36,DURATION,elapsed))
 		ui.draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,fade))
@@ -280,6 +357,9 @@ func _overlay() -> void:
 				_text(slot.position + Vector2(11 if i == 0 else 109,28), "←" if i == 0 else "→",18,ink)
 	_text(Vector2(52,147),effects.livery_name(livery),19,Hud.CLOUD)
 	_text(Vector2(size.x-222,62),"ESC    Return",18,Hud.CLOUD,true)
+	_text(Vector2(size.x-222,98),"O    " + ("Close canopy" if canopy_open else "Open canopy"),17,Hud.CLOUD)
+	_text(Vector2(size.x-222,128),"T     " + stage.LIGHTING[stage.lighting],17,Hud.CLOUD)
+	_text(Vector2(size.x-222,158),"F     Photo    /    J  Save",17,Hud.CLOUD)
 	_text(Vector2(50,y-92),"0%d   /   %s" % [view+1,VIEWS[view].to_upper()],20,Hud.GOLD,true)
 	var hint := "Drag   Orbit      Wheel   Zoom" if view == loadout.VIEW else "1–4   Views       Drag   Orbit       Wheel   Zoom"
 	_text(Vector2(50,y-53),hint,18,Hud.CLOUD)

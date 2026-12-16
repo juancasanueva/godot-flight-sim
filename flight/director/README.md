@@ -24,6 +24,12 @@ pauses the live flight.
   body and wing artwork, and **P** for pods. **0** clears all six options.
   You can still orbit and zoom. The selection carries into flight and lasts
   until you change it or restart. It affects appearance only.
+- **O** opens or closes the display canopy. It closes for departure.
+- **T** cycles Studio, Sunset and Blue hour, independently of flight weather.
+- **F** hides the interface for framing. Orbit, zoom, **1–4**, **O** and **T**
+  still work. **J** saves the hangar viewport without labels as
+  `user://Hangar-*.png` at its native resolution, even outside photo mode.
+  **F**, **Esc** or **Tab** returns to the hangar controls.
 - **Space** or **Enter** runs the departure sequence from the start screen.
   Press again to skip. If you already have a flight, it resumes directly.
 - **Esc** or **Tab** returns to the previous screen without launching.
