@@ -7,6 +7,8 @@ const STARTS := [
 	[Vector3(3640, 550, -1200), 255.0, "Pacific approach"],
 	[Vector3(0, 3220, 5500), 152.0, "Above the clouds"],
 	[Vector3(-1950, 135, 0), 90.0, "Bridge pass"],
+	[Vector3.ZERO, 0.0, "SFO departure"],
+	[Vector3.ZERO, 0.0, "SFO approach"],
 ]
 const HOURS := [7.0, 12.0, 17.5, 23.0]
 var plane := preload("res://flight/motion.gd").new()
@@ -15,6 +17,8 @@ var bay := preload("res://scenery/bay.gd").new()
 var weather := preload("res://sky/weather.gd").new()
 var coast := preload("res://scenery/waterfront/coast.gd").new()
 var harbor := preload("res://scenery/harbor/harbor.gd").new()
+var airport := preload("res://scenery/airport/field.gd").new()
+var runway := preload("res://flight/runway.gd").new()
 var jet := preload("res://models/jet.glb").instantiate()
 var bridge := preload("res://models/gate.glb").instantiate()
 var camera := Camera3D.new()
@@ -50,6 +54,8 @@ func _ready() -> void:
 	harbor.setup(bay, weather)
 	add_child(coast)
 	coast.setup(bay)
+	add_child(airport)
+	airport.setup(bay)
 	add_child(jet)
 	jet.add_child(effects)
 	effects.shimmer.set_shader_parameter("field", weather.atmosphere.get_shader_parameter("field"))
@@ -64,7 +70,12 @@ func _ready() -> void:
 func start(index: int, mode := READY) -> void:
 	route = index
 	state = mode
-	plane.spawn(STARTS[index][0], STARTS[index][1])
+	runway.reset()
+	if index == 5 or index == 6:
+		runway.start(plane,index == 6)
+	else:
+		plane.spawn(STARTS[index][0], STARTS[index][1])
+	effects.trim.extension = 1.0 if index in [5,6] else 0.0
 	effects.vapor.clear()
 	instruments = false
 	sway = Vector2.ZERO
@@ -103,7 +114,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_SPACE, KEY_ENTER, KEY_ESCAPE: toggle()
 		KEY_R: start(route, FLYING)
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
 		KEY_V:
 			profile_view = not profile_view
 			orbit = Vector2.ZERO
@@ -152,12 +163,12 @@ func _physics_process(dt: float) -> void:
 	var stick := Vector3(
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
 		held(KEY_DOWN) - held(KEY_UP), held(KEY_E) - held(KEY_Q))
-	plane.step(dt, stick, held(KEY_W) - held(KEY_S))
+	runway.step(plane, dt, stick, held(KEY_W) - held(KEY_S))
 	place_jet()
 	var p := plane.position
-	if clearance < 2.0 or obstacles.contact(p, bridge) or coast.contact(p):
+	if runway.hard_contact or clearance < 2.0 or obstacles.contact(p, bridge) or coast.contact(p):
 		state = CRASH
-	elif p.x < -9900 or p.x > 21000 or p.z < -16000 or p.z > 16000 or p.y > 5800:
+	elif p.x < -9900 or p.x > 21000 or p.z < -16000 or p.z > 30000 or p.y > 5800:
 		state = LIMIT
 
 func place_jet() -> void:
@@ -174,12 +185,14 @@ func sync_lights() -> void:
 	if last_night < 0 or night != (last_night > 0.5):
 		coast.set_night(night)
 		harbor.set_night(night)
+		airport.set_night(night)
 	last_night = darkness
 
 func _process(dt: float) -> void:
 	sync_lights()
 	clock += dt
 	move_camera(dt)
+	effects.gear_down = plane.position.z > 19000 and plane.position.y < 190
 	effects.update(plane, state == FLYING, camera, dt, weather.night_amount > 0.5)
 	hud.queue_redraw()
 
@@ -196,7 +209,7 @@ func move_camera(dt: float) -> void:
 	var showcase := state == READY and not profile_view and not inside
 	var turn := orbit.x
 	if showcase:
-		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02][route]
+		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055][route]
 		turn += angle + 0.10 * sin(clock * 0.14)
 	if profile_view:
 		turn += 1.49

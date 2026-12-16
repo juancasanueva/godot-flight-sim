@@ -28,3 +28,12 @@ godot --headless -s tests/airport.gd
 ```
 
 This is a fictional arcade environment, not for navigation.
+
+## Arcade runway routes
+
+**6** starts parked. Start the game, hold **W** to accelerate and hold
+**Down** to lift off. Wheels animate automatically. **7** starts facing the
+field. Hold **S** on that route to engage the arcade landing assist and
+continue braking to a stop. Steering or accelerating cancels the assist.
+A hard impact, steep bank or leaving the strip while rolling ends the run.
+Press **R** to retry. Check with `godot --headless -s tests/runway.gd`.
