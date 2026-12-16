@@ -1,0 +1,78 @@
+extends Node3D
+
+var sunlight := DirectionalLight3D.new()
+var atmosphere := ShaderMaterial.new()
+var ocean := ShaderMaterial.new()
+var env := Environment.new()
+
+func _ready() -> void:
+	var field := noise_field()
+	atmosphere.shader = preload("res://sky/pacific.gdshader")
+	atmosphere.set_shader_parameter("field", field)
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	env.sky.sky_material = atmosphere
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.86
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 5
+	env.glow_enabled = true
+	env.glow_intensity = 0.44
+	env.glow_bloom = 0.023
+	env.fog_enabled = true
+	env.fog_density = 0.000084
+	env.fog_sky_affect = 0
+	env.fog_light_color = Color("a8c4df")
+	env.fog_sun_scatter = 0.28
+	env.ssao_enabled = true
+	env.ssao_radius = 1.5
+	env.ssao_intensity = 1.8
+	var weather := WorldEnvironment.new()
+	weather.environment = env
+	add_child(weather)
+
+	add_child(sunlight)
+	sunlight.shadow_enabled = true
+	sunlight.directional_shadow_max_distance = 2300
+	sunlight.directional_shadow_split_1 = 0.022
+	sunlight.directional_shadow_split_2 = 0.11
+	sunlight.directional_shadow_split_3 = 0.37
+	sunlight.directional_shadow_blend_splits = true
+	sunlight.shadow_bias = 0.023
+
+	ocean.shader = preload("res://sky/ocean.gdshader")
+	ocean.set_shader_parameter("field", field)
+	var sea := MeshInstance3D.new()
+	var surface := PlaneMesh.new()
+	surface.size = Vector2(140000, 140000)
+	surface.material = ocean
+	sea.mesh = surface
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sea)
+	set_sun(14.0)
+
+func set_sun(degrees: float) -> void:
+	var direction := Vector3(-1, tan(deg_to_rad(degrees)), 0.25).normalized()
+	sunlight.look_at(-direction)
+	var warmth := smoothstep(4.0, 40.0, degrees)
+	sunlight.light_color = Color("ffb57e").lerp(Color("fff7ec"), warmth)
+	sunlight.light_energy = lerpf(2.0, 3.2, warmth)
+	atmosphere.set_shader_parameter("sun", direction)
+	ocean.set_shader_parameter("sun", direction)
+
+func noise_field() -> ImageTexture:
+	# Two adjacent volume slices packed into RG, independent wave noise in B.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3712
+	var image := Image.create_empty(256, 256, false, Image.FORMAT_RGBA8)
+	for y in 256:
+		for x in 256:
+			image.set_pixel(x, y, Color(rng.randf(), 0, rng.randf()))
+	for y in 256:
+		for x in 256:
+			var c := image.get_pixel(x, y)
+			c.g = image.get_pixel((x+37)%256, (y+17)%256).r
+			image.set_pixel(x, y, c)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
