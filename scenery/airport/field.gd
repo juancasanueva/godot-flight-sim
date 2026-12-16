@@ -15,6 +15,7 @@ var coastal := LINER.instantiate()
 var service_hour := 7.0
 var schedule := 0.0
 var van := Node3D.new()
+var apron := preload("res://scenery/airport/apron/operations.gd").new()
 var vehicles: Array[Node3D] = []
 var clock := 0.0
 var pavement: Array[ShaderMaterial] = []
@@ -70,8 +71,10 @@ func setup(_bay: Node3D) -> void:
 	for i in 4:
 		var vehicle := van if i == 0 else Node3D.new()
 		add_child(vehicle)
-		_vehicle(vehicle)
 		vehicles.append(vehicle)
+	apron.name = "Apron"
+	add_child(apron)
+	apron.setup(self)
 	_process(0)
 	set_night(false)
 
@@ -122,28 +125,10 @@ func set_night(on: bool) -> void:
 	for mat in pavement:
 		mat.set_shader_parameter("night",float(on))
 
-func _vehicle(body: Node3D) -> void:
-	for part in [[Vector3(2.4,1.9,6.8),Vector3(0,1.5,0),Color.FLORAL_WHITE],
-			[Vector3(2.2,0.8,1.8),Vector3(0,2.35,-2.14),Color.DARK_SLATE_GRAY],
-			[Vector3(2.48,0.5,6.82),Vector3(0,0.91,0),Color.ORANGE]]:
-		var piece := MeshInstance3D.new()
-		var shape := BoxMesh.new()
-		shape.size = part[0]
-		piece.position = part[1]
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = part[2]
-		shape.material = paint
-		piece.mesh = shape
-		body.add_child(piece)
-
 func _process(dt: float) -> void:
 	clock += dt
 	schedule += dt
 	_services()
-	for i in vehicles.size():
-		var angle := clock*0.04 + i*TAU/vehicles.size()
-		vehicles[i].position = Vector3(8085+cos(angle)*412,4.1,22600+sin(angle)*287)
-		vehicles[i].rotation.y = atan2(sin(angle)*412,-cos(angle)*287)
 
 func set_hour(hour: float, lapse := false) -> void:
 	# Manual seeks reset to the timetable. In time lapse change which
@@ -157,6 +142,7 @@ func _services() -> void:
 	# Fictional touch-and-go service and a northbound departure; the
 	# intersecting runway is clear when the second commuter rolls.
 	var day := service_hour >= 6 and service_hour < 23
+	apron.advance(schedule, day)
 	var busy := (service_hour >= 7 and service_hour < 10) or (service_hour >= 16 and service_hour < 20)
 	_pass(liner, 1, fmod(schedule + 69.0,180.0), day)
 	_pass(shuttle, 3, fmod(schedule + 144.0,180.0), busy)

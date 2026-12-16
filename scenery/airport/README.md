@@ -29,6 +29,28 @@ godot --headless -s tests/airport.gd
 
 This is a fictional arcade environment, not for navigation.
 
+## Watch a terminal transfer
+
+Set the hour to **08:00** and look northwest from the terminal ring, toward
+the control tower. A jet is docked on the tower side while another is
+taxiing. The four active bridges have sliding sleeves and wheeled cabs.
+Each retracts before pushback and extends only after the receiving jet
+stops. The two commuters exchange terminals on separate routes, each
+taking four minutes for a round trip. Transfers follow the field's day
+service (06:00 to 23:00); a manual hour change seeks the timetable.
+
+Two tugs with three baggage carts each and four service trucks follow
+curved service lanes below the bridges. The lounges behind the tinted
+glass contain seating, boarding counters and flight boards. Eight open
+hangars include cranes, overhead beams and work bays. These are visual
+details, not interactive interiors.
+
+The Blender script also writes `apron/kit.glb`, a library of local meshes.
+The four gate indices in `active_gates` correspond to the stand locations
+in `apron/operations.gd`; keep them aligned when changing the layout.
+Run `godot --headless -s tests/apron.gd` after import to check the full
+transfer cycle, ground traffic, clear runways and overnight break.
+
 ## Arcade runway routes
 
 **6** starts parked. Start the game, hold **W** to accelerate and hold
