@@ -3,6 +3,7 @@ extends Node3D
 var sunlight := DirectionalLight3D.new()
 var atmosphere := ShaderMaterial.new()
 var ocean := ShaderMaterial.new()
+var cloud_tops := ShaderMaterial.new()
 var env := Environment.new()
 
 func _ready() -> void:
@@ -21,7 +22,7 @@ func _ready() -> void:
 	env.glow_intensity = 0.44
 	env.glow_bloom = 0.023
 	env.fog_enabled = true
-	env.fog_density = 0.000084
+	env.fog_density = 0.000075
 	env.fog_sky_affect = 0
 	env.fog_light_color = Color("a8c4df")
 	env.fog_sun_scatter = 0.28
@@ -50,16 +51,30 @@ func _ready() -> void:
 	sea.mesh = surface
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sea)
-	set_sun(14.0)
+	# Looking down above cloud base hits terrain, not the sky pass.
+	var layer := MeshInstance3D.new()
+	layer.mesh = PlaneMesh.new()
+	layer.mesh.size = Vector2(130000, 130000)
+	layer.position.y = 1350
+	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cloud_tops.shader = preload("res://sky/cloud_tops.gdshader")
+	cloud_tops.set_shader_parameter("field", field)
+	layer.material_override = cloud_tops
+	add_child(layer)
+	set_sun(9.0, true)
 
-func set_sun(degrees: float) -> void:
-	var direction := Vector3(-1, tan(deg_to_rad(degrees)), 0.25).normalized()
+func set_sun(degrees: float, morning := false) -> void:
+	var direction := Vector3(1, 0, 0.62) if morning else Vector3(-1, 0, 0.25)
+	direction = direction.normalized()
+	direction.y = tan(deg_to_rad(degrees))
+	direction = direction.normalized()
 	sunlight.look_at(-direction)
 	var warmth := smoothstep(4.0, 40.0, degrees)
 	sunlight.light_color = Color("ffb57e").lerp(Color("fff7ec"), warmth)
-	sunlight.light_energy = lerpf(2.0, 3.2, warmth)
+	sunlight.light_energy = lerpf(1.65, 2.9, warmth)
 	atmosphere.set_shader_parameter("sun", direction)
 	ocean.set_shader_parameter("sun", direction)
+	cloud_tops.set_shader_parameter("sun", direction)
 
 func noise_field() -> ImageTexture:
 	# Two adjacent volume slices packed into RG, independent wave noise in B.

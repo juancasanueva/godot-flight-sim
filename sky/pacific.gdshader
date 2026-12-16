@@ -44,53 +44,10 @@ vec3 scattering(vec3 dir, float elevation) {
 	float pr = 0.05968 * (1.0 + mu*mu);
 	float g = 0.77;
 	float pm = 0.07958 * (1.0-g*g) / pow(1.0+g*g-2.0*g*mu, 1.5);
-	return 17.0 * (RAYLEIGH*r*pr + AEROSOL*m*pm);
+	return 13.0 * (RAYLEIGH*r*pr + AEROSOL*m*pm);
 }
 
-float noise3(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f*f*(3.0-2.0*f);
-	vec2 uv = i.xz + vec2(37.0,17.0)*i.y + f.xz;
-	vec2 pair = textureLod(field, (uv+0.5)/256.0, 0.0).rg;
-	return mix(pair.x, pair.y, f.y);
-}
-
-float cloud(vec3 p) {
-	float h = (p.y-1.35)/1.55;
-	float profile = smoothstep(0.0, 0.15, h) * (1.0-smoothstep(0.35,1.0,h));
-	vec3 q = p * vec3(0.63,0.96,0.63);
-	float f = noise3(q)*0.55 + noise3(q*2.15)*0.26 + noise3(q*4.5)*0.13 + noise3(q*10.0)*0.06;
-	return max(f - 0.545 - 0.21*(1.0-profile),0.0) * profile * 12.0;
-}
-
-vec3 clouds(vec3 col, vec3 eye, vec3 d) {
-	float dy = abs(d.y) < 0.001 ? 0.001 : d.y;
-	vec2 limits = (vec2(1.35,2.9) - eye.y) / dy;
-	float a = max(min(limits.x,limits.y),0.0);
-	float b = min(max(limits.x,limits.y),32.0);
-	if (b <= a) { return col; }
-	float ds = (b-a)/36.0;
-	float jitter = fract(52.982 * fract(dot(d.xy,vec2(67.11,5.84))));
-	vec3 light = vec3(0.0);
-	float trans = 1.0;
-	float phase = pow(max(dot(d,sun),0.0),8.0);
-	for (int i=0; i<36; i++) {
-		float t = a + (float(i)+jitter) * ds;
-		vec3 p = eye + d*t;
-		float v = cloud(p);
-		if (v > 0.005) {
-			float lit = exp(-cloud(p+sun*0.26)*1.6-cloud(p+sun*0.68)*0.75);
-			vec3 indirect = mix(vec3(0.24,0.29,0.4),vec3(0.64,0.76,0.9),smoothstep(1.3,2.8,p.y));
-			vec3 shade = indirect + vec3(1.6,1.24,0.91)*lit*(1.0+1.6*phase);
-			float alpha = 1.0-exp(-v*ds*3.4);
-			light += trans*alpha*mix(shade,col,1.0-exp(-0.044*t));
-			trans *= 1.0-alpha;
-			if (trans < 0.015) { break; }
-		}
-	}
-	return light + trans*col;
-}
+#include "res://sky/clouds.gdshaderinc"
 
 void sky() {
 	vec3 d = EYEDIR;
@@ -100,7 +57,11 @@ void sky() {
 		vec3 eye = POSITION*0.001 + vec3(TIME*0.013,0.0,0.0);
 		vec3 air = scattering(d, max(0.0,eye.y));
 		air += vec3(7.5,4.0,1.8)*exp(-length(d-sun)*55.0);
-		COLOR = clouds(air,eye,d);
+		// Blend the near-horizon aerosol layer into the same haze as distant terrain.
+		float haze = (1.0-smoothstep(0.0,0.16,d.y)) * (1.0-pow(max(dot(d,sun),0.0),6.0));
+		air = mix(air, vec3(0.47,0.60,0.77),haze*0.84);
+		vec4 bank = clouds(air,eye,d);
+		COLOR = bank.rgb + (1.0-bank.a)*air;
 	} else {
 		COLOR = HALF_RES_COLOR.rgb;
 		COLOR += vec3(26.0,18.0,10.0)*(1.0-smoothstep(0.0038,0.0054,length(d-sun))) * smoothstep(2.0,5.0,COLOR.r);
