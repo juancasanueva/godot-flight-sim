@@ -84,6 +84,7 @@ func _ready() -> void:
 	life.setup(self)
 	add_child(jet)
 	jet.add_child(effects)
+	effects.trim.environment(weather, bay)
 	effects.shimmer.set_shader_parameter("field", weather.atmosphere.get_shader_parameter("field"))
 	camera.far = 60000
 	camera.near = 0.25
@@ -424,6 +425,7 @@ func _process(dt: float) -> void:
 	var visual_dt := dt * cinema.rate if cinema.replay else dt
 	effects.vapor.wind = presentation.wind
 	effects.update(subject, moving, camera, visual_dt, weather.night_amount > 0.5)
+	effects.trim.animate(subject, visual_dt if moving else 0.0)
 	audio.update(self,subject,moving,weather.storm,dt)
 	if moving and audio.mix.bump > 0 and not cinema.replay and not cinema.tracking:
 		var bump := audio.mix.bump

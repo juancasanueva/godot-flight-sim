@@ -156,7 +156,9 @@ def jet():
     vermilion = material('Lacquer', 'bf4635', .21)
     chin(loft, beam, skin, alloy, black, material('Deep shade', '080b10', .0, .93))
     chin_end = len(verts)
-    cockpit(shell, loft, beam, box, black, seam, mist, ivory, glass, harness, suit, visor)
+    def mark():
+        return len(verts)
+    moving = cockpit(mark, shell, loft, beam, box, black, seam, mist, ivory, glass, harness, suit, visor)
     beam((0,-7.99,-.119),(0,-7.58,-.119),.012,steel)
     for s in (-1,1):
         for x,z in [(.084,.485),(.231,.434)]:
@@ -199,14 +201,9 @@ def jet():
         loft([[point(x,y+(end-y)*u,z+h*v) for u,v in profile]
               for x,y,end,z,h in stations],finish,True)
 
-    # Each rolling assembly shares one origin with its door. The imported
-    # meshes sit on the studio floor until the game poses or stows them.
-    moving = []
     for side, label in [(0,"Nose"),(-1,"Port"),(1,"Starboard")]:
-        start = len(verts)
-        undercarriage(side, loft, beam, box, black, ivory, alloy, seam, mist)
-        pivot = (.38*side,.71,-.515) if side else (0,-2.29,-1.045)
-        moving.append((label+"Gear", range(start,len(verts)), pivot))
+        parts = undercarriage(side, mark, loft, beam, black, ivory, alloy, seam, mist)
+        moving.extend((label+name, ids, origin) for name,ids,origin in parts)
 
     for s in (-1,1):
         side = "Port" if s < 0 else "Starboard"
@@ -221,12 +218,15 @@ def jet():
               (1.17,-1.34,3.54,.021,.205),(1.33,-1.23,3.54,.027,.151),
               (1.54,-1.066,3.54,.031,.127)],span,upper)
         stations = [(1.54,-1.066,.127),(2.42,-.33,.105),(4.68,1.56,.058),(4.86,1.72,.044)]
+        pivot = span(1.54,2.835,.03)
+        start = len(verts)
         foil([(x,y,2.83,.03,h) for x,y,h in stations],span,upper)
+        wing = list(range(start,len(verts)))
         start = len(verts)
         foil([(x,2.835,3.54,.03,h*.55) for x,y,h in stations],span,upper)
         for x in (4.11,4.39,4.68):
             beam(span(x,3.478,.031),span(x,3.718,.031),.009,seam)
-        moving.append((side+"Tab",range(start,len(verts)),span(1.54,2.835,.03)))
+        moving.append((side+"Tab",range(start,len(verts)),pivot))
         start = len(verts)
         foil([(.767,3.89,6.58,-.021,.098),(.972,4.04,6.56,-.044,.092),
               (1.01,4.079,7.093,-.055,.091),(1.29,4.32,7.12,-.086,.092),
@@ -238,6 +238,7 @@ def jet():
         foil([(-.38,3.07,4.47,.66,.061),(-1.11,4.09,4.79,.96,.024)],
              lambda z,y,x:(s*x,y,z),panel)
         # Rounded wingtip caps with inset navigation lenses.
+        start = len(verts)
         shell([(.91,.03,.008,.01),(1.05,.03,.061,.061),(1.29,.03,.084,.085),
                (1.382,.03,.084,.085),(1.75,.03,.082,.084),(1.88,.03,.084,.084),
                (3.32,.03,.078,.079),(3.4,.03,.077,.077),(3.69,.03,.068,.07),(3.75,.03,.031,.034)],
@@ -245,6 +246,8 @@ def jet():
               x=s*4.889,n=24)
         foil([(4.62,1.57,3.47,.03,.056),(4.79,1.365,3.57,.03,.064),
               (4.86,1.327,3.59,.03,.067)],span,panel)
+        wing.extend(range(start,len(verts)))
+        moving.append((side+"Wing",wing,pivot))
         # Fairings alongside the exhaust; inset overlapping upper covers.
         shell([(3.13,.002,.209,.081),(3.55,-.01,.257,.16),(4.82,-.04,.251,.147),
                (5.17,-.05,.249,.129),(5.41,-.059,.227,.098),(5.91,-.085,.14,.037)],

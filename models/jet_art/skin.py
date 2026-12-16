@@ -23,6 +23,7 @@ def airbrush():
     half = size // 2
     pixels = np.empty((size, size, 3), dtype=np.float32)
     pixels[:] = [109, 123, 139]
+    relief = np.zeros((size, size), dtype=np.float32)
     coal, silver = (37,45,54), (199,208,211)
     fin = False
 
@@ -30,7 +31,7 @@ def airbrush():
         a,b = p
         return projection(0,a,b,True) if fin else projection(b,a,.85)
 
-    def stripe(a,b,width=2,color=coal,strength=.75,dots=0):
+    def stripe(a,b,width=2,color=coal,strength=.75,dots=0,depth=0):
         """Draw anti-aliased strokes, optional regularly spaced fasteners."""
         x,y = uv(a)
         u,v = uv(b)
@@ -48,6 +49,9 @@ def airbrush():
         dist = np.hypot(xx+i-x-dx*t, yy+j-y-dy*t)
         alpha = (np.clip(r+.5-dist,0,1)*strength)[...,None]
         block += (color-block)*alpha
+        if depth:
+            groove = relief[j:j+block.shape[0], i:i+block.shape[1]]
+            groove += (depth-groove)*alpha[:,:,0]
 
     def joint(a,b,w=2,dots=True):
         # A soft grime halo and a worn bright lip border each recessed gap.
@@ -56,10 +60,10 @@ def airbrush():
         def shift(p,n):
             return p[0]+dy*k*n,p[1]-dx*k*n
         stripe(a,b,w*4,coal,.068)
-        stripe(shift(a,.7),shift(b,.7),w*.7,silver,.34)
-        stripe(a,b,w*.71,coal,.48)
+        stripe(shift(a,.7),shift(b,.7),w*.7,silver,.34,depth=.34)
+        stripe(a,b,w*.71,coal,.59,depth=-1.24)
         if dots:
-            stripe(shift(a,1.8),shift(b,1.8),w*.62,coal,.54,12 if fin else 9)
+            stripe(shift(a,1.8),shift(b,1.8),w*.62,coal,.54,12 if fin else 9,-.65)
 
     def hatch(x,y,w,h):
         pts = [(x-w,y-h*.65),(x-w*.77,y-h),(x+w*.77,y-h),(x+w,y-h*.65),
@@ -189,6 +193,21 @@ def airbrush():
         for w in (12,26,54):
             stripe((u,v),(end,v),w,coal,.075)
 
+    # Short clusters of exposed primer and polished scratches along the
+    # access paths; vary the angle within each cluster, not across the atlas.
+    wear = np.random.default_rng(116)
+    for u,v in [(-4.3,.73),(-3.1,.69),(-1.6,.89),(.6,1.67),(2.51,1.72),
+                (3.04,2.4),(2.85,3.86),(2.82,4.52),(5.12,.52)]:
+        for _ in range(14):
+            x,y = wear.normal((u,v),(.18,.085))
+            slope = wear.uniform(-.45,.45)
+            for _ in range(3):
+                ax,ay = wear.normal((x,y),(.017,.014))
+                length = wear.uniform(.008,.113)
+                end = ax+length,ay+length*(slope+wear.normal(0,.09))
+                stripe((ax,ay),end,1.8,coal,.28)
+                stripe((ax,ay),end,wear.uniform(.38,.95),silver,.67,depth=-.47)
+
     # Reverse side of the hull and the visible outside of the chin scoop.
     top[(a < -2.05) & (d > 2.013)] = (161,170,178)
     for u in (-4.65,-4.14,-3.27,-1.47,-1.39,-.74,.19,2.18,3.05,4.15,5.33):
@@ -222,6 +241,7 @@ def airbrush():
     stripe((4.07,1.85),(4.82,1.85),4,silver)
     stencil(4.23,1.47)
     plain = pixels[half:].copy()
+    relief[half:] = np.tile(relief[half:,::2], (1,2))
     sides = []
     for sign in (1,-1):
         pixels[half:] = plain
@@ -237,7 +257,7 @@ def airbrush():
     pixels[half:] = np.hstack(sides)
 
     # Deep seams and slight raised lips, before adding the pigment grain.
-    height = np.clip((pixels[:,:,1]-130)/110,-.85,.45)
+    height = np.clip((pixels[:,:,1]-130)/110,-.85,.45)*.55 + relief
     dy, dx = np.gradient(height)
     normal = np.stack((-dx,-dy,np.ones_like(dy)),axis=2)
     normal /= np.linalg.norm(normal,axis=2,keepdims=True)

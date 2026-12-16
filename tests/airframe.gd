@@ -34,10 +34,10 @@ func test() -> void:
 	var trim = effects.trim
 	check(trim.gear.visible and trim.gear.get_child_count() == 3, "runway wheels deployed")
 	for label in ["NoseGear", "PortGear", "StarboardGear"]:
-		var leg := trim.gear.get_node_or_null(label) as MeshInstance3D
-		check(leg != null and leg.mesh.get_surface_count() >= 4, label + " detailed assembly")
-		if leg:
-			var bounds := leg.global_transform * leg.get_aabb()
+		var wheel := trim.gear.get_node_or_null(label + "/Wheel") as MeshInstance3D
+		check(wheel != null and wheel.mesh.get_surface_count() >= 4, label + " detailed assembly")
+		if wheel:
+			var bounds := wheel.global_transform * wheel.get_aabb()
 			check(absf(bounds.position.y + 2.0) < 0.002, "wheels touch the same runway plane")
 	check(trim.port.visible and trim.starboard.visible, "steady tip lights")
 	var flash := false

@@ -34,9 +34,21 @@ and markings are drawn in `models/jet_art/skin.py` with Blender's bundled NumPy.
 The 4096² color, roughness and tangent-space normal maps are embedded in
 `jet.glb`; no external images or fonts are needed. The fin has a separate
 UV island on each side so the fleet number reads left to right from either
-side. A fourth UV island holds the underside and intake. The four moving
-flight surfaces retain the hull's paint coordinates. Each of the three gear
-meshes includes its wheel, strut and door, and rotates around its own pivot.
+side. A fourth UV island holds the underside and intake. Scratches are
+clustered near access panels; a separate height field makes seams appear
+deeper than the painted markings.
+
+## Animation in Godot
+
+The GLB opens in a neutral, gear-down pose. In flight, [trim.gd](../flight/airframe/trim.gd)
+groups the parts around their Blender origins:
+
+- The helmet turns relative to the pilot. Outer wings flex with their tabs
+  and tip lights, retaining the hull's paint coordinates.
+- Each door opens before its leg extends. The tire spins independently as
+  the strut shortens on pavement; only the visual shell settles.
+- The canopy projects reflected views onto the bay imagery and two moving
+  cloud layers. The paint samples the same cloud shadows as the landscape.
 
 The default Pacific Haze finish and three alternate schemes (Sunset Relay,
 Blue Comet and Sea Glass) share one set of maps. `effects.set_livery(index)`
@@ -45,8 +57,9 @@ attitude poses the separate meshes; they do not affect gameplay. See the
 [cockpit guide](../flight/cockpit/README.md) for interior artwork.
 
 After importing, run `godot --headless -s tests/airframe.gd` for the tanks,
-gear travel and runway contact, and `godot --headless -s tests/finish.gd`
-for maps, liveries, moving surfaces and cockpit materials.
+gear travel and runway contact, `godot --headless -s tests/finish.gd`
+for maps and liveries, and `godot --headless -s tests/rig.gd` for motion
+and weather bindings.
 
 Units are metres, Godot +Y up, -Z forward. The jet's aft glow is centered at
 `(0, -0.04, 6.99)`. The bridge origin is at sea level halfway between the two

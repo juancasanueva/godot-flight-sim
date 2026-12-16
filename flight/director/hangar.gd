@@ -12,6 +12,7 @@ var screen := SubViewport.new()
 var stage := preload("res://flight/director/stage.gd").new()
 var camera := Camera3D.new()
 var effects := preload("res://flight/effects.gd").new()
+var idle := preload("res://flight/motion.gd").new()
 var film := TextureRect.new()
 var ui := Control.new()
 var face := FontVariation.new()
@@ -153,6 +154,7 @@ func advance(dt: float) -> void:
 	camera.basis = camera.basis.slerp(Basis.looking_at(focus-position3),blend).orthonormalized()
 	camera.fov = lens / clampf(size.aspect()/1.6,.6,1)
 	effects.trim.update(dt,true,0,false)
+	effects.trim.animate(idle,dt)
 	ui.queue_redraw()
 
 func _text(at: Vector2, text: String, px: int, color: Color, bold := false) -> void:

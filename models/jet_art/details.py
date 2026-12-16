@@ -25,7 +25,7 @@ def chin(loft, beam, paint, lip, shadow, black):
     beam((0,-3.56,-.54),(0,-2.36,-.45),.06,shadow)
 
 
-def cockpit(shell, loft, beam, box, black, seam, silver, ivory, glass, harness, suit, visor):
+def cockpit(mark, shell, loft, beam, box, black, seam, silver, ivory, glass, harness, suit, visor):
     # The arch starts below the fuselage crown. A sloping sill blends it
     # into the shoulders rather than balancing a full bubble on a plinth.
     canopy = [(-5.13,.442,.065,.028),(-5.04,.42,.202,.132),
@@ -74,6 +74,7 @@ def cockpit(shell, loft, beam, box, black, seam, silver, ivory, glass, harness, 
           for y,z in [(-4.45,.658),(-4.52,.823)]],glass)
 
     # Seated pilot: flight suit, sleeves, webbing, visor, ear cups and hose.
+    body = mark()
     shell([(-4.01,.578,.163,.087),(-3.82,.642,.227,.162),
            (-3.63,.66,.241,.15),(-3.48,.67,.154,.118)],suit,n=24)
     for s in (-1,1):
@@ -84,6 +85,7 @@ def cockpit(shell, loft, beam, box, black, seam, silver, ivory, glass, harness, 
         beam((s*.132,-3.835,.762),(s*.098,-3.953,.609),.028,harness)
         box(s*.138,-3.81,.77,.063,.071,.034,silver)
         beam((s*.207,-3.47,.727),(s*.202,-3.41,.84),.015,harness)
+    head = mark()
     shell([(-3.922,.894,.071,.099),(-3.873,.896,.129,.143),
            (-3.761,.898,.149,.153),(-3.671,.895,.128,.129),
            (-3.62,.894,.067,.067),(-3.61,.89,.018,.024)],ivory,n=32)
@@ -97,6 +99,8 @@ def cockpit(shell, loft, beam, box, black, seam, silver, ivory, glass, harness, 
     path = [(0,-3.969,.81),(.029,-4.015,.747),(.083,-4.043,.68),(.15,-4.052,.584)]
     for a,b in zip(path,path[1:]):
         beam(a,b,.024,black)
+    return [("Pilot",range(body,head),(0,-3.74,.56)),
+            ("Helmet",range(head,mark()),(0,-3.77,.803))]
 
 
 def travel_tank(s, shell, loft, beam, mist, seam, panel, silver, vermilion):
@@ -118,11 +122,12 @@ def travel_tank(s, shell, loft, beam, mist, seam, panel, silver, vermilion):
             beam((x+s*.143,y,-.492),(x+s*.179,y,z),r,finish,20)
 
 
-def undercarriage(side, loft, beam, box, black, ivory, alloy, shadow, mist):
+def undercarriage(side, mark, loft, beam, black, ivory, alloy, shadow, mist):
     main = side != 0
     x,y,r = (1.205*side,1.30,.321) if main else (0,-2.73,.231)
     z = -2+r
     # Tire shoulder, double grooves, inset hub and contrasting rim.
+    tire = mark()
     def disc(contour, material, smooth=True):
         loft([[(x+r*w,y+r*size*cos(t*tau/40),z+r*size*sin(t*tau/40))
                for t in range(40)] for w,size in contour],material,smooth)
@@ -138,6 +143,7 @@ def undercarriage(side, loft, beam, box, black, ivory, alloy, shadow, mist):
             def spoke(k):
                 return x+s*.374*r,y+k*r*cos(t),z+k*r*sin(t)
             beam(spoke(.23),spoke(.57),.048*r,ivory,6)
+    leg = mark()
     if main:
         start, end = (.38*side,.71,-.515), (side*1.059,y,z)
         brace = (side*.762,1.014,-1.176)
@@ -165,6 +171,7 @@ def undercarriage(side, loft, beam, box, black, ivory, alloy, shadow, mist):
         beam((p[0]-.094,p[1],p[2]),(p[0]+.094,p[1],p[2]),.034,alloy)
     for a,b in [(.5,.53),(.55,.58),(.6,.63)]:
         beam(at(a),at(b),.058,shadow,12)
+    panel = mark()
     inner = [(u-.033*(side or 1),v,w) for u,v,w in door]
     loft([door,inner],mist)
     for a,b in zip(inner,inner[1:]+inner[:1]):
@@ -173,3 +180,6 @@ def undercarriage(side, loft, beam, box, black, ivory, alloy, shadow, mist):
         def along(a,b):
             return tuple(i+(j-i)*t for i,j in zip(inner[a],inner[b]))
         beam(along(0,1),along(3,2),.019,ivory)
+    return [("Wheel",range(tire,leg),(x,y,z)),
+            ("Gear",range(leg,panel),start),
+            ("Door",range(panel,mark()),door[0])]
