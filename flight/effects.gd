@@ -10,7 +10,8 @@ var sound := AudioStreamPlayer.new()
 var wind := AudioStreamPlayer.new()
 var vapor := preload("res://flight/vapor.gd").new()
 var shimmer := ShaderMaterial.new()
-var glow := StandardMaterial3D.new()
+var glow := ShaderMaterial.new()
+var airflow_time := 0.0
 
 func set_livery(index: int) -> void:
 	livery = clampi(index, 0, LIVERIES.size() - 1)
@@ -20,16 +21,13 @@ func set_livery(index: int) -> void:
 func _ready() -> void:
 	add_child(trim)
 	set_livery(livery)
-	var shape := CylinderMesh.new()
-	shape.top_radius = 0.06
-	shape.bottom_radius = 0.39
-	shape.height = 1.0
-	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var shape := BoxMesh.new()
+	shape.size = Vector3(1.36, 1.36, 4)
+	glow.shader = preload("res://flight/airframe/plume.gdshader")
+	glow.set_shader_parameter("bounds", shape.size * 0.5)
 	shape.material = glow
 	plume.mesh = shape
-	plume.rotation.x = PI/2
+	plume.position = Vector3(0, -0.04, 6.99 + shape.size.z * 0.5)
 	plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(plume)
 
@@ -41,12 +39,14 @@ func _ready() -> void:
 	cone.cap_top = false
 	cone.cap_bottom = false
 	shimmer.shader = preload("res://flight/haze.gdshader")
+	# Refract the background before compositing the translucent wake and glow.
+	shimmer.render_priority = -2
 	cone.material = shimmer
 	distortion.mesh = cone
 	distortion.rotation.x = PI/2
-	distortion.position = Vector3(0, -0.04, 11.55)
+	distortion.position = Vector3(0, 0, cone.height * 0.5 - shape.size.z * 0.5)
 	distortion.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(distortion)
+	plume.add_child(distortion)
 	add_child(vapor)
 	add_child(wind)
 	add_child(sound)
@@ -88,17 +88,17 @@ func _ready() -> void:
 
 func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night: bool) -> void:
 	var power: float = plane.throttle
-	var strength := vapor.condensation(plane) if flying else 0.0
-	trim.update(dt, gear_down, strength, night)
+	trim.update(dt, gear_down, vapor.condensation(plane), night)
 	trim.pose(plane.pitch, plane.roll)
-	shimmer.set_shader_parameter("thrust", 0.43 + power)
 	if flying:
+		airflow_time += dt
+		vapor.tip_height = trim.port.position.y
 		vapor.advance(plane, camera, dt, night)
-	var heat := smoothstep(0.65, 1.0, power)
-	var length := (0.18 + heat * 2.45) * (1.0 + 0.08*sin(Time.get_ticks_msec()*0.16))
-	plume.scale.y = length
-	plume.position = Vector3(0, -0.04, 6.99 + length*0.5)
-	glow.albedo_color = Color(1.0,0.42,0.14,0.3 + heat*0.55)
+	trim.vapor.set_shader_parameter("airflow_time", airflow_time)
+	shimmer.set_shader_parameter("airflow_time", airflow_time)
+	shimmer.set_shader_parameter("thrust", 0.43 + power)
+	glow.set_shader_parameter("airflow_time", airflow_time)
+	glow.set_shader_parameter("heat", smoothstep(0.55, 1.0, power))
 	if not flying:
 		if sound.playing:
 			sound.stop()

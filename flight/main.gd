@@ -421,7 +421,9 @@ func _process(dt: float) -> void:
 	move_camera(dt)
 	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo)
 	effects.gear_down = subject.position.z > 19000 and subject.position.y < 190
-	effects.update(subject, moving, camera, dt, weather.night_amount > 0.5)
+	var visual_dt := dt * cinema.rate if cinema.replay else dt
+	effects.vapor.wind = presentation.wind
+	effects.update(subject, moving, camera, visual_dt, weather.night_amount > 0.5)
 	audio.update(self,subject,moving,weather.storm,dt)
 	if moving and audio.mix.bump > 0 and not cinema.replay and not cinema.tracking:
 		var bump := audio.mix.bump

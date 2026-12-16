@@ -1,15 +1,25 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
+
 uniform float strength;
 uniform vec3 tint : source_color;
+uniform float airflow_time;
+uniform float flex;
+
+void vertex() {
+	VERTEX.y += flex * max(abs(VERTEX.x) - 1.54, 0.0);
+	float undulation = sin(VERTEX.x * 6.0 + VERTEX.z * 3.1 - airflow_time * 7.0);
+	VERTEX.y += COLOR.r * 0.055 * undulation * UV.y;
+}
 
 void fragment() {
-	float t = UV.y;
-	float center = 0.33 + 0.33*t + 0.027*sin(17.0*t - TIME*7.0);
-	float width = (UV.x-center)/(0.14+0.38*t);
-	float wisps = sin(UV.x*33.0 + sin(UV.x*79.0 + t*8.0 - TIME*11.0) + t*6.0);
-	float fade = smoothstep(0.0,0.28,t) * (1.0-smoothstep(0.31,1.0,t));
-	fade *= smoothstep(0.0,0.2,UV.x) * (1.0-smoothstep(0.72,1.0,UV.x));
+	float layer = COLOR.r;
+	float flow = UV.y * 13.0 - airflow_time * 8.0;
+	float span = UV.x + 0.021 * sin(flow + layer * 2.0);
+	float strands = sin(64.0 * span + sin(31.0 * span + flow) + layer);
+	float body = 0.73 + 0.16 * strands + 0.11 * sin(22.0 * span - flow);
+	float edge = smoothstep(0.0, 0.18, UV.x) * (1.0 - smoothstep(0.74, 1.0, UV.x));
+	float curl = smoothstep(0.0, 0.36, UV.y) * (1.0 - smoothstep(0.47, 1.0, UV.y));
 	ALBEDO = tint;
-	ALPHA = (0.44 + 0.09*wisps) * strength * exp(-2.2*width*width) * fade;
+	ALPHA = strength * edge * curl * body * mix(0.107, 0.009, layer);
 }

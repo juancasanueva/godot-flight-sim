@@ -48,11 +48,7 @@ func _ready() -> void:
 		leg.reparent(gear, false)
 	for side in [-1,1]:
 		beacon(flash, Vector3(4.91*side,0.06,3.65), Color("dbefff"), 1.47)
-		var sheet := QuadMesh.new()
-		sheet.size = Vector2(4.56,6.5)
-		var veil := piece(mist, sheet, Vector3(2.37*side,0.25,2.4), vapor)
-		veil.rotation.x = -PI/2
-		veil.scale.x = side
+		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
 		veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
