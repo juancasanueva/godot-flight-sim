@@ -466,6 +466,7 @@ func _process(dt: float) -> void:
 	if cinema.replay and cinema.current:
 		cinema.current.apply(self)
 	effects.vapor.wind = presentation.wind
+	effects.vapor.humidity = clampf(.65 * weather.storm + .35 * weather.precipitation_at(subject.position), 0.0, 1.0)
 	effects.update(subject, moving, camera, visual_dt, weather.night_amount > 0.5)
 	effects.trim.animate(subject, visual_dt if moving else 0.0)
 	audio.update(self,subject,moving,weather.storm,dt)
@@ -542,6 +543,7 @@ func move_camera(dt: float) -> void:
 		camera.transform = Transform3D(plane.attitude(1.0 if inside else 0.65) * offset, plane.position)
 		camera.translate_object_local(Vector3(vibration.x*.08,vibration.y*.08,camera_surge*.028))
 		if panel.visible:
+			panel.select_aircraft(effects.trim.airframe)
 			panel.update_flight(plane, clearance, weather.night_amount > 0.5, camera, dt, weather.direction)
 		return
 	if not profile_view:

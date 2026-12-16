@@ -5,6 +5,7 @@ const LIFE := 4.0
 const INTERVAL := 1.0 / 30.0
 const BREEZE := Vector3(-1.6, 0.0, 0.55)
 var wind := Vector3.ZERO
+var humidity := 0.0
 var trail_tip := Vector3.ZERO
 var advection := Vector3.ZERO
 var ribbon := ImmediateMesh.new()
@@ -27,7 +28,10 @@ func clear() -> void:
 
 func condensation(plane: RefCounted) -> float:
 	var load_factor := maxf(absf(plane.roll), 1.15 * absf(plane.pitch))
-	return smoothstep(0.27, 1.12, load_factor) * smoothstep(95, 220, plane.speed)
+	# Damp air brings the veil on earlier, but straight flight stays clear.
+	var wet := clampf(humidity, 0.0, 1.0)
+	var turn := smoothstep(.27-.14*wet, 1.12-.32*wet, load_factor)
+	return turn * smoothstep(95-20*wet, 220-52*wet, plane.speed) * (.78+.22*wet)
 
 func advance(plane: RefCounted, camera: Camera3D, dt: float, night: bool) -> void:
 	elapsed += dt

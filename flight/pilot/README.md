@@ -6,6 +6,10 @@ Y toggles cockpit, Start acts as Esc. The most recently active controller
 wins. Center dead zone is 14%. Raw joysticks may require an OS mapping
 for buttons or twist. Vibration requires a supported controller.
 
+Start from the hangar to hear the selected aircraft's startup sweep.
+`voices.gd` synthesizes a different low note, whistle, beating rate and
+throttle response for each aircraft and caches the loops locally in memory.
+
 Press **G** for a flyby. The turbine and wind fade faster with distance
 than the low exhaust layer, which swells behind the jet. The pitch drops
 as it passes. In the cockpit both engine and wind are quieter. The bass

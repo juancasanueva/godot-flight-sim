@@ -6,7 +6,10 @@ var livery := 0
 var gear_down := false
 var trim := preload("res://flight/airframe/trim.gd").new()
 var plume := MeshInstance3D.new()
+var spill := OmniLight3D.new()
 var sound := AudioStreamPlayer.new()
+var startup: AudioStreamWAV
+var voice: Dictionary
 var wind := AudioStreamPlayer.new()
 var vapor := preload("res://flight/vapor.gd").new()
 var shimmer := ShaderMaterial.new()
@@ -73,43 +76,23 @@ func _ready() -> void:
 		var twin := plume.duplicate() as MeshInstance3D
 		twin.position = Vector3.RIGHT * (-2.0 * outlet.x)
 		plume.add_child(twin)
+	# One short-range pool of reflected light, centered between twin
+	# plumes. In the rotated distortion mesh, +Y points down the wake.
+	spill.position = Vector3(-outlet.x, -.5 * cone.height + .74, 0)
+	spill.light_color = Color("ff9952")
+	spill.omni_range = 5.2
+	spill.light_energy = 0.0
+	distortion.add_child(spill)
 	add_child(vapor)
 	add_child(wind)
 	add_child(sound)
+	voice = preload("res://flight/pilot/voices.gd").for_aircraft(trim.airframe)
+	startup = voice.startup
 	if DisplayServer.get_name() == "headless":
 		return
-	# Loop filtered noise mixed with integer-period turbine harmonics.
-	var stream := AudioStreamWAV.new()
-	var bytes := PackedByteArray()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 140
-	stream.mix_rate = 22050
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_end = stream.mix_rate * 3
-	bytes.resize(stream.loop_end * 2)
-	var air := PackedByteArray()
-	air.resize(bytes.size())
-	var gust := 0.0
-	var low := 0.0
-	var mid := 0.0
-	for i in stream.loop_end:
-		var noise := rng.randf_range(-1,1)
-		var t := TAU * i / stream.mix_rate
-		low = lerpf(low, noise, 0.046)
-		mid = lerpf(mid, noise, 0.32)
-		var bass := 0.063*sin(62*t) + 0.048*sin(93*t) + 0.021*sin(186*t)
-		var whine := 0.019*sin(873*t + sin(3*t)) + 0.011*sin(1746*t + 0.4*sin(7*t))
-		var wave := low*1.52 + mid*0.21 + bass + whine
-		gust = lerpf(gust, noise, 0.009)
-		air.encode_s16(i*2, int((mid-low+gust*0.94) * 14500))
-		bytes.encode_s16(i*2, int(clampf(wave,-1,1)*30000))
-	var breeze := stream.duplicate() as AudioStreamWAV
-	breeze.data = air
-	wind.stream = breeze
+	wind.stream = voice.wind
 	wind.volume_db = -50
-	stream.data = bytes
-	sound.stream = stream
+	sound.stream = voice.engine
 	sound.volume_db = -50
 
 func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night: bool) -> void:
@@ -122,9 +105,13 @@ func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night:
 		vapor.advance(plane, camera, dt, night)
 	trim.vapor.set_shader_parameter("airflow_time", airflow_time)
 	shimmer.set_shader_parameter("airflow_time", airflow_time)
-	shimmer.set_shader_parameter("thrust", 0.43 + power)
+	var heat := smoothstep(0.55, 1.0, power)
+	var flicker := 1.0 + .07 * sin(airflow_time * 32) + .05 * sin(airflow_time * 53)
+	shimmer.set_shader_parameter("thrust", (0.43 + power) * flicker)
 	glow.set_shader_parameter("airflow_time", airflow_time)
-	glow.set_shader_parameter("heat", smoothstep(0.55, 1.0, power))
+	glow.set_shader_parameter("heat", heat)
+	glow.set_shader_parameter("flicker", flicker)
+	spill.light_energy = (.08 + heat * 4.2) * flicker
 	if not flying:
 		if sound.playing:
 			sound.stop()

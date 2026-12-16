@@ -1,0 +1,129 @@
+extends Node3D
+## Remount the outer four faces of the same live instrument atlas. The
+## original center horizon, compass and two toggles stay in the pilot's scan.
+
+const SEAL := Color("0d131b")
+const STEEL := Color("687d8c")
+const BODY := Color("273440")
+var screens := ImmediateMesh.new()
+var materials := {}
+
+func fit(aircraft: String, displays: ShaderMaterial) -> void:
+	name = aircraft
+	for s in [-1, 1]:
+		match aircraft:
+			"Falcon": _falcon(s)
+			"Hornet": _hornet(s)
+			"Eagle": _eagle(s)
+			"Strike": _strike(s)
+	if screens.get_surface_count():
+		_part(screens, Vector3.ZERO, displays)
+
+func _falcon(s: int) -> void:
+	# Leave the open, stitched brow and three original round dials intact.
+	var accent := Color("91dfff")
+	_box(s*.121, -.158, -.658, .013, .081, .028, BODY, s*.24)
+	_box(s*.121, -.158, -.642, .003, .079, .004, STEEL, s*.24)
+	_box(s*.338, -.232, -.661, .104, .028, .038, SEAL, -s*.12)
+	for i in 6:
+		_box(s*(.299+i*.015), -.227-i*.0018, -.640, .008, .01, .005,
+			accent if i == 0 else STEEL, -s*.12)
+
+func _hornet(s: int) -> void:
+	# Raised green display pods with a recessed button bank and outboard clocks.
+	var accent := Color("72f4ba")
+	_box(s*.272, -.307, -.638, .333, .214, .059, BODY)
+	_box(s*.191, -.243, -.634, .171, .207, .063, STEEL)
+	_box(s*.191, -.243, -.603, .164, .199, .018, SEAL)
+	_box(s*.191, -.144, -.604, .178, .012, .075, BODY)
+	_face(s, true, .191, -.235, .136)
+	for i in 6:
+		var x := s*(.127+i*.025)
+		for y in [-.166, -.307]:
+			_box(x, y, -.589, .017, .015, .016, BODY)
+			_box(x, y+.002, -.580, .009, .003, .003, accent if i%3 == 0 else STEEL)
+	_round(s, .357, -.281, .137, accent)
+	for i in 4:
+		_knob(s*(.302+i*.037), -.38, .011, STEEL)
+
+func _eagle(s: int) -> void:
+	# A broad flush glass strip with a chamfered shoulder and ice-blue edge.
+	var accent := Color("6ccaf7")
+	_box(s*.274, -.291, -.637, .34, .236, .061, BODY)
+	_box(s*.274, -.266, -.608, .332, .183, .016, SEAL)
+	_box(s*.274, -.166, -.625, .34, .016, .075, STEEL)
+	_box(s*.274, -.166, -.586, .314, .003, .004, accent)
+	_box(s*.461, -.214, -.625, .018, .112, .055, BODY, s*.37)
+	_face(s, false, .192, -.263, .157)
+	_face(s, true, .354, -.262, .157)
+	for i in 9:
+		var x := s * (.132+i*.035)
+		_box(x, -.374, -.602, .028, .022, .018, SEAL)
+		_box(x, -.369, -.592, .014, .003, .003, accent if i%4 == 0 else STEEL)
+
+func _strike(s: int) -> void:
+	# Stepped sun shades and brass-rimmed clocks sit above low side trays.
+	var brass := Color("cc9c61")
+	_box(s*.273, -.312, -.639, .335, .201, .065, Color("383935"))
+	_box(s*.199, -.239, -.636, .185, .2, .073, SEAL)
+	_box(s*.199, -.143, -.626, .188, .016, .101, BODY)
+	_box(s*.34, -.188, -.63, .146, .017, .076, BODY, -s*.69)
+	_round(s, .199, -.238, .159, brass)
+	_box(s*.367, -.307, -.606, .147, .126, .017, SEAL)
+	_face(s, true, .367, -.307, .137)
+	for i in 3:
+		_knob(s*(.146+i*.052), -.362, .017, brass)
+	for i in 5:
+		_box(s*(.313+i*.025), -.385, -.598, .014, .007, .019,
+			Color("ffad48") if i < 2 else SEAL)
+
+func _round(s: int, x: float, y: float, size: float, rim: Color) -> void:
+	_knob(x*s, y, size*.54, rim)
+	_face(s, false, x, y, size)
+
+func _knob(x: float, y: float, r: float, rim: Color) -> void:
+	for i in 2:
+		var shape := CylinderMesh.new()
+		shape.top_radius = r - i*.004
+		shape.bottom_radius = shape.top_radius
+		shape.height = .014
+		shape.radial_segments = 48 if r > .05 else 16
+		var part := _part(shape, Vector3(x,y,-.601+i*.007), _paint(SEAL if i else rim))
+		part.rotation.x = PI * .5
+
+func _box(x: float, y: float, z: float, w: float, h: float, d: float, tint: Color, tilt := 0.0) -> void:
+	var shape := BoxMesh.new()
+	shape.size = Vector3(w,h,d)
+	_part(shape, Vector3(x,y,z), _paint(tint)).rotation.z = tilt
+
+func _paint(tint: Color) -> StandardMaterial3D:
+	if not materials.has(tint):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = tint
+		mat.metallic = .44
+		mat.roughness = .36
+		mat.emission_enabled = true
+		mat.emission = tint
+		mat.emission_energy_multiplier = .38 if tint.v > .85 else .13
+		materials[tint] = mat
+	return materials[tint]
+
+func _part(shape: Mesh, position3: Vector3, paint: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = shape
+	part.material_override = paint
+	part.position = position3
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(part)
+	return part
+
+func _face(s: int, auxiliary: bool, x: float, y: float, width: float) -> void:
+	var center := Vector2(512+s*430,194) if auxiliary else Vector2(512+s*240,162)
+	var size := Vector2(148,125) if auxiliary else Vector2(190,196)
+	screens.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for corner in [Vector2(-1,-1), Vector2(-1,1), Vector2(1,-1), Vector2(1,1)]:
+		var offset: Vector2 = corner * size * .5
+		screens.surface_set_uv((center + offset) / Vector2(1024,268))
+		var p := Vector2(s*x,y) + offset * Vector2(1,-1) * width / size.x
+		screens.surface_add_vertex(Vector3(p.x,p.y,-.584))
+	screens.surface_end()

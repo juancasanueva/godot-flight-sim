@@ -15,38 +15,7 @@ func _ready() -> void:
 	add_child(radio)
 	add_child(rumble)
 	roar.name = "Roar"
-	roar.stream = _exhaust()
 	add_child(roar)
-
-func _exhaust() -> AudioStreamWAV:
-	# Bass survives a distant pass after the close turbine whine fades.
-	# Overlap the end of the filtered noise with the start to hide the seam.
-	var stream := AudioStreamWAV.new()
-	stream.mix_rate = 16000
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_end = stream.mix_rate * 4
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 719
-	var data := PackedByteArray()
-	data.resize(stream.loop_end * 2)
-	var low := 0.0
-	var body := 0.0
-	const OVERLAP := 1024
-	for i in stream.loop_end + OVERLAP:
-		var phase := TAU * i / stream.mix_rate
-		body = lerpf(body, rng.randf_range(-1, 1), 0.14)
-		low = lerpf(low, body, 0.038)
-		var swell := 1.0 + 0.16 * sin(phase * 2.25) + 0.09 * sin(phase * 5.5)
-		var bass := 0.13 * sin(phase * 53.0) + 0.065 * sin(phase * 106.5)
-		var sample := clampf((low * 2.25 + body * 0.61) * swell + bass, -1.0, 1.0)
-		var index := (i % stream.loop_end) * 2
-		var pcm := sample * 30000
-		if i >= stream.loop_end:
-			pcm = lerpf(pcm, data.decode_s16(index), smoothstep(0, OVERLAP, i - stream.loop_end))
-		data.encode_s16(index, int(pcm))
-	stream.data = data
-	return stream
 
 func reset() -> void:
 	radio.stop()
@@ -71,11 +40,15 @@ func update(game: Node, plane: RefCounted, moving: bool, gust: float, dt: float)
 	var attenuation := 20.0 * log(maxf(1, distance / 45.0)) / log(10)
 	var engine: AudioStreamPlayer = game.effects.sound
 	var wind: AudioStreamPlayer = game.effects.wind
+	var voice: Dictionary = game.effects.voice
+	if roar.stream != voice.exhaust:
+		roar.stream = voice.exhaust
+		spool = plane.throttle
+	spool = lerpf(spool, plane.throttle, 1.0 - exp(-dt * voice.response))
 	engine.volume_db = mix.engine_db - attenuation - far * 16.0
-	engine.pitch_scale = mix.pitch
+	engine.pitch_scale = mix.pitch * (1.0 + .32 * (spool - plane.throttle))
 	wind.volume_db = mix.wind_db - attenuation - far * 21.0
 	# Lag power changes, not Doppler. Emphasize the wake after the pass.
-	spool = lerpf(spool, plane.throttle, 1.0 - exp(-dt * 3.2))
 	roar.pitch_scale = mix.pitch * (1.0 + 0.25 * (spool - plane.throttle))
 	roar.volume_db = -22.0 + 10.0 * spool - 0.79 * attenuation + 4.0 * far \
 		- 3.0 * tanh(closing * 0.01) - (6.0 if cockpit else 0.0)

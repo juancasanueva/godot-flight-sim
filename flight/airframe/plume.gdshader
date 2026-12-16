@@ -5,6 +5,7 @@ render_mode unshaded, blend_add, depth_draw_never, fog_disabled;
 // point is the front face, so no screen-sized pass or particles are needed.
 uniform vec3 bounds;
 uniform float heat;
+uniform float flicker = 1.0;
 uniform float airflow_time;
 
 varying vec3 entry;
@@ -13,7 +14,7 @@ varying vec3 extent;
 
 void vertex() {
 	extent = bounds;
-	extent.z *= mix(0.13, 1.0, heat);
+	extent.z *= mix(0.13, 0.89 * flicker, heat);
 	entry = VERTEX * extent / bounds;
 	VERTEX = entry + vec3(0.0, 0.0, extent.z - bounds.z);
 	ray = transpose(mat3(MODELVIEW_MATRIX)) * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -33,14 +34,16 @@ void fragment() {
 		float flow = 22.0 * t - airflow_time * 39.0;
 		vec2 eddy = sin(p.yx * 12.0 + vec2(flow, flow * 1.4));
 		float r = length(p.xy + eddy * (0.008 + t * 0.061));
-		float wave = cos(t * 27.0 + r * 9.0);
+		float wave = cos(t * 27.0 + r * 9.0 + 0.8 * sin(flow));
 		float radius = 0.48 - 0.24 * t + 0.05 * wave * heat;
 		float d = r / radius;
 		float core = exp(-4.3 * d * d);
 		float mantle = exp(-13.0 * (d - 0.74) * (d - 0.74));
 		float density = (1.0 - smoothstep(0.07, 1.0, t)) * (1.0 - smoothstep(0.50, 0.67, r));
+		float tongues = pow(0.5 + 0.5 * sin(flow + dot(p.xy, vec2(23.0, 39.0))), 3.0);
+		vec3 fringe = mix(vec3(0.32, 0.27, 0.72), vec3(1.7, 0.41, 0.09), t * heat);
 		light += density * (vec3(3.1, 1.42, 0.53) * core * (1.0 + heat * 0.56 * wave)
-			+ vec3(0.32, 0.27, 0.72) * mantle * (1.0 - t));
+			+ fringe * mantle * (1.0 - t + heat * tongues));
 	}
 	ALBEDO = light * step_size * (0.68 + heat);
 	ALPHA = 1.0;

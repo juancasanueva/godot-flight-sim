@@ -10,6 +10,8 @@ var lean := Vector3.ZERO
 var finishes: Array[ShaderMaterial] = []
 var lights := Node3D.new()
 var boost := Node3D.new()
+const Dashboard := preload("res://flight/cockpit/dashboard.gd")
+var dashboard: Dashboard
 
 func _ready() -> void:
 	atlas.size = Vector2i(1024, 268)
@@ -54,6 +56,17 @@ func _ready() -> void:
 	canopy.material_override = glass
 	canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(canopy)
+	select_aircraft("Falcon")
+
+func select_aircraft(aircraft: String) -> void:
+	if dashboard:
+		if dashboard.name == aircraft:
+			return
+		dashboard.free()
+	dashboard = Dashboard.new()
+	dashboard.fit(aircraft, finishes[0])
+	add_child(dashboard)
+	panel.digital = aircraft == "Eagle"
 
 func _toggle(lever: Node3D, x: float, tint: Color) -> void:
 	var mount := Node3D.new()

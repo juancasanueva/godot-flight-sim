@@ -134,7 +134,7 @@ func _start() -> void:
 	elapsed = 0
 	if not effects.sound.stream:
 		return
-	sound.stream = effects.sound.stream
+	sound.stream = effects.startup
 	sound.volume_db = -45
 	sound.play()
 

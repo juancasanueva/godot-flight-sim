@@ -20,7 +20,10 @@ void fragment() {
 	eddy += 0.64 * roll + 0.32 * (texture(field, (p * 5.2 + eddy) / 256.0).rb - 0.5);
 	float taper = smoothstep(0.0, 0.09, downstream) * (1.0 - smoothstep(0.22, 1.0, downstream));
 	taper *= smoothstep(0.01, 0.42, abs(dot(NORMAL, VIEW)));
-	vec2 displacement = eddy * vec2(0.0045, 0.008) * thrust * taper;
+	// Hot narrow sheets travel outward through the slower rolling eddies.
+	float pulse = sin(58.0 * downstream - airflow_time * 18.0 + roll.x * 6.0);
+	eddy.y += 0.18 * pulse * (1.0 - downstream);
+	vec2 displacement = eddy * vec2(0.0055, 0.009) * thrust * taper;
 	ALBEDO = texture(screen, SCREEN_UV + displacement).rgb;
 	ALPHA = taper;
 }
