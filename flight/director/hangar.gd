@@ -40,6 +40,7 @@ func _ready() -> void:
 	var aircraft := preload("res://flight/airframe/aircraft.gd").create()
 	screen.add_child(aircraft)
 	aircraft.add_child(effects)
+	effects.trim.pilot.hide()
 	effects.plume.hide()
 	effects.trim.update(1,true,0,false)
 	camera.near = .055

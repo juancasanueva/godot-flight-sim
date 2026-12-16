@@ -30,6 +30,8 @@ func test() -> void:
 	key(KEY_2)
 	hangar.advance(1.0)
 	await shot("inspection")
+	check(not hangar.effects.trim.pilot.is_visible_in_tree() and not hangar.effects.trim.helmet.is_visible_in_tree(),
+		"Hangar cockpit is empty")
 	check(hangar.camera.position.z < -2 and game.route == 0, "canopy preset, no route change")
 	key(KEY_SPACE)
 	hangar.advance(2.4)
@@ -41,6 +43,8 @@ func test() -> void:
 	key(KEY_SPACE)
 	key(KEY_SPACE)
 	check(game.state == game.FLYING and not hangar.visible, "skip intro")
+	check(game.effects.trim.pilot.is_visible_in_tree() and game.effects.trim.helmet.is_visible_in_tree(),
+		"Flight cockpit keeps its pilot and helmet")
 	game.start(0)
 	key(KEY_TAB)
 	key(KEY_SPACE)
