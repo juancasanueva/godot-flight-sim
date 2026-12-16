@@ -1,0 +1,240 @@
+extends Control
+## North-up chart in the same local metres as the terrain. Draw and hit-test
+## in one 1600 x 900 coordinate system, independent of the window's aspect.
+const Bay := preload("res://scenery/bay.gd")
+const South := preload("res://scenery/airport/peninsula.jpg")
+const Runway := preload("res://flight/runway.gd")
+const Book := preload("res://flight/activity/logbook.gd")
+const MAP := Rect2(36,102,951,766)
+const LAUNCH := Rect2(1022,804,538,62)
+const NW := Vector2(-11000,-5400)
+const METERS := 40.0
+const GOLD := Color("ffc462")
+const TEAL := Color("88dedb")
+const WHITE := Color("f2f7fa")
+const MUTED := Color("a3b8c5")
+const INK := Color("0d1925")
+const OFFSETS := [Vector2(7,-36),Vector2(-20,-26),Vector2(4,-37),Vector2(-32,14),
+	Vector2(-44,15),Vector2(8,-55),Vector2(-39,-28),Vector2(37,-8),
+	Vector2(41,-18),Vector2(44,-10),Vector2(-13,63),Vector2(-54,9)]
+var surface := ColorRect.new()
+var selected := 0
+var heading := 0.0
+var custom := Vector3.ZERO
+var starts: Array[Vector3] = []
+var hover := -1
+var font := ThemeDB.fallback_font
+var bold := FontVariation.new()
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://flight/activity/basemap.gdshader")
+	mat.set_shader_parameter("bay",Bay.BAY)
+	mat.set_shader_parameter("peninsula",South)
+	mat.set_shader_parameter("north_height",Bay.RELIEF)
+	mat.set_shader_parameter("south_height",Bay.SOUTH)
+	var uv := (NW + Bay.ORIGIN)/Bay.SPAN
+	var extent := MAP.size * METERS/Bay.SPAN
+	mat.set_shader_parameter("bounds",Vector4(uv.x,uv.y,extent.x,extent.y))
+	surface.material = mat
+	surface.show_behind_parent = true
+	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(surface)
+	resized.connect(layout_map)
+	layout_map()
+	bold.base_font = font
+	bold.variation_embolden = 0.88
+	hide()
+
+func open() -> void:
+	var game := get_parent()
+	selected = game.route
+	starts.clear()
+	for i in 12:
+		var pos: Vector3 = game.STARTS[i][0]
+		if i in [5,6,9]:
+			var plane := preload("res://flight/motion.gd").new()
+			Runway.new().start(plane,i!=5)
+			pos = plane.position
+		starts.append(pos)
+	hover = -1
+	show()
+	queue_redraw()
+
+func project(point: Vector2) -> Vector2:
+	return MAP.position + (point-NW)/METERS
+
+func location(p: Vector3) -> Vector2:
+	return project(Vector2(p.x,p.z))
+
+func pin(index: int) -> Vector2:
+	return location(starts[index])+OFFSETS[index]
+
+func row(i: int) -> Rect2:
+	return Rect2(1022,146+i*39,538,37)
+
+func hit(p: Vector2) -> int:
+	if LAUNCH.has_point(p):
+		return 13
+	for i in 12:
+		if row(i).has_point(p) or p.distance_to(pin(i)) <= 19:
+			return i
+	return -1
+
+func scale_factor() -> float:
+	return minf(size.x/1600,size.y/900)
+
+func offset() -> Vector2:
+	return (size-Vector2(1600,900)*scale_factor())/2.0
+
+func handle(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		var p: Vector2 = (event.position-offset())/scale_factor()
+		hover = hit(p)
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				if hover == 13:
+					launch()
+				elif hover >= 0:
+					selected = hover
+					if event.double_click:
+						launch()
+				elif MAP.has_point(p):
+					var world: Vector2 = NW + (p-MAP.position)*METERS
+					if world.x >= -9400 and world.x <= 20500:
+						selected = 12
+						custom = Vector3(world.x,get_parent().bay.height_at(world.x,world.y)+420,world.y)
+						heading = wrapf(rad_to_deg(atan2(3100-world.x,world.y-900)),0,360)
+			elif selected == 12 and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+				heading = wrapf(heading + (5 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -5),0,360)
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_ESCAPE,KEY_M: hide()
+			KEY_ENTER,KEY_SPACE: launch()
+			KEY_UP,KEY_DOWN: selected = wrapi(selected + (1 if event.keycode == KEY_DOWN else -1),0,12)
+			KEY_LEFT,KEY_RIGHT: heading = wrapf(heading + (5 if event.keycode == KEY_RIGHT else -5),0,360)
+			KEY_0: selected = 9
+			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9: selected = event.keycode-KEY_1
+	queue_redraw()
+
+func launch() -> void:
+	hide()
+	var game := get_parent()
+	game.start(selected,game.FLYING)
+
+func label(p: Vector2, title: String, px := 18, color := WHITE, heavy := false, centered := false) -> void:
+	var face: Font = bold if heavy else font
+	if centered:
+		p.x -= face.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*0.5
+	draw_string(face,p+Vector2(0,1),title,HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color(0,0,0,0.42))
+	draw_string(face,p,title,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+
+func layout_map() -> void:
+	surface.position = offset()+MAP.position*scale_factor()
+	surface.size = MAP.size*scale_factor()
+	queue_redraw()
+
+func backdrop() -> void:
+	for i in range(-2,6):
+		var c := project(Vector2(i,i)*5000)
+		if c.x > MAP.position.x:
+			draw_line(Vector2(c.x,102),Vector2(c.x,868),Color(1,1,1,0.095))
+		if c.y > 102:
+			draw_line(Vector2(36,c.y),Vector2(987,c.y),Color(1,1,1,0.095))
+	var edge := project(Vector2(20500,0)).x
+	draw_rect(Rect2(edge,102,987-edge,766),Color(0.04,0.08,0.15,0.6))
+	draw_rect(Rect2(36,102,40,766),Color(0.04,0.08,0.15,0.6))
+	draw_rect(MAP,Color(0.6,0.8,0.94,0.3),false,1)
+	label(Vector2(90,158),"M A R I N",16,WHITE,true)
+	label(Vector2(117,628),"P A C I F I C",15,MUTED,true)
+	label(Vector2(284,359),"SAN FRANCISCO",17,WHITE,true)
+	label(Vector2(679,377),"OAKLAND",15,WHITE,true)
+	label(Vector2(647,594),"S F    B A Y",15,WHITE,true)
+	label(Vector2(368,793),"SFO",18,WHITE,true)
+	draw_colored_polygon([Vector2(937,143),Vector2(929,169),Vector2(937,164),Vector2(945,169)],WHITE)
+	label(Vector2(937,135),"N",14,WHITE,true,true)
+	draw_line(Vector2(79,822),Vector2(204,822),WHITE,3)
+	label(Vector2(79,811),"5 km",15)
+	label(Vector2(737,842),"USGS    /    USDA     •     AERIAL",13,MUTED,true)
+
+func routes() -> void:
+	var game := get_parent()
+	var origin := location(custom if selected == 12 else starts[selected])
+	if selected in [10,11]:
+		var last := origin
+		for point in Book.TOURS[selected-10]:
+			var target := location(point)
+			draw_line(last,target,TEAL,3,true)
+			draw_circle(target,6,INK)
+			draw_circle(target,4,TEAL)
+			last = target
+	if selected == 12:
+		var d := Vector2.UP.rotated(deg_to_rad(heading))
+		var tip := origin+d*50
+		draw_line(origin,tip,GOLD,3,true)
+		draw_colored_polygon([tip+d*7,tip-d*8+d.orthogonal()*6,tip-d*8-d.orthogonal()*6],GOLD)
+	for i in 12:
+		var here := pin(i)
+		var base := location(starts[i])
+		var col := GOLD if i == selected else (TEAL if hover == i or i > 8 else WHITE)
+		draw_line(base,here,col,1.5,true)
+		draw_circle(base,3,col)
+		draw_circle(here,17,INK)
+		draw_circle(here,15,col,i == selected,-1 if i == selected else 2,true)
+		label(here+Vector2.DOWN*5,"%02d"%(i+1),14,INK if selected == i else col,true,true)
+	draw_arc(origin,10,0,TAU,32,GOLD,2,true)
+	draw_circle(origin,4,GOLD)
+	var plane := location(game.plane.position)
+	if MAP.has_point(plane):
+		draw_arc(plane,15,0,TAU,40,TEAL,1.5,true)
+
+func _draw() -> void:
+	if not visible:
+		return
+	var game := get_parent()
+	var book = game.book
+	var area := surface.get_rect()
+	draw_rect(Rect2(0,0,size.x,area.position.y),INK)
+	draw_rect(Rect2(0,area.end.y,size.x,size.y-area.end.y),INK)
+	draw_rect(Rect2(0,area.position.y,area.position.x,area.size.y),INK)
+	draw_rect(Rect2(area.end.x,area.position.y,size.x-area.end.x,area.size.y),INK)
+	draw_set_transform(offset(),0,Vector2.ONE*scale_factor())
+	for i in 3:
+		draw_line(Vector2(40+12*i,68),Vector2(54+12*i,40),GOLD,7,true)
+	label(Vector2(103,67),"Flight map",34,WHITE,true)
+	label(Vector2(320,64),"SAN FRANCISCO BAY     /     SELECT A ROUTE OR CLICK THE MAP",16,MUTED,true)
+	label(Vector2(1414,63),"M   /   ESC    Close",17,TEAL,true)
+	backdrop()
+	routes()
+	label(Vector2(1024,126),"DEPARTURES",16,GOLD,true)
+	label(Vector2(1347,126),"↑  ↓    Select       Enter    Fly",16,MUTED)
+	for i in 12:
+		var box := row(i)
+		var chosen := selected == i
+		var col := GOLD if chosen else (TEAL if i > 8 else MUTED)
+		if chosen or i == hover:
+			draw_rect(box,Color("2a3945") if chosen else Color("1c3041"))
+		if chosen:
+			draw_rect(Rect2(box.position,Vector2(4,box.size.y)),GOLD)
+		var baseline := box.position+Vector2(16,25)
+		label(baseline,"%02d"%(i+1),15,col,true)
+		label(baseline+Vector2(52,0),game.STARTS[i][2],19,GOLD if chosen else WHITE,chosen)
+		var kind := "TOUR" if i >= 10 else ("LANDING" if i in [6,9] else "FREE FLIGHT")
+		var tag: String = {6:"Arrival",9:"Dusk",10:"Strait",11:"Peninsula"}.get(i,"")
+		if book.best.has(tag):
+			kind = ("BEST   %.1f s" if i >= 10 else "BEST   %d pts") % book.best[tag]
+		label(baseline+Vector2(386,0),kind,14,col,true)
+	draw_line(Vector2(1022,632),Vector2(1560,632),Color("3c5060"))
+	label(Vector2(1023,662),"CURRENT FLIGHT",15,TEAL,true)
+	var stats := "%.1f km    /    %02d:%02d    /    %d kt peak    /    %d ft high"
+	label(Vector2(1023,694),stats % [book.distance/1000,int(book.seconds/60),int(book.seconds)%60,book.peak*1.94384,book.highest*3.28084],19,WHITE,true)
+	label(Vector2(1023,738),"COMPLETED ACTIVITIES",15,TEAL,true)
+	label(Vector2(1023,769),"%d flights    /    %.1f km    /    %d kt best" % [book.flights,book.total_m/1000,book.fastest*1.94384],18)
+	draw_rect(LAUNCH,Color("ffe1a1") if hover == 13 else GOLD)
+	var name_text: String = game.STARTS[selected][2]
+	if selected == 12:
+		name_text = "Custom    %03d°    •    ←  →  Heading" % heading
+	label(Vector2(1045,844),"Fly    /    "+name_text,22,INK,true)
+	label(Vector2(1502,844),"→",25,INK,true)

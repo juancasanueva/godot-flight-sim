@@ -14,12 +14,14 @@ const STARTS := [
 	[Vector3.ZERO,0.0,"Rain at dusk"],
 	[Vector3(-2150,320,380),80.0,"Strait circuit"],
 	[Vector3(11100,370,23800),346.4,"Peninsula run"],
+	[Vector3.ZERO,0.0,"Custom start"],
 ]
 const HOURS := [7.0, 12.0, 17.5, 23.0]
 var pad := preload("res://flight/pilot/controller.gd").new()
 var audio := preload("res://flight/pilot/soundscape.gd").new()
 var book := preload("res://flight/activity/logbook.gd").new()
 var beacon := preload("res://flight/activity/beacon.gd").new()
+var chart := preload("res://flight/activity/chart.gd").new()
 var plane := preload("res://flight/motion.gd").new()
 var obstacles := preload("res://flight/obstacles.gd").new()
 var bay := preload("res://scenery/bay.gd").new()
@@ -77,6 +79,7 @@ func _ready() -> void:
 	add_child(camera)
 	add_child(panel)
 	add_child(hud)
+	add_child(chart)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start(0)
 
@@ -92,7 +95,9 @@ func start(index: int, mode := READY) -> void:
 		weather.set_hour(17.65)
 		weather.set_weather(1)
 		sync_lights()
-	if index in [5,6,9]:
+	if index == 12:
+		plane.spawn(chart.custom,chart.heading)
+	elif index in [5,6,9]:
 		runway.start(plane,index != 5)
 	else:
 		plane.spawn(STARTS[index][0], STARTS[index][1])
@@ -130,6 +135,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		button.keycode = action
 		button.pressed = true
 		event = button
+	if chart.visible:
+		chart.handle(event)
+		return
 	if cinema.photo and event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			zoom_photo(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
@@ -168,6 +176,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			stop_replay()
 		return
 	match event.keycode:
+		KEY_M:
+			dragging = false
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			audio.reset()
+			effects.wind.stop()
+			effects.sound.stop()
+			chart.open()
 		KEY_P:
 			cinema.shutter = 0
 			cinema.photo = not cinema.photo
@@ -246,7 +261,7 @@ func held(key: Key) -> float:
 	return float(Input.is_physical_key_pressed(key))
 
 func _physics_process(dt: float) -> void:
-	if state != FLYING or cinema.photo or cinema.replay:
+	if state != FLYING or cinema.photo or cinema.replay or chart.visible:
 		return
 	var stick := Vector3(
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
@@ -285,6 +300,8 @@ func sync_lights() -> void:
 	last_night = darkness
 
 func _process(dt: float) -> void:
+	if chart.visible:
+		return
 	sync_lights()
 	var playing := cinema.replay
 	cinema.advance(dt)
@@ -330,7 +347,7 @@ func move_camera(dt: float) -> void:
 	var showcase := state == READY and not profile_view and not inside
 	var turn := orbit.x
 	if showcase:
-		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16, 0.055, 0.04, 0.15][route]
+		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16, 0.055, 0.04, 0.15, 0.05][route]
 		turn += angle + 0.10 * sin(clock * 0.14)
 	if profile_view:
 		turn += 1.49
