@@ -122,6 +122,7 @@ func _install_lights() -> void:
 
 func set_night(on: bool) -> void:
 	lights.visible = on
+	apron.set_night(on)
 	for mat in pavement:
 		mat.set_shader_parameter("night",float(on))
 

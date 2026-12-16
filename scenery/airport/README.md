@@ -23,13 +23,21 @@ addon in a fresh offline background session. To regenerate from the root:
 
 ```sh
 blender -b --factory-startup --offline-mode --python-exit-code 1 -P scenery/airport/build.py
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P scenery/airport/apron/airliner.py
 godot --headless --import
 godot --headless -s tests/airport.gd
 ```
 
 This is a fictional arcade environment, not for navigation.
 
-## Watch a terminal transfer
+## Watch the morning rush
+
+The six terminal fingers have 55 parked airliners in seven fictional
+liveries. The new Blender script exports `airliner.glb` and `jetway.glb`.
+The aircraft and equipment have separate transforms so different fuselage
+lengths can share the same bridge position.
+
+## Follow a transfer
 
 Set the hour to **08:00** and look northwest from the terminal ring, toward
 the control tower. A jet is docked on the tower side while another is
@@ -39,8 +47,8 @@ stops. The two commuters exchange terminals on separate routes, each
 taking four minutes for a round trip. Transfers follow the field's day
 service (06:00 to 23:00); a manual hour change seeks the timetable.
 
-Two tugs with three baggage carts each and four service trucks follow
-curved service lanes below the bridges. The lounges behind the tinted
+Twelve loops carry 24 shuttle buses, 36 checkerboard patrol cars, 24
+service trucks and 12 tugs towing three baggage carts each. The lounges behind the tinted
 glass contain seating, boarding counters and flight boards. Eight open
 hangars include cranes, overhead beams and work bays. These are visual
 details, not interactive interiors.
@@ -48,8 +56,10 @@ details, not interactive interiors.
 The Blender script also writes `apron/kit.glb`, a library of local meshes.
 The four gate indices in `active_gates` correspond to the stand locations
 in `apron/operations.gd`; keep them aligned when changing the layout.
-Run `godot --headless -s tests/apron.gd` after import to check the full
-transfer cycle, ground traffic, clear runways and overnight break.
+After import, run `godot --headless -s tests/apron.gd` for transfers,
+then run the same command with `tests/stands.gd` and `tests/ramp_fleet.gd`
+for gate spacing and trailers.
+Omit `--headless` to also check rendered instance transforms.
 
 ## Arcade runway routes
 
