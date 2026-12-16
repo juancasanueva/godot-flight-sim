@@ -205,7 +205,7 @@ func _draw() -> void:
 		draw_line(Vector2(40+12*i,68),Vector2(54+12*i,40),GOLD,7,true)
 	label(Vector2(103,67),"Flight map",34,WHITE,true)
 	label(Vector2(320,64),"SAN FRANCISCO BAY     /     SELECT A ROUTE OR CLICK THE MAP",16,MUTED,true)
-	label(Vector2(1414,63),"M   /   ESC    Close",17,TEAL,true)
+	label(Vector2(1414,63),game.settings.hints("M   /   ESC    Close"),17,TEAL,true)
 	backdrop()
 	routes()
 	label(Vector2(1024,126),"DEPARTURES",16,GOLD,true)

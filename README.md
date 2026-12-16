@@ -27,7 +27,31 @@ again to watch the wheels throw spray. The score appears on touchdown.
 
 [Rain on the canopy](docs/rain_glass.png) · [Wet rollout](docs/rollout.png) · [Flight map](docs/tour_map.png) · [Strait circuit](docs/sightseeing.png)
 
+## Settings
+
+Press **F2** or click **Settings** before flying. Use the mouse or ↑/↓ to
+select a row, ←/→ to adjust, and **Tab** to change panels. Changes preview
+immediately. **Apply & save** (Enter on the graphics panel) keeps them in
+`user://bay-settings.json`. **Esc** cancels, and **Home** previews defaults.
+
+- **3D resolution** sets the upper limit from 60–100%. Choose an adaptive
+  target to lower resolution under GPU load and recover it gradually.
+  It is not a frame limiter. The HUD stays at window resolution.
+- **Performance overlay** shows FPS, measured viewport GPU time and current
+  render scale. A dash means timing is unavailable. Stick sensitivity
+  adjusts bank, pitch and yaw without changing keyboard response.
+- **Sun date** changes seasonal lighting in fixed Pacific Standard Time.
+  Hold Shift while adjusting to skip 30 days at a time.
+- **Keyboard**: choose a shortcut, press Enter, then a letter, bracket or
+  F3–F10. Assigning an occupied key swaps the shortcuts. Navigation, number
+  keys, F1, F2, F11 and gamepad buttons stay fixed. F1 shows live bindings.
+
 ## Controls
+
+Press **F1** outside Settings, or click **Controls** on the start or pause screen,
+to see every keyboard, mouse and controller binding. Aircraft motion and
+replay playback stop while the guide is open. Press **F1** or **Esc**, or
+click **Close**, to return to the previous view.
 
 | Key | Flight control |
 | --- | --- |
@@ -152,7 +176,7 @@ air, or **2** then **T** three times from sunrise for night. Use **I** to see
 the gauges. To run the additional checks and fixed-route benchmark:
 
 ```sh
-for check in relief harbor cockpit lighting living waterfront weather airframe airport runway cinema pacific activity chart pilot habitat immersion tides immersion_flight; do
+for check in relief harbor cockpit lighting living waterfront weather airframe airport runway cinema pacific activity chart controls settings pilot habitat immersion tides immersion_flight; do
   godot --headless -s "tests/$check.gd" || exit 1
 done
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/immersion_flight.gd

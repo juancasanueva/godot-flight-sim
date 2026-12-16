@@ -37,6 +37,9 @@ var jet := preload("res://models/jet.glb").instantiate()
 var bridge := preload("res://models/gate.glb").instantiate()
 var camera := Camera3D.new()
 var panel := preload("res://flight/cockpit/interior.gd").new()
+var settings := preload("res://flight/settings/menu.gd").new()
+var monitor := preload("res://flight/settings/monitor.gd").new()
+var controls := preload("res://flight/controls.gd").new()
 var hud := preload("res://flight/hud.gd").new()
 var effects := preload("res://flight/effects.gd").new()
 var state := READY
@@ -84,8 +87,12 @@ func _ready() -> void:
 	add_child(panel)
 	add_child(hud)
 	add_child(chart)
+	add_child(controls)
 	add_child(presentation)
 	presentation.setup(self)
+	add_child(monitor)
+	add_child(settings)
+	settings.restore()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start(0)
 
@@ -132,8 +139,16 @@ func toggle() -> void:
 func _exit_tree() -> void:
 	Input.joy_connection_changed.disconnect(pad.connection)
 
+func prepare_overlay() -> void:
+	dragging = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	audio.reset()
+	effects.wind.stop()
+	effects.sound.stop()
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
+	var controller := event is InputEventJoypadMotion or event is InputEventJoypadButton
+	if controller:
 		var action := pad.accept(event)
 		if action == KEY_NONE:
 			return
@@ -141,6 +156,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		button.keycode = action
 		button.pressed = true
 		event = button
+	if settings.visible:
+		settings.handle(event)
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
+		prepare_overlay()
+		settings.open()
+		return
+	if event is InputEventKey and not controller:
+		event = settings.translate(event)
+		if not event:
+			return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+		if controls.visible:
+			controls.hide()
+		else:
+			prepare_overlay()
+			controls.show()
+		return
+	if controls.visible:
+		controls.handle(event)
+		return
 	if chart.visible:
 		chart.handle(event)
 		return
@@ -153,7 +189,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			dragging = event.pressed
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if dragging else Input.MOUSE_MODE_VISIBLE
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and state != FLYING and not cinema.photo and not cinema.replay:
-			if hud.fly_rect.has_point(hud.get_local_mouse_position()):
+			if hud.visible and hud.settings_rect.has_point(event.position):
+				prepare_overlay()
+				settings.open()
+			elif hud.visible and hud.controls_rect.has_point(event.position):
+				prepare_overlay()
+				controls.show()
+			elif hud.fly_rect.has_point(hud.get_local_mouse_position()):
 				toggle()
 	if event is InputEventMouseMotion and dragging:
 		if cinema.photo:
@@ -183,11 +225,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_M:
-			dragging = false
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-			audio.reset()
-			effects.wind.stop()
-			effects.sound.stop()
+			prepare_overlay()
 			chart.open()
 		KEY_P:
 			cinema.shutter = 0
@@ -270,10 +308,10 @@ func stop_replay() -> void:
 	move_camera(0)
 
 func held(key: Key) -> float:
-	return float(Input.is_physical_key_pressed(key))
+	return float(Input.is_physical_key_pressed(settings.bound(key)))
 
 func _physics_process(dt: float) -> void:
-	if state != FLYING or cinema.photo or cinema.replay or chart.visible:
+	if state != FLYING or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
 		return
 	var stick := Vector3(
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
@@ -281,7 +319,7 @@ func _physics_process(dt: float) -> void:
 	var axes := pad.stick()
 	for i in 3:
 		if stick[i] == 0:
-			stick[i] = axes[i]
+			stick[i] = clampf(axes[i]*settings.sensitivity,-1,1)
 	var throttle := held(KEY_W)-held(KEY_S)
 	runway.step(plane, dt, stick, throttle if throttle != 0 else pad.power())
 	if not (runway.rolling or runway.assist or runway.hard_contact):
@@ -314,7 +352,7 @@ func sync_lights() -> void:
 	last_night = darkness
 
 func _process(dt: float) -> void:
-	if chart.visible:
+	if chart.visible or controls.visible or settings.visible:
 		return
 	sync_lights()
 	var playing := cinema.replay

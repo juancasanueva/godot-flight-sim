@@ -6,6 +6,8 @@ const INK := Color("101b26")
 var font := ThemeDB.fallback_font
 var heavy := FontVariation.new()
 var fly_rect := Rect2()
+var controls_rect := Rect2()
+var settings_rect := Rect2()
 var fade := GradientTexture2D.new()
 
 func _ready() -> void:
@@ -18,6 +20,8 @@ func _ready() -> void:
 	fade.gradient.colors = PackedColorArray([Color(0.01,0.03,0.06,0),Color(0.01,0.03,0.06,0.86)])
 
 func label_at(p: Vector2, text: String, px := 18, color := CLOUD, bold := false, center := false) -> void:
+	if text.contains(" "):
+		text = get_parent().settings.hints(text)
 	var face: Font = heavy if bold else font
 	if center:
 		p.x -= face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x * 0.5
@@ -87,7 +91,7 @@ func _draw() -> void:
 		elif game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
 		if game.clock < 10:
-			label_at(Vector2(x,y-48),"M   Map      I   Cockpit      G   Flyby      L   Replay      P   Photo      Esc   Pause",17,CLOUD,false,true)
+			label_at(Vector2(x,y-48),"F1   Controls      M   Map      I   Cockpit      G   Flyby      L   Replay      P   Photo      Esc   Pause",17,CLOUD,false,true)
 		return
 
 	for i in 3:
@@ -105,3 +109,15 @@ func _draw() -> void:
 	label_at(fly_rect.position+Vector2(22,41),verb,21,INK,true)
 	draw_rect(Rect2(fly_rect.position+Vector2(128,17),Vector2(74,30)),INK,false,1.5)
 	label_at(fly_rect.position+Vector2(165,38),"SPACE",14,INK,true,true)
+
+	controls_rect = Rect2(size.x-pad-222,y-65,222,44)
+	var hover := controls_rect.has_point(get_local_mouse_position())
+	draw_rect(controls_rect, INK if hover else Color(0.06,0.11,0.15,0.6))
+	draw_rect(controls_rect, GOLD if hover else Color(1,1,1,0.35), false, 1)
+	label_at(controls_rect.position+Vector2(111,29),"F1     Controls",18,GOLD if hover else CLOUD,true,true)
+
+	settings_rect = Rect2(controls_rect.position-Vector2(235,0),controls_rect.size)
+	hover = settings_rect.has_point(get_local_mouse_position())
+	draw_rect(settings_rect, INK if hover else Color(0.06,0.11,0.15,0.6))
+	draw_rect(settings_rect, GOLD if hover else Color(1,1,1,0.35), false, 1)
+	label_at(settings_rect.position+Vector2(111,29),"F2     Settings",18,GOLD if hover else CLOUD,true,true)

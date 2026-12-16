@@ -1,0 +1,116 @@
+extends Control
+## Keyboard events translate into the original shortcuts. Joypad actions are
+## already canonical and skip the translation, even after a keyboard swap.
+const ACTIONS := {
+	KEY_A:"Bank left", KEY_D:"Bank right", KEY_W:"Throttle up", KEY_S:"Throttle down / brake",
+	KEY_Q:"Yaw left", KEY_E:"Yaw right", KEY_C:"Cycle view", KEY_I:"Cockpit", KEY_V:"Side view",
+	KEY_G:"Flyby", KEY_H:"Instruments", KEY_L:"Replay", KEY_P:"Photo mode", KEY_J:"Save photo",
+	KEY_T:"Lighting", KEY_Y:"Time lapse", KEY_B:"Weather", KEY_F:"Fog", KEY_K:"Graphics quality",
+	KEY_N:"Airport radio", KEY_M:"Flight map", KEY_O:"Sightseeing", KEY_R:"Retry",
+	KEY_BRACKETLEFT:"Earlier", KEY_BRACKETRIGHT:"Later",
+}
+const QUALITY := ["Performance","Balanced","Ultra"]
+const TARGETS := [0,60,90,120,45,30]
+const DEFAULTS := [1,10,0,0,10,1,264]
+const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365]]
+var path := "user://bay-settings.json"
+var values := DEFAULTS.duplicate()
+var keys := ACTIONS.keys()
+var target: int:
+	get: return TARGETS[values[2]]
+var metrics: bool:
+	get: return values[3] == 1
+var sensitivity: float:
+	get: return values[4]*0.1
+var ceiling: float:
+	get: return values[1]*0.1
+
+func bound(action: int) -> int:
+	var index := ACTIONS.keys().find(action)
+	return keys[index] if index >= 0 else action
+
+func translate(event: InputEventKey) -> InputEventKey:
+	var i := keys.find(event.keycode)
+	var action: int = ACTIONS.keys()[i] if i >= 0 else event.keycode
+	if i < 0 and ACTIONS.has(action):
+		return null
+	if action == event.keycode:
+		return event
+	var mapped := event.duplicate() as InputEventKey
+	mapped.keycode = action
+	return mapped
+
+func valid_key(code: int) -> bool:
+	return (code >= KEY_A and code <= KEY_Z) or code in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT] or (code >= KEY_F3 and code <= KEY_F10)
+
+func assign(index: int, code: int) -> void:
+	var other := keys.find(code)
+	if other >= 0:
+		keys[other] = keys[index]
+	keys[index] = code
+
+func defaults() -> void:
+	values = DEFAULTS.duplicate()
+	keys = ACTIONS.keys()
+	apply()
+
+func restore() -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not data is Dictionary:
+		return
+	var options = data.get("options")
+	if options is Array:
+		for i in mini(options.size(),values.size()):
+			if options[i] is float and options[i] >= RANGES[i][0] and options[i] <= RANGES[i][1]:
+				values[i] = int(options[i])
+	var bindings = data.get("keys")
+	if bindings is Dictionary:
+		var candidate := []
+		for code in ACTIONS:
+			var value = bindings.get(str(code),code)
+			if not (value is float or value is int) or not valid_key(int(value)) or candidate.has(int(value)):
+				candidate.clear()
+				break
+			candidate.append(int(value))
+		if not candidate.is_empty():
+			keys = candidate
+	apply()
+
+func save() -> bool:
+	var bindings := {}
+	for action in ACTIONS:
+		bindings[str(action)] = bound(action)
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	if not file:
+		return false
+	var ok := file.store_string(JSON.stringify({"options":values,"keys":bindings}))
+	file.close()
+	return ok
+
+func apply() -> void:
+	var game := get_parent()
+	for layer in [game.presentation,game.bay,game.life]:
+		layer.set_quality(values[0])
+	game.audio.enabled = values[5] == 1
+	if game.weather.day_of_year != values[6]:
+		game.weather.set_day(values[6])
+		game.sync_lights()
+	game.monitor.configure()
+
+func key_name(code: int) -> String:
+	if code == KEY_BRACKETLEFT: return "["
+	if code == KEY_BRACKETRIGHT: return "]"
+	return OS.get_keycode_string(code)
+
+# In this HUD shortcuts are single tokens, separated by spaces. Resolve
+# each original token once so a swap cannot remap an already replaced key.
+func hints(text: String) -> String:
+	var words := text.split(" ")
+	for i in words.size():
+		if words[i].length() == 1:
+			var code := words[i].unicode_at(0)
+			if ACTIONS.has(code):
+				words[i] = key_name(bound(code))
+	return " ".join(words)

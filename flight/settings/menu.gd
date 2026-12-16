@@ -1,0 +1,203 @@
+extends "res://flight/settings/preferences.gd"
+
+const Hud := preload("res://flight/hud.gd")
+const WHITE := Hud.CLOUD
+const GOLD := Hud.GOLD
+const TEAL := Color("94e2e0")
+const INFO := Color("acbfce")
+const BASE := Vector2(1600,900)
+const APPLY := Rect2(475,782,246,60)
+const RESET := Rect2(50,782,184,60)
+const CANCEL := Rect2(246,782,206,60)
+const PANEL := Rect2(0,0,770,900)
+const TITLES := ["Graphics preset","3D resolution","Adaptive target","Performance overlay","Stick sensitivity","Airport radio","Sun date  /  PST"]
+var strong := FontVariation.new()
+var was_hud := false
+var original := []
+var previous_keys := []
+var keyboard := false
+var focus := 0
+var listening := false
+var hover := -1
+var message := ""
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strong.base_font = ThemeDB.fallback_font
+	strong.variation_embolden = 0.9
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	resized.connect(queue_redraw)
+	hide()
+
+func open() -> void:
+	var game := get_parent()
+	was_hud = game.hud.visible
+	game.hud.hide()
+	values[0] = game.presentation.quality
+	values[5] = int(game.audio.enabled)
+	values[6] = game.weather.day_of_year
+	original = values.duplicate()
+	previous_keys = keys.duplicate()
+	switch(false)
+	show()
+
+func switch(tab: bool) -> void:
+	keyboard = tab
+	focus = 0
+	hover = -1
+	listening = false
+	message = ""
+	queue_redraw()
+
+func done(keep: bool) -> void:
+	if keep:
+		if not save():
+			message = "Could not save preferences. Try again or cancel."
+			return
+	else:
+		values = original
+		keys = previous_keys
+		apply()
+	get_parent().hud.visible = was_hud
+	hide()
+
+func zoom() -> float:
+	return minf(size.x/BASE.x,size.y/BASE.y)
+
+func origin() -> Vector2:
+	return (size - BASE*zoom())*0.5
+
+func screen(rect: Rect2) -> Rect2:
+	return Rect2(origin() + rect.position*zoom(),rect.size*zoom())
+
+func apply_rect() -> Rect2:
+	return screen(APPLY)
+
+func row(i: int) -> Rect2:
+	if keyboard:
+		return Rect2(50+int(i/10)*507,189+53*(i%10),478,47)
+	return Rect2(50,189+53*i,671,47)
+
+func binding_rect(i: int) -> Rect2:
+	return screen(row(i))
+
+func tab_rect(index: int) -> Rect2:
+	return Rect2(50+index*337,110,332,55)
+
+func change(delta: int) -> void:
+	if keyboard:
+		listening = true
+		message = "Press a letter, [ or ], or F3–F10. Used keys swap.  Esc cancels."
+	else:
+		if focus == 6 and Input.is_key_pressed(KEY_SHIFT):
+			delta *= 30
+		var limits: Array = RANGES[focus]
+		values[focus] = wrapi(values[focus]+delta,limits[0],limits[1]+1)
+		apply()
+
+func handle(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if listening:
+			if event.keycode == KEY_ESCAPE:
+				listening = false
+				message = ""
+			elif valid_key(event.keycode):
+				assign(focus,event.keycode)
+				listening = false
+				message = ""
+		else:
+			var count := keys.size() if keyboard else values.size()
+			match event.keycode:
+				KEY_F2,KEY_ESCAPE: done(false)
+				KEY_TAB: switch(not keyboard)
+				KEY_HOME: defaults()
+				KEY_ENTER,KEY_SPACE:
+					if keyboard: change(1)
+					else: done(true)
+				KEY_UP,KEY_DOWN:
+					focus = wrapi(focus + (1 if event.keycode == KEY_DOWN else -1),0,count)
+				KEY_RIGHT,KEY_LEFT:
+					var direction := 1 if event.keycode == KEY_RIGHT else -1
+					if keyboard: focus = wrapi(focus+direction*10,0,count)
+					else: change(direction)
+	elif event is InputEventMouse:
+		var p: Vector2 = (event.position-origin())/zoom()
+		hover = -1
+		for i in (keys.size() if keyboard else values.size()):
+			if row(i).has_point(p):
+				hover = i
+				break
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			listening = false
+			message = ""
+			if APPLY.has_point(p): done(true)
+			elif CANCEL.has_point(p): done(false)
+			elif RESET.has_point(p): defaults()
+			elif tab_rect(0).has_point(p): switch(false)
+			elif tab_rect(1).has_point(p): switch(true)
+			elif hover >= 0:
+				focus = hover
+				change(-1 if p.x < 455 else 1)
+	queue_redraw()
+
+func label(pos: Vector2, text: String, px := 19, tint := WHITE, heavy := false, centered := false) -> void:
+	var face: Font = strong if heavy else ThemeDB.fallback_font
+	if centered:
+		pos.x -= face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*0.5
+	draw_string(face,pos,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tint)
+
+func button(box: Rect2, text: String, primary := false) -> void:
+	var over := screen(box).has_point(get_local_mouse_position())
+	draw_rect(box,(Color("ffdc98") if over else GOLD) if primary else (Color("334f64") if over else Color("203447")))
+	label(box.get_center()+Vector2(0,7),text,18,Hud.INK if primary else WHITE,true,true)
+
+func date_label() -> String:
+	# A fixed non-leap calendar matches the weather model.
+	var date := Time.get_date_dict_from_unix_time((values[6]-1)*86400)
+	var month: String = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][date.month-1]
+	return "%s %02d" % [month,date.day]
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO,size),Color("0d1925") if keyboard else Color(0.02,0.06,0.1,0.13))
+	draw_set_transform(origin(),0,Vector2.ONE*zoom())
+	if not keyboard:
+		draw_rect(Rect2(-origin()/zoom(),Vector2(PANEL.size.x+origin().x/zoom(),size.y/zoom())),Color("0d1925"))
+	for i in 3:
+		draw_line(Vector2(51+i*12,74),Vector2(65+i*12,44),GOLD,7,true)
+	label(Vector2(115,74),"Settings",36,WHITE,true)
+	label(Vector2(477,69),"BAY  FLIGHT     /     OPTIONS",16,INFO,true)
+	for i in 2:
+		var box := tab_rect(i)
+		var active := keyboard == bool(i)
+		draw_rect(box,Color("223648") if active else Color("142637"))
+		if active:
+			draw_rect(Rect2(box.position,Vector2(3,box.size.y)),GOLD)
+		label(box.position+Vector2(22,35),["Flight & graphics","Keyboard"][i],20,GOLD if active else INFO,true)
+	var names := [QUALITY[values[0]], "%d%%" % (10*values[1]), "%d FPS" % target if target else "Off",
+		"On" if metrics else "Off", "%d%%" % (10*values[4]), "On" if values[5] else "Off", date_label()]
+	for i in (keys.size() if keyboard else values.size()):
+		var box := row(i)
+		var selected := focus == i
+		var waiting := selected and listening
+		if selected or hover == i:
+			draw_rect(box,Color("274256") if selected else Color("1b3042"))
+		var p := box.position + Vector2(15,32)
+		var name_text: String = ACTIONS[ACTIONS.keys()[i]] if keyboard else TITLES[i]
+		label(p,name_text,19,GOLD if selected else WHITE,selected)
+		if keyboard:
+			var cap := Rect2(box.end-Vector2(103,39),Vector2(92,31))
+			draw_rect(cap,GOLD if waiting else Color("192d40"))
+			label(cap.get_center()+Vector2(0,6),"…" if waiting else key_name(keys[i]),17,Hud.INK if waiting else TEAL,true,true)
+		else:
+			label(p+Vector2(350,0),"‹",25,INFO)
+			label(p+Vector2(490,0),names[i],19,TEAL,true,true)
+			label(p+Vector2(630,0),"›",25,INFO)
+	var hint := "Tab   Switch panel      ↑ ↓   Select      ← →   Adjust      Enter   Apply"
+	if not keyboard and focus == 6:
+		hint = "← →   Adjust day      Shift + ← →   Jump 30 days      Enter   Apply"
+	if keyboard:
+		hint = "Click an action or press Enter to rebind.   Tab   Flight & graphics      Home   Reset all"
+	label(Vector2(50,750),hint if message.is_empty() else message,17,INFO if message.is_empty() else GOLD)
+	button(RESET,"Reset all")
+	button(CANCEL,"Esc    Cancel")
+	button(APPLY,"Apply & save",true)
