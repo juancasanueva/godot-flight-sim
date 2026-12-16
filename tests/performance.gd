@@ -17,7 +17,7 @@ func benchmark() -> void:
 	screen.add_child(game)
 	game.set_physics_process(false)
 	game.show_hud = false
-	for route in [1,6]:
+	for route in [1,6,9]:
 		game.start(route,game.FLYING)
 		var origin: Vector3 = game.plane.position
 		var forward: Vector3 = -game.plane.attitude().z
@@ -28,6 +28,8 @@ func benchmark() -> void:
 			game.plane.position = origin + forward*t*13.0
 			if route == 6:
 				game.plane.position.y -= t*0.91
+			elif route == 9:
+				game.plane.position.y = maxf(game.runway.FLOOR, origin.y - t*0.98)
 			game.place_jet()
 			await RenderingServer.frame_post_draw
 			var now := Time.get_ticks_usec()

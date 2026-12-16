@@ -18,6 +18,15 @@ Use a desktop GPU with Forward+ support. The first import processes the bundled
 meshes and imagery. Blender, a map account and a network connection are not
 needed to play.
 
+## Try the rainy sunset arrival
+
+Press **0** for SFO at dusk. Hold **S** from the start for the assisted
+arcade descent. Press **I** to see rain track across the canopy, then **I**
+again to watch the wheels throw spray. The score appears on touchdown.
+**R** retries the challenge. **K** cycles Balanced → Ultra → Performance.
+
+[Rain on the canopy](docs/rain_glass.png) · [Wet rollout](docs/rollout.png) · [Flight map](docs/tour_map.png) · [Strait circuit](docs/sightseeing.png)
+
 ## Controls
 
 | Key | Flight control |
@@ -26,6 +35,11 @@ needed to play.
 | 1 / 2 / 3 / 4 / 5 | Golden Gate, Downtown, Pacific approach, Above the clouds or Bridge pass |
 | 6 / 7 | SFO departure / approach |
 | 8 / 9 | Alcatraz / Bay Bridge |
+| 0 | Start Rain at dusk, the SFO landing challenge |
+| O | Start a sightseeing circuit or switch between the two tours |
+| M | Open the flight map, view records or choose a custom start |
+| K | Cycle graphics presets |
+| N | Toggle synthetic airport radio near SFO |
 | Left / Right or A / D | Bank and turn; release to level out |
 | Down / Up | Pull up / dive |
 | Q / E | Turn left / right without banking |
@@ -52,6 +66,16 @@ above sea level. The low-altitude warning uses terrain clearance.
 and lift off. On route **7**, hold **S** from the start to follow the assisted
 arcade descent and brake to a stop. Steer or accelerate to cancel assistance.
 The field also accepts gentle manual touchdowns. See [SFO](scenery/airport/README.md).
+
+**Flight map:** Use the arrows and Enter to start a route, or click the
+undimmed map to place an airborne start. Adjust the heading with the wheel
+or left/right. Esc returns without restarting. The [activity guide](flight/activity/README.md)
+explains checkpoint tours, scoring and local records.
+
+**Controller:** Left stick steers, right stick X adjusts yaw and triggers
+or shoulders adjust power. A starts or pauses, Back opens the map, the
+D-pad selects a route and A launches it. See [input and audio](flight/pilot/README.md)
+for joystick mapping, rumble and sound effects.
 
 **Photo mode:** Drag the right mouse button to orbit. The wheel or **+ / −**
 changes focal length (15–135 mm). Use **[ / ]** for time, **B** for weather
@@ -86,14 +110,19 @@ hills and Pacific.
   not current photogrammetry. The [terrain insets](scenery/terrain/README.md)
   add ~1.89 m/texel detail around Marin, the Presidio and downtown; the
   local Golden Gate relief is sampled at ~3.77 m, with a coarser ~30 m
-  grid elsewhere. Groves follow aerial canopy color.
+  grid elsewhere. A local cache adds 36 imagery pages along selected flight
+  corridors. Groves follow aerial canopy color; tree detail, coastal ground
+  cover and imagery budgets depend on the graphics preset.
 - [Waterfront](scenery/waterfront/README.md): Alcatraz, the Bay Bridge,
   Ferry Building, piers, marinas, port cranes and moving road traffic.
 - [Street lights](scenery/lights/README.md) follow DataSF road centerlines.
   At night, floor-by-floor window lights blend into average brightness in the
   distance. The moon, stars, weather presets and illumination are artistic.
 - Moving [boats and bridge traffic](scenery/harbor/README.md) are visual only.
-  Water motion does not change the collision plane. The chase camera reacts to
+  Look for scheduled airliners, helicopters, sailboats and gulls. Wakes
+  drift in the current. Reflections use simplified geometry, not a second
+  render of the city. Water motion does not change the collision plane.
+  The chase camera reacts to
   speed and bank, with wind noise, exhaust shimmer and fading wingtip vapor.
 - The sky integrates single scattering through exponential molecular and aerosol
   density layers. Two moving cloud decks share a [weather system](sky/README.md) with sun shafts, rain and lightning. A second pass
@@ -123,9 +152,10 @@ air, or **2** then **T** three times from sunrise for night. Use **I** to see
 the gauges. To run the additional checks and fixed-route benchmark:
 
 ```sh
-for check in relief harbor cockpit lighting living waterfront weather airframe airport runway cinema pacific; do
+for check in relief harbor cockpit lighting living waterfront weather airframe airport runway cinema pacific activity chart pilot habitat immersion tides immersion_flight; do
   godot --headless -s "tests/$check.gd" || exit 1
 done
+BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/immersion_flight.gd
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/living.gd
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/pacific.gd
 XDG_DATA_HOME="$(mktemp -d)" BAY_TEST_PHOTO=1 godot --fixed-fps 60 --audio-driver Dummy -s tests/cinema.gd
@@ -138,3 +168,9 @@ rendered frame (24 warm-up frames, 150 samples). The Golden Gate pass samples ev
 18 m; the downtown and SFO passes sample every 13 m. They compare rendering
 costs, not real-time simulation of airspeed. The automated photo save check
 above uses an empty Linux data folder to avoid counting existing photos.
+
+On a Radeon 860M (Vulkan Forward+, Godot 4.8, Balanced, VSync off),
+median / 95th-percentile frame times in milliseconds were **9.87 / 10.83**
+at the Golden Gate, **9.21 / 9.76** downtown, **7.01 / 7.68** at SFO in
+fair weather and **7.24 / 8.86** for Rain at dusk. These are fixed-route
+samples, not guaranteed frame rates at other resolutions or presets.
