@@ -50,15 +50,26 @@ vec3 scattering(vec3 dir, float elevation) {
 #include "res://sky/clouds.gdshaderinc"
 #include "res://sky/beam.gdshaderinc"
 
-// Two world-anchored Coast Range profiles beyond the surveyed terrain.
-// The open Pacific stays clear. Heights and distances are in kilometres.
-float ridge(vec3 eye, vec3 d, float range_km, float scale) {
+// A broad summit and branching spurs. Use the same summit function on
+// the sunward side to distinguish illuminated faces from shaded folds.
+float summit(vec3 q) {
+	return noise3(q)*0.54 + noise3(q*2.7)*0.27 + noise3(q*7.9)*0.13;
+}
+
+// Two inland Coast Range profiles beyond the surveyed terrain.
+// Return silhouette coverage and light. Distances are in kilometres.
+vec2 ridge(vec3 eye, vec3 d, float range_km, float scale) {
 	vec3 p = eye + d*range_km;
 	float inland = smoothstep(-0.74,-0.23,p.x/range_km);
+	if (inland <= 0.0 || p.y > 2.0*scale) { return vec2(0.0); }
+	if (p.y < 0.0) { return vec2(inland,0.0); }
 	vec3 q = vec3(p.x*0.19,7.0,p.z*0.19);
-	float peaks = noise3(q)*0.54 + noise3(q*2.7)*0.27 + noise3(q*7.9)*0.13 + noise3(q*21.0)*0.06;
+	float broad = summit(q);
+	float peaks = broad + noise3(q*21.0)*0.04 + noise3(q*53.0)*0.02;
 	float height = (0.18 + peaks*peaks*1.72)*scale;
-	return inland*(1.0-smoothstep(height-0.045,height+0.045,p.y));
+	float slope = broad - summit(q+vec3(sun.x,0.0,sun.z)*0.063);
+	float facet = smoothstep(-0.06,0.09,slope)*smoothstep(0.0,height,p.y);
+	return vec2(inland*(1.0-smoothstep(height-0.024,height+0.024,p.y)),facet);
 }
 
 // Keep the low-sun disk out of the half-resolution pass. Its opacity
@@ -77,7 +88,10 @@ void sky() {
 		COLOR += flash*vec3(0.18,0.26,0.43);
 	} else if (AT_HALF_RES_PASS) {
 		vec3 eye = POSITION*0.001;
-		vec3 air = scattering(d, max(0.0,eye.y));
+		// At and below the horizon haze is opaque, and full night replaces
+		// daylight. Neither needs the nested atmospheric integration.
+		vec3 air = vec3(0.0);
+		if (d.y > 0.0 && night < 1.0) { air = scattering(d, max(0.0,eye.y)); }
 		float sunset = dusk * (0.25 + 0.75*mu*mu);
 		float haze = exp(-max(d.y,0.0)*6.8);
 		vec3 horizon = mix(vec3(0.49,0.64,0.82),vec3(1.65,0.50,0.15),sunset);
@@ -104,13 +118,14 @@ void sky() {
 		air = mix(air,vec3(0.14,0.19,0.26)*(1.0-0.91*night)*(0.64+0.36*haze),local);
 		float occlusion = 0.0;
 		if (d.y < 0.1) {
-			float distant = ridge(eye,d,49.0,1.85);
-			float foothills = ridge(eye,d,32.0,1.03);
+			vec2 distant = ridge(eye,d,49.0,1.85);
+			vec2 foothills = ridge(eye,d,32.0,1.03);
 			vec3 slate = mix(vec3(0.105,0.163,0.27),vec3(0.006,0.011,0.024),night);
+			vec3 glow = mix(vec3(0.13,0.15,0.12),vec3(0.36,0.13,0.04),dusk)*(1.0-night);
 			float clarity = (1.0-0.85*local)*(1.0-0.51*pow(mu,14.0));
-			air = mix(air,slate,distant*0.24*clarity);
-			air = mix(air,slate,foothills*0.38*clarity);
-			occlusion = max(distant,foothills);
+			air = mix(air,slate+glow*distant.y,distant.x*0.27*clarity);
+			air = mix(air,slate+glow*foothills.y,foothills.x*0.45*clarity);
+			occlusion = max(distant.x,foothills.x);
 		}
 		if (flash > 0.0) {
 			float pulse = max(0.0,dot(d,normalize(strike-eye)));

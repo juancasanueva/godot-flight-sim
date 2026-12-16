@@ -6,7 +6,14 @@ uniform vec3 strike;
 uniform float night = 0.0;
 #include "res://sky/cover.gdshaderinc"
 
-float cloud(vec3 p, bool high, bool detail) {
+float cover_bias(vec3 p) {
+	float coverage = noise3(vec3(p.x*0.19,3.8,p.z*0.19));
+	float band = front_strength(p.xz);
+	float rain = storm > 0.0 ? storm*mix(0.15,1.0,band)*rain_band(p.xz) : 0.0;
+	return (coverage-0.5)*0.38 + 0.12*(band-0.75) + 0.26*rain;
+}
+
+float cloud_density(vec3 p, bool high, bool detail, float bias) {
 	if (high) {
 		// Wind shear across a thinner, banded mid-level deck.
 		float h = (p.y-4.1)/1.15;
@@ -17,34 +24,53 @@ float cloud(vec3 p, bool high, bool detail) {
 		return max(f - 0.536 + storm*0.135 - 0.17*(1.0-profile),0.0)*profile*7.0;
 	}
 	float h = (p.y-1.35)/1.55;
-	float coverage = noise3(vec3(p.x*0.19,3.8,p.z*0.19));
 	float profile = smoothstep(0.0, 0.15, h) * (1.0-smoothstep(0.35,1.0,h));
 	vec3 q = p * vec3(0.55,0.93,0.55);
 	float f = noise3(q)*0.49 + noise3(q*2.15)*0.27 + noise3(q*4.5)*0.14;
+	float threshold = 0.537 + 0.29*(1.0-profile) - bias;
 	if (detail) {
+		// Even three maximum noise values add only 0.12. This skips
+		// erosion in clear air without dropping a single occupied sample.
+		if (f + 0.12 <= threshold) { return 0.0; }
 		// Curl and erode the fine scales around the larger convective lobes.
 		vec3 rim = q + vec3(0.47,0.25,-0.41)*(f-0.45);
 		f += noise3(rim*10.0)*0.075 + noise3(rim*23.0)*0.045 + noise3(rim*49.0)*0.02 - 0.02;
 	} else {
 		f += 0.05;
 	}
-	float band = front_strength(p.xz);
-	f += 0.12*(band-0.75);
-	float rain = storm > 0.0 ? storm*mix(0.15,1.0,band)*rain_band(p.xz) : 0.0;
-	return max(f - 0.537 + 0.26*rain + (coverage-0.5)*0.38 - 0.29*(1.0-profile),0.0) * profile * 12.0;
+	return max(f - threshold,0.0) * profile * 12.0;
 }
 
-// Integrate extinction toward the light. Resolve contact shadows first;
-// subsequent taps cover progressively more distance up to the cloud top.
-float optical_depth(vec3 p, bool high, float density) {
+// Also used by canopy reflections.
+float cloud(vec3 p, bool high, bool detail) {
+	return cloud_density(p, high, detail, high ? 0.0 : cover_bias(p));
+}
+
+float optical_depth(vec3 p, bool high, float density, float bias) {
 	float top = high ? 5.25 : 2.9;
 	float span = min((top-p.y)/max(sun.y,0.04),1.85);
-	float tau = 0.12*density;
-	if (samples >= 30) { tau += 0.32*cloud(p+sun*span*0.045,high,true); }
-	tau += cloud(p+sun*span*0.16,high,false)*0.72;
-	tau += cloud(p+sun*span*0.43,high,false);
-	if (!high) { tau += cloud(p+sun*span*0.79,false,false)*0.91; }
-	return tau*min(span*1.25,1.15);
+	vec3 ray = sun*span;
+	// Only the shadow ray interpolates the broad weather envelope.
+	// Keep every density tap and resample narrow rain bands in storms.
+	float end_bias = high ? 0.0 : cover_bias(p+ray*0.79);
+	// Weight each tap by its share of the path, not by sample count:
+	// switching the extra contact tap on must not darken the whole sky.
+	float tau = density*0.08;
+	if (samples >= 30) {
+		float contact = cloud_density(p+ray*0.045,high,true,mix(bias,end_bias,0.045/0.79));
+		tau = density*0.0225 + contact*0.08;
+	}
+	float near_bias = mix(bias,end_bias,0.16/0.79);
+	float far_bias = mix(bias,end_bias,0.43/0.79);
+	if (!high && storm > 0.0) {
+		near_bias = cover_bias(p+ray*0.16);
+		far_bias = cover_bias(p+ray*0.43);
+	}
+	float split = high ? 0.39 : 0.295;
+	tau += cloud_density(p+ray*0.16,high,false,near_bias)*(split-(samples >= 30 ? 0.1025 : 0.08));
+	tau += cloud_density(p+ray*(high ? 0.62 : 0.43),high,false,far_bias)*(high ? 0.61 : 0.315);
+	if (!high) { tau += cloud_density(p+ray*0.79,false,false,end_bias)*0.39; }
+	return tau*span*3.4;
 }
 
 vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
@@ -68,6 +94,9 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
 	float dusk = 1.0-smoothstep(0.09,0.37,sun.y);
 	vec3 ambient = mix(vec3(0.21,0.31,0.48),vec3(0.16,0.13,0.235),dusk);
 	vec3 direct = mix(vec3(1.38,1.28,1.15),vec3(1.86,0.67,0.34),dusk);
+	vec3 silver = mix(vec3(2.4,2.38,2.29),vec3(2.75,1.35,0.57),dusk)
+		* (0.36*phase+pow(mu,64.0))*(1.0-night);
+	float extinction = 3.4*(1.0-0.82*(1.0-storm)*pow(mu,48.0));
 	for (int i=0; i<steps; i++) {
 		float x = float(i+1)/float(steps);
 		float next_edge = mix(a,b,mix(x,x*x,focus));
@@ -75,24 +104,30 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
 		float t = edge + jitter*ds;
 		edge = next_edge;
 		vec3 p = eye + d*t + wind*drift;
-		float v = cloud(p,high,true);
+		float bias = high ? 0.0 : cover_bias(p);
+		float v = cloud_density(p,high,true,bias);
 		if (v > 0.005) {
-			float shadow = optical_depth(p,high,v);
+			float shadow = optical_depth(p,high,v,bias);
 			float lit = exp(-shadow);
 			float height = smoothstep(heights.x,heights.y,p.y);
 			vec3 indirect = ambient*(0.62+0.93*height) + vec3(0.10,0.065,0.05)*dusk;
-			indirect *= 0.70 + 0.30*exp(-0.45*shadow);
-			vec3 shade = indirect + direct*(0.48*lit+0.12*exp(-shadow*0.3))*(1.0+1.5*phase);
-			shade += vec3(1.7,0.54,0.12)*pow(mu,72.0)*lit;
+			float diffuse = exp(-0.32*shadow);
+			indirect *= 0.65 + 0.35*diffuse;
+			vec3 shade = indirect + direct*(0.48*lit+0.15*diffuse)*(1.0+1.15*phase);
+			// A backlit edge needs both a clear path to the sun and a
+			// translucent foreground. Dense cores stay in blue shade.
+			shade += silver*lit*trans*(1.0-smoothstep(0.16,1.45,v));
 			shade *= mix(vec3(1.0), vec3(0.019,0.035,0.064), night);
-			float local = storm*mix(0.25,1.0,front_strength((eye+d*t).xz+vec2(drift*0.013,0.0)));
-			shade = mix(shade, (shade*0.15 + vec3(0.013,0.025,0.053)*(1.0-night)),local);
+			if (storm > 0.0) {
+				float local = storm*mix(0.25,1.0,front_strength((eye+d*t).xz+vec2(drift*0.013,0.0)));
+				shade = mix(shade, (shade*0.15 + vec3(0.013,0.025,0.053)*(1.0-night)),local);
+			}
 			if (flash > 0.0) {
 				vec3 dist = (eye + d*t) - strike;
 				shade += vec3(1.9,2.1,3.8)*flash*exp(-dot(dist,dist)*0.18);
 			}
 			// Thin wisps near the sun transmit a warm forward-scattered halo.
-			float alpha = 1.0-exp(-v*ds*3.4*(1.0-0.82*(1.0-storm)*pow(mu,48.0)));
+			float alpha = 1.0-exp(-v*ds*extinction);
 			light += trans*alpha*mix(shade,col,1.0-exp(-0.026*t));
 			trans *= 1.0-alpha;
 			if (trans < 0.015) { break; }

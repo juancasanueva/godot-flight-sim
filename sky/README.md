@@ -45,11 +45,20 @@ water film instead of rendering a second view of the airport.
 
 The sky and a depth-clipped pass over opaque surfaces share a ray march through two
 separately drifting volumes at 1.35–2.9 and 4.1–5.25 km. The clear gap takes
-no samples. Inside a bank, samples cluster near the camera so the nearest
-wisps stay visible on long horizontal sightlines. Shadow samples spread out
-toward the sun, with an extra contact sample at 30 steps or more.
+no samples. At or below 1.35 km the depth pass is culled. Inside a bank,
+samples cluster near the camera so the nearest wisps stay visible on long
+horizontal sightlines. Low-deck samples skip fine erosion only where its
+maximum contribution would still leave clear air.
+
+Shadow samples spread out toward the sun, weighted by the length of cloud
+each sample represents. The additional contact sample at 30 steps or more
+shares that weight. Only the shadow ray interpolates the broad cloud cover;
+the visible volumes retain their full noise detail. Backlit, translucent
+edges catch a silver lining that warms at sunset.
+
 Haze thins rapidly above the marine layer. Two procedural inland ridges
-extend the horizon beyond the terrain; they are not surveyed or collidable.
+extend the horizon beyond the terrain. Their summits and sunlit folds
+are not surveyed or collidable.
 Sunbeams use the same moving shadow field as the ocean and
 terrain, including the southern peninsula around SFO. A fog volume handles the first 4.1 km and occlusion by nearby
 geometry; the half-resolution sky integrates the more distant shafts.
@@ -78,7 +87,8 @@ when the ridge is off screen, but the trace can miss narrow features.
 Bridges, ships and the skyline retain their separate reflection proxies.
 Performance skips the cloud and terrain traces.
 
-Run `godot --headless -s tests/fronts.gd` for the front, both cloud decks,
+Run `godot --headless -s tests/sky_live.gd` for depth-pass culling during replay
+and `godot --headless -s tests/fronts.gd` for the front, both cloud decks,
 weather replay and adaptive sample limits. Set `BAY_CAPTURE` to an existing
 directory and omit `--headless` to save views inside each deck and at dawn.
 After importing, run `godot --headless -s tests/bay_cinema.gd` to check

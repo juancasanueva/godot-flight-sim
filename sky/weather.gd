@@ -4,6 +4,7 @@ var sunlight := DirectionalLight3D.new()
 var atmosphere := ShaderMaterial.new()
 var ocean := ShaderMaterial.new()
 var cloud_tops := ShaderMaterial.new()
+var _cloud_layer := MeshInstance3D.new()
 var ground: ShaderMaterial
 var peninsula: ShaderMaterial
 var marine := ShaderMaterial.new()
@@ -110,15 +111,14 @@ func _ready() -> void:
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sea)
 	# Looking down above cloud base hits terrain, not the sky pass.
-	var layer := MeshInstance3D.new()
-	layer.mesh = QuadMesh.new()
-	layer.mesh.size = Vector2(2,2)
-	layer.extra_cull_margin = 90000
-	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_cloud_layer.mesh = QuadMesh.new()
+	_cloud_layer.mesh.size = Vector2(2,2)
+	_cloud_layer.extra_cull_margin = 90000
+	_cloud_layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cloud_tops.shader = preload("res://sky/cloud_tops.gdshader")
 	cloud_tops.set_shader_parameter("field", field)
-	layer.material_override = cloud_tops
-	add_child(layer)
+	_cloud_layer.material_override = cloud_tops
+	add_child(_cloud_layer)
 	set_hour(hour)
 
 func light_ground(material: ShaderMaterial, south: ShaderMaterial = null) -> void:
@@ -347,6 +347,9 @@ func shower_at(world: Vector3) -> float:
 	return storm*lerpf(0.15,1.0,front_at(world))*(0.17 + 0.06*band + 0.77*smoothstep(0.39,0.69,core))
 
 func visibility_at(eye: Vector3) -> void:
+	# Below cloud base the sky owns every cloud pixel. Do not schedule
+	# a full-resolution depth pass only to discard the whole screen.
+	_cloud_layer.visible = eye.y > 1350.0
 	local_front = front_at(eye)
 	var height := maxf(0,eye.y)
 	haze_factor = 0.19 + 0.58*exp(-height/2400) + 0.23*exp(-height/380)

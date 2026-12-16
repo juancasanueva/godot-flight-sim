@@ -15,13 +15,18 @@ uniform vec2 center_4 = vec2(100000.0);
 uniform vec2 center_5 = vec2(100000.0);
 uniform vec2 center_6 = vec2(100000.0);
 uniform vec2 center_7 = vec2(100000.0);
-uniform float page_reach = 2450.0;
+uniform float page_reach = 3500.0;
+uniform bool extra_pages = false;
 uniform vec3 page_camera;
+
+// Keep roughly a third of a mip more photo detail under minification.
+// Scale both derivatives together to retain the anisotropic footprint.
+const float PHOTO_GRAD = 0.8;
 
 vec3 page_sample(vec3 base, sampler2D page, vec2 offset) {
 	vec2 uv = offset / 1932.183 + 0.5;
-	vec2 dx = dFdx(uv);
-	vec2 dy = dFdy(uv);
+	vec2 dx = dFdx(uv) * PHOTO_GRAD;
+	vec2 dy = dFdy(uv) * PHOTO_GRAD;
 	float edge = max(abs(offset.x), abs(offset.y));
 	if (edge < 966.09) {
 		return mix(textureGrad(page, uv, dx, dy).rgb, base, smoothstep(959.0, 966.09, edge));
@@ -35,12 +40,12 @@ vec3 cached_photo(vec3 base, vec2 position) {
 	base = page_sample(base, page_1, position - center_1);
 	base = page_sample(base, page_2, position - center_2);
 	base = page_sample(base, page_3, position - center_3);
-	if (page_reach > 3000.0) {
+	if (extra_pages) {
 		base = page_sample(base, page_4, position - center_4);
 		base = page_sample(base, page_5, position - center_5);
 		base = page_sample(base, page_6, position - center_6);
 		base = page_sample(base, page_7, position - center_7);
 	}
 	float range_m = length(vec3(position - page_camera.xz, page_camera.y));
-	return mix(base, mosaic, smoothstep(0.48 * page_reach, 0.88 * page_reach, range_m));
+	return mix(base, mosaic, smoothstep(0.63 * page_reach, 0.95 * page_reach, range_m));
 }

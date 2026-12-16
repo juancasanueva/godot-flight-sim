@@ -30,7 +30,7 @@ func _nearest(camera: Vector3, quality: int) -> void:
 	_previous = camera
 	_quality = quality
 	_wanted.clear()
-	var range_m: float = [2000, 2450, 3800][quality]
+	var range_m: float = [2000, 3500, 4800][quality]
 	var position := Vector2(camera.x, camera.z)
 	var distances := {}
 	for center in _centers:
@@ -42,6 +42,7 @@ func _nearest(camera: Vector3, quality: int) -> void:
 	_wanted.resize(mini(2 << quality, _wanted.size()))
 	for material in _materials:
 		material.set_shader_parameter("page_reach", range_m)
+		material.set_shader_parameter("extra_pages", quality == 2)
 	for i in _resident.size():
 		if _resident[i] != EMPTY and (i >= (2 << quality) or not _wanted.has(_resident[i])):
 			_set_page(i, EMPTY, null)

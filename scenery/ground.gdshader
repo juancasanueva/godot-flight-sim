@@ -82,8 +82,8 @@ void vertex() {
 // Keep derivative calculations outside the branch so anisotropic filtering also works at borders.
 vec3 inset(vec3 base, sampler2D photo, vec2 tiles, vec2 origin, vec2 size) {
 	vec2 uv = (tiles - origin) / size;
-	vec2 dx = dFdx(uv);
-	vec2 dy = dFdy(uv);
+	vec2 dx = dFdx(uv) * PHOTO_GRAD;
+	vec2 dy = dFdy(uv) * PHOTO_GRAD;
 	vec2 edge = min(uv, 1.0 - uv) * size;
 	float distance_to_edge = min(edge.x, edge.y);
 	if (distance_to_edge > 0.0) {
@@ -95,7 +95,7 @@ vec3 inset(vec3 base, sampler2D photo, vec2 tiles, vec2 origin, vec2 size) {
 
 void fragment() {
 	vec2 tiles = UV * 80.0;
-	vec3 aerial = texture(bay, UV).rgb;
+	vec3 aerial = textureGrad(bay, UV, dFdx(UV) * PHOTO_GRAD, dFdy(UV) * PHOTO_GRAD).rgb;
 	aerial = inset(aerial, city, tiles, vec2(14.0, 32.0), vec2(32.0));
 	aerial = inset(aerial, marin, tiles, vec2(12.0, 28.0), vec2(16.0, 12.0));
 	aerial = inset(aerial, presidio, tiles, vec2(16.0, 42.0), vec2(16.0, 12.0));

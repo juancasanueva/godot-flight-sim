@@ -77,11 +77,19 @@ meet the edge of the airport inset.
 
 The nearest page loads first, at most one per frame. Performance retains
 two pages, Balanced up to four and Ultra up to eight, with centre search
-radii of 2.0, 2.45 and 3.8 km. Photos blend back to the wider mosaics
-with camera distance and at tile borders. Ultra extends the area showing
-the local zoom-16 imagery, not the underlying pixel resolution. Page slots are shared across the two terrain materials.
+radii of 2.0, 3.5 and 4.8 km. Photos blend back to the wider mosaics
+between 63% and 95% of that distance and at tile borders. The zoom-16
+pages and northern mosaics favour about a third of a mip more detail
+while retaining anisotropic filtering. This makes more of the existing
+photo resolution visible, not new survey data. Page slots are shared
+across the two terrain materials.
 At altitude or outside coverage the original mosaics remain available.
 There is no network access at runtime.
+
+The 30 and 60 m terrain grids now finish transitioning to coarser meshes
+at 10.2 and 19.6 km. Collision still reads the original elevation samples.
+Run `godot --headless -s tests/sky_live.gd` to check a page over the city,
+the distant Marin grid and flight clearance.
 
 ## Low passes
 

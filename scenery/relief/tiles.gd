@@ -5,7 +5,7 @@ extends RefCounted
 const FINE := Rect2i(6, 10, 9, 22) # zoom-15 tiles relative to the bay
 const CITY := Rect2i(12, 16, 12, 12) # downtown and Bay Bridge
 const MOVEMENT := 80.0
-const TRANSITIONS := [295.0, 520.0, 1400.0, 3200.0, 7800.0, 15600.0]
+const TRANSITIONS := [295.0, 520.0, 1400.0, 3200.0, 10200.0, 19600.0]
 # For each row of gate.png, columns whose maximum elevation is below
 # -3 m, including a 12-sample halo. No need to tessellate the sea floor.
 const SUBMERGED := [
