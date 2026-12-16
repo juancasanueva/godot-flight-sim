@@ -12,6 +12,7 @@ var plane := preload("res://flight/motion.gd").new()
 var obstacles := preload("res://flight/obstacles.gd").new()
 var bay := preload("res://scenery/bay.gd").new()
 var weather := preload("res://sky/weather.gd").new()
+var harbor := preload("res://scenery/harbor/harbor.gd").new()
 var jet := preload("res://models/jet.glb").instantiate()
 var bridge := preload("res://models/gate.glb").instantiate()
 var camera := Camera3D.new()
@@ -37,6 +38,8 @@ func _ready() -> void:
 	obstacles.build(bay)
 	bridge.rotation.y = 0.10
 	add_child(bridge)
+	add_child(harbor)
+	harbor.setup(bay, weather)
 	add_child(jet)
 	jet.add_child(effects)
 	camera.far = 60000

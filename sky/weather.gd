@@ -47,6 +47,9 @@ func _ready() -> void:
 	var sea := MeshInstance3D.new()
 	var surface := PlaneMesh.new()
 	surface.size = Vector2(140000, 140000)
+	surface.subdivide_width = 319
+	surface.subdivide_depth = 319
+	sea.extra_cull_margin = 2.0
 	surface.material = ocean
 	sea.mesh = surface
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

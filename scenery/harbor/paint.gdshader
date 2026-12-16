@@ -1,0 +1,18 @@
+shader_type spatial;
+
+uniform float night;
+
+void fragment() {
+	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	NORMAL = dot(n, VIEW) < 0.0 ? -n : n;
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.53;
+	if (COLOR.a < 0.25) {
+		// Headlights stay white even when instance paint darkens the body.
+		EMISSION = (COLOR.b > 0.005 ? vec3(1.0, 0.84, 0.54) : vec3(1.0, 0.024, 0.003))
+			* mix(0.45, 9.0, night);
+	} else if (COLOR.a < 0.75) {
+		EMISSION = vec3(1.0, 0.56, 0.21) * night;
+		ROUGHNESS = 0.21;
+	}
+}
