@@ -1,14 +1,14 @@
 shader_type spatial;
 
-uniform sampler2D relief : filter_linear, repeat_disable;
+#include "res://scenery/relief/height.gdshaderinc"
+
 uniform sampler2D bay : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D city : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D marin : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D presidio : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D downtown : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D micro : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec2 gate_uv;
-uniform float span;
+uniform float lod_limits[5];
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 
@@ -17,21 +17,40 @@ uniform vec3 sun = vec3(0.0);
 varying float altitude;
 varying float steepness;
 
-float elevation(vec2 uv) {
-	vec2 rg = textureLod(relief, uv, 0.0).rg;
-	return dot(rg, vec2(256.0, 1.0)) * (255.0 / 16.0) - 16.0;
-}
-
 void vertex() {
+	// Work on the same integer lattice on both sides of each patch.
+	// Use the main camera even in shadow passes. A vertex arriving at a
+	// parent grid point follows that point through later transitions.
 	vec2 position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-	UV = position / span + gate_uv;
-	altitude = elevation(UV);
+	float step_m = span / 10240.0;
+	vec2 origin = gate_uv * span - vec2(4.0 * step_m);
+	vec2 grid = round((position + origin) / step_m);
+	vec3 camera = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
+	camera.xz += origin;
+	for (int i = 0; i < 5; i++) {
+		float stride = float(2 << i);
+		vec2 parent = floor(grid / stride + 0.25) * stride;
+		vec2 point = grid * step_m;
+		float dist = length(vec3(point.x, 0.0, point.y) - camera);
+		float collapse = smoothstep(0.75 * lod_limits[i], lod_limits[i], dist);
+		if (i < 3) {
+			// Return to the base spacing at all four inset boundaries.
+			collapse = max(collapse, 1.0 - smoothstep(0.0, feather, edge_distance(point)));
+		}
+		grid = mix(grid, parent, collapse);
+	}
+	vec2 map = grid * step_m + vec2(4.0 * step_m);
+	float weight = smoothstep(0.0, feather, edge_distance(map));
+	map -= vec2(0.5 * step_m * weight); // fine texel centres
+	VERTEX.xz = map - gate_uv * span - MODEL_MATRIX[3].xz;
+	UV = map / span;
+	altitude = elevation(map);
 	VERTEX.y = altitude;
-	vec2 d = vec2(1.0 / 1280.0, 0.0);
+	vec2 d = vec2(mix(8.0, 1.0, weight) * step_m, 0.0);
 	NORMAL = normalize(vec3(
-		elevation(UV - d.xy) - elevation(UV + d.xy),
-		2.0 * span / 1280.0,
-		elevation(UV - d.yx) - elevation(UV + d.yx)));
+		elevation(map - d.xy) - elevation(map + d.xy),
+		2.0 * d.x,
+		elevation(map - d.yx) - elevation(map + d.yx)));
 	steepness = length(NORMAL.xz);
 }
 
@@ -64,7 +83,11 @@ void fragment() {
 	vec3 grain = texture(micro, p.yx / 94.0).grb - 0.5;
 	float grit = strata.b * 0.72 + grain.b * 0.52;
 	float grass = smoothstep(0.008, 0.053, aerial.g - aerial.b);
-	float rock = smoothstep(0.36, 0.69, steepness - 0.32 * strata.b);
+	// Project tilted beds in elevation as well as plan so steep walls
+	// retain detail even when several metres share one aerial texel.
+	vec2 face = vec2(p.x - 0.72 * p.y, altitude + 0.16 * p.x + 0.08 * p.y);
+	vec3 beds = texture(micro, face / vec2(80.0, 29.0) + strata.rg * 0.08).rgb - 0.5;
+	float rock = smoothstep(0.38, 0.72, steepness - 0.28 * strata.b + 0.16 * beds.b);
 	float shore = 1.0 - smoothstep(0.4, 3.8, altitude + 2.4 * grit);
 	float dry = smoothstep(0.3, 1.7, altitude + grit);
 	float detail = max(max(grass, rock), shore);
@@ -74,12 +97,13 @@ void fragment() {
 	vec3 land = aerial * mix(vec3(1.0), vec3(1.08, 1.04, 0.86), grass);
 	land = mix(land, vec3(0.25, 0.205, 0.147) * mix(0.46, 1.0, dry), shore);
 	vec3 stone = mix(vec3(0.085, 0.069, 0.064), vec3(0.27, 0.24, 0.215), 0.46 + strata.b);
-	land = mix(land, stone, rock * 0.82);
+	stone *= (1.0 + 1.25 * beds.b) * mix(0.44, 1.0, dry);
+	land = mix(land, stone, rock * 0.91);
 	ALBEDO = land * 0.72 * (1.0 + grit * (0.10 + detail * 0.72 + rock * 0.58));
 	if (sun.y > 0.0) {
 		ALBEDO *= cloud_light(vec3(p.x, altitude, p.y), sun, TIME);
 	}
 	vec2 gradient = (strata.rg + grain.rg * 0.67) * (detail * 0.32 + rock * 0.68);
-	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(gradient.x, 0.0, gradient.y));
-	ROUGHNESS = 0.94 - shore * (1.0 - dry) * 0.45;
+	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(gradient.x, rock * beds.g * 0.6, gradient.y));
+	ROUGHNESS = 0.94 - shore * (1.0 - dry) * (0.45 + 0.22 * rock);
 }

@@ -21,6 +21,12 @@ and north to south, without labels. Accessed 2026-12-16.
   Clamp to [−16, 1000] m, add 16, multiply by 16, round, and store the high
   and low bytes in red and green. Import losslessly without color conversion
   or mipmaps. Samples are approximately 30.19 m apart at the bridge.
+  `relief/gate.png` uses the same URL pattern at zoom 15, x=5230–5238,
+  y=12655–12664. The 90 tiles (2304 × 2560 samples) use identical packing.
+  Sample spacing is 3.77 m, not a claim about survey accuracy. To regenerate
+  `SUBMERGED` in `relief/tiles.gd`, list the zero-based columns in each row
+  whose entire 256² tile plus a 12-pixel margin within the mosaic is below
+  −3 m. These submerged tiles keep the base grid and cast no shadows.
 - USDA, USGS The National Map: Orthoimagery.
   [USGSImageryOnly](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
   (service refreshed June 2024; [NAIP imagery metadata](https://catalog.data.gov/dataset/national-agriculture-imagery-program-naip-imagery)).
@@ -28,6 +34,22 @@ and north to south, without labels. Accessed 2026-12-16.
   `bay.jpg`: zoom 14, x=2612–2631, y=6320–6339, resized from 5120² to 4096².
   `city.jpg`: zoom 15, x=5231–5246, y=12656–12671, 4096². Both are recompressed
   JPEG mosaics. The ground shader blends the inset across its edges.
+
+## Terrain detail
+
+The Gate inset spans the Marin cliffs and the Presidio. The ground and
+shoreline shaders share `relief/height.gdshaderinc`. The collision sampler
+in `bay.gd` uses the same bilinear heights and smooth 150 m blend at the
+inset edges. Flight clearance and placement always use the source data,
+not the camera-dependent mesh.
+
+The closest grid uses one vertex per sample. As distance grows, alternate
+rows and columns slide into the next grid before swapping meshes. The six
+spacings run from 3.77 to 120.76 m by powers of two; the base map starts
+at 30.19 m. Shadow passes follow the flight camera's grid. The material
+projects tilted rock strata on steep slopes and darkens wet stone near
+the water. Check heights, shadows and grid transitions with
+`godot --headless --path . -s tests/relief.gd` after import.
 
 ## Limits
 
