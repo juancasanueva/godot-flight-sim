@@ -22,6 +22,7 @@ var audio := preload("res://flight/pilot/soundscape.gd").new()
 var book := preload("res://flight/activity/logbook.gd").new()
 var beacon := preload("res://flight/activity/beacon.gd").new()
 var chart := preload("res://flight/activity/chart.gd").new()
+var presentation := preload("res://sky/immersion/presentation.gd").new()
 var plane := preload("res://flight/motion.gd").new()
 var obstacles := preload("res://flight/obstacles.gd").new()
 var bay := preload("res://scenery/bay.gd").new()
@@ -80,6 +81,8 @@ func _ready() -> void:
 	add_child(panel)
 	add_child(hud)
 	add_child(chart)
+	add_child(presentation)
+	presentation.setup(self)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start(0)
 
@@ -238,6 +241,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			sync_lights()
 		KEY_F:
 			weather.env.volumetric_fog_enabled = not weather.env.volumetric_fog_enabled
+		KEY_K:
+			var quality := (presentation.quality + 1) % 3
+			presentation.set_quality(quality)
+			cinema.notice(["Performance","Balanced","Ultra"][quality])
 		KEY_N:
 			audio.enabled = not audio.enabled
 			cinema.notice("Airport radio on" if audio.enabled else "Airport radio off")
@@ -272,6 +279,8 @@ func _physics_process(dt: float) -> void:
 			stick[i] = axes[i]
 	var throttle := held(KEY_W)-held(KEY_S)
 	runway.step(plane, dt, stick, throttle if throttle != 0 else pad.power())
+	if not (runway.rolling or runway.assist or runway.hard_contact):
+		plane.position += presentation.wind * dt
 	place_jet()
 	cinema.record(plane)
 	var p := plane.position
@@ -323,6 +332,7 @@ func _process(dt: float) -> void:
 		camera.translate_object_local(Vector3(sin(clock*42),cos(clock*55),0)*bump*(0.012 if instruments else 0.06))
 		if pad.device >= 0 and pad.device in Input.get_connected_joypads():
 			Input.start_joy_vibration(pad.device,minf(bump*0.42,1),minf(bump*0.18,1),0.07)
+	presentation.update(dt)
 	beacon.visible = show_hud and not cinema.replay and not cinema.photo and not cinema.tracking
 	if beacon.visible:
 		beacon.refresh(book,camera.position)

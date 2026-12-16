@@ -3,16 +3,16 @@ render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
 
 uniform float intensity;
 uniform float night;
+uniform vec3 streak = vec3(-5.5,-21.0,1.5);
 varying float strength;
 
 void vertex() {
-	// Wrap world-space drops through a moving neighbourhood. Only the
-	// ribbon width faces the eye; gravity stays upright during a roll.
-	vec3 fall = vec3(5.5,-21.0,1.5);
+	// Keep the lattice in world space; expose ribbons along relative motion.
+	vec3 fall = vec3(-5.5,-21.0,1.5);
 	vec3 offset = mod(MODEL_MATRIX[3].xyz + TIME*fall - CAMERA_POSITION_WORLD, 40.0) - 20.0;
 	float distance = length(offset);
-	vec3 side = normalize(cross(offset,fall));
-	vec3 p = offset + fall*VERTEX.y*0.038 + side*VERTEX.x*0.031;
+	vec3 side = normalize(cross(offset,streak));
+	vec3 p = offset + streak*VERTEX.y*min(0.026,1.3/length(streak)) + side*VERTEX.x*0.026;
 	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX)*p,1.0);
 	strength = smoothstep(2.5,6.0,distance) * (1.0-smoothstep(14.0,20.0,distance));
 	strength *= 1.0-smoothstep(1310.0,2140.0,CAMERA_POSITION_WORLD.y);

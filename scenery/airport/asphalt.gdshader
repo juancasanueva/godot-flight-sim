@@ -3,6 +3,32 @@ uniform float span;
 uniform bool taxi;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform float night;
+uniform float wetness;
+uniform vec3 contact;
+varying vec3 world;
+
+void vertex() {
+	world = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+}
+
+// Project the mirrored bulbs (37 cm below the plane), then broaden their
+// footprints along the runway to suggest ripples in shallow standing water.
+vec3 reflections(vec2 m, vec3 ray, float breakup) {
+	if (taxi && span < 100.0) { return vec3(0.0); }
+	vec2 reflected = m + ray.xz*0.37/max(-ray.y,0.5);
+	float along = reflected.y+0.5*span;
+	float dx = taxi ? reflected.x : abs(reflected.x)-30.0;
+	float dy = mod(along-10.0+19.5,39.0)-19.5;
+	vec3 lamps = taxi ? vec3(0.09,0.53,1.0) : vec3(1.0,0.84,0.56);
+	lamps *= exp(-dx*dx*0.87-abs(dy)*0.23)*step(-5.0,along)*step(along,span);
+	if (!taxi) {
+		float d = mod(reflected.x+1.5,3.0)-1.5;
+		vec3 ends = along < span*0.5 ? vec3(0.15,1.0,0.46) : vec3(1.0,0.11,0.04);
+		lamps += ends*exp(-abs(min(along,span-along))*0.17-2.0*d*d)*step(abs(reflected.x),28.0);
+	}
+	return lamps*breakup;
+}
+
 void fragment() {
 	vec2 m = (UV-0.5)*vec2(taxi?22.0:61.0,span);
 	float x = abs(m.x);
@@ -31,4 +57,18 @@ void fragment() {
 	}
 	EMISSION = ALBEDO * night * 0.075;
 	ROUGHNESS = 0.86;
+	if (wetness > 0.0) {
+		float pool = texture(grain,m*vec2(0.0011,0.0007)).b + texture_grain*0.27;
+		float water = min(1.0,wetness*1.56)*(0.55+0.45*smoothstep(0.45,0.58,pool));
+		ALBEDO *= 1.0-0.62*water;
+		ROUGHNESS = mix(0.61,0.085,water);
+		vec3 ray = transpose(mat3(MODEL_MATRIX))*(world-CAMERA_POSITION_WORLD);
+		EMISSION += reflections(m,ray,max(0.0,1.0+texture_grain*2.7))*water*1.75;
+	}
+	if (contact.y > 0.0) {
+		vec2 gap = (world.xz-contact.xz)*vec2(0.18,0.27);
+		float occlusion = exp(-dot(gap,gap))*exp(-max(0.0,contact.y-world.y-2.0)*0.32);
+		AO = 1.0-occlusion*0.88;
+		ALBEDO *= 1.0-occlusion*0.54;
+	}
 }

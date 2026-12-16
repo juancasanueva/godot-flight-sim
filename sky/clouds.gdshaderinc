@@ -1,4 +1,6 @@
 uniform float storm;
+uniform float drift;
+uniform int samples = 30;
 uniform float flash;
 uniform vec3 strike;
 uniform float night = 0.0;
@@ -19,7 +21,8 @@ float cloud(vec3 p, bool high, bool detail) {
 	vec3 q = p * vec3(0.55,0.93,0.55);
 	float f = noise3(q)*0.49 + noise3(q*2.15)*0.27 + noise3(q*4.5)*0.14;
 	f += detail ? noise3(q*10.0)*0.066 + noise3(q*23.0)*0.034 : 0.05;
-	return max(f - 0.537 + 0.185*storm + (coverage-0.5)*0.38 - 0.29*(1.0-profile),0.0) * profile * 12.0;
+	float band = 0.78 + 0.22*sin(p.x*2.7 + p.z*1.3 + sin(p.z*2.2));
+	return max(f - 0.537 + 0.185*storm*band + (coverage-0.5)*0.38 - 0.29*(1.0-profile),0.0) * profile * 12.0;
 }
 
 vec4 deck(vec3 col, vec3 eye, vec3 d, bool high) {
@@ -30,7 +33,7 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high) {
 	float a = max(min(limits.x,limits.y),0.0);
 	float b = min(max(limits.x,limits.y),32.0);
 	if (b <= a) { return vec4(0.0); }
-	int steps = high ? 13 : 30;
+	int steps = high ? (samples*4+9)/10 : samples;
 	float ds = (b-a)/float(steps);
 	float jitter = textureLod(field, d.xy * 5.79, 0.0).b;
 	vec3 light = vec3(0.0);
@@ -42,7 +45,7 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high) {
 	vec3 direct = mix(vec3(1.38,1.28,1.15),vec3(1.86,0.67,0.34),dusk);
 	for (int i=0; i<steps; i++) {
 		float t = a + (float(i)+jitter) * ds;
-		vec3 p = eye + d*t + wind*TIME;
+		vec3 p = eye + d*t + wind*drift;
 		float v = cloud(p,high,true);
 		if (v > 0.005) {
 			float shadow = cloud(p+sun*0.18,high,false)*0.92 + cloud(p+sun*0.55,high,false)*1.17;

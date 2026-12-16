@@ -20,6 +20,11 @@ var until_strike := 0.0
 var age := 0.0
 var direction := Vector3.RIGHT
 var warmth := 0.0
+var drift := 0.0
+var volume: Image
+var haze_factor := 1.0
+var cloud_amount := 0.0
+var haze := Color.WHITE
 
 func _ready() -> void:
 	var field := noise_field()
@@ -161,9 +166,9 @@ func update_lighting(flash := 0.0) -> void:
 	sunlight.light_color = light.lerp(Color("bbceff"),storm*0.53+flash*0.43)
 	sunlight.light_energy = lerpf(lerpf(1.86,2.9,warmth),0.26,night)*(1-0.8*storm) + flash*1.1
 	env.tonemap_exposure = lerpf(lerpf(0.93,0.72,warmth),0.91,night)
-	var haze := Color("aea6b6").lerp(Color("94adc7"),warmth).lerp(Color("697a90"),storm)
-	env.fog_light_color = haze.lerp(Color("283654"),night).lerp(Color("a0afdc"),flash*0.47)
-	env.fog_density = 0.000046 + storm*0.000122
+	haze = Color("aea6b6").lerp(Color("94adc7"),warmth).lerp(Color("697a90"),storm)
+	haze = haze.lerp(Color("283654"),night).lerp(Color("a0afdc"),flash*0.47)
+	_apply_visibility()
 	env.adjustment_saturation = lerpf(1.09,1.02,warmth) - storm*0.14
 	env.adjustment_contrast = lerpf(lerpf(1.045,1.025,warmth),1.0,night)
 	env.glow_intensity = lerpf(0.64,0.78,night)
@@ -185,6 +190,9 @@ func set_weather(index: int) -> void:
 	update_lighting()
 
 func _process(dt: float) -> void:
+	drift += dt
+	for material in [atmosphere, cloud_tops]:
+		material.set_shader_parameter("drift", drift)
 	if cycling:
 		set_hour(hour + dt*0.1)
 	if not rain.visible:
@@ -222,4 +230,56 @@ func noise_field() -> ImageTexture:
 			c.g = image.get_pixel((x+37)%256, (y+17)%256).r
 			image.set_pixel(x, y, c)
 	image.generate_mipmaps()
+	volume = image
 	return ImageTexture.create_from_image(image)
+
+# Sample the four packed RG texels used by cover.gdshaderinc. This runs at
+# the eye only, inside one of the two decks; never read back the GPU texture.
+func _noise(p: Vector3) -> float:
+	var i := Vector3i(p.floor())
+	var f := p - p.floor()
+	f = f*f*(Vector3.ONE*3 - f*2)
+	var x := (i.x + 37*i.y) & 255
+	var z := (i.z + 17*i.y) & 255
+	var u := (x+1) & 255
+	var v := (z+1) & 255
+	var a := volume.get_pixel(x,z).lerp(volume.get_pixel(u,z),f.x)
+	var b := volume.get_pixel(x,v).lerp(volume.get_pixel(u,v),f.x)
+	var rg := a.lerp(b,f.z)
+	return lerpf(rg.r,rg.g,f.y)
+
+# Long, broken bands sweep west with the low cloud layer.
+func rain_at(world: Vector3) -> float:
+	var p := world*0.001 + Vector3.RIGHT*drift*0.013
+	return storm*(0.78 + 0.22*sin(p.x*2.7 + p.z*1.3 + sin(p.z*2.2)))
+
+func visibility_at(eye: Vector3) -> void:
+	haze_factor = 0.19 + 0.81*exp(-maxf(0,eye.y)/2400)
+	cloud_amount = smoothstep(0.01,0.65,_cloud(eye))
+	_apply_visibility()
+
+func _apply_visibility() -> void:
+	env.fog_density = (0.000046 + storm*0.000122)*haze_factor + cloud_amount*0.011
+	var mist := Color("b9cada").lerp(Color("344366"),night_amount)
+	env.fog_light_color = haze.lerp(mist, cloud_amount*0.75)
+	env.fog_sky_affect = cloud_amount*0.92
+
+# Mirror the density profiles in clouds.gdshaderinc, including gaps and wind shear.
+func _cloud(world: Vector3) -> float:
+	var p := world*0.001
+	if p.y > 4.1 and p.y < 5.25:
+		var h := (p.y-4.1)/1.15
+		var profile := smoothstep(0,0.28,h)*(1-smoothstep(0.62,1,h))
+		var q := (p + Vector3(0.027,0,0.011)*drift)*Vector3(0.34,1.8,0.73)
+		var f := _noise(q)*0.58 + _noise(q*2.35)*0.29 + _noise(q*6.9)*0.13
+		return (f-0.536 + storm*0.135 - 0.17*(1-profile))*profile*7
+	if p.y <= 1.35 or p.y >= 2.9:
+		return 0
+	p.x += drift*0.013
+	var h := (p.y-1.35)/1.55
+	var profile := smoothstep(0,0.15,h)*(1-smoothstep(0.35,1,h))
+	var coverage := _noise(Vector3(p.x*0.19,3.8,p.z*0.19))
+	var q := p*Vector3(0.55,0.93,0.55)
+	var f := _noise(q)*0.49 + _noise(q*2.15)*0.27 + _noise(q*4.5)*0.14
+	f += _noise(q*10)*0.066 + _noise(q*23)*0.034
+	return (f-0.537 + 0.185*rain_at(world) + (coverage-0.5)*0.38 - 0.29*(1-profile))*profile*12
