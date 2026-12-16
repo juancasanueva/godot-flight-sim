@@ -100,7 +100,7 @@ func _display(airframe: String) -> void:
 			leg.door.position.y -= EAGLE_LIFT
 	stage.place_shadows(gear.get_node("NoseGear/Wheel").global_position,
 		gear.get_node("StarboardGear/Wheel").global_position, 0.42 if effects.trim.airframe == "Hornet" else 0.0)
-	effects.set_livery(livery)
+	effects.set_livery(get_parent().fleet.paint_for(effects.trim.airframe,livery))
 	if airframe != effects.trim.airframe:
 		choices.erase(airframe)
 
@@ -355,7 +355,7 @@ func _overlay() -> void:
 				HORIZONTAL_ALIGNMENT_CENTER, slot.size.x, 18, ink)
 			if i == 0 or i == choices.size() - 1:
 				_text(slot.position + Vector2(11 if i == 0 else 109,28), "←" if i == 0 else "→",18,ink)
-	_text(Vector2(52,147),effects.livery_name(livery),19,Hud.CLOUD)
+	_text(Vector2(52,147),effects.livery_name(effects.livery),19,Hud.CLOUD)
 	_text(Vector2(size.x-222,62),"ESC    Return",18,Hud.CLOUD,true)
 	_text(Vector2(size.x-222,98),"O    " + ("Close canopy" if canopy_open else "Open canopy"),17,Hud.CLOUD)
 	_text(Vector2(size.x-222,128),"T     " + stage.LIGHTING[stage.lighting],17,Hud.CLOUD)

@@ -37,6 +37,7 @@ var jet := preload("res://flight/airframe/aircraft.gd").create()
 var bridge := preload("res://models/gate.glb").instantiate()
 var camera := Camera3D.new()
 var panel := preload("res://flight/cockpit/interior.gd").new()
+var fleet := preload("res://flight/director/fleet.gd").new()
 var settings := preload("res://flight/settings/menu.gd").new()
 var monitor := preload("res://flight/settings/monitor.gd").new()
 var controls := preload("res://flight/controls.gd").new()
@@ -97,6 +98,7 @@ func _ready() -> void:
 	add_child(monitor)
 	add_child(settings)
 	settings.restore()
+	fleet.restore(self)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start(0)
 	if "--benchmark" in OS.get_cmdline_user_args():
@@ -171,13 +173,14 @@ func _attach_aircraft() -> void:
 	effects.shimmer.set_shader_parameter("field", weather.atmosphere.get_shader_parameter("field"))
 
 func _switch_aircraft(airframe: String) -> void:
-	var paint := effects.livery
+	var paint := fleet.paint_for(airframe, effects.livery)
 	var extension := effects.trim.extension
 	jet.free()
 	jet = preload("res://flight/airframe/aircraft.gd").create(airframe)
 	effects = preload("res://flight/effects.gd").new()
 	_attach_aircraft()
 	effects.set_livery(paint)
+	settings.values[7] = paint
 	effects.trim.extension = extension
 	effects.trim.update(0, extension > 0.5, 0, false)
 	place_jet()
@@ -189,6 +192,7 @@ func _open_hangar() -> void:
 	prepare_overlay()
 	if not hangar:
 		hangar = Hangar.new()
+		hangar.loadout.selected = fleet.artwork
 		add_child(hangar)
 		hangar.closed.connect(_leave_hangar)
 	hangar.open(effects.livery)
@@ -197,6 +201,8 @@ func _leave_hangar(launch: bool) -> void:
 	if hangar.effects.trim.airframe != effects.trim.airframe:
 		_switch_aircraft(hangar.effects.trim.airframe)
 	hangar.loadout.apply(jet)
+	if not fleet.remember_artwork(hangar.loadout.selected):
+		cinema.notice("Could not save hangar selection")
 	if launch and state != FLYING:
 		toggle()
 	move_camera(0)

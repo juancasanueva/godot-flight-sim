@@ -14,16 +14,17 @@ pauses the live flight.
 
 - Click a name or press **← / →** to cycle through the F-16 and any installed
   F/A-18F, F-15EX or F-15E. Leaving the hangar applies your selection, including on **Esc**.
-  Switching aircraft keeps your position and paint slot but starts a fresh
-  replay recording. Inspecting the same aircraft keeps the existing replay.
+  Switching aircraft keeps your position and starts a fresh replay recording.
+  Each aircraft remembers the paint saved in **F2**. Until you save one,
+  it uses the current finish. Inspecting the same aircraft keeps the existing replay.
 - Drag with either mouse button to orbit. Scroll to zoom.
 - **1** frames the aircraft, **2** the canopy, **3** the gear, **4** the exhaust.
 - On the [F-15E](../../models/README.md#local-strike-eagle), click **Loadout**
   or press **5** to open or close the panel. Click each item to preview it,
   or use **L / C / R** for the left, centre and right tanks, **B / W** for
   body and wing artwork, and **P** for pods. **0** clears all six options.
-  You can still orbit and zoom. The selection carries into flight and lasts
-  until you change it or restart. It affects appearance only.
+  You can still orbit and zoom. Leaving the hangar saves the selection to
+  `user://bay-fleet.json` alongside aircraft paints. These are cosmetic only.
 - **O** opens or closes the display canopy. It closes for departure.
 - **T** cycles Studio, Sunset and Blue hour, independently of flight weather.
 - **F** hides the interface for framing. Orbit, zoom, **1–4**, **O** and **T**

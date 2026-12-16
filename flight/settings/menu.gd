@@ -55,8 +55,12 @@ func switch(tab: bool) -> void:
 
 func done(keep: bool) -> void:
 	if keep:
+		var game := get_parent()
 		if not save():
 			message = "Could not save preferences. Try again or cancel."
+			return
+		if values[7] != original[7] and not game.fleet.remember_paint(game.effects.trim.airframe, values[7]):
+			message = "Settings saved, but aircraft paint could not be saved. Try again."
 			return
 	else:
 		values = original

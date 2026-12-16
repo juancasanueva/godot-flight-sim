@@ -1,5 +1,5 @@
 extends RefCounted
-## Cosmetic selection for this session. The preview and flight have separate meshes.
+## Cosmetic selection restored when the hangar opens. The preview and flight have separate meshes.
 
 const Hud := preload("res://flight/hud.gd")
 const PARTS := ["TankLeft", "TankCenter", "TankRight", "BodyArt", "WingArt", "PodArt"]

@@ -17,6 +17,8 @@ func test() -> void:
 	game = load("res://flight.tscn").instantiate()
 	screen.add_child(game)
 	game.set_physics_process(false)
+	game.fleet.path = "user://test-loadout-%d.json" % Time.get_ticks_usec()
+	game.fleet.artwork = 0
 	key(KEY_TAB)
 	var room = game.hangar
 	key(KEY_5)
@@ -81,4 +83,5 @@ func test() -> void:
 	key(KEY_0)
 	key(KEY_SPACE)
 	check_parts(live, 0, "Clean flight on resume")
+	DirAccess.remove_absolute(game.fleet.path)
 	quit(1 if failed else 0)
