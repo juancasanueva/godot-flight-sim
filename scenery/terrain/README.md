@@ -1,4 +1,4 @@
-# Golden Gate and downtown detail
+# Bay landscape detail
 
 These are offline USGS zoom-16 aerial insets (approximately 1.89 m per texel
 at the bridge, versus 3.77 m for the city and 9.43 m for the outer bay).
@@ -20,10 +20,13 @@ Each image is a mosaic of the original 256 × 256 tiles with a light unsharp
 mask, encoded as JPEG at quality 91, then imported with GPU compression and
 mipmaps. The shader blends back to the wider imagery at the edges.
 
-- `groves.png`: Marin above Presidio, each reduced to 512 × 384 cells. Dark
-  vegetation (G < 0.346, G > 1.03 R, B < 0.79 G in normalized sRGB) gets a
-  canopy value of min(1, (0.37 − G) × 8). One jittered tree per nonzero cell
-  above 6 m, not a survey of individual trees. Trees are visual only.
+- `groves.png`: 864 × 2112 cells across the relief inset. The base and
+  city imagery, overlaid with the Marin and Presidio mosaics, are sampled
+  at 96 cells per zoom-15 tile (~10 m). Dark vegetation (G < 89,
+  G > 1.03 R, B < 0.79 G in 8-bit sRGB) gets a canopy value of
+  min(255, (95 − G) × 8). One jittered tree per nonzero cell above 6 m.
+  Cypress, pine and eucalyptus stands are inferred, not a survey of
+  individual trees. Trees are visual only.
 - `micro.png`: original seamless synthetic height field made from periodic
   fractal noise and two anisotropic ridged layers. Red and green hold the
   centered horizontal slopes; blue holds relative elevation. The shader
@@ -33,6 +36,32 @@ mipmaps. The shader blends back to the wider imagery at the edges.
 Run `godot --headless --path . --script tests/terrain.gd` after import to
 check the insets and tree batches. For visual checks, fly low over the north
 bridge approach, the Presidio and the downtown waterfront.
+
+## Coastal relief, forests and parks
+
+Fly north from Ocean Beach past Golden Gate Park’s two windmills, Lincoln
+Park, the Presidio and the Marin cliffs. The same 3.77 m elevation grid
+now extends into southern Marin and down past Twin Peaks. It covers this
+corridor, not the entire Bay. Outside the inset the base DEM still applies.
+
+- `../relief/gate.png`: 198 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)
+  from the public Terrarium archive, zoom 15, x=5230–5238, y=12650–12671,
+  retrieved 2026-12-16. The original 90 tiles are unchanged. The additional
+  108 use the [same encoding and source credits](../README.md): USGS 3DEP,
+  GMTED2010, SRTM and NOAA ETOPO1. See [attribution terms](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+  The grid, placement, flight clearance, shoreline and traffic share this
+  single inset and 150 m edge blend.
+- `turf.png`: a mask aligned to the Presidio aerial, at half its resolution.
+  Red selects mown lawns and fairways by color within traced park and golf
+  boundaries. Green and blue mark illustrative putting greens and bunkers.
+  The flag sites in `parks.gd` use the original aerial's pixel coordinates.
+  The holes and windmills are artistic details, not surveyed geometry.
+- Faceted rock clusters sample steep coastal slopes. The Pacific beaches
+  use finer sand ripples and a wet tideline. Balanced and Ultra add a
+  drifting residual foam layer to the incoming breakers.
+
+Run `godot --headless -s tests/landscape.gd` after import for north/south
+elevation samples, tree populations, outcrops and park landmarks.
 
 ## Local streaming
 

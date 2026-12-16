@@ -12,6 +12,7 @@ uniform sampler2D presidio : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D downtown : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D strait : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D port : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D turf : filter_linear_mipmap, repeat_disable;
 uniform sampler2D micro : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float lod_limits[5];
 uniform sampler2D field : repeat_enable, filter_linear;
@@ -98,6 +99,12 @@ void fragment() {
 	float rock = smoothstep(0.38, 0.72, steepness - 0.28 * strata.b + 0.16 * beds.b);
 	float shore = 1.0 - smoothstep(0.4, 3.8, altitude + 2.4 * grit);
 	float dry = smoothstep(0.3, 1.7, altitude + grit);
+	// Wind-combed sand only on the Pacific side. Mip it out before
+	// the spacing projects to less than two fragments.
+	float beach = (1.0 - smoothstep(-1600.0, -600.0, p.x)) *
+			(1.0 - smoothstep(0.10, 0.39, steepness)) * (1.0 - smoothstep(1.3, 5.2, altitude));
+	float ripple = p.x * 13.0 + p.y * 2.0 + strata.b * 17.0 + grain.b * 4.0;
+	float dunes = sin(ripple) * (1.0 - smoothstep(1.0, 3.14, fwidth(ripple)));
 	float detail = max(max(grass, rock), shore);
 
 	// Preserve streets and rooftops. Break up green hills and expose stone
@@ -107,6 +114,17 @@ void fragment() {
 	vec3 stone = mix(vec3(0.085, 0.069, 0.064), vec3(0.27, 0.24, 0.215), 0.46 + strata.b);
 	stone *= (1.0 + 1.25 * beds.b) * mix(0.44, 1.0, dry);
 	land = mix(land, stone, rock * 0.91);
+	vec3 sand = mix(vec3(0.16, 0.117, 0.076), vec3(0.55, 0.43, 0.29), dry);
+	land = mix(land, sand * (1.0 + dunes * 0.11), beach);
+
+	// Fairway mowing lines follow the course, not the camera. The two
+	// smaller channels mark putting surfaces and adjacent sand traps.
+	vec3 course = texture(turf, (tiles - vec2(16.0, 42.0)) / vec2(16.0, 12.0)).rgb;
+	float mower = dot(p, vec2(0.43, 0.29));
+	float stripes = sin(mower) * (1.0 - smoothstep(1.0, 3.14, fwidth(mower)));
+	land = mix(land, vec3(0.133, 0.209, 0.043) * (1.0 + 0.15 * stripes), course.r * 0.69);
+	land = mix(land, vec3(0.225, 0.344, 0.081), course.g);
+	land = mix(land, vec3(0.51, 0.445, 0.32), course.b);
 	ALBEDO = land * 0.72 * (1.0 + grit * (0.10 + detail * 0.72 + rock * 0.58));
 	if (sun.y > 0.0) {
 		ALBEDO *= cloud_light(vec3(p.x, altitude, p.y), sun, TIME);

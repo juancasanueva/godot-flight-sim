@@ -140,6 +140,18 @@ void fragment() {
 				float swash = 1.0-smoothstep(1.0,11.0,edge);
 				float froth = smoothstep(-0.74,0.26,chop.y+streak*0.52);
 				foam = (1.0-smoothstep(15.0,62.0,edge)) * (0.18+0.92*breaker+swash) * froth;
+				if (quality > 0) {
+					// Advect the lace left behind the breaker back down the beach.
+					vec2 normal = grad / max(coast, 0.001);
+					vec2 wash = p + normal * (2.8 * sin(TIME * 0.93) + 2.5 * chop.x);
+					vec2 bubbles = textureLod(field, wash / 64.0, 0.0).rb;
+					float remnants = smoothstep(0.39, 0.67, bubbles.r + 0.31 * chop.x);
+					float runup = 1.0 - smoothstep(4.0, 15.0, edge + 6.0 * bubbles.g);
+					float rim = smoothstep(0.74, 0.98, crest + bubbles.g * 0.15);
+					foam *= 0.42 + 0.43 * remnants;
+					foam += (remnants * (0.24 + 0.38 * rim) + 0.28 * runup) *
+							(1.0 - smoothstep(10.0, 43.0, edge));
+				}
 				foam *= smoothstep(0.22,1.1,coast);
 			}
 			if (quality > 0 && ray.y < 0.48 && map.y < span) {

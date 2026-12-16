@@ -22,7 +22,7 @@ and north to south, without labels. Accessed 2026-12-16.
   and low bytes in red and green. Import losslessly without color conversion
   or mipmaps. Samples are approximately 30.19 m apart at the bridge.
   `relief/gate.png` uses the same URL pattern at zoom 15, x=5230–5238,
-  y=12655–12664. The 90 tiles (2304 × 2560 samples) use identical packing.
+  y=12650–12671. The 198 tiles (2304 × 5632 samples) use identical packing.
   Sample spacing is 3.77 m, not a claim about survey accuracy. To regenerate
   `SUBMERGED` in `relief/tiles.gd`, list the zero-based columns in each row
   whose entire 256² tile plus a 12-pixel margin within the mosaic is below

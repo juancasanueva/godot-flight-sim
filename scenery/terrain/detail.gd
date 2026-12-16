@@ -5,10 +5,12 @@ const PRESIDIO := preload("res://scenery/terrain/presidio.jpg")
 const DOWNTOWN := preload("res://scenery/terrain/downtown.jpg")
 const MICRO := preload("res://scenery/terrain/micro.png")
 const GROVES := preload("res://scenery/terrain/groves.png")
-const MASK_SIZE := Vector2i(512, 384)
+const SPECIES := ["Cypress", "Pine", "Eucalyptus"]
+const LEAVES := [Color(0.078, 0.105, 0.026), Color(0.026, 0.066, 0.034), Color(0.091, 0.141, 0.086)]
+const PATCH := 96
 
 
-var _groves: Array[MultiMeshInstance3D] = []
+var _groves: Dictionary[MultiMeshInstance3D, int] = {}
 var _trees: Array[ArrayMesh] = []
 var _previous := Vector3.INF
 var _quality := -1
@@ -21,31 +23,36 @@ func apply(bay: Node3D, material: ShaderMaterial) -> void:
 	material.set_shader_parameter("presidio", PRESIDIO)
 	material.set_shader_parameter("downtown", DOWNTOWN)
 	material.set_shader_parameter("micro", MICRO)
-	# Each half of the mask samples a zoom-16 inset at 32 cells per tile.
 	var mask := GROVES.get_image()
-	_trees = [_tree(0), _tree(1), _tree(2)]
+	for species in SPECIES.size():
+		for level in 3:
+			_trees.append(_tree(level, species))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1873
-	var tile: float = bay.SPAN / 80.0
-	for region in 2:
-		var offset := Vector2(12, 28) if region == 0 else Vector2(16, 42)
-		var origin: Vector2 = offset * tile - bay.ORIGIN
-		for row in range(0, MASK_SIZE.y, 64):
-			for col in range(0, MASK_SIZE.x, 64):
-				_patch(bay, mask, rng, origin, tile / 32.0, Vector2i(col, row), region * MASK_SIZE.y)
+	var origin: Vector2 = bay.FINE_START - bay.ORIGIN
+	var spacing: float = bay.FINE_SIZE.x / mask.get_width()
+	for row in range(0, mask.get_height(), PATCH):
+		for col in range(0, mask.get_width(), PATCH):
+			_patch(bay, mask, rng, origin, spacing, Vector2i(col, row))
 	_grass = _cover(bay, rng, false)
 	_rocks = _cover(bay, rng, true)
+	_outcrops(bay, rng)
+	preload("res://scenery/terrain/parks.gd").new().build(bay)
+
+
+class Stand:
+	var poses: Array[Transform3D] = []
+	var colors := PackedColorArray()
 
 
 func _patch(
 		bay: Node3D, mask: Image, rng: RandomNumberGenerator,
-		origin: Vector2, cell_size: float, start: Vector2i, mask_row: int
+		origin: Vector2, cell_size: float, start: Vector2i
 ) -> void:
-	var poses: Array[Transform3D] = []
-	var colors := PackedColorArray()
-	for y in range(start.y, start.y + 64):
-		for x in range(start.x, start.x + 64):
-			var shade := mask.get_pixel(x, mask_row + y).r
+	var stands := [Stand.new(), Stand.new(), Stand.new()]
+	for y in range(start.y, start.y + PATCH):
+		for x in range(start.x, start.x + PATCH):
+			var shade := mask.get_pixel(x, y).r
 			if shade == 0.0:
 				continue
 			var cell := Vector2(x + rng.randf(), y + rng.randf())
@@ -53,19 +60,29 @@ func _patch(
 			var ground: float = bay.height_at(p.x, p.y)
 			if ground < 6.0:
 				continue
-			var width := rng.randf_range(8.0, 15.0)
-			var height := rng.randf_range(9.0, 18.0) * (0.72 + 0.51 * shade)
-			var axes := Basis(Vector3.UP, rng.randf() * TAU)
+			# Wind-shaped cypresses on the exposed coast, more pines inland.
+			var stand_mix := rng.randf() + sin(p.x / 141.0 + cos(p.y / 82.0)) * 0.13
+			var species := 0 if stand_mix < (0.56 if p.x < -1400 else 0.27) else (1 if stand_mix < 0.74 else 2)
+			var width := rng.randf_range(7.0, 13.0)
+			var height := rng.randf_range(10.0, 18.0) * (0.72 + 0.51 * shade)
 			var size := Vector3(width, height, width)
+			size.y *= [0.85, 1.22, 1.43][species]
+			var axes := Basis(Vector3.UP, rng.randf() * TAU)
 			var center := Vector3(p.x, ground, p.y)
-			poses.append(Transform3D(axes.scaled_local(size), center))
-			var leaves := Color(0.095, 0.128, 0.038).lerp(Color(0.033, 0.076, 0.042), shade)
-			colors.append(leaves * rng.randf_range(0.76, 1.24))
-	if not poses.is_empty():
-		_groves.append(bay._scatter(_trees[2], poses, colors, 5100.0))
+			var stand: Stand = stands[species]
+			stand.poses.append(Transform3D(axes.scaled_local(size), center))
+			stand.colors.append(LEAVES[species] * rng.randf_range(0.68, 1.17))
+	for species in SPECIES.size():
+		var stand: Stand = stands[species]
+		if stand.poses.is_empty():
+			continue
+		var first := 3 * species
+		var batch: MultiMeshInstance3D = bay._scatter(_trees[first + 2], stand.poses, stand.colors, 5100)
+		batch.name = "%s_%d_%d" % [SPECIES[species], start.x, start.y]
+		_groves[batch] = first
 
 
-static func _tree(level: int) -> ArrayMesh:
+static func _tree(level: int, species: int) -> ArrayMesh:
 	# Several offset crowns and a buried trunk form one opaque instanced surface.
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -73,7 +90,7 @@ static func _tree(level: int) -> ArrayMesh:
 	trunk.radial_segments = 4
 	trunk.cap_top = false
 	trunk.cap_bottom = false
-	trunk.bottom_radius = 0.052
+	trunk.bottom_radius = 0.038
 	trunk.top_radius = 0.014
 	trunk.height = 0.85
 	if level < 2:
@@ -81,9 +98,21 @@ static func _tree(level: int) -> ArrayMesh:
 	var crown := SphereMesh.new()
 	crown.radial_segments = 7 if level == 0 else 5
 	crown.rings = 1 if level == 2 else 2
-	if level == 2:
-		surface.append_from(crown, 0, Transform3D(Basis.IDENTITY.scaled(Vector3(1.05, 0.94, 1.0)), Vector3(0, 0.59, 0)))
-	for lobe in [11, 4, 0][level]:
+	if species == 1:
+		var pine := CylinderMesh.new()
+		pine.radial_segments = 7 if level == 0 else 5
+		pine.top_radius = 0.02
+		var layers: int = [6, 3, 1][level]
+		for i in layers:
+			var t := i / float(layers)
+			pine.bottom_radius = 0.49 - t * 0.29
+			pine.height = minf(0.83 - t * 0.63, 0.83 if level == 2 else 0.35)
+			var center := Vector3.UP * (0.22 + t * 0.65 + pine.height * 0.5)
+			surface.append_from(pine, 0, Transform3D(Basis(Vector3.UP, i * 0.6), center))
+	elif level == 2:
+		var size := Vector3(1.11, 0.81, 1.0) if species == 0 else Vector3(0.88, 0.69, 0.9)
+		surface.append_from(crown, 0, Transform3D(Basis.IDENTITY.scaled(size), Vector3(0, 0.64, 0)))
+	for lobe in (0 if species == 1 else [8, 4, 0][level]):
 		var axis := Basis(Vector3.UP, 2.0944 * lobe)
 		var size := Vector3(0.61, 0.49, 0.56)
 		var center := axis * Vector3(0.26, 0.46 + lobe * 0.073, 0.0)
@@ -94,6 +123,10 @@ static func _tree(level: int) -> ArrayMesh:
 			axis = Basis(Vector3.UP, 2.4 * lobe)
 			size = Vector3(0.39, 0.33, 0.29)
 			center = axis * Vector3(0.38, 0.55 + 0.21 * sin(lobe * 0.89), 0.0)
+		if species == 2:
+			center.y = 0.3 + center.y * 0.65
+			center.x += 0.16 * sin(lobe * 0.6)
+			size *= Vector3(0.82, 0.69, 0.83)
 		surface.append_from(crown, 0, Transform3D(axis.scaled_local(size), center))
 	var foliage := ShaderMaterial.new()
 	foliage.shader = preload("res://scenery/terrain/foliage.gdshader")
@@ -110,9 +143,10 @@ func update(camera: Vector3, quality: int) -> void:
 	var scale: float = [0.69, 1.0, 1.36][quality]
 	for grove in _groves:
 		var distance := camera.distance_to(grove.get_aabb().get_center()) / scale
-		var level := 0 if distance < 890 else (1 if distance < 1810 else 2)
-		if grove.multimesh.mesh != _trees[level]:
-			grove.multimesh.mesh = _trees[level]
+		var level := 0 if distance < 770 else (1 if distance < 1810 else 2)
+		var mesh := _trees[_groves[grove] + level]
+		if grove.multimesh.mesh != mesh:
+			grove.multimesh.mesh = mesh
 		grove.visibility_range_end = 5100 * scale
 		grove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if level == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	# Cover is wrapped around the view in the shader. Skip both draws when
@@ -164,3 +198,33 @@ func _cover(bay: Node3D, rng: RandomNumberGenerator, stone: bool) -> MultiMeshIn
 	if not stone:
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return batch
+
+
+func _outcrops(bay: Node3D, rng: RandomNumberGenerator) -> void:
+	var crag := CylinderMesh.new()
+	crag.radial_segments = 5
+	crag.top_radius = 0.20
+	crag.bottom_radius = 0.59
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scenery/terrain/schist.gdshader")
+	material.set_shader_parameter("micro", MICRO)
+	crag.material = material
+	# Embed slanted stacks in steep coastal faces, outside the flat beach.
+	for zone in [Rect2(-5450, -1800, 4950, 1540), Rect2(-3250, 1600, 2950, 2660)]:
+		var stones := Stand.new()
+		for i in 8400:
+			var p: Vector2 = zone.position + Vector2(rng.randf(), rng.randf()) * zone.size
+			var h: float = bay.height_at(p.x, p.y)
+			if h < 0.4 or h > 67:
+				continue
+			var drop := Vector2(bay.height_at(p.x + 8, p.y) - h, bay.height_at(p.x, p.y + 8) - h)
+			if drop.length() < 5.2:
+				continue
+			var axes := Basis(Vector3.UP, -drop.angle()) * Basis(Vector3.FORWARD, rng.randf_range(0.1, 0.63))
+			var width := rng.randf_range(4.0, 15.0)
+			var size := Vector3(width, rng.randf_range(3.0, 9.0), width * 1.6)
+			stones.poses.append(Transform3D(axes.scaled_local(size), Vector3(p.x, h - 3.9, p.y)))
+			stones.colors.append(Color("766b5a").lerp(Color("403c39"), rng.randf()).srgb_to_linear())
+		var batch: MultiMeshInstance3D = bay._scatter(crag, stones.poses, stones.colors, 4700)
+		if batch:
+			batch.name = "Outcrop_%d" % zone.position.x

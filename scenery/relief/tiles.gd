@@ -2,14 +2,16 @@ extends RefCounted
 ## Share a few grids across all tiles, including the inset. The vertex shader
 ## collapses alternate rows before a swap, so neighbours need no skirts.
 
-const FINE := Rect2i(6, 15, 9, 10) # zoom-15 tiles relative to the bay
+const FINE := Rect2i(6, 10, 9, 22) # zoom-15 tiles relative to the bay
 const MOVEMENT := 80.0
 const TRANSITIONS := [520.0, 1400.0, 3200.0, 7800.0, 15600.0]
 # For each row of gate.png, columns whose maximum elevation is below
 # -3 m, including a 12-sample halo. No need to tessellate the sea floor.
 const SUBMERGED := [
+	[8], [], [], [], [],
 	[], [6, 7], [7, 8], [7, 8], [7, 8],
 	[2, 6, 7, 8], [0, 2, 3, 4], [0, 1, 2, 3, 4], [0, 1], [0, 1],
+	[0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1],
 ]
 
 
@@ -27,7 +29,7 @@ func build(bay: Node3D, material: ShaderMaterial) -> void:
 	var tile: float = bay.SPAN / 40.0
 	var origin: Vector2 = bay.ORIGIN - Vector2.ONE * bay.PIXEL * 0.5
 	material.set_shader_parameter("lod_limits", PackedFloat32Array(TRANSITIONS))
-	# Keep large patches for the distant hills; subdivide only at the Gate.
+	# Keep large patches for the distant hills; subdivide across the high-resolution corridor.
 	for y in range(0, 40, 4):
 		for x in range(0, 40, 4):
 			var block := Rect2i(x, y, 4, 4)
