@@ -4,6 +4,7 @@ uniform sampler2D livery : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D wear : filter_linear_mipmap_anisotropic;
 uniform sampler2D rivets : hint_normal, filter_linear_mipmap_anisotropic;
 uniform int scheme = 0;
+#include "res://flight/airframe/surfaces.gdshaderinc"
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 #include "res://sky/cover.gdshaderinc"
@@ -11,10 +12,11 @@ uniform vec3 sun = vec3(0.0);
 varying float daylight;
 
 void vertex() {
+	deflect(VERTEX, NORMAL, TANGENT, BINORMAL);
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	daylight = 1.0;
 	if (sun.y > 0.0 && world.y < 2900.0) {
-		float shade = cloud_light(world, sun, TIME);
+		float shade = cloud_light(world, sun, cloud_time);
 		daylight = mix(shade, 1.0, smoothstep(1800.0, 2900.0, world.y));
 	}
 }

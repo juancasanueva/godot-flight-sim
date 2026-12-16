@@ -14,6 +14,7 @@ var heading: int
 var power: int
 var pitch: float
 var bank: float
+var climb: float
 var low: bool
 var night: bool
 var light: Color
@@ -35,6 +36,7 @@ func update_flight(plane: RefCounted, clearance: float, after_dark: bool) -> voi
 	power = roundi(plane.throttle * 100)
 	pitch = plane.pitch
 	bank = plane.roll
+	climb = plane.speed * sin(pitch)
 	low = clearance < 65
 	night = after_dark
 	queue_redraw()
@@ -148,6 +150,14 @@ func dial(center: Vector2, title: String, unit: String, reading: int, limit: flo
 	label(Vector2(0,-24), title, 14, MINT)
 	label(Vector2(0,13), str(reading), 32, light)
 	label(Vector2(0,44), unit, 14, MINT)
+	if unit == "FT":
+		# Compress steep climbs rather than pinning the index at the stop.
+		var marker := Vector2(49, -tanh(climb / 45.0) * 25)
+		draw_line(Vector2(50,-26), Vector2(50,26), LIP, 3, true)
+		for i in range(-2,3):
+			var p := Vector2(50, i * 12)
+			draw_line(p, p + Vector2(5 if i == 0 else 3, 0), light, 1, true)
+		draw_colored_polygon([marker, marker + Vector2(-6,-4), marker + Vector2(-6,4)], MINT)
 	draw_arc(Vector2.ZERO, 69, 1.15, 2.0, 24, LIP, 3, true)
 	glass(78)
 

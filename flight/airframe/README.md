@@ -13,7 +13,11 @@ fade over four seconds. Enter photo mode during a turn to freeze the flow.
   The shader follows the same flex angle as the moving wing.
 - **Trails:** `flight/vapor.gd` samples both tips from a shared pose history.
   Each sample stores the cumulative wind at emission, so only subsequent
-  air movement affects its position. Clear the history on replay seeks.
+  air movement affects its position. Replay restores the sampled ribbon on seeks.
+- **Control surfaces:** banking moves the wing tabs and the trailing edge
+  of the upright fin; pitch moves the two tail planes. The fin shares the
+  body mesh. `surfaces.gdshaderinc` bends both the paint and the trim using
+  the fin profile in `models/build.py`. These poses never steer the jet.
 
 Run `godot --headless -s tests/airflow.gd` after asset import. Repeat without
 `--headless` to check shader compilation on the graphics device.

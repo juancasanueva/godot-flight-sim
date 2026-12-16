@@ -10,6 +10,7 @@ var vapor := ShaderMaterial.new()
 var clock := 0.0
 var extension := 0.0
 var finish := ShaderMaterial.new()
+var joints := ShaderMaterial.new()
 var glass := ShaderMaterial.new()
 var tabs: Array[MeshInstance3D] = []
 var tails: Array[MeshInstance3D] = []
@@ -28,6 +29,7 @@ func _ready() -> void:
 	helmet = jet.get_node("Helmet")
 	helmet.reparent(pilot)
 	finish.shader = preload("res://flight/airframe/finish.gdshader")
+	joints.shader = preload("res://flight/airframe/surfaces.gdshader")
 	glass.shader = preload("res://flight/airframe/bubble.gdshader")
 	for name in ["jet", "PortTail", "StarboardTail", "PortTab", "StarboardTab", "PortWing", "StarboardWing"]:
 		var part := jet.get_node(name) as MeshInstance3D
@@ -45,6 +47,9 @@ func _ready() -> void:
 				finish.set_shader_parameter("wear", paint.roughness_texture)
 				finish.set_shader_parameter("rivets", paint.normal_texture)
 				part.set_surface_override_material(i, finish)
+			elif name == "jet" and paint.resource_name == "Joints":
+				joints.set_shader_parameter("tint", paint.albedo_color)
+				part.set_surface_override_material(i, joints)
 			elif paint.resource_name == "Amber smoke":
 				part.set_surface_override_material(i, glass)
 	add_child(gear)
@@ -82,6 +87,7 @@ func environment(weather: Node3D, bay: Node3D) -> void:
 func animate(plane: RefCounted, dt: float) -> void:
 	if sky:
 		finish.set_shader_parameter("sun", sky.direction)
+		finish.set_shader_parameter("cloud_time", sky.drift)
 		glass.set_shader_parameter("sun", sky.direction)
 		glass.set_shader_parameter("drift", sky.drift)
 		glass.set_shader_parameter("storm", sky.storm)
@@ -113,6 +119,9 @@ func animate(plane: RefCounted, dt: float) -> void:
 
 func pose(pitch: float, bank: float) -> void:
 	# Pose directly from arcade attitude so replays don't need an animation clock.
+	var rudder := 0.46 * clampf(bank, -1.0, 1.0)
+	finish.set_shader_parameter("rudder", rudder)
+	joints.set_shader_parameter("rudder", rudder)
 	var flex := 0.039 * smoothstep(0.0, 1.36, absf(bank))
 	vapor.set_shader_parameter("flex", flex)
 	for i in wings.size():

@@ -7,6 +7,7 @@ uniform vec3 eye;
 uniform sampler2D outside : hint_screen_texture, filter_linear, repeat_disable;
 uniform float travel;
 uniform float rain;
+uniform float dust;
 
 varying vec3 local;
 void vertex() {
@@ -51,6 +52,16 @@ void fragment() {
 	float scuffs = pow(max(0.0,grooves.x*grooves.y),4.0);
 	vec3 sky = vec3(0.42,0.68,1.0) * (0.008 + edge*edge*0.49);
 	vec3 shine = vec3(1.0,0.72,0.4) * (flare + scuffs*(0.01+0.19*pow(light,4.0)));
+	// Fine grit and dried splash rings stick to the bubble, not the camera.
+	vec2 cells = p * 42.0;
+	float seed = fract(sin(dot(floor(cells), vec2(17.91, 23.88))) * 783.41);
+	vec2 center = 0.2 + 0.6 * fract(seed * vec2(11.0, 29.0));
+	float radius = length(fract(cells) - center);
+	float grit = 1.0 - smoothstep(0.01, 0.073, radius);
+	float stain = 1.0 - smoothstep(0.0, 0.035, abs(radius - 0.14));
+	float residue = grit * smoothstep(0.67, 1.0, seed) + 0.21 * stain * step(0.95, seed);
+	shine += vec3(1.0, 0.89, 0.71) * dust * residue * (0.15 + 0.81 * light * light)
+		* (1.0 - 0.9 * rain);
 	// Reflect the local eye ray in the curved glass and intersect the
 	// dashboard plane. A head shift slides the reflected instruments.
 	vec3 radii = vec3(1.46, 1.49, 2.45);
