@@ -14,9 +14,9 @@ func test() -> void:
 	var strike := ResourceLoader.exists("res://models/local/strike.glb")
 	var strike_gear := {}
 	var strike_height := 0.0
-	key(KEY_LEFT)
-	for later in ["Barak", "Flanker", "Tomcat"]:
-		if room.choices.has(later):
+	var target := "Strike" if strike else "Eagle"
+	if room.choices.has(target):
+		for i in room.choices.size() - room.choices.find(target):
 			key(KEY_LEFT)
 	if strike:
 		strike_height = room.effects.plume.global_position.y
@@ -60,12 +60,8 @@ func test() -> void:
 		key(i)
 		room.advance(1.0)
 		await shot("eagle-view-" + str(i - KEY_0))
-	key(KEY_RIGHT)
-	if strike:
+	for i in room.choices.size() - room.choices.find("Eagle"):
 		key(KEY_RIGHT)
-	for later in ["Tomcat", "Flanker", "Barak"]:
-		if room.choices.has(later):
-			key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Right wraps to Falcon")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -95,12 +91,8 @@ func test() -> void:
 	await shot("eagle-flight")
 	var pose: Transform3D = game.jet.transform
 	key(KEY_TAB)
-	key(KEY_RIGHT)
-	if strike:
+	for i in room.choices.size() - room.choices.find("Eagle"):
 		key(KEY_RIGHT)
-	for later in ["Tomcat", "Flanker", "Barak"]:
-		if room.choices.has(later):
-			key(KEY_RIGHT)
 	key(KEY_ESCAPE)
 	check(game.effects.trim.airframe == "Falcon" and game.jet.transform == pose, "Switch back without respawn")
 	quit(1 if failed else 0)

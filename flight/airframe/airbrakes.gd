@@ -37,6 +37,9 @@ func setup(airframe: String, local_body: bool) -> void:
 		"Eagle", "Strike":
 			var crown := 1.25 if airframe == "Strike" else 0.93
 			_door(Vector3(0, crown, -0.45), 1.18, 2.85, 55)
+		"Fulcrum":
+			_door(Vector3(0, .03, 5.26), .69, 1.33, 55)
+			_door(Vector3(0, -.30, 5.26), .61, 1.19, -45)
 		"Tomcat":
 			_door(Vector3(0, 0.32, 7.0), 1.38, 1.69, 65)
 			for side in [-1, 1]:

@@ -49,7 +49,8 @@ func test() -> void:
 	for model in ["Barak", "Falcon"]:
 		click(room._slot(room.choices.find(model)).get_center())
 		check(room.effects.trim.airframe == model, "Mouse selects " + model)
-	key(KEY_LEFT)
+	for i in room.choices.size() - room.choices.find("Barak"):
+		key(KEY_LEFT)
 	if room.effects.trim.airframe != "Barak":
 		push_error("Select the Barak II from the Falcon")
 		quit(1)

@@ -8,12 +8,13 @@ const STRIKE := "res://models/local/strike.glb"
 const TOMCAT := "res://models/local/tomcat.glb"
 const FLANKER := "res://models/local/flanker.glb"
 const BARAK := "res://models/local/barak.glb"
+const FULCRUM := "res://models/local/fulcrum.glb"
 const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE,
-	"Tomcat": TOMCAT, "Flanker": FLANKER, "Barak": BARAK}
+	"Tomcat": TOMCAT, "Flanker": FLANKER, "Barak": BARAK, "Fulcrum": FULCRUM}
 const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle",
-	"Tomcat": "Tomcat", "Flanker": "Flanker", "Barak": "Barak II"}
+	"Tomcat": "Tomcat", "Flanker": "Flanker", "Barak": "Barak II", "Fulcrum": "Fulcrum"}
 const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E",
-	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C"}
+	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C", "Fulcrum": "MiG-29"}
 const LEGS := ["Nose", "Port", "Starboard"]
 const GEAR_PARTS := ["Gear", "Wheel", "Door"]
 
@@ -39,7 +40,7 @@ static func create(prefix := "Falcon") -> Node3D:
 				_fit_strike_gear(model)
 			elif prefix == "Barak" and ResourceLoader.exists(LOCAL):
 				_fit_falcon_gear(model)
-			elif prefix == "Flanker":
+			elif prefix in ["Flanker", "Fulcrum"]:
 				preload("res://flight/airframe/flanker_stores.gd").fit(model)
 			return model
 	if prefix != "Falcon":
@@ -100,7 +101,9 @@ static func _compatible(model: Node3D, prefix: String) -> bool:
 	var parts := [prefix + "Body", prefix + "Canopy", "Pilot", "Helmet"]
 	if prefix == "Barak":
 		parts.append_array(["BarakDeck", "BarakTip", "BarakOuter", "BarakTanks", "BarakCenter"])
-	if prefix in ["Falcon", "Hornet", "Flanker"]:
+	if prefix == "Fulcrum":
+		parts.append_array(["FulcrumDeck", "FulcrumRails", "FulcrumHud", "FulcrumLenses"])
+	if prefix in ["Falcon", "Hornet", "Flanker", "Fulcrum"]:
 		parts.append(prefix + "Closed")
 	if prefix in ["Hornet", "Eagle", "Strike", "Tomcat"]:
 		parts.append_array(["RearPilot", "RearHelmet"])

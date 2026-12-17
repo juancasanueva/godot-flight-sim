@@ -18,6 +18,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Strike": _strike(s)
 			"Tomcat": _tomcat(s)
 			"Flanker": _flanker(s)
+			"Fulcrum": _fulcrum(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 
@@ -103,6 +104,21 @@ func _flanker(s: int) -> void:
 	for i in 6:
 		_box(s*(.154+i*.046), -.37, -.601, .03, .018, .014, STEEL if i else SEAL)
 	_knob(s*.412, -.37, .015, SEAL)
+
+func _fulcrum(s: int) -> void:
+	# Round instruments flank the horizon; the auxiliary faces sit in
+	# recessed boxes under the sloped shoulders of the blue-green panel.
+	var enamel := Color("44797a")
+	_box(s*.271, -.292, -.638, .336, .224, .059, enamel)
+	_box(s*.195, -.173, -.615, .186, .016, .07, SEAL)
+	_box(s*.36, -.194, -.625, .161, .016, .067, BODY, -s*.24)
+	_round(s, .195, -.269, .144, STEEL)
+	_box(s*.361, -.285, -.607, .138, .126, .023, SEAL)
+	_face(s, true, .361, -.285, .122)
+	for i in 4:
+		_knob(s*(.139+i*.038), -.371, .011, SEAL)
+	for i in 3:
+		_box(s*(.314+i*.044), -.372, -.60, .034, .012, .012, Color("f6ae45") if i == 0 else STEEL)
 
 func _round(s: int, x: float, y: float, size: float, rim: Color) -> void:
 	_knob(x*s, y, size*.54, rim)

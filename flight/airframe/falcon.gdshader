@@ -9,6 +9,7 @@ uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 uniform int scheme = 0;
 uniform bool twin = false;
+uniform bool fulcrum = false;
 uniform bool diffuse_only = false;
 uniform float pitch;
 uniform float flex;
@@ -43,6 +44,10 @@ void fragment() {
 	vec3 base = texture(livery, UV).rgb;
 	vec2 orm = diffuse_only ? vec2(0.55, 0.12) : texture(wear, UV).gb;
 	vec3 local = twin ? (shell - vec3(0.0, 0.55, 0.0)) / vec3(1.38, 1.0, 1.21) : shell;
+	// The MiG's low wing sits below the other twins' paint mask.
+	if (fulcrum) {
+		local.y = shell.y;
+	}
 	if (scheme > 0 && local.y > -0.28 && local.z < 6.1 && local.z > -5.8) {
 		bool fin = local.y > 0.95 && local.z > 2.0;
 		vec2 p = vec2(fin ? 8.0 + local.y : abs(local.x) + 0.35, local.z);

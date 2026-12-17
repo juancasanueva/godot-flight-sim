@@ -9,12 +9,12 @@ const PIVOTS := {
 	"Barak": Vector2(.71, -2.64),
 	"Hornet": Vector2(1.424, -1.426), "Eagle": Vector2(1.248, -2.171),
 	"Strike": Vector2(1.572, -2.196), "Tomcat": Vector2(1.043, -1.932),
-	"Flanker": Vector2(1.888, -4.393)
+	"Flanker": Vector2(1.888, -4.393), "Fulcrum": Vector2(1.148, -2.365)
 }
 const SEAMS := {
 	"Hornet": Vector2(.23, -4.392), "Eagle": Vector2(.29, -5.120),
 	"Strike": Vector2(.27, -5.095), "Tomcat": Vector2(.36, -5.156),
-	"Flanker": Vector2(.44, -5.364)
+	"Flanker": Vector2(.44, -5.364), "Fulcrum": Vector2(.26, -3.60)
 }
 
 var model: String
@@ -114,7 +114,7 @@ func _surface(mesh: ArrayMesh, arrays: Array, material: Material) -> void:
 # Find connected trim islands in the cockpit region. Join coincident UV
 # seams only for the lookup; the original normals, UVs and indices survive.
 func _islands(points: PackedVector3Array, indices: PackedInt32Array, body: bool) -> Dictionary:
-	var weld := not body or model in ["Barak", "Eagle", "Strike", "Tomcat"]
+	var weld := not body or model in ["Fulcrum", "Barak", "Eagle", "Strike", "Tomcat"]
 	var roots := {}
 	var links := {}
 	var positions := {}
@@ -193,6 +193,12 @@ func _frame(bounds: AABB, body: bool, a: Vector3, b: Vector3, c: Vector3) -> boo
 			var mirrors := lo.y > 1.1 and lo.z > -5.63 and hi.z < -5.47
 			var rear_mirror := lo.y > 1.55 and lo.z > -4.10 and hi.z < -3.97
 			return (span.z > 3.6 and hi.y > 1.64) or mirrors or rear_mirror
+		"Fulcrum":
+			# The arch shares the fixed windshield's forward edge. Lift its
+			# aft half, both sill strips and the three mirrors, not the HUD.
+			var mirror := lo.z > -3.85 and hi.z < -3.64 and lo.y > .85
+			return mirror or (span.z > 1 and hi.y > 1.1 and _behind(a, b, c, -3.617)
+				and p.z < -2.35 and p.y > .768 + .056 * (p.z + 3.72))
 		"Flanker":
 			if body:
 				return lo.z > -6.1 and hi.z < -4.32 and lo.y > 1.67

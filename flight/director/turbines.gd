@@ -12,6 +12,7 @@ const LINERS := {
 	"Strike": Vector2(.30, .32),
 	"Tomcat": Vector2(.45, .55),
 	"Flanker": Vector2(.36, .44),
+	"Fulcrum": Vector2(.33, .39),
 }
 const BLADES := 18
 var rotors: Array[MeshInstance3D] = []

@@ -7,6 +7,9 @@ const HINGES := {
 	"Falcon": {"Flaperon": [Vector3(1.036,-.061,2.172), Vector3(3.473,-.021,2.569)]},
 	"Barak": {"Flaperon": [Vector3(1.090,-.059,1.917), Vector3(3.604,-.053,2.490)]},
 	"Flanker": {"Flaperon": [Vector3(2.234,.827,3.783), Vector3(5.297,.771,4.882)]},
+	"Fulcrum": {
+		"Flap": [Vector3(1.778,-.01,3.58), Vector3(3.60,-.09,4.03)],
+		"Aileron": [Vector3(3.602,-.09,4.06), Vector3(4.901,-.15,4.475)]},
 	"Eagle": {
 		"Flap": [Vector3(2.05,.425,4.364), Vector3(3.913,.425,4.38)],
 		"Aileron": [Vector3(3.921,.430,4.382), Vector3(5.634,.421,5.110)]},
@@ -19,7 +22,7 @@ const HINGES := {
 }
 # Visual travel limits in degrees: differential roll, landing droop.
 const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": Vector2(15,24),
-	"Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32)}
+	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32)}
 
 class WingPanel extends MeshInstance3D:
 	var pivot: Vector3
@@ -139,6 +142,7 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 	var result := PackedInt32Array()
 	var falcon := model == "Falcon"
 	var barak := model == "Barak"
+	var fulcrum := model == "Fulcrum"
 	for j in range(0, indices.size(), 3):
 		var a := points[indices[j]]
 		# Discard the fuselage and forward wing before building adjacency.
@@ -148,6 +152,9 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 		elif barak:
 			# Separate flaperon islands below the other aircraft's wing plane.
 			if a.z < 1.9 or a.z > 3 or absf(a.x) < 1 or a.y < -.17 or a.y > .05:
+				continue
+		elif fulcrum:
+			if a.z < 3.5 or a.z > 5 or absf(a.x) < 1.7 or a.y < -.20 or a.y > .10:
 				continue
 		elif a.z < 3 or a.z > 5.85 or absf(a.x) < 2 or a.y < .3 or a.y > 1:
 			continue

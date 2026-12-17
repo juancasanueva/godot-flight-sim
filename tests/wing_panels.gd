@@ -3,10 +3,10 @@ extends SceneTree
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const ROLL := {"Falcon":"Flaperon", "Barak":"Flaperon", "Flanker":"Flaperon", "Eagle":"Aileron",
-	"Strike":"Aileron", "Tomcat":"Spoilers"}
+	"Fulcrum":"Aileron", "Strike":"Aileron", "Tomcat":"Spoilers"}
 # Include all sections, even where an artist split a panel across materials.
 const FACES := {"Falcon":[46,44], "Barak":[226,226], "Flanker":[22,22], "Eagle":[239,239],
-	"Strike":[165,165], "Tomcat":[294,294]}
+	"Fulcrum":[74,62], "Strike":[165,165], "Tomcat":[294,294]}
 var failed := false
 
 

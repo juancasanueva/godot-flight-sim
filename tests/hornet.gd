@@ -22,12 +22,8 @@ func test() -> void:
 			next = "EagleBody"
 		elif ResourceLoader.exists("res://models/local/strike.glb"):
 			next = "StrikeBody"
-		elif room.choices.has("Tomcat"):
-			next = "TomcatBody"
-		elif room.choices.has("Flanker"):
-			next = "FlankerBody"
-		elif room.choices.has("Barak"):
-			next = "BarakBody"
+		elif room.choices.size() > 1:
+			next = room.choices[1] + "Body"
 		check(display.has_node(next), "Skip absent Hornet")
 		quit(1 if failed else 0)
 		return

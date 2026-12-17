@@ -11,15 +11,13 @@ func test() -> void:
 	var original: Node3D = game.jet
 	key(KEY_TAB)
 	var room = game.hangar
-	key(KEY_LEFT)
-	for later in ["Barak", "Flanker", "Tomcat"]:
-		if room.choices.has(later):
-			key(KEY_LEFT)
 	if not ResourceLoader.exists("res://models/local/strike.glb"):
 		check(OS.get_environment("BAY_REQUIRE_STRIKE") != "1", "Strike Eagle must be installed")
 		check(not room.choices.has("Strike"), "Absent artwork has no slot")
 		quit(1 if failed else 0)
 		return
+	for i in room.choices.size() - room.choices.find("Strike"):
+		key(KEY_LEFT)
 	var display: Node3D = room.effects.get_parent()
 	if not display.has_node("StrikeBody"):
 		push_error("Select the F-15E")
@@ -41,10 +39,8 @@ func test() -> void:
 		key(i)
 		room.advance(1.0)
 		await shot("strike-view-" + str(i - KEY_0))
-	key(KEY_RIGHT)
-	for later in ["Tomcat", "Flanker", "Barak"]:
-		if room.choices.has(later):
-			key(KEY_RIGHT)
+	for i in room.choices.size() - room.choices.find("Strike"):
+		key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Right wraps to Falcon")
 	var index := 1
 	for model in ["hornet", "eagle"]:

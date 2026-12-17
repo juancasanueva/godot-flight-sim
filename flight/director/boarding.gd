@@ -11,7 +11,7 @@ const CLEARANCE := {
 	"Barak": Vector2(.92, .57),
 	"Hornet": Vector2(1.11, .56), "Tomcat": Vector2(1.0, .66),
 	"Eagle": Vector2(.83, .58), "Strike": Vector2(.83, .58),
-	"Flanker": Vector2(1.04, .72)
+	"Flanker": Vector2(1.04, .72), "Fulcrum": Vector2(.89, .51)
 }
 
 var ladder := MeshInstance3D.new()

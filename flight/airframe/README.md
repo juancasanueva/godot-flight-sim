@@ -17,13 +17,13 @@ fade over four seconds. Enter photo mode during a turn to freeze the flow.
 - **Trails:** `flight/vapor.gd` samples both tips from a shared pose history.
   Each sample stores the cumulative wind at emission, so only subsequent
   air movement affects its position. Replay restores the sampled ribbon on seeks.
-- **Control surfaces:** bank to see the outboard ailerons on both F-15s
-  move in opposite directions. The local F-16 and Su-35 use flaperons
+- **Control surfaces:** bank to see the outboard ailerons on the MiG-29
+  and both F-15s move in opposite directions. The local F-16 and Su-35 use flaperons
   that also droop for landing. The F-14 raises spoilers on the descending
   wing and stows them as sweep increases. **Q** and **E** turn the rudder
   independently. Pitch moves both stabilators. These poses never steer the jet.
 
-`wing_panels.gd` separates the painted faces on those five models at load
+`wing_panels.gd` separates the painted faces on these aircraft at load
 time and rotates them about measured hinge lines. The F-14 panels ride on
 the sweep rig. The F/A-18F keeps its folding wing shader, and the bundled
 F-16 keeps its separate wing tabs.
@@ -38,7 +38,8 @@ The nozzle contracts under dry power and opens again in afterburner.
 
 At speed, pull the throttle back in an exterior view. Look for split doors
 beside the F-16 exhaust, a dorsal panel behind either F-15 cockpit, or one
-upper and two lower doors between the F-14 engines. The F/A-18F and Su-35
+upper and two lower doors between the F-14 engines. The MiG-29 opens one
+upper and one lower door between its engines. The F/A-18F and Su-35
 use opposing rudder deflections instead. Advance the throttle to retract
 the brakes. The animation does not change drag.
 
