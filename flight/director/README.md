@@ -28,7 +28,9 @@ pauses the live flight.
 
   Equipment is cosmetic. You can orbit and zoom to inspect it. Leaving the hangar
   saves both selections independently in `user://bay-fleet.json` alongside aircraft paints.
-- **O** opens or closes the display canopy. It closes for departure.
+- **O** lifts or lowers the glass and frame together. The front windshield
+  stays fixed except on the F-16, whose bubble lifts as one piece. The canopy
+  closes for departure.
 - **T** cycles Studio, Sunset and Blue hour, independently of flight weather.
 - **F** hides the interface for framing. Orbit, zoom, **1–4**, **O** and **T**
   still work. **J** saves the hangar viewport without labels as

@@ -9,18 +9,8 @@ uniform float map_span = 0.0;
 #include "res://sky/clouds.gdshaderinc"
 
 varying vec3 world;
-uniform float opening = 0.0;
-uniform vec2 hinge;
-
 
 void vertex() {
-	// Some exports batch the running lights into the same glass surface.
-	if (opening > 0.0 && abs(VERTEX.x) < 0.7 && VERTEX.z < -1.0) {
-		float c = cos(opening), s = sin(opening);
-		mat2 lift = mat2(vec2(c,s),vec2(-s,c));
-		VERTEX.yz = hinge + lift * (VERTEX.yz - hinge);
-		NORMAL.yz = lift * NORMAL.yz;
-	}
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

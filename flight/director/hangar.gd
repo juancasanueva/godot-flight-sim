@@ -36,11 +36,8 @@ var photo := false
 var last_photo := ""
 var message := ""
 var notice_until := 0.0
-# Rear edge of each model's glass in local Y/Z. The bundled cockpit uses
-# a different origin from the optional Falcon.
-const HINGES := {"Falcon":Vector2(.47,-1.93), "Hornet":Vector2(1.03,-1.48),
-	"Eagle":Vector2(.84,-2.31), "Strike":Vector2(1.18,-2.29), "Tomcat":Vector2(1.11,-2.08),
-	"Flanker":Vector2(1.83,-4.38)}
+const Canopy := preload("res://flight/director/canopy.gd")
+var hinge: Canopy
 # Opening camera, tail camera and final pass per airframe.
 const SHOTS := {
 	"Falcon":[-2.28,.42,1.93],
@@ -86,10 +83,9 @@ func _display(airframe: String) -> void:
 	screen.add_child(aircraft)
 	aircraft.add_child(effects)
 	loadout.preview(aircraft)
-	var hinge: Vector2 = HINGES[effects.trim.airframe] if effects.trim.local_body else Vector2(.38,-1.61)
-	effects.trim.glass.set_shader_parameter("hinge", hinge)
-	var shell := aircraft.get_node(effects.trim.airframe + "Canopy" if effects.trim.local_body else "jet") as MeshInstance3D
-	shell.extra_cull_margin = 3.0
+	# Fit once at aircraft selection so the first press of O animates immediately.
+	hinge = Canopy.new()
+	hinge.fit(aircraft, effects.trim)
 	effects.trim.pilot.hide()
 	effects.plume.hide()
 	effects.trim.update(1,true,0,false)
@@ -266,8 +262,9 @@ func handle(event: InputEvent) -> void:
 func advance(dt: float) -> void:
 	elapsed += dt
 	stage.service.advance(dt)
-	lift = move_toward(lift, float(canopy_open), dt*1.14)
-	effects.trim.glass.set_shader_parameter("opening", .51*smoothstep(.0,1.0,lift))
+	lift = move_toward(lift, float(canopy_open), dt)
+	var travel := smoothstep(0.0, 1.0, lift)
+	hinge.rotation.x = .51 * travel
 	var focus: Vector3 = FOCUS[view]
 	var arm := angles
 	var distance: float = DISTANCE[view]*zoom
@@ -300,8 +297,8 @@ func advance(dt: float) -> void:
 		focus = [FOCUS[0],canopy,Vector3(1.15,-1.05,1.9),Vector3(0,.56,7.27)][view]
 		distance *= 1.055 if view == 0 else 1.16
 	if view == 1:
-		focus.y += lift*.49
-		distance *= 1.0 + lift*.28
+		focus.y += travel*.49
+		distance *= 1.0 + travel*.28
 	if starting:
 		var shots: Array = SHOTS[effects.trim.airframe]
 		if elapsed >= DURATION:
@@ -313,7 +310,7 @@ func advance(dt: float) -> void:
 		# Three editorial cuts: a rack of lights over closing glass, the tail
 		# silhouetted against the opening doors, then a low tracking pass.
 		if elapsed < 1.8:
-			focus = canopy + Vector3.UP*lift*.56
+			focus = canopy + Vector3.UP*travel*.56
 			arm = Vector2(shots[0]+.28*elapsed,.28)
 			distance = DISTANCE[1]*(1.0 if effects.trim.airframe == "Falcon" else 1.26)-.45*elapsed
 		elif elapsed < 3.8:

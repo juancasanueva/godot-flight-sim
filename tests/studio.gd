@@ -15,7 +15,7 @@ func test() -> void:
 		push_error("O raises the display canopy")
 		quit(1)
 		return
-	check(room.effects.trim.glass.get_shader_parameter("opening") > .4, "Raised glass")
+	check(room.hinge.rotation.x > .4, "Raised glass")
 	check(not room.effects.trim.pilot.visible, "No display pilot")
 	var deck = room.stage.service
 	var arm: Transform3D = deck.arm.transform
@@ -40,14 +40,14 @@ func test() -> void:
 	await shot("studio-night")
 	key(KEY_O)
 	room.advance(1.0)
-	check(is_zero_approx(room.effects.trim.glass.get_shader_parameter("opening")), "Close canopy")
+	check(is_zero_approx(room.hinge.rotation.x), "Close canopy")
 	var cameras := []
 	for i in room.choices.size():
 		key(KEY_O)
 		room.advance(1.0)
 		key(KEY_SPACE)
 		room.advance(1.25)
-		check(is_zero_approx(room.effects.trim.glass.get_shader_parameter("opening")), "Startup closes glass")
+		check(is_zero_approx(room.hinge.rotation.x), "Startup closes glass")
 		check(not cameras.has(room.camera.position), "Unique departure shot")
 		cameras.append(room.camera.position)
 		key(KEY_ESCAPE)
