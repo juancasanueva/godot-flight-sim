@@ -79,10 +79,10 @@ func _animate(game: Node, dt: float) -> void:
 		trim.pose(plane.pitch, plane.roll, plane.speed, plane.throttle)
 		trim.update(dt, false, 0, game.weather.night_amount > .5)
 	_paint = game.effects.livery
-	if game.hangar and _stores != game.hangar.loadout.selected:
+	if _stores != game.loadout.selected:
 		for jet in jets:
-			game.hangar.loadout.apply(jet)
-		_stores = game.hangar.loadout.selected
+			game.loadout.apply(jet)
+		_stores = game.loadout.selected
 
 
 func _clear(game: Node, point: Vector3) -> Vector3:

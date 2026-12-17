@@ -8,11 +8,13 @@ var paints := {}
 var artwork := 0
 var tomcat_artwork := 0
 var flanker_artwork := 0
+var us_artwork := {}
 var startup_paint := 0
 
 func restore(game: Node) -> void:
 	startup_paint = game.effects.livery
 	paints.clear()
+	us_artwork.clear()
 	artwork = 0
 	tomcat_artwork = 0
 	flanker_artwork = 0
@@ -27,18 +29,38 @@ func restore(game: Node) -> void:
 			paints[name] = int(color)
 	artwork = _read_mask(data.get("artwork"), Loadout.STRIKE)
 	tomcat_artwork = _read_mask(data.get("tomcat_artwork"), Loadout.TOMCAT)
-	flanker_artwork = _read_mask(data.get("flanker_artwork"), Loadout.FLANKER)
-	# Reject a corrupt selection with two stores on the same pair of rails.
-	if flanker_artwork & (flanker_artwork >> 1) & 0x55:
-		flanker_artwork = 0
+	if data.get("tomcat_sparrows") is bool and data.tomcat_sparrows and not (tomcat_artwork & 2):
+		tomcat_artwork |= 16
+	var us = data.get("us_artwork")
+	if us is Dictionary:
+		for name in Loadout.US_TYPES:
+			var mask := _read_pairs(us.get(name), Loadout.US)
+			if mask:
+				us_artwork[name] = mask
+	flanker_artwork = _read_pairs(data.get("flanker_artwork"), Loadout.FLANKER)
 	game.settings.values[7] = paint_for(game.effects.trim.airframe, game.effects.livery)
 	game.effects.set_livery(game.settings.values[7])
+
+
+func _read_pairs(value: Variant, kit: Dictionary) -> int:
+	# Reject a corrupt selection with two stores on the same pair of rails.
+	var mask := _read_mask(value, kit)
+	return 0 if mask & (mask >> 1) & 0x55 else mask
 
 
 func _read_mask(mask: Variant, kit: Dictionary) -> int:
 	if mask is float and mask == floorf(mask) and mask >= 0 and mask < (1 << kit.parts.size()):
 		return int(mask)
 	return 0
+
+
+func loadout() -> Loadout:
+	var kit := Loadout.new()
+	kit.masks.Strike = artwork
+	kit.masks.Tomcat = tomcat_artwork
+	kit.masks.Flanker = flanker_artwork
+	kit.masks.merge(us_artwork, true)
+	return kit
 
 
 func paint_for(name: String, fallback: int) -> int:
@@ -52,28 +74,38 @@ func remember_paint(name: String, paint: int) -> bool:
 	if not next.has("Falcon"):
 		next["Falcon"] = startup_paint
 	next[name] = paint
-	if not _save(next, artwork, tomcat_artwork, flanker_artwork):
+	if not _save(next, artwork, tomcat_artwork, flanker_artwork, us_artwork):
 		return false
 	paints = next
 	return true
 
 
-func remember_artwork(mask: int, tomcat := tomcat_artwork, flanker := flanker_artwork) -> bool:
-	if mask == artwork and tomcat == tomcat_artwork and flanker == flanker_artwork:
+func remember_artwork(mask: int, tomcat := tomcat_artwork, flanker := flanker_artwork, selections := us_artwork) -> bool:
+	var us := {}
+	for name in Loadout.US_TYPES:
+		if selections.get(name, 0):
+			us[name] = selections[name]
+	if us == us_artwork and mask == artwork and tomcat == tomcat_artwork and flanker == flanker_artwork:
 		return true
-	if not _save(paints, mask, tomcat, flanker):
+	if not _save(paints, mask, tomcat, flanker, us):
 		return false
 	artwork = mask
 	tomcat_artwork = tomcat
 	flanker_artwork = flanker
+	us_artwork = us
 	return true
 
 
-func _save(colors: Dictionary, mask: int, tomcat: int, flanker: int) -> bool:
+func _save(colors: Dictionary, mask: int, tomcat: int, flanker: int, us: Dictionary) -> bool:
 	var data := colors.duplicate()
 	data["artwork"] = mask
-	if tomcat:
-		data["tomcat_artwork"] = tomcat
+	# Keep the original four-bit mask readable without the optional pack.
+	if tomcat & 15:
+		data["tomcat_artwork"] = tomcat & 15
+	if tomcat & 16:
+		data["tomcat_sparrows"] = true
+	if not us.is_empty():
+		data["us_artwork"] = us
 	if flanker:
 		data["flanker_artwork"] = flanker
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)

@@ -72,7 +72,7 @@ func test() -> void:
 	inspect(model, 170)
 	await shot("flanker-alt")
 	key(KEY_RIGHT)
-	check(room.view == 0 and not room.loadout.available, "Leave loadout on the F-16")
+	check(room.view == 0 and room.effects.trim.airframe == "Falcon", "Leave loadout on the F-16")
 	key(KEY_LEFT)
 	inspect(room.effects.get_parent(), 170)
 	key(KEY_ESCAPE)

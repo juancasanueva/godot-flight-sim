@@ -3,6 +3,7 @@ extends Node3D
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 
+const Wings := preload("res://flight/airframe/us_wings.gd")
 const Sweep := preload("res://flight/airframe/sweep.gd")
 const FOLD_PIVOT := Vector2(4.35, .675)
 # Tail limits and pivot, then rudder line, in local metres (+Z aft).
@@ -149,8 +150,11 @@ func _ready() -> void:
 		var leg := preload("res://flight/airframe/rig.gd").new()
 		gear.add_child(leg)
 		leg.attach(jet, self, label)
+	# Fit before recording ground compression, including multi-mesh groups.
+	Wings.fit(jet, airframe)
+	preload("res://flight/airframe/us_native.gd").fit(jet, airframe)
 	for part in jet.get_children():
-		if part is MeshInstance3D or part == get_parent():
+		if part is MeshInstance3D or part == get_parent() or part.name in Wings.PARTS or part.name in ["WingArt", "Sparrows"]:
 			rest_height[part as Node3D] = part.position.y
 	for side in [-1,1]:
 		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)
@@ -288,6 +292,7 @@ func pose(pitch: float, bank: float, speed := 160.0, power := .5, fold := 0.0) -
 	var flex := 0.0
 	if not local_body or airframe == "Hornet":
 		flex = 0.039 * smoothstep(0.0, 1.36, absf(bank))
+		Wings.pose(get_node("../.."), FOLD_PIVOT, lift, flex)
 	else:
 		controls.pose(bank, landing, speed)
 	vapor.set_shader_parameter("flex", flex)

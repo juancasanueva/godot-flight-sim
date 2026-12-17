@@ -177,7 +177,7 @@ func _select(index: int) -> void:
 	walk.active = false
 	view = index
 	angles = ANGLES[view]
-	if effects.trim.airframe == "Flanker" and view == loadout.VIEW:
+	if effects.trim.airframe in ["Flanker", "Falcon", "Hornet", "Eagle"] and view == loadout.VIEW:
 		angles.x = -3.02
 	if effects.trim.airframe in ["Tomcat", "Flanker"] and view == 2:
 		# Look back toward the main gear, clear of the ground crew.
@@ -357,11 +357,11 @@ func advance(dt: float) -> void:
 		distance *= 1.12 if view == 0 else 1.24
 	elif effects.trim.airframe == "Eagle":
 		canopy = Vector3(0,1.13 + EAGLE_LIFT,-4.30)
-		focus = [FOCUS[0],canopy,Vector3(1.27,-1.04,1.45),Vector3(0,.07 + EAGLE_LIFT,7.8)][view]
+		focus = [FOCUS[0],canopy,Vector3(1.27,-1.04,1.45),Vector3(0,.07 + EAGLE_LIFT,7.8),Vector3(0,0,1.6)][view]
 		distance *= 1.12 if view == 0 else 1.22
 	elif effects.trim.airframe == "Hornet":
 		canopy = Vector3(0,1.22,-3.65)
-		focus = [FOCUS[0],canopy,Vector3(1.15,-1.05,1.9),Vector3(0,.56,7.27)][view]
+		focus = [FOCUS[0],canopy,Vector3(1.15,-1.05,1.9),Vector3(0,.56,7.27),Vector3(0,0,1.6)][view]
 		distance *= 1.055 if view == 0 else 1.16
 	if view == 1:
 		focus.y += travel*.49

@@ -28,15 +28,22 @@ pauses the live flight.
 - **1** frames the aircraft, **2** the canopy, **3** the gear, **4** the exhaust.
 - Click **Loadout** or press **5** on any aircraft below. Click an item
   or use its shortcut to toggle it. **0** clears the current aircraft.
+  - F-16, F/A-18F and F-15EX with the [US pack](../../models/README.md#local-us-weapon-pack):
+    **Q / A** choose AIM-9X or AIM-120 on the outer pair, **W / S** AIM-7 or
+    AGM-88 in the middle, **E / D** AGM-65 or GBU-24 inboard. Each column
+    holds one pair at a time. The Hornet's outer pair folds with the wings.
   - [Su-35](../../models/README.md#local-flanker) with the optional pack: each
     column equips a pair. **Q / A** choose R-73 or R-77M at the wingtips,
     **W / S** R-77 or RVV-AE-PD outboard, **E / D** R-27R or R-33 in the
     middle, and **R / C** Kh-29 or LASM inboard. Choose the other item in a
     column to replace the pair, or the same item again to remove it.
   - [F-14](../../models/README.md#local-tomcat): **B** for four belly missiles,
-    **W** for two wing missiles, **R** for two short rail missiles and **K** for both tanks.
+    **W** for two wing Phoenix missiles, **R** for two short rail missiles and **K** for both tanks.
+    With the US pack, **S** swaps the wing pair for AIM-7s; **W** switches back.
   - [F-15E](../../models/README.md#local-strike-eagle): **L / C / R** for the
     left, centre and right tanks, **B / W** for body and wing artwork, **P** for pods.
+    With the US pack, **W** shows the more detailed AIM-9X and AIM-120 pairs
+    instead of the original wing missiles.
 
   Equipment is cosmetic. You can orbit and zoom to inspect it. Leaving the hangar
   saves each selection independently in `user://bay-fleet.json` alongside aircraft paints.

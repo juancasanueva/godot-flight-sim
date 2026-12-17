@@ -22,14 +22,17 @@ func test() -> void:
 	key(KEY_TAB)
 	var room = game.hangar
 	key(KEY_5)
-	check(room.view == 0, "No loadout view for the Falcon")
+	var us := preload("res://flight/airframe/us_pack.gd").available()
+	check(room.view == (4 if us else 0), "Falcon loadout needs the optional pack")
+	if us:
+		key(KEY_5)
 	if room.choices.has("Strike"):
 		click(room._slot(room.choices.find("Strike")).get_center())
 	var jet: Node3D = room.effects.get_parent()
 	if not jet.has_node("StrikeBody") or not jet.has_node("TankCenter"):
 		check(OS.get_environment("BAY_REQUIRE_LOADOUT") != "1", "Install the converted F-15E artwork")
 		key(KEY_5)
-		check(room.view == 0, "Older or missing artwork still works without the panel")
+		check(room.view == (4 if us and not jet.has_node("StrikeBody") else 0), "Only installed artwork opens a panel")
 		quit(1 if failed else 0)
 		return
 

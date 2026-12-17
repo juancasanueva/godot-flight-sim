@@ -46,7 +46,8 @@ var jet := preload("res://flight/airframe/aircraft.gd").create()
 var bridge := preload("res://models/gate.glb").instantiate()
 var camera := Camera3D.new()
 var panel := preload("res://flight/cockpit/interior.gd").new()
-var fleet := preload("res://flight/director/fleet.gd").new()
+const Fleet := preload("res://flight/director/fleet.gd")
+var fleet := Fleet.new()
 var settings := preload("res://flight/settings/menu.gd").new()
 var monitor := preload("res://flight/settings/monitor.gd").new()
 var controls := preload("res://flight/controls.gd").new()
@@ -55,6 +56,7 @@ var effects := preload("res://flight/effects.gd").new()
 var impact := preload("res://flight/impact.gd").new()
 const Hangar := preload("res://flight/director/hangar.gd")
 var hangar: Hangar
+var loadout: Fleet.Loadout
 const Benchmark := preload("res://flight/director/benchmark.gd")
 var benchmark: Benchmark
 var camera_surge := 0.0
@@ -114,6 +116,9 @@ func _ready() -> void:
 	add_child(settings)
 	settings.restore()
 	fleet.restore(self)
+	# Space can launch the Falcon before the hangar has been created.
+	loadout = fleet.loadout()
+	loadout.preview(jet)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start(0)
 	if "--benchmark" in OS.get_cmdline_user_args():
@@ -218,19 +223,18 @@ func _open_hangar() -> void:
 	prepare_overlay()
 	if not hangar:
 		hangar = Hangar.new()
-		hangar.loadout.masks.Strike = fleet.artwork
-		hangar.loadout.masks.Tomcat = fleet.tomcat_artwork
-		hangar.loadout.masks.Flanker = fleet.flanker_artwork
+		hangar.loadout = fleet.loadout()
 		add_child(hangar)
 		hangar.closed.connect(_leave_hangar)
 	hangar.open(effects.livery)
 
 func _leave_hangar(launch: bool) -> void:
+	loadout = hangar.loadout
 	if hangar.effects.trim.airframe != effects.trim.airframe:
 		_switch_aircraft(hangar.effects.trim.airframe)
-	hangar.loadout.apply(jet)
-	var masks := hangar.loadout.masks
-	if not fleet.remember_artwork(masks.Strike, masks.Tomcat, masks.Flanker):
+	loadout.apply(jet)
+	var masks := loadout.masks
+	if not fleet.remember_artwork(masks.Strike, masks.Tomcat, masks.Flanker, masks):
 		cinema.notice("Could not save hangar selection")
 	if launch and state != FLYING:
 		toggle()
