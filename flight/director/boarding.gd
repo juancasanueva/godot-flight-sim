@@ -34,8 +34,10 @@ func fit(trim: Node3D) -> void:
 	var model: String = trim.airframe if trim.local_body else "Bundled"
 	var seat := to_local(trim.pilot.global_position)
 	var clear: Vector2 = CLEARANCE[model]
-	var rise := seat.y - FLOOR_Y - ROLLER
-	var run := .33 * rise
+	var seat_height := seat.y - FLOOR_Y - ROLLER
+	var run := .33 * seat_height
+	var landing_below_seat := .18 if model in ["Hornet", "Eagle", "Strike"] else .12
+	var rise := seat_height - landing_below_seat
 	_foot = Vector3(-clear.x - run, FLOOR_Y + ROLLER, seat.z - .08)
 	ladder.mesh = _stairs(Vector3(run, rise, 0), clear.x - clear.y)
 	for piece in chocks.get_children():

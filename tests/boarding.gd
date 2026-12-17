@@ -45,6 +45,9 @@ func _test() -> void:
 			and bounds.end.y > trim.pilot.global_position.y and bounds.end.x < -.35
 			and absf(bounds.get_center().z - trim.helmet.global_position.z) < .2,
 			model + ": port ladder must reach from the floor to cockpit height")
+		var rail_above_seat := .259 if model in ["Hornet", "Eagle", "Strike"] else .319
+		check(absf(bounds.end.y - trim.pilot.global_position.y - rail_above_seat) < .005,
+			model + ": grab rails match the aircraft's boarding height")
 		var chocks: Node3D = kit.chocks
 		check(chocks.get_child_count() == 6, model + ": replace all three pairs")
 		var stops := {}
