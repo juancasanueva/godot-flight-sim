@@ -213,8 +213,9 @@ BAY_REQUIRE_BARAK=1 godot --headless -s tests/barak_model.gd
 
 Press **Tab**, select **Barak II**, then press **5** for
 [Loadout](../flight/director/README.md#hangar-07). The AIM-9s, AIM-120s,
-wing tanks and centre tank come from this GLB. No weapon pack or other
-downloaded aircraft is required.
+wing tanks and centre tank come from this GLB. When the local Fighting
+Falcon is installed, the Barak uses its struts, wheels, doors and landing
+lights. Otherwise it keeps the bundled gear. No weapon pack is required.
 
 Source: [F-16C Barak II](https://sketchfab.com/3d-models/f-16c-barak-ii-254d71878cd24eb0915c0bb04147bcba)
 by [Jeyhun1985](https://sketchfab.com/Jeyhun1985), credited in the GLB under

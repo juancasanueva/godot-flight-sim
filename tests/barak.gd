@@ -4,6 +4,23 @@ const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const MODEL := "res://models/local/barak.glb"
 
 
+func check_gear(barak, falcon) -> void:
+	for leg in barak.gear.get_children():
+		var tire: AABB = leg.wheel.global_transform * leg.wheel.get_aabb()
+		check(absf(tire.position.y + 2.0) < .002, leg.name + " touches the floor")
+		if not falcon.local_body:
+			continue
+		var source = falcon.gear.get_node(NodePath(leg.name))
+		check(leg.transform.is_equal_approx(source.transform), "Falcon pivot: " + leg.name)
+		for part in [leg.strut, leg.wheel, leg.door]:
+			var donor = source.door if part == leg.door else source.get_node(NodePath(part.name))
+			var id := str(leg.name, "/", part.name)
+			check(part != donor and part.mesh == donor.mesh, "Independent Falcon gear: " + id)
+			check(part.transform.is_equal_approx(donor.transform), "Falcon alignment: " + id)
+		if leg.name == "NoseGear":
+			check(leg.door.has_node("FalconLamps"), "Keep the Falcon landing lights on the nose door")
+
+
 func test() -> void:
 	screen.size = Vector2i(1280,720)
 	root.add_child(screen)
@@ -39,7 +56,14 @@ func test() -> void:
 		return
 	check(room.loadout.available and room.effects.livery_name(0) == "Barak II", "Donor loadout and paint")
 	check(room.turbines.rotors.size() == 1 and not room.effects.trim.pilot.visible, "Single engine, empty seat")
+	game.effects.trim.update(1.0, true, 0.0, false)
+	check_gear(room.effects.trim, game.effects.trim)
+	game.effects.trim.update(1.0, false, 0.0, false)
+	check(room.effects.trim.gear.visible, "Flight gear does not retract the parked gear")
 	await shot("barak-hangar")
+	key(KEY_3)
+	room.advance(1.0)
+	await shot("barak-gear")
 	key(KEY_2)
 	key(KEY_O)
 	room.advance(1.0)

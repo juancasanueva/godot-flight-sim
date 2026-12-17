@@ -37,12 +37,30 @@ static func create(prefix := "Falcon") -> Node3D:
 				_remember_gear(model)
 			elif prefix == "Eagle" and ResourceLoader.exists(STRIKE):
 				_fit_strike_gear(model)
+			elif prefix == "Barak" and ResourceLoader.exists(LOCAL):
+				_fit_falcon_gear(model)
 			elif prefix == "Flanker":
 				preload("res://flight/airframe/flanker_stores.gd").fit(model)
 			return model
 	if prefix != "Falcon":
 		return create()
 	return (load("res://models/jet.glb") as PackedScene).instantiate()
+
+
+static func _fit_falcon_gear(barak: Node3D) -> void:
+	var falcon := _load_rig(LOCAL, "Falcon")
+	if not falcon:
+		return
+	# Both F-16s share a floor and origin. Transfer the complete branches from
+	# a fresh instance so the nose-door lamps travel with their hinge.
+	for leg in LEGS:
+		for suffix in GEAR_PARTS:
+			var path := NodePath(leg + suffix)
+			barak.get_node(path).free()
+			var part := falcon.get_node(path)
+			part.owner = null
+			part.reparent(barak, false)
+	falcon.free()
 
 
 static func _remember_gear(strike: Node3D) -> void:
