@@ -284,3 +284,21 @@ blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/carri
 blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/deck_kit.py
 godot --headless --import
 ```
+
+## Local US weapon pack
+
+Install the optional [US Weapon Pack](https://sketchfab.com/3d-models/us-weapon-pack-c0783151b0024554a97d8ed6e5082745)
+by Rhine_Lab_Muelsyse ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+from the project root. As with the aircraft, keep the GLB and extracted maps
+in the ignored local directory.
+
+```sh
+mkdir -p models/local
+cp -n "$HOME/Downloads/us_weapon_pack.glb" models/local/
+godot --headless --import
+BAY_REQUIRE_US=1 godot --headless -s tests/us_pack.gd
+```
+
+The game reorients and scales the gallery meshes and attaches their separate
+glass parts without rewriting any source model. The oversized GBU-57 is not
+fitted. These are cosmetic combinations, not a compatibility simulation.
