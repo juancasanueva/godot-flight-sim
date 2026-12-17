@@ -70,7 +70,11 @@ func check_jet(jet: Node3D, model: String) -> void:
 		plane.throttle = power
 		effects.update(plane, false, null, 0.0, false)
 		var aperture: float = effects.glow.get_shader_parameter("nozzle_scale")
-		if power == 1.0:
+		if model == "Warthog":
+			check(idle == 1.0 and aperture == idle, "Fixed turbofan outlet")
+			check(not effects.glow.get_shader_parameter("luminous") and effects.spill.light_energy == 0
+				and effects.shimmer.get_shader_parameter("thrust") > 0, "Heat haze without reheat")
+		elif power == 1.0:
 			check(aperture > idle, model + ": full thrust opens the nozzle")
 		else:
 			check(aperture > 0 and aperture < idle, model + ": dry thrust contracts the nozzle")

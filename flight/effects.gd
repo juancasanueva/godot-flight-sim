@@ -39,6 +39,9 @@ func _ready() -> void:
 	if trim.airframe == "Barak":
 		outlet = Vector3(0, -.10, 6.595)
 		width = .74
+	elif trim.airframe == "Warthog":
+		outlet = Vector3(-1.446, 1.31, 4.82)
+		width = 1.0
 	elif trim.airframe == "Flagon":
 		outlet = Vector3(-.536, -.497, 7.69)
 		width = .82
@@ -65,6 +68,7 @@ func _ready() -> void:
 	glow.shader = preload("res://flight/airframe/plume.gdshader")
 	glow.set_shader_parameter("bounds", shape.size * 0.5)
 	nozzles.bind(get_parent(), trim, outlet)
+	glow.set_shader_parameter("luminous", not nozzles.fixed)
 	pose_nozzles(0.0)
 	shape.material = glow
 	plume.mesh = shape
@@ -134,7 +138,7 @@ func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night:
 	glow.set_shader_parameter("airflow_time", airflow_time)
 	glow.set_shader_parameter("heat", heat)
 	glow.set_shader_parameter("flicker", flicker)
-	spill.light_energy = (.08 + heat * 4.2) * flicker
+	spill.light_energy = 0.0 if nozzles.fixed else (.08 + heat * 4.2) * flicker
 	if not flying:
 		if sound.playing:
 			sound.stop()

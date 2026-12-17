@@ -60,6 +60,7 @@ const SHOTS := {
 	"Flanker":[1.98,-.38,-1.34],
 	"Fulcrum":[-2.15,.52,1.56],
 	"Flagon":[1.76,-.38,-1.92],
+	"Warthog":[-2.38,.42,1.68],
 }
 
 func _ready() -> void:
@@ -192,11 +193,13 @@ func _select(index: int) -> void:
 	walk.active = false
 	view = index
 	angles = ANGLES[view]
-	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle"] and view == loadout.VIEW:
+	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle", "Warthog"] and view == loadout.VIEW:
 		angles.x = -3.02
-	if effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon"] and view == 2:
+	if effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog"] and view == 2:
 		# Look back toward the main gear, clear of the ground crew.
 		angles.x = 2.03
+	if effects.trim.airframe == "Warthog" and view == 3:
+		angles = Vector2(.12, .23) # Between the twin fins.
 	zoom = 1
 
 func _start() -> void:
@@ -354,7 +357,14 @@ func advance(dt: float) -> void:
 	var distance: float = DISTANCE[view]*zoom
 	var lens := 30.0
 	var canopy: Vector3 = FOCUS[1]
-	if effects.trim.airframe == "Flagon":
+	if effects.trim.airframe == "Warthog":
+		canopy = Vector3(0,1.57,-4.73)
+		focus = [Vector3(0,.36,0),canopy,Vector3(2.63,-1.02,.29),Vector3(0,1.31,4.82),Vector3(0,-.35,-.3)][view]
+		if view == 0:
+			distance *= 1.12
+		elif view == loadout.VIEW:
+			distance *= 1.15
+	elif effects.trim.airframe == "Flagon":
 		canopy = Vector3(0,.88,-4.55)
 		focus = [Vector3(0,.05,-1.35),canopy,Vector3(2.15,-1.16,1.99),Vector3(0,-.5,7.63),Vector3(0,-.88,1.4)][view]
 		if view == 0:

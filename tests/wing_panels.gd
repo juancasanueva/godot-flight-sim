@@ -3,10 +3,10 @@ extends SceneTree
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const ROLL := {"Falcon":"Flaperon", "Barak":"Flaperon", "Flanker":"Flaperon", "Eagle":"Aileron",
-	"Fulcrum":"Aileron", "Strike":"Aileron", "Tomcat":"Spoilers"}
+	"Fulcrum":"Aileron", "Strike":"Aileron", "Tomcat":"Spoilers", "Warthog":"Aileron"}
 # Include all sections, even where an artist split a panel across materials.
 const FACES := {"Falcon":[46,44], "Barak":[226,226], "Flanker":[22,22], "Eagle":[239,239],
-	"Fulcrum":[74,62], "Strike":[165,165], "Tomcat":[294,294]}
+	"Fulcrum":[74,62], "Strike":[165,165], "Tomcat":[294,294], "Warthog":[1100,1100]}
 var failed := false
 
 
@@ -51,6 +51,14 @@ func exercise(model: String) -> void:
 		check(trim.finish.get_shader_parameter("tail_span") == 4.9, "Su-35: wingtip clear of stabilator mask")
 	if model == "Barak":
 		barak_tail(body, trim)
+	elif model == "Warthog":
+		check(trim.finish.get_shader_parameter("rigid_tail") == true, "No second A-10 tail deflection")
+		trim.pose(.35, 1)
+		for side in ["Port", "Starboard"]:
+			var elevator := body.get_node_or_null(side + "Elevator") as MeshInstance3D
+			var rudder := body.get_node_or_null(side + "FinRudder") as MeshInstance3D
+			check(elevator and elevator.rotation.x < -.15 and rudder and rudder.rotation.y > .2,
+				side + ": both A-10 elevators pitch together and both rudders turn together")
 	else:
 		check(trim.finish.get_shader_parameter("rigid_tail") != true, model + ": keep original tail animation")
 	var count := triangles(body.mesh)
@@ -96,6 +104,9 @@ func exercise(model: String) -> void:
 		trim.extension = 1
 		trim.pose(0, 0, 70)
 		check(flap != null and flap.rotation.x > .25, model + ": landing droop")
+		if model == "Warthog":
+			var outer := wing.get_node_or_null(side + "OuterFlap") as MeshInstance3D
+			check(outer and outer.rotation.x > .25, "Separate droop beyond the wheel fairing")
 		if flap != panel:
 			check(panel.transform.is_equal_approx(Transform3D.IDENTITY), model + ": roll and flap panels independent")
 		trim.pose(0, 0)

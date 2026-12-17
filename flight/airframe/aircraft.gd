@@ -10,12 +10,16 @@ const FLANKER := "res://models/local/flanker.glb"
 const BARAK := "res://models/local/barak.glb"
 const FULCRUM := "res://models/local/fulcrum.glb"
 const FLAGON := "res://models/local/flagon.glb"
+const WARTHOG := "res://models/local/warthog.glb"
 const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE,
-	"Tomcat": TOMCAT, "Flanker": FLANKER, "Barak": BARAK, "Fulcrum": FULCRUM, "Flagon": FLAGON}
+	"Tomcat": TOMCAT, "Flanker": FLANKER, "Barak": BARAK, "Fulcrum": FULCRUM, "Flagon": FLAGON,
+	"Warthog": WARTHOG}
 const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle",
-	"Tomcat": "Tomcat", "Flanker": "Flanker", "Barak": "Barak II", "Fulcrum": "Fulcrum", "Flagon": "Flagon"}
+	"Tomcat": "Tomcat", "Flanker": "Flanker", "Barak": "Barak II", "Fulcrum": "Fulcrum", "Flagon": "Flagon",
+	"Warthog": "Thunderbolt II"}
 const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E",
-	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C", "Fulcrum": "MiG-29", "Flagon": "Su-15TM"}
+	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C", "Fulcrum": "MiG-29", "Flagon": "Su-15TM",
+	"Warthog": "A-10"}
 const LEGS := ["Nose", "Port", "Starboard"]
 const GEAR_PARTS := ["Gear", "Wheel", "Door"]
 
@@ -43,6 +47,8 @@ static func create(prefix := "Falcon") -> Node3D:
 				_fit_falcon_gear(model)
 			elif prefix in ["Flanker", "Fulcrum"]:
 				preload("res://flight/airframe/flanker_stores.gd").fit(model)
+			elif prefix == "Warthog":
+				preload("res://flight/airframe/warthog_stores.gd").fit(model)
 			return model
 	if prefix != "Falcon":
 		return create()
@@ -106,6 +112,8 @@ static func _compatible(model: Node3D, prefix: String) -> bool:
 		parts.append_array(["FulcrumDeck", "FulcrumRails", "FulcrumHud", "FulcrumLenses"])
 	if prefix == "Flagon":
 		parts.append_array(["FlagonRadome", "FlagonDeck", "FlagonFrame", "FlagonMissiles", "FlagonGunPods"])
+	if prefix == "Warthog":
+		parts.append_array(["WarthogDeck", "WarthogFrame", "WarthogClosed"])
 	if prefix in ["Falcon", "Hornet", "Flanker", "Fulcrum", "Flagon"]:
 		parts.append(prefix + "Closed")
 	if prefix in ["Hornet", "Eagle", "Strike", "Tomcat"]:

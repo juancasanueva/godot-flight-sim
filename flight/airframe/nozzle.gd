@@ -13,13 +13,16 @@ const SLEEVES := {
 	"Flanker": Vector2(8.35, .53),
 	"Fulcrum": Vector2(6.26, .58),
 	"Flagon": Vector2(7.36, .445),
+	"Warthog": Vector2(4.4, .48),
 }
 
 var rims: Array[ShaderMaterial] = []
+var fixed := false
 
 
 func bind(jet: Node3D, trim: Node3D, outlet: Vector3) -> void:
 	var model: String = trim.airframe if trim.local_body else "Pacific"
+	fixed = model == "Warthog"
 	if model == "Pacific":
 		_fit(jet.get_node("jet"), ["Titanium", "Heat staining", "Ceramic"])
 	elif model == "Strike":
@@ -53,6 +56,8 @@ func pose(power: float, glow: ShaderMaterial) -> void:
 	# Contract under dry thrust, then open into reheat. No elapsed time:
 	# a paused replay and the hangar can seek to the same aperture.
 	var scale := .93 - .17 * smoothstep(0, .7, power) + .24 * smoothstep(.7, 1, power)
+	if fixed:
+		scale = 1.0
 	for rim in rims:
 		rim.set_shader_parameter("nozzle_scale", scale)
 	glow.set_shader_parameter("nozzle_scale", scale)

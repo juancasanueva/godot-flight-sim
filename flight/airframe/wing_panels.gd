@@ -10,6 +10,12 @@ const HINGES := {
 		"Stabilator": [Vector3(1.066,-.0974,5.2681), Vector3(1.0918,-.102,5.2681)],
 		"Rudder": [Vector3(0,1.1809,5.2726), Vector3(0,2.9173,6.4491)]},
 	"Flanker": {"Flaperon": [Vector3(2.234,.827,3.783), Vector3(5.297,.771,4.882)]},
+	"Warthog": {
+		"Flap": [Vector3(.996,.265,.74), Vector3(2.746,.265,.74)],
+		"OuterFlap": [Vector3(2.925,.265,.74), Vector3(4.956,.484,.74)],
+		"Aileron": [Vector3(5.02,.55,.52), Vector3(8.02,.855,.52)],
+		"Elevator": [Vector3(.33,.544,7.16), Vector3(2.786,.544,7.16)],
+		"FinRudder": [Vector3(2.894,.48,7.18), Vector3(2.894,2.59,7.09)]},
 	"Fulcrum": {
 		"Flap": [Vector3(1.778,-.01,3.58), Vector3(3.60,-.09,4.03)],
 		"Aileron": [Vector3(3.602,-.09,4.06), Vector3(4.901,-.15,4.475)]},
@@ -25,7 +31,8 @@ const HINGES := {
 }
 # Visual travel limits in degrees: differential roll, landing droop.
 const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": Vector2(15,24),
-	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32)}
+	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32),
+	"Warthog": Vector2(19,30)}
 
 class WingPanel extends MeshInstance3D:
 	var pivot: Vector3
@@ -64,10 +71,11 @@ func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0
 		var drop := landing * travel.y
 		match panel.kind:
 			"Stabilator": panel.hinge(-.55 * clampf(pitch, -.6, .6) + .22 * .46 * differential)
-			"Rudder": panel.hinge(rudder)
+			"Elevator": panel.hinge(-.55 * clampf(pitch, -.6, .6))
+			"Rudder", "FinRudder": panel.hinge(rudder)
 			"Flaperon": panel.hinge(deg_to_rad(drop + roll * (1 - .5 * landing)))
 			"Aileron": panel.hinge(deg_to_rad(roll))
-			"Flap": panel.hinge(deg_to_rad(drop))
+			"Flap", "OuterFlap": panel.hinge(deg_to_rad(drop))
 			"Spoilers":
 				# Spoilers rise on the descending side. Hand roll authority
 				# to the differential tails as the wings sweep back.
@@ -137,8 +145,10 @@ func _panel(key: String, kind: String, side: int) -> WingPanel:
 	var ends: Array = HINGES[model][kind]
 	var mirror := Vector3(side, 1, 1)
 	panel.pivot = ends[0] * mirror
-	# Both lateral hinges point toward +X; the centerline rudder points up.
-	panel.axis = panel.pivot.direction_to(ends[1] * mirror) * side
+	# Both lateral hinges point toward +X; all rudders point up.
+	panel.axis = panel.pivot.direction_to(ends[1] * mirror)
+	if kind != "FinRudder":
+		panel.axis *= side
 	return panel
 
 
@@ -151,6 +161,7 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 	var falcon := model == "Falcon"
 	var barak := model == "Barak"
 	var fulcrum := model == "Fulcrum"
+	var warthog := model == "Warthog"
 	for j in range(0, indices.size(), 3):
 		var a := points[indices[j]]
 		# Discard the fuselage and forward wing before building adjacency.
@@ -162,6 +173,10 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 				continue
 		elif fulcrum:
 			if a.z < 3.5 or a.z > 5 or absf(a.x) < 1.7 or a.y < -.20 or a.y > .10:
+				continue
+		elif warthog:
+			var region := _warthog(a)
+			if not region or _warthog(points[indices[j+1]]) != region or _warthog(points[indices[j+2]]) != region:
 				continue
 		elif a.z < 3 or a.z > 5.85 or absf(a.x) < 2 or a.y < .3 or a.y > 1:
 			continue
@@ -188,6 +203,24 @@ func _barak(p: Vector3) -> bool:
 	if p.z < 4.2:
 		return p.z >= 1.9 and p.z <= 3 and absf(p.x) >= 1 and p.y >= -.17 and p.y <= .05
 	return (absf(p.x) > 1.05 and p.y > -.5 and p.y < .05) or (absf(p.x) < .15 and p.y > .85)
+
+
+# Only complete faces between the two flap seams move. Separate the regions
+# before welding: the fixed wing bridges both flaps and the wheel fairing.
+func _warthog(p: Vector3) -> int:
+	var x := absf(p.x)
+	if p.z > 7 and x > .31:
+		return 1
+	if p.z > 1.85 or p.z < .48:
+		return 0
+	if x > 5 and x < 8.05 and p.y > .35:
+		return 2
+	if p.z > .73 and p.y > .19:
+		if x > .99 and x < 2.75 and p.y < .38:
+			return 3
+		if x > 2.91 and x < 4.97 and p.y < .55:
+			return 4
+	return 0
 
 
 func _classify(graph: Dictionary) -> Dictionary:
@@ -217,6 +250,18 @@ func _classify(graph: Dictionary) -> Dictionary:
 func _identify(box: AABB) -> String:
 	var inner := minf(absf(box.position.x), absf(box.end.x))
 	var outer := inner + box.size.x
+	if model == "Warthog":
+		# Take the trim tabs and fittings with the panels, not the hinge brackets.
+		if box.position.z > 7:
+			if inner > 2.8 and box.size.y > 2 and box.end.z > 7.8:
+				return "FinRudder"
+			if outer < 2.8 and box.end.z > 7.5:
+				return "Elevator"
+			return ""
+		if inner > 5:
+			if box.position.z > .5 and box.end.z > .8 and (box.size.x > 3 or box.size.x < .07):
+				return "Aileron"
+			return ""
 	if model == "Barak" and box.position.z >= 4.2:
 		# Include the separate static discharge wicks along each trailing
 		# edge, but leave the hinge pins, fin cap and speed brakes fixed.

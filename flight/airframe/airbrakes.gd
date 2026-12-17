@@ -44,6 +44,11 @@ func setup(airframe: String, local_body: bool) -> void:
 			for side in [-1, 1]:
 				_door(Vector3(side * .69, .14, 5.30), .39, .82, 50)
 				_door(Vector3(side * .69, -.94, 5.30), .39, .82, -50)
+		"Warthog":
+			# Split doors follow the dihedral of the outboard ailerons.
+			for side in [-1, 1]:
+				_door(Vector3(side * 6.52, .78, .64), 2.88, 1.02, 52, side * .10)
+				_door(Vector3(side * 6.52, .63, .64), 2.88, 1.02, -52, side * .10)
 		"Tomcat":
 			_door(Vector3(0, 0.32, 7.0), 1.38, 1.69, 65)
 			for side in [-1, 1]:
@@ -58,11 +63,11 @@ func pose(amount: float) -> void:
 		mount.open(extension)
 
 
-func _door(pivot: Vector3, width: float, chord: float, degrees: float) -> void:
+func _door(pivot: Vector3, width: float, chord: float, degrees: float, cant := 0.0) -> void:
 	var mount := Mount.new()
 	add_child(mount)
 	mount.position = pivot
-	mount.rotation.z = PI if degrees < 0 else 0.0
+	mount.rotation.z = cant + (PI if degrees < 0 else 0.0)
 	mount.travel = absf(degrees)
 	mount.pin = Vector3.BACK * (chord * 0.52)
 	mount.socket = Vector3(0, -0.12, 0.74) * chord

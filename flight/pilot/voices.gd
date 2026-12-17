@@ -11,6 +11,7 @@ const VOICES := {
 	"Flanker": Vector4(42, 678, 6, 3.6),
 	"Fulcrum": Vector4(50, 753, 5, 4.2),
 	"Flagon": Vector4(46, 823, 6, 3.4),
+	"Warthog": Vector4(34, 965, 2, 2.2),
 }
 const RATE := 16000
 const FRAMES := RATE * 3

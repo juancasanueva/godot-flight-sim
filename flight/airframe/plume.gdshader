@@ -5,6 +5,7 @@ render_mode unshaded, blend_add, depth_draw_never, fog_disabled;
 // point is the front face, so no screen-sized pass or particles are needed.
 uniform vec3 bounds;
 uniform float nozzle_scale = 1.0;
+uniform bool luminous = true;
 uniform float heat;
 uniform float flicker = 1.0;
 uniform float airflow_time;
@@ -19,6 +20,11 @@ void vertex() {
 	extent.z *= mix(0.13, 0.89 * flicker, heat);
 	entry = VERTEX * extent / bounds;
 	VERTEX = entry + vec3(0.0, 0.0, extent.z - bounds.z);
+	// Collapse only the light volume, including on escorts sharing this mesh.
+	// The separate heat distortion still follows the turbofan outlet.
+	if (!luminous) {
+		VERTEX = vec3(0.0);
+	}
 	ray = transpose(mat3(MODELVIEW_MATRIX)) * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
