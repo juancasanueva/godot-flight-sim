@@ -17,6 +17,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Eagle": _eagle(s)
 			"Strike": _strike(s)
 			"Tomcat": _tomcat(s)
+			"Flanker": _flanker(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 
@@ -91,6 +92,17 @@ func _tomcat(s: int) -> void:
 		var x := s*(.316+i*.032)
 		_box(x, -.2, -.605, .025, .014, .011, Color("efab4e") if i == 0 else BODY)
 		_knob(x, -.37, .013, STEEL)
+
+func _flanker(s: int) -> void:
+	var teal := Color("376f76")
+	_box(s*.271, -.29, -.636, .338, .235, .059, teal)
+	_box(s*.27, -.262, -.605, .324, .175, .017, SEAL)
+	_box(s*.271, -.173, -.61, .347, .015, .082, BODY)
+	_face(s, true, .19, -.26, .15)
+	_face(s, false, .352, -.26, .15)
+	for i in 6:
+		_box(s*(.154+i*.046), -.37, -.601, .03, .018, .014, STEEL if i else SEAL)
+	_knob(s*.412, -.37, .015, SEAL)
 
 func _round(s: int, x: float, y: float, size: float, rim: Color) -> void:
 	_knob(x*s, y, size*.54, rim)

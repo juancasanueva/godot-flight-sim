@@ -39,7 +39,8 @@ var notice_until := 0.0
 # Rear edge of each model's glass in local Y/Z. The bundled cockpit uses
 # a different origin from the optional Falcon.
 const HINGES := {"Falcon":Vector2(.47,-1.93), "Hornet":Vector2(1.03,-1.48),
-	"Eagle":Vector2(.84,-2.31), "Strike":Vector2(1.18,-2.29), "Tomcat":Vector2(1.11,-2.08)}
+	"Eagle":Vector2(.84,-2.31), "Strike":Vector2(1.18,-2.29), "Tomcat":Vector2(1.11,-2.08),
+	"Flanker":Vector2(1.83,-4.38)}
 # Opening camera, tail camera and final pass per airframe.
 const SHOTS := {
 	"Falcon":[-2.28,.42,1.93],
@@ -47,6 +48,7 @@ const SHOTS := {
 	"Eagle":[-1.42,.09,-2.04],
 	"Strike":[1.68,.78,1.39],
 	"Tomcat":[-1.85,.56,1.18],
+	"Flanker":[1.98,-.38,-1.34],
 }
 
 func _ready() -> void:
@@ -151,7 +153,7 @@ func _close(launch: bool) -> void:
 func _select(index: int) -> void:
 	view = index
 	angles = ANGLES[view]
-	if effects.trim.airframe == "Tomcat" and view == 2:
+	if effects.trim.airframe in ["Tomcat", "Flanker"] and view == 2:
 		# Look back toward the main gear, clear of the ground crew.
 		angles.x = 2.03
 	zoom = 1
@@ -271,7 +273,13 @@ func advance(dt: float) -> void:
 	var distance: float = DISTANCE[view]*zoom
 	var lens := 30.0
 	var canopy: Vector3 = FOCUS[1]
-	if effects.trim.airframe == "Tomcat":
+	if effects.trim.airframe == "Flanker":
+		canopy = Vector3(0,1.88,-5.85)
+		focus = [FOCUS[0],canopy,Vector3(2.13,-1.03,2.77),Vector3(0,.27,8.85)][view]
+		distance *= 1.30 if view == 0 else 1.18
+		if view == 0:
+			lens = 35.0
+	elif effects.trim.airframe == "Tomcat":
 		canopy = Vector3(0,1.18,-4.13)
 		focus = [FOCUS[0],canopy,Vector3(2.28,-1.03,2.60),Vector3(0,-.02,8.94),FOCUS[4]][view]
 		if view == 0:

@@ -46,8 +46,10 @@ func _ready() -> void:
 		if jet.has_node(prefix + "Body"):
 			airframe = prefix
 			break
-	twin = airframe in ["Hornet", "Eagle", "Strike", "Tomcat"]
-	if twin:
+	# The Su-35 has twin engines and fins but only one seat.
+	var two_seats := airframe in ["Hornet", "Eagle", "Strike", "Tomcat"]
+	twin = two_seats or airframe == "Flanker"
+	if two_seats:
 		var rear := jet.get_node("RearPilot")
 		jet.get_node("RearHelmet").reparent(rear)
 		rear.reparent(pilot)
@@ -66,7 +68,11 @@ func _ready() -> void:
 	vapor.shader = preload("res://flight/airframe/mist.gdshader")
 	var tip := Vector3(4.93,0.045,1.82)
 	var tail := Vector3(0,3.37,5.86)
-	if airframe == "Tomcat":
+	if airframe == "Flanker":
+		tip = Vector3(7.37,.745,5.40)
+		trail_tip = Vector3(7.29,.66,6.095)
+		tail = Vector3(2.14,4.14,7.23)
+	elif airframe == "Tomcat":
 		tip = Vector3(10.08,.56,3.4)
 		trail_tip = Vector3(10.08,.56,4.10)
 		tail = Vector3(1.55,3.18,8.9)
@@ -105,7 +111,10 @@ func _ready() -> void:
 		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)
 		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
 		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
-		if airframe == "Tomcat":
+		if airframe == "Flanker":
+			veil.scale = Vector3(1.46,1,1.52)
+			veil.position = Vector3(0,.82,.59)
+		elif airframe == "Tomcat":
 			veil.scale = Vector3(2.04,1,1.15)
 			veil.position = Vector3(0,.56,.61)
 		elif airframe in ["Eagle", "Strike"]:
@@ -216,6 +225,9 @@ func pose(pitch: float, bank: float) -> void:
 		for material in paints:
 			material.set_shader_parameter("pitch", pitch)
 			material.set_shader_parameter("flex", flex)
+	# Both Su-35 emitters are aft of the paint shader's flex cutoff (z = 5.2).
+	if airframe == "Flanker":
+		flex = 0.0
 	for light in tip_flashes:
 		light.position.y = flash_height + flex * (absf(light.position.x) - 1.54)
 	port.position.y = tip_height + flex * (absf(port.position.x) - 1.54)

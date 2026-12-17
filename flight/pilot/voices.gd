@@ -7,6 +7,7 @@ const VOICES := {
 	"Eagle": Vector4(54, 714, 4, 3.9),
 	"Strike": Vector4(38, 488, 5, 2.4),
 	"Tomcat": Vector4(44, 558, 2, 2.8),
+	"Flanker": Vector4(42, 678, 6, 3.6),
 }
 const RATE := 16000
 const FRAMES := RATE * 3

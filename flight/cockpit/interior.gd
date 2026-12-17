@@ -66,7 +66,7 @@ func select_aircraft(aircraft: String) -> void:
 	dashboard = Dashboard.new()
 	dashboard.fit(aircraft, finishes[0])
 	add_child(dashboard)
-	panel.digital = aircraft == "Eagle"
+	panel.digital = aircraft in ["Eagle", "Flanker"]
 
 func _toggle(lever: Node3D, x: float, tint: Color) -> void:
 	var mount := Node3D.new()

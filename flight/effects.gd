@@ -35,7 +35,10 @@ func _ready() -> void:
 	var falcon := get_parent().has_node("FalconBody")
 	var outlet := Vector3(0, -0.1125, 6.405) if falcon else Vector3(0, -0.04, 6.99)
 	var width := 0.74 if falcon else 1.0
-	if trim.airframe == "Tomcat":
+	if trim.airframe == "Flanker":
+		outlet = Vector3(-1.189, .274, 8.96)
+		width = .92
+	elif trim.airframe == "Tomcat":
 		outlet = Vector3(-1.45, -.02, 9.12)
 		width = 1.12
 	elif trim.airframe == "Strike":

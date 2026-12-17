@@ -12,8 +12,9 @@ func test() -> void:
 	key(KEY_TAB)
 	var room = game.hangar
 	key(KEY_LEFT)
-	if room.choices.has("Tomcat"):
-		key(KEY_LEFT)
+	for later in ["Flanker", "Tomcat"]:
+		if room.choices.has(later):
+			key(KEY_LEFT)
 	if not ResourceLoader.exists("res://models/local/strike.glb"):
 		check(OS.get_environment("BAY_REQUIRE_STRIKE") != "1", "Strike Eagle must be installed")
 		check(not room.choices.has("Strike"), "Absent artwork has no slot")
@@ -41,8 +42,9 @@ func test() -> void:
 		room.advance(1.0)
 		await shot("strike-view-" + str(i - KEY_0))
 	key(KEY_RIGHT)
-	if room.choices.has("Tomcat"):
-		key(KEY_RIGHT)
+	for later in ["Tomcat", "Flanker"]:
+		if room.choices.has(later):
+			key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Right wraps to Falcon")
 	var index := 1
 	for model in ["hornet", "eagle"]:

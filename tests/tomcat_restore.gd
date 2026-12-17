@@ -24,7 +24,7 @@ func test() -> void:
 		DirAccess.remove_absolute(path)
 		quit(0)
 		return
-	key(KEY_LEFT)
+	click(game.hangar._slot(game.hangar.choices.find("Tomcat")).get_center())
 	check(game.hangar.loadout.selected == 0, "Legacy profile starts with a clean Tomcat")
 	for code in [KEY_5, KEY_B, KEY_R, KEY_W, KEY_W, KEY_LEFT]:
 		key(code)
@@ -42,7 +42,7 @@ func test() -> void:
 	check(not game.jet.get_node("TankRight").visible, "Strike R disables only the right tank")
 	game.free()
 	enter()
-	key(KEY_LEFT)
+	click(game.hangar._slot(game.hangar.choices.find("Tomcat")).get_center())
 	check(game.hangar.loadout.selected == 5, "Restore both Tomcat missile groups after leaving in Strike")
 	key(KEY_ESCAPE)
 	check(game.jet.get_node("BodyArt").visible and game.jet.get_node("RailArt").visible

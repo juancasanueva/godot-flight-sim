@@ -27,9 +27,9 @@ func test() -> void:
 			"Install the local F-14 Tomcat")
 		quit(1 if failed else 0)
 		return
-	key(KEY_LEFT)
+	click(room._slot(room.choices.find("Tomcat")).get_center())
 	if room.effects.trim.airframe != "Tomcat":
-		push_error("The last hangar slot must be the installed F-14")
+		push_error("Select the installed F-14")
 		quit(1)
 		return
 	var model: Node3D = room.effects.get_parent()
@@ -78,6 +78,8 @@ func test() -> void:
 	art(game.jet, 0)
 	key(KEY_TAB)
 	key(KEY_RIGHT)
+	if room.choices.has("Flanker"):
+		key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Wrap to Falcon")
 	DirAccess.remove_absolute(game.fleet.path)
 	print("Tomcat: ", "FAILED" if failed else "OK")

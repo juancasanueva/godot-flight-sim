@@ -5,6 +5,23 @@ with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.
 
+## Local Flanker
+
+Install the single-seat Su-35 from the project root using the original
+Blender file with packed textures:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  "$HOME/Downloads/sukhoi-su-35-fighter-jet-free/source/SU-35.blend" \
+  --python-exit-code 1 -P models/import_flanker.py
+godot --headless --import
+BAY_REQUIRE_FLANKER=1 godot --headless -s tests/flanker.gd
+```
+
+Press **Tab**, then select **Su-35**. The importer keeps the original
+paint, separates the landing gear and adds the bundled pilot. It writes
+`models/local/flanker.glb` outside Git without saving the source scene.
+
 ## Local Tomcat
 
 Install the F-14 from the project root using the original 65-part GLB:

@@ -41,8 +41,9 @@ zoom, or use **1–4** for the whole aircraft, canopy, landing gear and exhaust.
 Press **← / →** or click an aircraft name to switch between the F-16,
 [F/A-18F](models/README.md#local-super-hornet),
 [F-15EX](models/README.md#local-eagle-ii),
-[F-15E](models/README.md#local-strike-eagle) and
-[F-14](models/README.md#local-tomcat). The hangar skips models
+[F-15E](models/README.md#local-strike-eagle),
+[F-14](models/README.md#local-tomcat) and
+[Su-35](models/README.md#local-flanker). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
 On the F-14 or F-15E, press **5** for [Loadout](flight/director/README.md#hangar-07).
 Click to preview optional equipment or press **0** for a clean aircraft.
