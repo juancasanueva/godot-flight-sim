@@ -43,6 +43,30 @@ func test() -> void:
 func gpu_budget(game: Flight) -> void:
 	var monitor := game.monitor
 	game.settings.values[2] = 1 # 60 Hz
+	var viewport := game.get_viewport()
+	game.presentation.set_quality(1)
+	monitor.configure()
+	for i in 8:
+		monitor.record_gpu_time(500 if i == 0 else 16,0.05,true)
+	check(game.presentation.cloud_samples == 30, "Reject a slow frame and CPU stalls under the GPU budget")
+	for i in 7:
+		monitor.record_gpu_time(32,0.05,false)
+	for i in 5:
+		monitor.record_gpu_time(32,0.05,true)
+	check(game.presentation.cloud_samples == 30, "Replay timings do not count toward live overload")
+	monitor.configure()
+	for i in 16:
+		monitor.record_gpu_time(32,0.05,true)
+	check(game.presentation.cloud_samples == 16 and viewport.scaling_3d_scale == 1, "Cut clouds before resolution on a large overrun")
+	for i in 2:
+		monitor.adapt(32)
+	check(is_equal_approx(viewport.scaling_3d_scale,0.9), "Sustained severe overload cuts ten scale points")
+	for i in 2:
+		monitor.adapt(17.2)
+	check(is_equal_approx(viewport.scaling_3d_scale,0.85), "Small sustained misses of 60 FPS cost only five points")
+	for i in 3:
+		monitor.adapt(5)
+	check(is_equal_approx(viewport.scaling_3d_scale,0.9) and game.presentation.cloud_samples == 16, "Recover scale gradually before adding cloud samples")
 	for preset in 3:
 		game.presentation.set_quality(preset)
 		monitor.configure()
@@ -55,6 +79,7 @@ func gpu_budget(game: Flight) -> void:
 		for i in 12:
 			monitor.adapt(32)
 		var lower: int = sky.atmosphere.get_shader_parameter("samples")
+		check(is_equal_approx(viewport.scaling_3d_scale,0.6), "Sustained severe overload stops at the resolution floor")
 		check(lower == [12,16,22][preset], "Sustained overload lowers cloud cost to the preset floor")
 		check(sky.cloud_tops.get_shader_parameter("samples") == lower, "Both passes use the same budget")
 		monitor.adapt(5)
@@ -67,6 +92,7 @@ func gpu_budget(game: Flight) -> void:
 	for i in 10:
 		monitor.adapt(32)
 	check(game.weather.cloud_tops.get_shader_parameter("samples") == 44, "Manual samples held")
+	check(is_equal_approx(viewport.scaling_3d_scale,1.0), "Off holds manual resolution")
 	game.presentation.set_quality(1)
 
 func weather_pass(sky) -> void:

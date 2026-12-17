@@ -16,6 +16,7 @@ func benchmark() -> void:
 	var game = load("res://flight.tscn").instantiate()
 	screen.add_child(game)
 	game.set_physics_process(false)
+	game.monitor.pause_for_benchmark(1.0)
 	game.show_hud = false
 	for route in [1,6,9]:
 		game.start(route,game.FLYING)

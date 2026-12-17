@@ -51,9 +51,7 @@ func begin(game: Node, batch := false) -> void:
 	previous_samples = game.presentation.cloud_samples
 	game.presentation.set_cloud_samples(game.presentation.CLOUD_LIMITS[game.presentation.quality])
 	previous_scale = get_viewport().scaling_3d_scale
-	game.monitor.set_process(false)
-	game.monitor.hide()
-	get_viewport().scaling_3d_scale = game.settings.ceiling
+	game.monitor.pause_for_benchmark(game.settings.ceiling)
 	game.show_hud = false
 	game.weather.cycling = false
 	game.weather.set_day(264)

@@ -17,6 +17,7 @@ func benchmark() -> void:
 	var game = load("res://flight.tscn").instantiate()
 	screen.add_child(game)
 	game.set_physics_process(false)
+	game.monitor.pause_for_benchmark(1.0)
 	game.plane.spawn(Vector3(-1950,135,0),90)
 	game.camera_yaw = game.plane.yaw
 	game.state = game.FLYING

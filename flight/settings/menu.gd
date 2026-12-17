@@ -203,6 +203,8 @@ func _draw() -> void:
 			label(p+Vector2(490,0),names[i],19,TEAL,true,true)
 			label(p+Vector2(630,0),"›",25,INFO)
 	var hint := "Tab   Switch panel      ↑ ↓   Select      ← →   Adjust      Enter   Apply"
+	if not keyboard and focus in [1,2]:
+		hint = "Target trims clouds, then 3D resolution. Off keeps the selected scale."
 	if not keyboard and focus == 6:
 		hint = "← →   Adjust day      Shift + ← →   Jump 30 days      Enter   Apply"
 	if not keyboard and focus == 9:

@@ -12,15 +12,26 @@ func test() -> void:
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(screen)
 	game = load("res://flight.tscn").instantiate()
-	screen.add_child(game)
-	game.set_physics_process(false)
 	var menu = game.get("settings")
 	if not menu:
 		push_error("Missing F2 settings")
 		quit(1)
 		return
 	menu.path = "user://test-prefs-%s.json" % Time.get_ticks_usec()
+	screen.scaling_3d_scale = 0.7
+	screen.add_child(game)
+	game.set_physics_process(false)
+	check(menu.target == 60 and is_equal_approx(screen.scaling_3d_scale,1.0), "first run applies the 60 FPS target and full ceiling")
+	check(game.monitor.enabled == (DisplayServer.get_name() != "headless"), "first run enables GPU timing on a display")
+	key(KEY_F2)
+	key(KEY_DOWN)
+	key(KEY_DOWN)
+	key(KEY_LEFT)
+	key(KEY_ENTER)
 	menu.defaults()
+	check(menu.target == 60, "reset enables 60 FPS adaptation")
+	menu.restore()
+	check(menu.target == 0, "saved Off overrides the default")
 	key(KEY_SPACE)
 	var pos: Vector3 = game.plane.position
 	key(KEY_F2)
@@ -87,7 +98,7 @@ func test() -> void:
 	key(KEY_F2)
 	key(KEY_HOME)
 	key(KEY_ENTER)
-	check(menu.bound(KEY_W) == KEY_W and not menu.metrics, "reset defaults")
+	check(menu.bound(KEY_W) == KEY_W and not menu.metrics and menu.target == 60, "reset defaults")
 	DirAccess.remove_absolute(menu.path)
 	print("Settings: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)

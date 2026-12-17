@@ -126,8 +126,10 @@ select a row, ←/→ to adjust, and **Tab** to change panels. Changes preview
 immediately. **Apply & save** (Enter on the graphics panel) keeps them in
 `user://bay-settings.json`. **Esc** cancels, and **Home** previews defaults.
 
-- **3D resolution** sets the upper limit from 60–100%. Choose an adaptive
-  target to lower resolution under GPU load and recover it gradually.
+- **3D resolution** sets the upper limit from 60–100%. New profiles target
+  **60 FPS** by default. Existing profiles keep their saved target, including
+  **Off**. Select 60 in F2 to enable it. Sustained GPU load lowers quality;
+  isolated slow frames do not. Resolution recovers before cloud detail.
   The adaptive target trims cloud samples first, then lowers resolution
   if necessary. It is not a frame limiter. The HUD stays at window resolution.
 - **Performance overlay** shows FPS, measured viewport GPU time and current

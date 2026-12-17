@@ -11,7 +11,7 @@ const ACTIONS := {
 }
 const QUALITY := ["Performance","Balanced","Ultra"]
 const TARGETS := [0,60,90,120,45,30]
-const DEFAULTS := [1,10,0,0,10,1,264,0,0,1]
+const DEFAULTS := [1,10,1,0,10,1,264,0,0,1]
 const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365],[0,3],[0,2],[1,2]]
 var path := "user://bay-settings.json"
 var values := DEFAULTS.duplicate()
@@ -55,10 +55,9 @@ func defaults() -> void:
 	apply()
 
 func restore() -> void:
-	if not FileAccess.file_exists(path):
-		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	if not data is Dictionary:
+		get_parent().monitor.configure()
 		return
 	var options = data.get("options")
 	if options is Array:
