@@ -84,7 +84,7 @@ func _ready() -> void:
 	var white := paint("dceffd",4.0)
 	floor_mat.shader = preload("res://flight/director/concrete.gdshader")
 	bar(Vector3(0,-2.1,0),Vector3(76,.2,86),floor_mat)
-	# Keep the fill lights outside the building; only the aircraft casts
+	# Keep the fill lights outside the building; only the aircraft and equipment cast
 	# a key shadow onto the apron.
 	bar(Vector3(0,13,0),Vector3(42,.2,48),dark)
 	# Small pools of light, alternating warm and cool across the display.
@@ -122,14 +122,6 @@ func _ready() -> void:
 			bar(Vector3(s*17.56,h,0),Vector3(.048,.05,45),paint("ce8042"))
 		for j in range(-11,12):
 			bar(Vector3(s*17.56,2.65,j*2),Vector3(.046,1.14,.046),wall)
-		for z in [-14,-11,6,9,13]:
-			var rack := Vector3(s*16,-1.19,z)
-			bar(rack,Vector3(.94,1.17,2.58),paint("743632"))
-			bar(rack+Vector3.UP*.62,Vector3(1,.09,2.64),dark)
-			for i in 5:
-				bar(rack+Vector3(-s*.483,i*.208-.39,0),Vector3(.035,.045,2.41),wall)
-			for j in [-1,1]:
-				bar(rack+Vector3(0,-.685,j*.9),Vector3(.84,.24,.22),dark)
 		for i in 18:
 			bar(Vector3(s*(i+1),4.4,23.72),Vector3(.075,13,.28),steel)
 		for j in [-1,1]:
@@ -161,10 +153,10 @@ func _ready() -> void:
 		if strip not in fixtures:
 			fixtures.append(strip)
 		bar(Vector3(0,10.48,j*6),Vector3(8,.15,.25),strip)
-	add_child(service)
-	# The canopy and body are the shadow casters, not the enclosing set.
+	# Shadow the aircraft and service equipment, not the enclosing set.
 	for mesh in find_children("*","MeshInstance3D",true,false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(service)
 
 func reveal(t: float) -> void:
 	var opening := 9.7*smoothstep(1.7,5.1,t)

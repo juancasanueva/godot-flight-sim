@@ -1,9 +1,23 @@
 # Bay Flight models
 
-Both bundled GLBs are original, visual-only artwork. The jet is an unarmed interpretation
+The bundled GLBs are original, visual-only artwork. The jet is an unarmed interpretation
 with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.
+
+## Hangar ground service
+
+`service.glb` contains the ground crew, tow tractor, scissor lift and linked
+tool cabinets. Godot animates the named pivots in `flight/director/service.gd`.
+Keep the wheel and scissor pivots at their axle centres when editing.
+
+Open `source/Service.blend` to inspect the set. To regenerate **both** the
+Blender source and GLB from the project root (overwrites manual edits):
+
+```sh
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/service.py
+godot --headless --import
+```
 
 ## Local Flanker
 

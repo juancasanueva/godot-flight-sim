@@ -18,6 +18,11 @@ func test() -> void:
 	check(room.hinge.rotation.x > .4, "Raised glass")
 	check(not room.effects.trim.pilot.visible, "No display pilot")
 	var deck = room.stage.service
+	check(deck.arm is MeshInstance3D and deck.tug is MeshInstance3D and deck.platform is MeshInstance3D,
+		"Hangar animates the imported marshaller, tractor and basket meshes")
+	check(deck.rollers.size() == 4 and deck.rollers[0] is MeshInstance3D, "Four independent tractor wheels")
+	var axle: Transform3D = deck.rollers[0].transform
+	var height: float = deck.platform.global_position.y
 	var arm: Transform3D = deck.arm.transform
 	var tug: Transform3D = deck.tug.transform
 	var energy: float = room.stage.key.light_energy
@@ -25,6 +30,9 @@ func test() -> void:
 	room.advance(1.0)
 	check(room.stage.key.light_energy != energy, "Lighting changes on T")
 	check(deck.arm.transform != arm and deck.tug.transform != tug, "Crew and vehicle move")
+	check(deck.rollers[0].transform != axle and deck.platform.global_position.y != height,
+		"Tractor wheels turn and the lift travels")
+	check_lift(deck)
 	await shot("studio-sunset")
 	key(KEY_F)
 	check(room.photo, "Enter clean photo mode")
@@ -54,3 +62,27 @@ func test() -> void:
 		key(KEY_TAB)
 		key(KEY_RIGHT)
 	quit(1 if failed else 0)
+
+
+func check_lift(deck: Node3D) -> void:
+	var base: MeshInstance3D = deck.platform.get_parent()
+	var wheels := base.find_children("Drive*", "MeshInstance3D", false)
+	check(wheels.size() == 4, "Lift has four wheels")
+	for wheel in wheels:
+		var bounds: AABB = wheel.transform * wheel.get_aabb()
+		check(absf(bounds.position.y) < .003 and bounds.intersects(base.get_aabb()),
+			"Lift wheel touches the floor and chassis")
+	var saved: float = deck.clock
+	for phase in [-PI/2, PI/2]:
+		deck.clock = phase/.32
+		deck.advance(0)
+		for i in 2:
+			var pin := Vector3.BACK * (.86 if i == 0 else -.86)
+			var bottom: Transform3D = deck.lower[i].transform
+			var top: Transform3D = deck.upper[1-i].transform
+			check((bottom * pin).is_equal_approx(top * pin), "Scissor stages meet at the hinge")
+			check(absf((bottom * -pin).y - .514) < .001 and
+				absf((top * -pin).y - deck.platform.position.y + .086) < .001,
+				"Scissor pins stay in the base and basket tracks")
+	deck.clock = saved
+	deck.advance(0)
