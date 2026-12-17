@@ -233,3 +233,33 @@ the bundled jet and all installed local exhausts.
 Units are metres, Godot +Y up, -Z forward. The jet's aft glow is centered at
 `(0, -0.04, 6.99)`. The bridge origin is at sea level halfway between the two
 towers, with local -Z toward Marin and +Z toward San Francisco.
+
+## Carrier and deck kit
+
+The carrier at sea uses the local **USS Enterprise** when installed. Otherwise
+it uses the bundled CV 72. Both have independently rigged lifts and a blast
+deflector. Both use the same bundled folded-wing jets, tow tractors and crew.
+
+To fit the local model, put the original `uss_enterprise_cvn-65_aircraft_carrier.glb`
+in your Downloads folder. From the project root run:
+
+```sh
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/import_enterprise.py
+godot --headless --import
+```
+
+The importer checks the exact source before splitting its material batches.
+It scales and orients the ship, separates the two starboard lifts and launch
+deflector, and clears equipment from the moving platforms. The original
+download stays untouched. The result is local only, in `models/local/enterprise.glb`.
+Source: [USS Enterprise CVN-65 Aircraft Carrier](https://sketchfab.com/3d-models/uss-enterprise-cvn-65-aircraft-carrier-f1b46fa2de8f409cbbe693f7f10dc3b8)
+by Muhamad Mirza Arrafi, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The bundled art was generated via Blender MCP. To rebuild the GLBs and
+compressed Blender snapshots from the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/carrier.py
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/deck_kit.py
+godot --headless --import
+```

@@ -4,7 +4,12 @@ const CENTER := Vector3(-7800, 0, 3500)
 const DECK := 20.0
 const FLOOR := DECK + 2.0
 const WIRES := [125.0, 111.0, 97.0, 83.0]
-const ANGLE := atan(0.13)
+const ENTERPRISE := "res://models/local/enterprise.glb"
+var enterprise: bool
+var angle := atan(0.13)
+var shuttle := Vector3(6, FLOOR, -46)
+var rail_angle := 0.0
+var island := AABB(Vector3(19, 0, -15), Vector3(10, 62, 56))
 const AIM := 116.0
 var _outline := PackedVector2Array([
 	Vector2(-17, -165), Vector2(18, -165), Vector2(30, -130), Vector2(30, 138),
@@ -21,8 +26,28 @@ var assist := false
 var wire := -1
 var _braking := 0.0
 
-static func lane(z: float) -> float:
+func _init(cvn65 := false) -> void:
+	enterprise = cvn65
+	if enterprise:
+		# Measured from the painted foul lines and the starboard launch track.
+		angle = atan(0.204)
+		shuttle = Vector3(10.4, FLOOR, -72)
+		rail_angle = atan(0.096)
+		island = AABB(Vector3(16, 0, 27), Vector3(20, 72, 32))
+		_outline = PackedVector2Array([
+			Vector2(-12,-163), Vector2(12,-163), Vector2(20,-68), Vector2(34,-49),
+			Vector2(35,91), Vector2(23,110), Vector2(21,160), Vector2(-20,163),
+			Vector2(-25,117), Vector2(-37,117), Vector2(-38,30), Vector2(-42,-53),
+			Vector2(-22,-59), Vector2(-20,-80)
+		])
+
+func lane(z: float) -> float:
+	if enterprise:
+		return 0.204 * z - 21.88
 	return -3.0 + 0.13 * (z - 130.0)
+
+func wire_width() -> float:
+	return 11.0 if enterprise else 14.0
 
 func nearby(p: Vector3) -> bool:
 	var local := p - CENTER
@@ -41,11 +66,11 @@ func start(plane: RefCounted, approach: bool) -> void:
 	reset()
 	if approach:
 		var z := AIM + 2000.0
-		plane.spawn(CENTER + Vector3(lane(z), FLOOR + 122, z), -rad_to_deg(ANGLE))
+		plane.spawn(CENTER + Vector3(lane(z), FLOOR + 122, z), -rad_to_deg(angle))
 		plane.speed = 108.0
 		plane.throttle = 0.16
 	else:
-		plane.spawn(CENTER + Vector3(6, FLOOR, -46), 0)
+		plane.spawn(CENTER + shuttle, -rad_to_deg(rail_angle))
 		plane.speed = 0
 		plane.throttle = 0
 		restrained = true
@@ -63,7 +88,7 @@ func drive(plane: RefCounted, dt: float, stick: Vector3, thrust: float) -> bool:
 		return true
 	if launching:
 		plane.speed += 46 * dt
-		plane.position.z -= plane.speed * dt
+		plane.position -= plane.attitude().z * plane.speed * dt
 		if plane.position.z <= CENTER.z - 151:
 			plane.position.z = CENTER.z - 151
 			plane.position.y += 0.2
@@ -81,7 +106,7 @@ func drive(plane: RefCounted, dt: float, stick: Vector3, thrust: float) -> bool:
 	var p: Vector3 = plane.position - CENTER
 	if stick != Vector3.ZERO or thrust > 0 or p.y > 240 or p.y <= FLOOR \
 			or p.z <= AIM or p.z > 2600 or absf(p.x - lane(p.z)) > 20 \
-			or cos(plane.yaw - ANGLE) < 0.995:
+			or cos(plane.yaw - angle) < 0.995:
 		assist = false
 	elif thrust < 0:
 		assist = true
@@ -97,20 +122,20 @@ func contact(plane: RefCounted, previous: Vector3) -> void:
 	if restrained or launching or arresting or landed or hard_contact:
 		return
 	var p: Vector3 = plane.position - CENTER
-	if absf(p.z) > 165 or absf(p.x) > 46 or p.y > 62:
+	if absf(p.z) > 165 or absf(p.x) > 46 or p.y > island.end.y:
 		return
-	if p.x >= 19 and p.x <= 29 and p.z >= -15 and p.z <= 41:
+	if island.has_point(p):
 		hard_contact = true
 		return
 	if p.y > FLOOR:
 		return
-	if p.x >= 30 and (absf(p.z + 55) <= 11.5 or absf(p.z - 85) <= 11.5):
+	if not enterprise and p.x >= 30 and (absf(p.z + 55) <= 11.5 or absf(p.z - 85) <= 11.5):
 		hard_contact = true
 		return
 	if not Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), _outline):
 		return
 	assist = false
-	if previous.y < FLOOR or absf(p.x - lane(p.z)) > 14 or cos(plane.yaw - ANGLE) < 0.96 \
+	if previous.y < FLOOR or absf(p.x - lane(p.z)) > wire_width() or cos(plane.yaw - angle) < 0.96 \
 			or absf(plane.roll) > 0.38 or plane.pitch < -0.21 or plane.speed > 125:
 		hard_contact = true
 		return
@@ -126,7 +151,7 @@ func contact(plane: RefCounted, previous: Vector3) -> void:
 			wire = i
 			arresting = true
 			plane.throttle = 0
-			plane.yaw = ANGLE
+			plane.yaw = angle
 			# Scale cable force to stop in roughly 86 m at any permitted speed.
 			_braking = plane.speed * plane.speed / (2 * 86)
 			return

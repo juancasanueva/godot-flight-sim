@@ -72,6 +72,18 @@ func _init() -> void:
 	plane.spawn(Vector3(0, 100, 0), 0)
 	check(not deck.drive(plane, DT, Vector3.ZERO, -1) and not deck.nearby(plane.position)
 			and not deck.hard_contact, "ordinary flight belongs to the runway integrator")
+	deck = type.new(true)
+	deck.start(plane, false)
+	check(absf(plane.position.x - deck.CENTER.x - 10.4) < .1 and plane.yaw > 0,
+		"Enterprise starboard rail")
+	for i in 200:
+		tick(1)
+	check(plane.position.y > 22 and plane.position.x < deck.CENTER.x + 4, "angled launch")
+	deck.start(plane, true)
+	for i in 2100:
+		tick(-1)
+	check(deck.landed and deck.wire == 1 and absf(plane.position.x - deck.CENTER.x
+		- deck.lane(plane.position.z - deck.CENTER.z)) < .1, "Enterprise angled recovery")
 	print("Carrier deck: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 
