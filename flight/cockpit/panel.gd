@@ -23,6 +23,8 @@ var rim: Color
 var origin: Vector2
 var zoom: float
 
+var deck_status := ""
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -193,6 +195,10 @@ func auxiliary() -> void:
 	for i in 14:
 		draw_rect(Rect2(-55+i*8,24,6,16), MINT if i < roundi(power*0.14) else LIP)
 	display_at(430)
+	if deck_status:
+		label(Vector2(0,-25), "CARRIER", 15, light)
+		label(Vector2(0,14), deck_status, 17, MINT)
+		return
 	label(Vector2(0,-25), "CLEARANCE", 15, light)
 	label(Vector2(0,11), "%d FT" % clearance_ft, 24, AMBER if low else MINT)
 	if low:

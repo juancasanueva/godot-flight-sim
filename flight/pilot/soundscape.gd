@@ -24,12 +24,13 @@ func reset() -> void:
 	spool = 0.0
 	next_call = 2.0
 
-func update(game: Node, plane: RefCounted, moving: bool, gust: float, dt: float) -> void:
+func update(game: Node, plane: RefCounted, moving: bool, gust: float, dt: float,
+		deck_roll := false) -> void:
 	var fixed: bool = game.cinema.tracking or game.cinema.replay
 	var cockpit: bool = game.instruments and not game.profile_view and not fixed
 	var delta: Vector3 = game.camera.position-plane.position
 	var closing: float = -plane.attitude().z.dot(delta.normalized())*plane.speed if fixed else 0.0
-	var rolling: bool = game.runway.rolling and not game.cinema.replay
+	var rolling: bool = (game.runway.rolling or deck_roll) and not game.cinema.replay
 	mix.update(dt,plane.speed,plane.throttle,closing,cockpit,rolling,gust)
 	if not moving or not game.effects.sound.stream:
 		if radio.playing or rumble.playing or roar.playing:

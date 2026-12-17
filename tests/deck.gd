@@ -23,6 +23,7 @@ func _init() -> void:
 		quit(1)
 		return
 	deck = type.new()
+	check(not deck.nearby(deck.CENTER + Vector3(1500,22,10)), "passing beside ship keeps gear up")
 	deck.start(plane, false)
 	var shuttle := plane.position
 	check(shuttle == Vector3(-7794, 22, 3454) and deck.nearby(shuttle), "hooked on catapult")

@@ -16,7 +16,9 @@ const MUTED := Color("a3b8c5")
 const INK := Color("0d1925")
 const OFFSETS := [Vector2(7,-36),Vector2(-20,-26),Vector2(4,-37),Vector2(-32,14),
 	Vector2(-44,15),Vector2(8,-55),Vector2(-39,-28),Vector2(37,-8),
-	Vector2(41,-18),Vector2(44,-10),Vector2(-13,63),Vector2(-54,9)]
+	Vector2(41,-18),Vector2(44,-10),Vector2(-13,63),Vector2(-54,9),
+	Vector2(39,-16),Vector2(37,13)]
+const FLY_BUTTON := -2
 var surface := ColorRect.new()
 var selected := 0
 var heading := 0.0
@@ -52,12 +54,17 @@ func open() -> void:
 	var game := get_parent()
 	selected = game.route
 	starts.clear()
-	for i in 12:
+	for i: int in game.CUSTOM:
 		var pos: Vector3 = game.STARTS[i][0]
 		if i in [5,6,9]:
 			var plane := preload("res://flight/motion.gd").new()
 			Runway.new().start(plane,i!=5)
 			pos = plane.position
+		if i in [game.LAUNCH,game.RECOVERY]:
+			var preview := preload("res://flight/motion.gd").new()
+			var deck := preload("res://flight/deck.gd").new(game.deck.enterprise)
+			deck.start(preview,i==game.RECOVERY)
+			pos = preview.position
 		starts.append(pos)
 	hover = -1
 	show()
@@ -73,12 +80,13 @@ func pin(index: int) -> Vector2:
 	return location(starts[index])+OFFSETS[index]
 
 func row(i: int) -> Rect2:
-	return Rect2(1022,146+i*39,538,37)
+	return Rect2(1022,141+i*34,538,33)
 
 func hit(p: Vector2) -> int:
+	var game := get_parent()
 	if LAUNCH.has_point(p):
-		return 13
-	for i in 12:
+		return FLY_BUTTON
+	for i: int in game.CUSTOM:
 		if row(i).has_point(p) or p.distance_to(pin(i)) <= 19:
 			return i
 	return -1
@@ -90,12 +98,13 @@ func offset() -> Vector2:
 	return (size-Vector2(1600,900)*scale_factor())/2.0
 
 func handle(event: InputEvent) -> void:
+	var game := get_parent()
 	if event is InputEventMouse:
 		var p: Vector2 = (event.position-offset())/scale_factor()
 		hover = hit(p)
 		if event is InputEventMouseButton and event.pressed:
 			if event.button_index == MOUSE_BUTTON_LEFT:
-				if hover == 13:
+				if hover == FLY_BUTTON:
 					launch()
 				elif hover >= 0:
 					selected = hover
@@ -104,16 +113,16 @@ func handle(event: InputEvent) -> void:
 				elif MAP.has_point(p):
 					var world: Vector2 = NW + (p-MAP.position)*METERS
 					if world.x >= -9400 and world.x <= 20500:
-						selected = 12
+						selected = game.CUSTOM
 						custom = Vector3(world.x,get_parent().bay.height_at(world.x,world.y)+420,world.y)
 						heading = wrapf(rad_to_deg(atan2(3100-world.x,world.y-900)),0,360)
-			elif selected == 12 and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			elif selected == game.CUSTOM and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				heading = wrapf(heading + (5 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -5),0,360)
 	if event is InputEventKey and event.pressed:
 		match event.keycode:
 			KEY_ESCAPE,KEY_M: hide()
 			KEY_ENTER,KEY_SPACE: launch()
-			KEY_UP,KEY_DOWN: selected = wrapi(selected + (1 if event.keycode == KEY_DOWN else -1),0,12)
+			KEY_UP,KEY_DOWN: selected = wrapi(selected + (1 if event.keycode == KEY_DOWN else -1),0,game.CUSTOM)
 			KEY_LEFT,KEY_RIGHT: heading = wrapf(heading + (5 if event.keycode == KEY_RIGHT else -5),0,360)
 			KEY_0: selected = 9
 			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9: selected = event.keycode-KEY_1
@@ -161,7 +170,9 @@ func backdrop() -> void:
 
 func routes() -> void:
 	var game := get_parent()
-	var origin := location(custom if selected == 12 else starts[selected])
+	var origin := location(custom if selected == game.CUSTOM else starts[selected])
+	if selected == game.RECOVERY:
+		draw_dashed_line(origin,location(starts[game.LAUNCH]),GOLD,2,5,true)
 	if selected in [10,11]:
 		var last := origin
 		for point in Book.TOURS[selected-10]:
@@ -170,12 +181,12 @@ func routes() -> void:
 			draw_circle(target,6,INK)
 			draw_circle(target,4,TEAL)
 			last = target
-	if selected == 12:
+	if selected == game.CUSTOM:
 		var d := Vector2.UP.rotated(deg_to_rad(heading))
 		var tip := origin+d*50
 		draw_line(origin,tip,GOLD,3,true)
 		draw_colored_polygon([tip+d*7,tip-d*8+d.orthogonal()*6,tip-d*8-d.orthogonal()*6],GOLD)
-	for i in 12:
+	for i: int in game.CUSTOM:
 		var here := pin(i)
 		var base := location(starts[i])
 		var col := GOLD if i == selected else (TEAL if hover == i or i > 8 else WHITE)
@@ -210,18 +221,20 @@ func _draw() -> void:
 	routes()
 	label(Vector2(1024,126),"DEPARTURES",16,GOLD,true)
 	label(Vector2(1347,126),"↑  ↓    Select       Enter    Fly",16,MUTED)
-	for i in 12:
+	for i: int in game.CUSTOM:
 		var box := row(i)
-		var chosen := selected == i
+		var chosen: bool = selected == i
 		var col := GOLD if chosen else (TEAL if i > 8 else MUTED)
 		if chosen or i == hover:
 			draw_rect(box,Color("2a3945") if chosen else Color("1c3041"))
 		if chosen:
 			draw_rect(Rect2(box.position,Vector2(4,box.size.y)),GOLD)
-		var baseline := box.position+Vector2(16,25)
+		var baseline := box.position+Vector2(16,23)
 		label(baseline,"%02d"%(i+1),15,col,true)
 		label(baseline+Vector2(52,0),game.STARTS[i][2],19,GOLD if chosen else WHITE,chosen)
 		var kind := "TOUR" if i >= 10 else ("LANDING" if i in [6,9] else "FREE FLIGHT")
+		if i >= game.LAUNCH:
+			kind = "CATAPULT" if i == game.LAUNCH else "ARRESTED"
 		var tag: String = {6:"Arrival",9:"Dusk",10:"Strait",11:"Peninsula"}.get(i,"")
 		if book.best.has(tag):
 			kind = ("BEST   %.1f s" if i >= 10 else "BEST   %d pts") % book.best[tag]
@@ -232,9 +245,9 @@ func _draw() -> void:
 	label(Vector2(1023,694),stats % [book.distance/1000,int(book.seconds/60),int(book.seconds)%60,book.peak*1.94384,book.highest*3.28084],19,WHITE,true)
 	label(Vector2(1023,738),"COMPLETED ACTIVITIES",15,TEAL,true)
 	label(Vector2(1023,769),"%d flights    /    %.1f km    /    %d kt best" % [book.flights,book.total_m/1000,book.fastest*1.94384],18)
-	draw_rect(LAUNCH,Color("ffe1a1") if hover == 13 else GOLD)
+	draw_rect(LAUNCH,Color("ffe1a1") if hover == FLY_BUTTON else GOLD)
 	var name_text: String = game.STARTS[selected][2]
-	if selected == 12:
+	if selected == game.CUSTOM:
 		name_text = "Custom    %03d°    •    ←  →  Heading" % heading
 	label(Vector2(1045,844),"Fly    /    "+name_text,22,INK,true)
 	label(Vector2(1502,844),"→",25,INK,true)

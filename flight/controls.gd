@@ -13,7 +13,7 @@ const FLIGHT := [
 	["↓ / ↑", "Pull up / dive"],
 	["Q / E", "Yaw left / right"],
 	["W / S", "Throttle up / down"],
-	["W + ↓", "Accelerate and lift off"],
+	["W + ↓", "Runway takeoff • Hold W on deck"],
 	["Hold S", "Assist landing and brake"],
 ]
 const VIEWS := [
@@ -61,7 +61,7 @@ const DISPLAY := [
 	["Shift + F2", "Benchmark on start screen"],
 ]
 const MAP := [
-	["M", "Open or close flight map"],
+	["M", "Flight map • 13 / 14: Carrier"],
 	["↑ / ↓   or   1–9, 0", "Select a departure"],
 	["Click pin / row", "Select  •  double-click to fly"],
 	["Click land / water", "Place a custom start"],

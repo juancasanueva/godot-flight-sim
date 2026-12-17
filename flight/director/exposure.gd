@@ -16,6 +16,9 @@ var traffic: float
 var vessels: float
 var commute: float
 var airport: float
+var deck_pose: Vector4
+var hook: Vector3
+var launch: float
 var wildlife: float
 var airflow: float
 var trim_clock: float
@@ -47,6 +50,9 @@ func _init(game: Node) -> void:
 	vessels = game.harbor.elapsed
 	commute = game.harbor.road_time
 	airport = game.airport.schedule
+	deck_pose = game.carrier.sample
+	hook = game.carrier.hook
+	launch = game.carrier.fired
 	wildlife = game.life.elapsed
 	travel = game.presentation.travel
 	for jet in game.formation.wingmen.jets:
@@ -83,6 +89,7 @@ func apply(game: Node, resume := false) -> void:
 	game.life.elapsed = wildlife
 	game.life.update(0)
 	# Life may reset the timetable when crossing an hour manually.
+	game.carrier.seek(deck_pose, hook, launch)
 	game.airport.schedule = airport
 	game.airport._process(0)
 	game.coast.elapsed = traffic

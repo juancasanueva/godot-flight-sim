@@ -51,7 +51,11 @@ func wire_width() -> float:
 
 func nearby(p: Vector3) -> bool:
 	var local := p - CENTER
-	return local.y < 240 and Vector2(local.x, local.z).length() < 2600
+	return local.y < 240 and local.z > -250 and local.z < 2600 and absf(local.x - lane(local.z)) < 300
+
+func on_deck(p: Vector3) -> bool:
+	var local := p - CENTER
+	return is_equal_approx(local.y, FLOOR) and Geometry2D.is_point_in_polygon(Vector2(local.x,local.z),_outline)
 
 func reset() -> void:
 	restrained = false
@@ -159,3 +163,14 @@ func contact(plane: RefCounted, previous: Vector3) -> void:
 		# Bolter: no cables left. Give the jet enough lift to clear the bow.
 		plane.pitch = 0.18
 		plane.position.y += 0.2
+
+func status() -> String:
+	if landed or arresting:
+		return "WIRE %d" % (wire + 1)
+	if restrained:
+		return "CATAPULT"
+	if launching:
+		return "LAUNCH"
+	if assist:
+		return "APPROACH"
+	return ""

@@ -29,6 +29,26 @@ func label_at(p: Vector2, text: String, px := 18, color := CLOUD, bold := false,
 	draw_string(face,p+Vector2(1,2),text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color(0,0,0,0.24))
 	draw_string(face,p,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
 
+func deck_prompt(game: Node) -> String:
+	var deck = game.deck
+	if deck.restrained:
+		return "CATAPULT    /    Hold W to launch"
+	if deck.launching:
+		return "CATAPULT    /    Launching"
+	if deck.landed or deck.arresting:
+		var action := "Hold W to relaunch" if deck.landed else "Arresting"
+		return "WIRE %d    /    %s" % [deck.wire+1,action]
+	var p: Vector3 = game.plane.position - deck.CENTER
+	if deck.nearby(game.plane.position) and p.z > deck.AIM and cos(game.plane.yaw-deck.angle) > .9:
+		var offset: float = p.x-deck.lane(p.z)
+		if deck.assist:
+			return "CARRIER ASSIST    /    Steer to cancel"
+		if absf(offset) <= 20 and cos(game.plane.yaw-deck.angle) >= .995:
+			return "CARRIER    /    Hold S for assisted landing"
+		if absf(offset) < 280:
+			return "LINE UP    /    %d m %s of center" % [roundi(absf(offset)), "right" if offset > 0 else "left"]
+	return ""
+
 func _draw() -> void:
 	var game := get_parent()
 	var plane = game.plane
@@ -93,7 +113,10 @@ func _draw() -> void:
 			var heading := wrapf(rad_to_deg(atan2(target.x,-target.z)),0,360)
 			var line := "GATE  %02d / %02d      •      %03d°      %.2f km      •      %.1f s"
 			label_at(Vector2(x,134),line % [book.gate+1,book.points().size(),heading,target.length()/1000,book.seconds],18,GOLD,true,true)
-		if game.runway.rolling:
+		var guidance := deck_prompt(game)
+		if guidance:
+			label_at(Vector2(x,y-112),guidance,18,GOLD,true,true)
+		elif game.runway.rolling:
 			var prompt := "W   Accelerate      ↓   Lift off"
 			if game.runway.landed:
 				prompt = "LANDED    /    S   Brake" if plane.speed > 0 else "LANDED    /    W   Go again"
@@ -117,7 +140,7 @@ func _draw() -> void:
 		label_at(Vector2(size.x-pad-210,86),"Shift + F2    Benchmark",16,CLOUD)
 	var contact := "Water impact" if game.state == game.CRASH and game.impact.water else "Ground contact"
 	var titles := [game.STARTS[game.route][2],"","Flight paused",contact,"Flight area limit"]
-	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    CUSTOM" if game.route == 12 else "SAN FRANCISCO    /    %02d   —   12" % (game.route+1),17,GOLD,true)
+	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    CUSTOM" if game.route == game.CUSTOM else "SAN FRANCISCO    /    %02d   —   %02d" % [game.route+1,game.CUSTOM],17,GOLD,true)
 	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)
 	label_at(Vector2(pad,y-35),"M   Flight map      0   Dusk landing      O   Tours      I   Cockpit      T   Light",17)
 	fly_rect = Rect2(size.x-pad-222,y-139,222,64)

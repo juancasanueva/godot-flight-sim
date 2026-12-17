@@ -1,6 +1,9 @@
 extends Node3D
 
 enum { READY, FLYING, PAUSED, CRASH, LIMIT }
+const Deck := preload("res://flight/deck.gd")
+const LAUNCH := 12
+const RECOVERY := 13
 const STARTS := [
 	[Vector3(-1640, 310, -250), 123.0, "Golden Gate"],
 	[Vector3(7980, 354, 2240), 231.0, "Downtown"],
@@ -14,8 +17,11 @@ const STARTS := [
 	[Vector3.ZERO,0.0,"Rain at dusk"],
 	[Vector3(-2150,320,380),80.0,"Strait circuit"],
 	[Vector3(11100,370,23800),346.4,"Peninsula run"],
+	[Deck.CENTER,0.0,"Carrier launch"],
+	[Deck.CENTER,0.0,"Carrier approach"],
 	[Vector3.ZERO,0.0,"Custom start"],
 ]
+const CUSTOM := RECOVERY + 1
 const HOURS := [7.0, 12.0, 17.5, 23.0]
 var pad := preload("res://flight/pilot/controller.gd").new()
 var audio := preload("res://flight/pilot/soundscape.gd").new()
@@ -33,6 +39,8 @@ var harbor := preload("res://scenery/harbor/harbor.gd").new()
 var cinema := preload("res://flight/cinema.gd").new()
 var formation := preload("res://flight/director/formation.gd").new()
 var airport := preload("res://scenery/airport/field.gd").new()
+var deck := Deck.new(ResourceLoader.exists(Deck.ENTERPRISE))
+var carrier := preload("res://scenery/carrier.gd").new()
 var runway := preload("res://flight/runway.gd").new()
 var jet := preload("res://flight/airframe/aircraft.gd").create()
 var bridge := preload("res://models/gate.glb").instantiate()
@@ -85,6 +93,8 @@ func _ready() -> void:
 	add_child(coast)
 	coast.setup(bay)
 	add_child(beacon)
+	add_child(carrier)
+	carrier.setup(deck, weather.ocean.get_shader_parameter("field"))
 	add_child(airport)
 	airport.setup(bay)
 	add_child(life)
@@ -124,21 +134,25 @@ func start(index: int, mode := READY) -> void:
 	cinema.reset()
 	audio.reset()
 	runway.reset()
+	deck.reset()
 	if index == 9:
 		weather.cycling = false
 		sun_preset = 2
 		weather.set_hour(17.65)
 		weather.set_weather(1)
 		sync_lights()
-	if index == 12:
+	if index in [LAUNCH, RECOVERY]:
+		deck.start(plane, index == RECOVERY)
+	elif index == CUSTOM:
 		plane.spawn(chart.custom,chart.heading)
 	elif index in [5,6,9]:
 		runway.start(plane,index != 5)
 	else:
 		plane.spawn(STARTS[index][0], STARTS[index][1])
+	carrier.advance(deck, plane.position, 0)
 	book.begin(plane,index)
 	effects.trim.pedals = 0.0
-	effects.trim.extension = 1.0 if index in [5,6,9] else 0.0
+	effects.trim.extension = 1.0 if index in [5,6,9,LAUNCH,RECOVERY] else 0.0
 	effects.vapor.clear()
 	instruments = false
 	sway = Vector2.ZERO
@@ -436,19 +450,27 @@ func _physics_process(dt: float) -> void:
 		if stick[i] == 0:
 			stick[i] = clampf(axes[i]*settings.sensitivity,-1,1)
 	var throttle := held(KEY_W)-held(KEY_S)
+	if throttle == 0:
+		throttle = pad.power()
 	effects.trim.pedals = move_toward(effects.trim.pedals, stick.z, dt * 5.0)
-	runway.step(plane, dt, stick, throttle if throttle != 0 else pad.power())
-	if not (runway.rolling or runway.assist or runway.hard_contact):
-		plane.position += presentation.wind * dt
+	var previous := plane.position
+	if not deck.drive(plane, dt, stick, throttle):
+		runway.step(plane, dt, stick, throttle)
+		if not (runway.rolling or runway.assist or runway.hard_contact):
+			plane.position += presentation.wind * dt
+	deck.contact(plane, previous)
+	carrier.advance(deck, plane.position, dt)
 	place_jet()
 	formation.advance(self, dt)
 	cinema.record(plane,self)
 	var p := plane.position
-	if runway.hard_contact or clearance < 2.0 or obstacles.contact(p, bridge) or coast.contact(p):
+	if deck.hard_contact or runway.hard_contact or clearance < 2.0 or obstacles.contact(p, bridge) or coast.contact(p):
 		state = CRASH
 		# Anchor at the surface even if the last physics step passed through it.
 		# Keep elevated obstacles (including bridges over water) at contact height.
-		if runway.hard_contact:
+		if deck.hard_contact:
+			p.y = maxf(Deck.DECK, p.y - 2)
+		elif runway.hard_contact:
 			p.y = runway.FLOOR - 2.0
 		elif clearance < 2.0:
 			p.y = bay.height_at(p.x, p.z)
@@ -505,7 +527,9 @@ func _process(dt: float) -> void:
 			impact.advance(dt)
 	move_camera(dt)
 	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo)
-	effects.gear_down = subject.position.z > 19000 and subject.position.y < 190
+	var inbound := subject.position.z > Deck.CENTER.z - 165 or subject.position.y < 40
+	effects.gear_down = (subject.position.z > 19000 and subject.position.y < 190) or (inbound and deck.nearby(subject.position))
+	effects.trim.on_deck = deck.on_deck(subject.position)
 	# The exposure already contains the integrated effect clocks and wake.
 	var visual_dt := 0.0 if cinema.replay else dt
 	if cinema.replay and cinema.current:
@@ -514,7 +538,7 @@ func _process(dt: float) -> void:
 	effects.vapor.humidity = clampf(.65 * weather.storm + .35 * weather.precipitation_at(subject.position), 0.0, 1.0)
 	effects.update(subject, moving, camera, visual_dt, weather.night_amount > 0.5)
 	effects.trim.animate(subject, visual_dt if moving else 0.0)
-	audio.update(self,subject,moving,weather.storm,dt)
+	audio.update(self, subject, moving, weather.storm, dt, deck.launching or deck.arresting)
 	if moving and audio.mix.bump > 0 and not cinema.replay and not cinema.tracking:
 		var bump := audio.mix.bump
 		camera.translate_object_local(Vector3(sin(clock*42),cos(clock*55),0)*bump*(0.012 if instruments else 0.06))
@@ -568,7 +592,7 @@ func move_camera(dt: float) -> void:
 	var showcase := state == READY and not profile_view and not inside
 	var turn := orbit.x
 	if showcase:
-		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16, 0.055, 0.04, 0.15, 0.05][route]
+		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16, 0.055, 0.04, 0.15, -0.5, 0.05, 0.05][route]
 		turn += angle + 0.10 * sin(clock * 0.14)
 	if profile_view:
 		turn += 1.49
@@ -599,6 +623,7 @@ func move_camera(dt: float) -> void:
 		camera.translate_object_local(Vector3(vibration.x*.08,vibration.y*.08,camera_surge*.028))
 		if panel.visible:
 			panel.select_aircraft(effects.trim.airframe)
+			panel.panel.deck_status = deck.status()
 			panel.update_flight(plane, clearance, weather.night_amount > 0.5, camera, dt, weather.direction)
 		return
 	if not profile_view:

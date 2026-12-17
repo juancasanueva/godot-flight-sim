@@ -151,7 +151,7 @@ click **Close**, to return to the previous view.
 | 8 / 9 | Alcatraz / Bay Bridge |
 | 0 | Start Rain at dusk, the SFO landing challenge |
 | O | Start a sightseeing circuit or switch between the two tours |
-| M | Open the flight map, view records or choose a custom start |
+| M | Flight map, carrier launches and approaches, records or custom starts |
 | K | Cycle graphics presets |
 | N | Toggle synthetic airport radio near SFO |
 | Left / Right or A / D | Bank and turn; release to level out |
@@ -190,6 +190,23 @@ The field also accepts gentle manual touchdowns. See [SFO](scenery/airport/READM
 undimmed map to place an airborne start. Adjust the heading with the wheel
 or left/right. Esc returns without restarting. The [activity guide](flight/activity/README.md)
 explains checkpoint tours, scoring and local records.
+
+**Aircraft carrier:** Press **M** and double-click **13 · Carrier launch**
+or **14 · Carrier approach** west of the Golden Gate. These arcade routes
+work with any aircraft. Select a Hornet or Tomcat in the hangar for a naval flight.
+
+- **Launch:** Hold **W** to spool up. The catapult releases at full power
+  and lifts the jet off the bow automatically. Press **I** to ride in the cockpit.
+- **Recover:** Hold **S** from the approach start for assistance. Steer or
+  add power to cancel. For a manual pass, line up with the angled lane,
+  level the wings and touch down before the last of the four wires. The
+  hook and gear operate automatically. A gentle late touchdown sends you
+  around again. Hold **W** after a stop to reset on the catapult.
+- **Watch the deck:** The crew signal, elevators carry parked jets and
+  cables stretch on capture. Use **L** after a landing to replay the catch.
+
+The ship stays on station. See the [carrier model instructions](models/README.md#carrier-and-deck-kit)
+to use the local USS Enterprise in place of the bundled carrier.
 
 **Controller:** Left stick steers, right stick X adjusts yaw and triggers
 or shoulders adjust power. A starts or pauses, Back opens the map, the
