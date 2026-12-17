@@ -36,9 +36,10 @@ pauses the live flight.
     - **Middle:** **E** GBU-24, **D** AGM-88, **C** AGM-65.
     - **Inner:** **K** two 370-gallon tanks, **R** GBU-24, **H** AGM-88, **B** AGM-65.
   - Standard F-16, F/A-18F and F-15EX with the [US pack](../../models/README.md#local-us-weapon-pack):
-    **Q / A** choose AIM-9X or AIM-120 on the outer pair, **W / S** AIM-7 or
+    **Q / A** choose AIM-9X or AIM-120 under **Wingtip** on the F/A-18F
+    and **Outer** on the other two aircraft. **W / S** select AIM-7 or
     AGM-88 in the middle, **E / D** AGM-65 or GBU-24 inboard. Each column
-    holds one pair at a time. The Hornet's outer pair folds with the wings.
+    holds one pair at a time. The Hornet's wingtip pair folds with the wings.
     With the [original F-15EX pylons](../../models/README.md#original-eagle-ii-pylons),
     the three columns use the outer rail, inner rail and underside of each
     pylon, respectively. **0** removes the entire assembly.

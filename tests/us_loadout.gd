@@ -92,6 +92,8 @@ func test() -> void:
 				mask = _stations(room, jet)
 			_:
 				check(parts == PAIRS, "Stable station order")
+				var heading := "WINGTIP" if prefix == "Hornet" else "OUTER"
+				check(room.loadout.kit.headings[0] == heading, prefix + " first station: " + heading)
 				for i in KEYS.size():
 					key(KEYS[i])
 					inspect(jet, parts, 1 << i)

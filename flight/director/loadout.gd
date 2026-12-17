@@ -76,6 +76,9 @@ func preview(jet: Node3D) -> void:
 	else:
 		kit = US.duplicate()
 		kit.name = "Hornet" if jet.has_node("HornetBody") else ("Eagle" if jet.has_node("EagleBody") else "Falcon")
+		if kit.name == "Hornet":
+			kit.headings = US.headings.duplicate()
+			kit.headings[0] = "WINGTIP"
 	available = _matches(jet) and kit.parts.all(func(part): return jet.has_node(part))
 	if available:
 		apply(jet)

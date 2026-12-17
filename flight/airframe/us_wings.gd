@@ -7,8 +7,9 @@ const CODES := ["AIM9X", "AIM120", "AIM7", "AGM88", "AGM65", "GBU24"]
 # Distance from the body centreline to the shoe, excluding fins.
 const RADII := [.064, .089, .102, .124, .148, .214]
 const TIP_TILT := -.053
-# Aft end of the local Falcon's wingtip rail, measured along the tilted mount.
+# Aft ends of the wingtip rails, measured along each tilted mount.
 const FALCON_TIP_END := 1.30472
+const HORNET_TIP_END := 1.39694
 const EAGLE_PYLONS := "res://models/local/eagle_pylons.glb"
 # Starboard store centres and roll about +Z. Mirror both for the port side.
 # Move the inboard pair forward to clear the wing and the lower store.
@@ -122,6 +123,8 @@ static func fit(jet: Node3D, prefix: String) -> void:
 				body.position.x = side * (.113 + RADII[i])
 				if separate:
 					body.position.z = FALCON_TIP_END - (body.transform * body.get_aabb()).end.z
+				elif prefix == "Hornet":
+					body.position.z = HORNET_TIP_END - (body.transform * body.get_aabb()).end.z
 				# The two local rails rise slightly towards the tail.
 				if prefix != "Bundled":
 					mount.rotation.x = TIP_TILT

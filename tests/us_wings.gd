@@ -83,6 +83,9 @@ func _exercise(prefix: String, path: String) -> void:
 		elif i < 2 and prefix != "Eagle":
 			var edge := 6.52 if prefix == "Hornet" else (4.98 if jet.has_node("jet") else 4.70)
 			check(center.x > edge and center.x < edge + .16, "Outside the tip rail: " + label)
+			if prefix == "Hornet":
+				for mount in [port, starboard]:
+					_check_tip(jet.get_node("HornetBody"), mount, mount.get_node(CODES[i]), 6.4)
 		else:
 			check(starboard.has_node("Pylon") and port.has_node("Pylon"), "Pylons: " + label)
 			if path == Aircraft.LOCAL and (ResourceLoader.exists(FALCON_PYLONS) or OS.get_environment("BAY_REQUIRE_FALCON_PYLONS") == "1"):
@@ -129,9 +132,22 @@ func _eagle_pylons(jet: Node3D) -> void:
 	check(not rails.visible, "Clean hides the Eagle assembly")
 
 
+func _check_tip(skin: MeshInstance3D, mount: Node3D, store: MeshInstance3D, rail_x: float) -> void:
+	var rail_end := -INF
+	var local := mount.transform.affine_inverse()
+	var side := signf(mount.position.x)
+	for vertex in skin.mesh.get_faces():
+		var point := skin.transform * vertex
+		if point.x * side > rail_x:
+			rail_end = maxf(rail_end, (local * point).z)
+	var tail := -INF
+	for vertex in store.mesh.get_faces():
+		tail = maxf(tail, (store.transform * vertex).z)
+	check(absf(tail - rail_end) < .001, "Tail flush with wingtip rail: " + str(skin.name, " ", mount.name, " ", store.name))
+
+
 func _block52(jet: Node3D, count: int) -> void:
 	var skin := jet.get_node("FalconBody") as MeshInstance3D
-	var vertices := skin.mesh.get_faces()
 	var selection := preload("res://flight/director/loadout.gd").new()
 	selection.preview(jet)
 	var parts: Array = selection.kit.parts
@@ -154,16 +170,7 @@ func _block52(jet: Node3D, count: int) -> void:
 				continue
 			if i < 2:
 				check(mount.has_node("Shoe") and absf((mount.transform * store.position).x) > 4.7, "Tip: " + label)
-				var rail_end := -INF
-				var local := mount.transform.affine_inverse()
-				for vertex in vertices:
-					var point := skin.transform * vertex
-					if point.x * side > 4.52:
-						rail_end = maxf(rail_end, (local * point).z)
-				var tail := -INF
-				for vertex in store.mesh.get_faces():
-					tail = maxf(tail, (store.transform * vertex).z)
-				check(absf(tail - rail_end) < .001, "Tail flush with wingtip rail: " + label)
+				_check_tip(skin, mount, store, 4.52)
 				continue
 			var pylon := mount.get_node("Pylon") as MeshInstance3D
 			var triangles := 3107 if i < 5 else (10237 if i < 8 else 3709)
