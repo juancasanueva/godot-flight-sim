@@ -5,17 +5,17 @@ const Aircraft := preload("res://flight/airframe/aircraft.gd")
 
 const Sweep := preload("res://flight/airframe/sweep.gd")
 const FOLD_PIVOT := Vector2(4.35, .675)
-# Each row: flap span and split, flap hinge, stabilator limits and pivot,
-# rudder line. Measured in metres on the fitted skins (+Z aft).
-const HINGES := {
-	"Falcon": [Vector4(1.20,3.49,1.20,-.03), Vector3(2.01,.16,3.1), Vector4(1.04,4.1,-.22,5.55), Vector3.ZERO],
-	"Hornet": [Vector4(1.25,6.38,4.35,.67), Vector3(2.82,.135,4.48), Vector4(1,5.25,.52,7.23), Vector3(5.04,.52,3.26)],
-	"Eagle": [Vector4(2.04,5.64,3.92,.34), Vector3(4.37,0,5.8), Vector4(1.76,6.35,-.02,8.0), Vector3(7.42,.09,3.42)],
-	"Strike": [Vector4(2.10,5.76,4,.58), Vector3(4.33,0,5.8), Vector4(1.79,6.31,.25,8.0), Vector3(7.42,.09,3.83)],
-	"Tomcat": [Vector4(2.42,9.37,10,.58), Vector3(3.12,.05,4.27), Vector4(2.02,5.30,.03,7.75), Vector3(8.15,.22,3.11)],
-	"Flanker": [Vector4(2.17,5.31,3.85,.68), Vector3(3.02,.35,5.63), Vector4(1.8,5.64,.40,7.47), Vector3(6.34,.10,3.92)],
+# Tail limits and pivot, then rudder line, in local metres (+Z aft).
+const TAILS := {
+	"Falcon": [Vector4(1.04,4.1,-.22,5.55), Vector3.ZERO],
+	"Hornet": [Vector4(1,5.25,.52,7.23), Vector3(5.04,.52,3.26)],
+	"Eagle": [Vector4(1.76,6.35,-.02,8.0), Vector3(7.42,.09,3.42)],
+	"Strike": [Vector4(1.79,6.31,.25,8.0), Vector3(7.42,.09,3.83)],
+	"Tomcat": [Vector4(2.02,5.30,.03,7.75), Vector3(8.15,.22,3.11)],
+	"Flanker": [Vector4(1.8,5.64,.40,7.47), Vector3(6.34,.10,3.92)],
 }
 
+var controls := preload("res://flight/airframe/wing_panels.gd").new()
 var sweep := Sweep.new()
 var brakes := preload("res://flight/airframe/airbrakes.gd").new()
 var pedals := 0.0
@@ -97,6 +97,7 @@ func _ready() -> void:
 		_paint_body(jet.get_node(airframe + "Body"))
 		if airframe == "Tomcat":
 			sweep.fit(jet)
+		controls.fit(jet.get_node(airframe + "Body"), airframe)
 		jet.get_node(airframe + "Canopy").material_override = glass
 	else:
 		_pacific(jet)
@@ -178,11 +179,17 @@ func _paint_body(body: MeshInstance3D) -> void:
 			paints.append(ShaderMaterial.new())
 		var material := paints[i]
 		material.shader = preload("res://flight/airframe/falcon.gdshader")
-		var hinges: Array = HINGES[airframe]
-		material.set_shader_parameter("flap_span", hinges[0])
-		material.set_shader_parameter("flap_line", hinges[1])
-		material.set_shader_parameter("stabilator", hinges[2])
-		material.set_shader_parameter("fin_line", hinges[3])
+		# Only the folding Hornet uses the original skin-based flap rig.
+		if airframe == "Hornet":
+			material.set_shader_parameter("flap_span", Vector4(1.25,6.38,4.35,.67))
+			material.set_shader_parameter("flap_line", Vector3(2.82,.135,4.48))
+		else:
+			material.set_shader_parameter("flap_span", Vector4.ZERO)
+		if airframe == "Flanker":
+			# The tip rail extends aft of the stabilator's leading edge.
+			material.set_shader_parameter("tail_span", 4.9)
+		material.set_shader_parameter("stabilator", TAILS[airframe][0])
+		material.set_shader_parameter("fin_line", TAILS[airframe][1])
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")
 		material.set_shader_parameter("fold_pivot", FOLD_PIVOT)
@@ -276,7 +283,12 @@ func pose(pitch: float, bank: float, speed := 160.0, power := .5, fold := 0.0) -
 	if not local_body:
 		finish.set_shader_parameter("rudder", rudder)
 	joints.set_shader_parameter("rudder", rudder)
-	var flex := 0.039 * smoothstep(0.0, 1.36, absf(bank))
+	# Keep the hinge, fixed skin, lights and vapor in the same frame.
+	var flex := 0.0
+	if not local_body or airframe == "Hornet":
+		flex = 0.039 * smoothstep(0.0, 1.36, absf(bank))
+	else:
+		controls.pose(bank, landing, speed)
 	vapor.set_shader_parameter("flex", flex)
 	if local_body:
 		for material in paints:
@@ -287,9 +299,6 @@ func pose(pitch: float, bank: float, speed := 160.0, power := .5, fold := 0.0) -
 			material.set_shader_parameter("fold", lift)
 			material.set_shader_parameter("pitch", pitch)
 			material.set_shader_parameter("flex", flex)
-	# Both Su-35 emitters are aft of the paint shader's flex cutoff (z = 5.2).
-	if airframe == "Flanker":
-		flex = 0.0
 	var tip := rest_tip
 	tip.y += flex * (tip.x - 1.54)
 	trail_tip = rest_trail

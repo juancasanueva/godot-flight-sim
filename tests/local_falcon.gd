@@ -71,10 +71,9 @@ func check_trails() -> void:
 		for tick in 2:
 			plane.position += plane.attitude() * Vector3.FORWARD * 4
 			game.effects.update(plane, true, game.camera, 1.0/60, false)
-		var flex := 0.039 * smoothstep(0.0, 1.36, absf(bank))
 		for i in 2:
 			var vertices: PackedVector3Array = wake.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 			var center := (vertices[0] + vertices[1]) * 0.5
 			var local_tip: Vector3 = plane.attitude().inverse() * (center - plane.position)
-			var expected := Vector3(-4.60 if i == 0 else 4.60, 0.006 + flex * (4.60 - 1.54), 3.13)
+			var expected := Vector3(-4.60 if i == 0 else 4.60, 0.006, 3.13)
 			check(local_tip.distance_to(expected) < 0.015, "Trail %d meets the wing at bank %.1f" % [i, bank])

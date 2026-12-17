@@ -1,0 +1,230 @@
+extends RefCounted
+## Separate original painted triangles once, then articulate them as rigid
+## children. All coordinates remain in the artist's unswept airframe space.
+
+# Inboard and outboard bearings on the right wing (metres, +Z aft).
+const HINGES := {
+	"Falcon": {"Flaperon": [Vector3(1.036,-.061,2.172), Vector3(3.473,-.021,2.569)]},
+	"Flanker": {"Flaperon": [Vector3(2.234,.827,3.783), Vector3(5.297,.771,4.882)]},
+	"Eagle": {
+		"Flap": [Vector3(2.05,.425,4.364), Vector3(3.913,.425,4.38)],
+		"Aileron": [Vector3(3.921,.430,4.382), Vector3(5.634,.421,5.110)]},
+	"Strike": {
+		"Flap": [Vector3(2.113,.724,4.33), Vector3(3.994,.697,4.33)],
+		"Aileron": [Vector3(3.997,.706,4.334), Vector3(5.745,.656,5.072)]},
+	"Tomcat": {
+		"Flap": [Vector3(2.44,.55,3.23), Vector3(9.36,.584,3.60)],
+		"Spoilers": [Vector3(4.52,.628,3.04), Vector3(8.73,.607,3.44)]},
+}
+# Visual travel limits in degrees: differential roll, landing droop.
+const TRAVEL := {"Falcon": Vector2(18,21), "Flanker": Vector2(15,24),
+	"Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32)}
+
+class WingPanel extends MeshInstance3D:
+	var pivot: Vector3
+	var axis: Vector3
+	var kind: String
+	var side: int
+
+	func hinge(angle: float) -> void:
+		var turn := Basis(axis, angle)
+		transform = Transform3D(turn, pivot - turn * pivot)
+
+
+var panels: Array[WingPanel] = []
+var model: String
+
+
+func fit(body: MeshInstance3D, airframe: String) -> void:
+	model = airframe
+	if model == "Tomcat":
+		# The sweep rig owns both wing transforms, including their controls.
+		for side in ["PortWing", "StarboardWing"]:
+			var wing := body.get_node_or_null(side) as MeshInstance3D
+			if wing:
+				_split(wing)
+	elif model in HINGES:
+		_split(body)
+
+
+func pose(bank: float, landing: float, speed: float) -> void:
+	if panels.is_empty():
+		return
+	var travel: Vector2 = TRAVEL[model]
+	for panel in panels:
+		var roll := clampf(bank, -1, 1) * panel.side * travel.x
+		var drop := landing * travel.y
+		match panel.kind:
+			"Flaperon": panel.hinge(deg_to_rad(drop + roll * (1 - .5 * landing)))
+			"Aileron": panel.hinge(deg_to_rad(roll))
+			"Flap": panel.hinge(deg_to_rad(drop))
+			"Spoilers":
+				# Spoilers rise on the descending side. Hand roll authority
+				# to the differential tails as the wings sweep back.
+				panel.hinge(deg_to_rad(minf(0, roll) * (1 - smoothstep(170, 265, speed))))
+
+
+func _split(source: MeshInstance3D) -> void:
+	var surfaces: Array[Array] = []
+	var candidates: Array[PackedInt32Array] = []
+	var graph := {}
+	for i in source.mesh.get_surface_count():
+		var arrays := source.mesh.surface_get_arrays(i)
+		surfaces.append(arrays)
+		candidates.append(_collect(arrays, graph))
+	var islands := _classify(graph)
+	if islands.is_empty() and model != "Falcon":
+		return
+	var fixed := ArrayMesh.new()
+	var overrides: Array[Material] = []
+	var parts := {}
+	for i in surfaces.size():
+		var arrays := surfaces[i]
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var keep := PackedInt32Array()
+		var start := 0
+		var groups := {}
+		for j in candidates[i]:
+			var p := points[indices[j]]
+			var kind: String = "Flaperon" if model == "Falcon" else islands.get(p, "")
+			if kind.is_empty():
+				continue
+			var key := ("Port" if p.x < 0 else "Starboard") + kind
+			if not parts.has(key):
+				parts[key] = _panel(key, kind, -1 if p.x < 0 else 1)
+			var group: Array = groups.get_or_add(key, [])
+			group.append(j)
+			if start < j:
+				keep.append_array(indices.slice(start, j))
+			start = j + 3
+		for key in groups:
+			_copy_faces(parts[key].mesh, arrays, groups[key], source.get_active_material(i))
+		if start:
+			keep.append_array(indices.slice(start))
+			if keep.is_empty():
+				continue
+			arrays[Mesh.ARRAY_INDEX] = keep
+		fixed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		fixed.surface_set_material(overrides.size(), source.mesh.surface_get_material(i))
+		overrides.append(source.get_surface_override_material(i))
+	source.mesh = fixed
+	for i in overrides.size():
+		source.set_surface_override_material(i, overrides[i])
+	for panel in parts.values():
+		source.add_child(panel)
+		panels.append(panel)
+
+
+func _panel(key: String, kind: String, side: int) -> WingPanel:
+	var panel := WingPanel.new()
+	panel.name = key
+	panel.kind = kind
+	panel.side = side
+	panel.mesh = ArrayMesh.new()
+	var ends: Array = HINGES[model][kind]
+	var mirror := Vector3(side, 1, 1)
+	panel.pivot = ends[0] * mirror
+	# Both hinge axes point toward +X so positive travel always lowers the flap.
+	panel.axis = panel.pivot.direction_to(ends[1] * mirror) * side
+	return panel
+
+
+# Use matching positions only for connectivity. The Strike's panels span
+# several UV maps; their actual vertex indices must stay material-local.
+func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var result := PackedInt32Array()
+	var falcon := model == "Falcon"
+	for j in range(0, indices.size(), 3):
+		var a := points[indices[j]]
+		# Discard the fuselage and forward wing before building adjacency.
+		if falcon:
+			if not _falcon(a):
+				continue
+		elif a.z < 3 or a.z > 5.85 or absf(a.x) < 2 or a.y < .3 or a.y > 1:
+			continue
+		var b := points[indices[j+1]]
+		var c := points[indices[j+2]]
+		if falcon:
+			# This exporter welded the hinge to the fixed wing. Cut only
+			# complete faces bounded by the two rows of seam vertices.
+			if not (_falcon(b) and _falcon(c)):
+				continue
+		else:
+			graph.get_or_add(a, []).append(b)
+			graph.get_or_add(b, []).append(c)
+			graph.get_or_add(c, []).append(a)
+		result.append(j)
+	return result
+
+
+func _falcon(p: Vector3) -> bool:
+	return absf(p.x) >= 1.03 and absf(p.x) <= 3.474 and p.y >= -.16 and p.y <= .04 and p.z >= 2.12 and p.z <= 2.97
+
+
+func _classify(graph: Dictionary) -> Dictionary:
+	var visited := {}
+	var kinds := {}
+	for seed: Vector3 in graph:
+		if visited.has(seed):
+			continue
+		var box := AABB(seed, Vector3.ZERO)
+		var pending := [seed]
+		var island: Array[Vector3] = []
+		while not pending.is_empty():
+			var p: Vector3 = pending.pop_back()
+			if visited.has(p):
+				continue
+			visited[p] = true
+			island.append(p)
+			box = box.expand(p)
+			pending.append_array(graph[p])
+		var kind := _identify(box)
+		if not kind.is_empty():
+			for p in island:
+				kinds[p] = kind
+	return kinds
+
+
+func _identify(box: AABB) -> String:
+	var inner := minf(absf(box.position.x), absf(box.end.x))
+	var outer := inner + box.size.x
+	if model == "Tomcat":
+		# Three flap sections with their slot lips and four upper spoilers.
+		if box.position.z > 3.18 and box.size.x > 1.95 and box.size.x < 2.6:
+			return "Flap"
+		if inner > 4.45 and outer < 8.8 and box.size.x > .8 and box.size.x < 1.2 and box.end.y > .63:
+			return "Spoilers"
+	else:
+		for kind in HINGES[model]:
+			var ends: Array = HINGES[model][kind]
+			if absf(inner - ends[0].x) < .07 and absf(outer - ends[1].x) < .07 and absf(box.position.z - ends[0].z) < .07:
+				return kind
+	return ""
+
+
+# Keep the tiny moving meshes compact instead of duplicating a complete
+# airframe's vertex buffer for each hinge. Copy split UVs and tangent signs.
+func _copy_faces(mesh: ArrayMesh, source: Array, faces: Array, paint: Material) -> void:
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+	data[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+	data[Mesh.ARRAY_TANGENT] = PackedFloat32Array()
+	data[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+	data[Mesh.ARRAY_INDEX] = PackedInt32Array()
+	var remap := {}
+	for j in faces:
+		for k in 3:
+			var old: int = source[Mesh.ARRAY_INDEX][j+k]
+			if not remap.has(old):
+				remap[old] = remap.size()
+				for channel in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV]:
+					data[channel].append(source[channel][old])
+				for t in 4:
+					data[Mesh.ARRAY_TANGENT].append(source[Mesh.ARRAY_TANGENT][4*old+t])
+			data[Mesh.ARRAY_INDEX].append(remap[old])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	mesh.surface_set_material(mesh.get_surface_count()-1, paint)

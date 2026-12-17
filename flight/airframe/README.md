@@ -17,12 +17,16 @@ fade over four seconds. Enter photo mode during a turn to freeze the flow.
 - **Trails:** `flight/vapor.gd` samples both tips from a shared pose history.
   Each sample stores the cumulative wind at emission, so only subsequent
   air movement affects its position. Replay restores the sampled ribbon on seeks.
-- **Control surfaces:** banking moves the wing tabs and the trailing edge
-  of the upright fin; **Q** and **E** turn the rudder independently. Pitch
-  moves both stabilators. Each local model has its own hinge positions.
-  On the bundled F-16 the fin shares the
-  body mesh. `surfaces.gdshaderinc` bends both the paint and the trim using
-  the fin profile in `models/build.py`. These poses never steer the jet.
+- **Control surfaces:** bank to see the outboard ailerons on both F-15s
+  move in opposite directions. The local F-16 and Su-35 use flaperons
+  that also droop for landing. The F-14 raises spoilers on the descending
+  wing and stows them as sweep increases. **Q** and **E** turn the rudder
+  independently. Pitch moves both stabilators. These poses never steer the jet.
+
+`wing_panels.gd` separates the painted faces on those five models at load
+time and rotates them about measured hinge lines. The F-14 panels ride on
+the sweep rig. The F/A-18F keeps its folding wing shader, and the bundled
+F-16 keeps its separate wing tabs.
 
 On the **F-14**, accelerate from cruise toward full thrust. Both wings sweep
 back between 170 and 310 m/s. Slow down to extend them. The wingtip lights,

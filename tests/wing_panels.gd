@@ -1,0 +1,98 @@
+extends SceneTree
+## Exercise the same imported geometry and poses as the player and escorts.
+
+const Aircraft := preload("res://flight/airframe/aircraft.gd")
+const ROLL := {"Falcon":"Flaperon", "Flanker":"Flaperon", "Eagle":"Aileron",
+	"Strike":"Aileron", "Tomcat":"Spoilers"}
+# Include all sections, even where an artist split a panel across materials.
+const FACES := {"Falcon":[46,44], "Flanker":[22,22], "Eagle":[239,239],
+	"Strike":[165,165], "Tomcat":[294,294]}
+var failed := false
+
+
+func _initialize() -> void:
+	test.call_deferred()
+
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		push_error(label)
+		failed = true
+
+
+func triangles(mesh: Mesh) -> int:
+	var count := 0
+	for i in mesh.get_surface_count():
+		count += mesh.surface_get_array_index_len(i) / 3
+	return count
+
+
+func test() -> void:
+	for model in ROLL:
+		if ResourceLoader.exists(Aircraft.PATHS[model]):
+			exercise(model)
+	quit(1 if failed else 0)
+
+
+func exercise(model: String) -> void:
+	var jet := Aircraft.create(model)
+	root.add_child(jet)
+	var body := jet.get_node(model + "Body") as MeshInstance3D
+	var total := triangles(body.mesh)
+	var fx := preload("res://flight/effects.gd").new()
+	jet.add_child(fx)
+	var trim := fx.trim
+	var tip := trim.trail_tip
+	trim.pose(0, 1.36)
+	check(trim.trail_tip.is_equal_approx(tip) and trim.finish.get_shader_parameter("flex") == 0.0,
+		model + ": banking leaves the fixed wing and emitter in place")
+	check(trim.finish.get_shader_parameter("flap_span") == Vector4.ZERO, model + ": no second skin deflection")
+	if model == "Flanker":
+		check(trim.finish.get_shader_parameter("tail_span") == 4.9, "Su-35: wingtip clear of stabilator mask")
+	var count := triangles(body.mesh)
+	for child in body.find_children("*", "MeshInstance3D", true, false):
+		count += triangles(child.mesh)
+	check(count == total, model + ": every original triangle drawn once")
+	for side: String in ["Port", "Starboard"]:
+		var wing := body.get_node(side + "Wing") if model == "Tomcat" else body
+		var panel := wing.get_node_or_null(side + ROLL[model]) as MeshInstance3D
+		check(panel != null, model + ": independent " + side + ROLL[model])
+		if not panel:
+			continue
+		for i in panel.mesh.get_surface_count():
+			var a := panel.mesh.surface_get_arrays(i)
+			check(panel.get_active_material(i) in trim.paints and a[Mesh.ARRAY_TEX_UV].size() == a[0].size()
+				and a[Mesh.ARRAY_TANGENT].size() == 4 * a[0].size(), model + ": retain paint and tangent space")
+		var sign_x := -1 if side == "Port" else 1
+		check(triangles(panel.mesh) == FACES[model][0 if sign_x < 0 else 1],
+			model + ": complete " + side + " roll surface")
+		var edge := panel.get_aabb().get_center()
+		edge.z = panel.get_aabb().end.z
+		trim.pose(0, -sign_x)
+		var raised := panel.transform
+		for bearing in trim.controls.HINGES[model][ROLL[model]]:
+			var point: Vector3 = bearing * Vector3(sign_x, 1, 1)
+			check((raised * point).is_equal_approx(point), model + ": hinge stays fixed")
+		check((raised * edge).y > edge.y + .05 and is_equal_approx(raised.basis.determinant(), 1),
+			model + ": rigid upward deflection on dropping wing")
+		trim.pose(0, sign_x)
+		if model == "Tomcat":
+			check(panel.transform.is_equal_approx(Transform3D.IDENTITY), "Only lower wing spoilers rise")
+			trim.pose(0, -sign_x, 220)
+			check(wing.transform != Transform3D.IDENTITY and (panel.transform * edge).y > edge.y
+				and (panel.transform * edge).y < (raised * edge).y, "Spoilers ease off during sweep")
+			trim.pose(0, -sign_x, 325)
+			check(wing.transform != Transform3D.IDENTITY and panel.transform.is_equal_approx(Transform3D.IDENTITY),
+				"Swept spoilers stowed")
+		else:
+			check((panel.transform * edge).y < edge.y - .05, model + ": opposing deflection")
+		trim.pose(0, 0)
+		check(panel.transform.is_equal_approx(Transform3D.IDENTITY), model + ": no drift when level")
+		var flap := panel if ROLL[model] == "Flaperon" else wing.get_node(side + "Flap") as MeshInstance3D
+		trim.extension = 1
+		trim.pose(0, 0, 70)
+		check(flap != null and flap.rotation.x > .25, model + ": landing droop")
+		if flap != panel:
+			check(panel.transform.is_equal_approx(Transform3D.IDENTITY), model + ": roll and flap panels independent")
+		trim.pose(0, 0)
+	jet.free()
