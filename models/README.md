@@ -145,6 +145,24 @@ The converter aligns and batches the clean exterior, retains the cockpit and
 textures, and adds the bundled animated crew and landing gear. It writes
 `models/local/eagle.glb` outside Git and leaves the original unchanged.
 
+### Original Eagle II pylons
+
+With the F-15EX and [US pack](#local-us-weapon-pack) installed, extract the
+two wing pylons and their four side rails from the same Eagle II download:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_eagle_pylons.py -- \
+  "$HOME/Downloads/f-15ex_eagle_ii_with_aim-9m_and_aim-120c.glb"
+godot --headless --import
+BAY_REQUIRE_EAGLE_PYLONS=1 godot --headless -s tests/us_wings.gd
+```
+
+The optional `models/local/eagle_pylons.glb` keeps the original materials
+but excludes the tanks and missiles. Each wing shares one pylon across
+all three loadout choices. Clearing the last pair also removes the pylons.
+Without this file, the F-15EX uses the generic mounts.
+
 ## Local Super Hornet
 
 Install the optional F/A-18F alongside either F-16. From the project root:
@@ -162,6 +180,23 @@ apply the same scale: the imported F/A-18F is about 18.3 game metres long
 and the imported F-16 about 15.1. The flight model and first-person view
 are shared. The downloaded originals are not modified. Converted files
 stay under `models/local/`, outside Git.
+
+### Original Hornet pylons
+
+With the [US pack](#local-us-weapon-pack) installed, run this once to use the
+artist’s underwing pylons in place of the generic mounts:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  "$HOME/Downloads/boeing-fa-18f-super-hornet-free/source/F-18.blend" \
+  --python-exit-code 1 -P models/import_hornet_pylons.py
+godot --headless --import
+BAY_REQUIRE_HORNET_PYLONS=1 godot --headless -s tests/us_wings.gd
+```
+
+This creates only `models/local/hornet_pylons.glb`. The middle and inner
+mounts reuse the Hornet's paint maps. The source includes just the left
+inner pylon, so the converter mirrors it for the right wing.
 
 ## Local Fighting Falcon
 
@@ -187,6 +222,51 @@ leaves the downloaded file untouched. To restore Pacific Haze, move
 
 The converted model and extracted textures are ignored by Git. Check the
 source asset's distribution terms before shipping a game export containing it.
+
+### Block 52 pylons and fuel tanks
+
+With the local F-16 and [US pack](#local-us-weapon-pack) installed, run:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_blk52_pylons.py -- \
+  "$HOME/Downloads/f-16c_blk_52_sead_loadout.glb"
+godot --headless --import
+BAY_REQUIRE_BLK52_PYLONS=1 godot --headless -s tests/us_wings.gd
+BAY_REQUIRE_US=1 godot --headless -s tests/us_loadout.gd
+```
+
+The converter aligns all six underwing pylons as a group, preserving the
+donor's spacing, rails and two 370-gallon tanks. It keeps their materials
+in `models/local/falcon_blk52_pylons.glb` without replacing the aircraft.
+This file takes priority over the original Falcon pylons below. Re-run
+the converter if the loadout still shows tanks as the only inner choice.
+The current export separates each tank from its pylon so the same pylon
+can also carry a GBU-24, AGM-88 or AGM-65. **K** toggles the tank pair.
+
+Source: [F-16C BLK 52 SEAD Loadout](https://sketchfab.com/3d-models/f-16c-blk-52-sead-loadout-f0092ec4cb05448eafa5d7d8a27f5c78)
+by [billsnavycareer](https://sketchfab.com/billsnavycareer), credited in the
+download under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+### Original Falcon pylons
+
+The Block 52 export takes precedence. To test the original mounts below,
+move the Block 52 GLB outside the project before importing.
+
+For the downloaded F-16 with the [US pack](#local-us-weapon-pack), extract
+the four underwing mounts from the same Blender file:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  "$HOME/Downloads/f-16-fighting-falcon-fighter-jet-free/source/F-16.blend" \
+  --python-exit-code 1 -P models/import_falcon_pylons.py
+godot --headless --import
+BAY_REQUIRE_FALCON_PYLONS=1 godot --headless -s tests/us_wings.gd
+```
+
+The optional `models/local/falcon_pylons.glb` uses the Falcon's paint maps.
+Without either pylon file, the downloaded F-16 keeps its generic mounts.
+The bundled Pacific Haze model always uses its own mounting positions.
 
 ## Pacific Haze
 

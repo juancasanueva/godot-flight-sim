@@ -7,9 +7,36 @@ const KEYS := [KEY_Q, KEY_A, KEY_W, KEY_S, KEY_E, KEY_D]
 
 
 func inspect(jet: Node3D, parts: Array, mask: int) -> void:
+	if jet.has_node("EaglePylons"):
+		check(jet.get_node("EaglePylons").visible == (mask != 0), "Eagle pylons follow the loadout")
 	for i in parts.size():
 		var part := jet.get_node_or_null(parts[i]) as Node3D
 		check(part != null and part.visible == bool(mask & (1 << i)), str(jet.name, ": ", parts[i]))
+
+
+func _stations(room, jet: Node3D) -> int:
+	var parts: Array = room.loadout.kit.parts
+	var labels := ["AIM-9X", "AIM-120", "AIM-9X", "AIM-120", "AIM-7", "GBU-24", "AGM-88", "AGM-65",
+		"Tanks ×2", "GBU-24", "AGM-88", "AGM-65", "Clean"]
+	var keys := [KEY_Q, KEY_A, KEY_W, KEY_S, KEY_X, KEY_E, KEY_D, KEY_C, KEY_K, KEY_R, KEY_H, KEY_B]
+	check(room.loadout.kit.labels == labels and parts.size() == 12, "Four F-16 station menus")
+	if parts.size() != 12:
+		return 0
+	var mask := 0
+	for group in [[0, 1], [2, 3, 4], [5, 6, 7], [8, 9, 10, 11]]:
+		for i in group:
+			key(keys[i])
+			inspect(jet, parts, mask | (1 << i))
+			click(room.loadout.slot(room.size, i).get_center())
+			inspect(jet, parts, mask)
+			key(keys[i])
+		mask |= 1 << group.back()
+	click(room.loadout.slot(room.size, 12).get_center())
+	inspect(jet, parts, 0)
+	for code in [KEY_Q, KEY_X, KEY_E, KEY_R]:
+		key(code)
+	# Two independent GBU-24 pairs, both still present after restart.
+	return 1 | (1 << 4) | (1 << 5) | (1 << 9)
 
 
 func test() -> void:
@@ -61,6 +88,8 @@ func test() -> void:
 				for code in [KEY_L,KEY_C,KEY_R,KEY_B,KEY_W,KEY_P]:
 					key(code)
 				mask = 63
+			"Falcon" when jet.has_node("FalconBody") and ResourceLoader.exists("res://models/local/falcon_blk52_pylons.glb"):
+				mask = _stations(room, jet)
 			_:
 				check(parts == PAIRS, "Stable station order")
 				for i in KEYS.size():
@@ -97,10 +126,10 @@ func test() -> void:
 	fleet = game.fleet
 	key(KEY_SPACE)
 	check(game.state == game.FLYING, "Start directly after restart")
-	inspect(game.jet, PAIRS, 21)
+	inspect(game.jet, expected.Falcon[0], expected.Falcon[1])
 	game.formation.wingmen.join(game)
 	for escort in game.formation.wingmen.jets:
-		inspect(escort, PAIRS, 21)
+		inspect(escort, expected.Falcon[0], expected.Falcon[1])
 	game.formation.wingmen.dismiss()
 	key(KEY_TAB)
 	room = game.hangar
@@ -110,13 +139,28 @@ func test() -> void:
 		key(KEY_5)
 		key(KEY_0)
 		inspect(room.effects.get_parent(), expected[prefix][0], 0)
+	click(room._slot(room.choices.find("Falcon")).get_center())
 	key(KEY_ESCAPE)
 	var file := FileAccess.open(fleet.path, FileAccess.WRITE)
-	file.store_string('{"tomcat_artwork":15,"tomcat_sparrows":true,"us_artwork":{"Falcon":3,"Hornet":42,"Eagle":64}}')
+	file.store_string('{"tomcat_artwork":15,"tomcat_sparrows":true,"us_artwork":{"Falcon":3,"Falcon52":768,"Hornet":42,"Eagle":64}}')
 	file.close()
 	var before := FileAccess.get_sha256(fleet.path)
 	fleet.restore(game)
 	check(fleet.us_artwork == {"Hornet":42} and fleet.tomcat_artwork == 15
 		and FileAccess.get_sha256(fleet.path) == before, "Reject overlapping or invalid pairs without rewriting the profile")
+	if expected.Falcon[0].size() == 12:
+		file = FileAccess.open(fleet.path, FileAccess.WRITE)
+		file.store_string('{"us_artwork":{"Falcon":85}}')
+		file.close()
+		fleet.restore(game)
+		var legacy = fleet.loadout()
+		legacy.preview(game.jet)
+		inspect(game.jet, legacy.kit.parts, 1 | (1 << 4) | (1 << 7) | (1 << 8))
+		legacy.toggle(legacy.kit.parts.size(), game.jet)
+		check(fleet.remember_artwork(0, 0, 0, legacy.masks), "Save a clean Block 52")
+		fleet.restore(game)
+		legacy = fleet.loadout()
+		legacy.preview(game.jet)
+		inspect(game.jet, legacy.kit.parts, 0)
 	DirAccess.remove_absolute(fleet.path)
 	quit(1 if failed else 0)

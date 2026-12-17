@@ -28,10 +28,20 @@ pauses the live flight.
 - **1** frames the aircraft, **2** the canopy, **3** the gear, **4** the exhaust.
 - Click **Loadout** or press **5** on any aircraft below. Click an item
   or use its shortcut to toggle it. **0** clears the current aircraft.
-  - F-16, F/A-18F and F-15EX with the [US pack](../../models/README.md#local-us-weapon-pack):
+  - F-16 with [Block 52 hardware](../../models/README.md#block-52-pylons-and-fuel-tanks)
+    and the US pack: choose one pair in each column. Selecting another
+    item replaces only that pair. The artwork does not change flight physics.
+    - **Wingtips:** **Q** AIM-9X, **A** AIM-120.
+    - **Outer:** **W** AIM-9X, **S** AIM-120, **X** AIM-7.
+    - **Middle:** **E** GBU-24, **D** AGM-88, **C** AGM-65.
+    - **Inner:** **K** two 370-gallon tanks, **R** GBU-24, **H** AGM-88, **B** AGM-65.
+  - Standard F-16, F/A-18F and F-15EX with the [US pack](../../models/README.md#local-us-weapon-pack):
     **Q / A** choose AIM-9X or AIM-120 on the outer pair, **W / S** AIM-7 or
     AGM-88 in the middle, **E / D** AGM-65 or GBU-24 inboard. Each column
     holds one pair at a time. The Hornet's outer pair folds with the wings.
+    With the [original F-15EX pylons](../../models/README.md#original-eagle-ii-pylons),
+    the three columns use the outer rail, inner rail and underside of each
+    pylon, respectively. **0** removes the entire assembly.
   - [Su-35](../../models/README.md#local-flanker) with the optional pack: each
     column equips a pair. **Q / A** choose R-73 or R-77M at the wingtips,
     **W / S** R-77 or RVV-AE-PD outboard, **E / D** R-27R or R-33 in the

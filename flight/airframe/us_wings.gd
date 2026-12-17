@@ -1,11 +1,38 @@
 extends RefCounted
 ## Removable artwork on the clean US airframes. Coordinates are in jet metres.
 const Pack := preload("res://flight/airframe/us_pack.gd")
+const Block52 := preload("res://flight/airframe/blk52.gd")
 const PARTS := ["OuterA", "OuterB", "MidA", "MidB", "InnerA", "InnerB"]
 const CODES := ["AIM9X", "AIM120", "AIM7", "AGM88", "AGM65", "GBU24"]
 # Distance from the body centreline to the shoe, excluding fins.
 const RADII := [.064, .089, .102, .124, .148, .214]
 const TIP_TILT := -.053
+# Aft end of the local Falcon's wingtip rail, measured along the tilted mount.
+const FALCON_TIP_END := 1.30472
+const EAGLE_PYLONS := "res://models/local/eagle_pylons.glb"
+# Starboard store centres and roll about +Z. Mirror both for the port side.
+# Move the inboard pair forward to clear the wing and the lower store.
+const EAGLE_MOUNTS := {
+	"AIM9X": Vector4(3.335, .077, 1.10, 90),
+	"AIM120": Vector4(3.387, .077, .80, 90),
+	"AIM7": Vector4(2.485, .045, -.55, -90),
+	"AGM88": Vector4(2.455, .077, -.45, -90),
+	"AGM65": Vector4(2.934, -.379, 1.40, 0),
+	"GBU24": Vector4(2.934, -.445, 1.00, 0),
+}
+const PYLON_SCENES := {
+	"Block52": "res://models/local/falcon_blk52_pylons.glb",
+	"Falcon": "res://models/local/falcon_pylons.glb",
+	"Hornet": "res://models/local/hornet_pylons.glb",
+}
+# Centreline clearance from the two lower guide strips on F-16-rails.
+const FALCON_DROPS := {"AIM7": .121, "AGM88": .137, "AGM65": .148, "GBU24": .277}
+const BLK52_DROPS := {"AIM7": .103, "AGM88": .133, "AGM65": .169, "GBU24": .266}
+# Distance below the original contact pads, then offset aft in rail space.
+const HORNET_OFFSETS := {
+	"AIM7": Vector2(.107, 0), "AGM88": Vector2(.140, 0),
+	"AGM65": Vector2(.163, .40), "GBU24": Vector2(.244, 0),
+}
 # Starboard rail centre (Eagle: outer wing skin), then two wing undersides.
 const STATIONS := {
 	"Falcon": [Vector3(4.60, -.062, 1.83), Vector3(3.38, -.08, 1.66), Vector3(2.35, -.09, .86)],
@@ -18,6 +45,27 @@ static var _pylon: ArrayMesh
 static var _shoe: BoxMesh
 
 
+static func _fit_eagle_pylons(jet: Node3D) -> bool:
+	if not ResourceLoader.exists(EAGLE_PYLONS):
+		return false
+	var scene := load(EAGLE_PYLONS) as PackedScene
+	if not scene:
+		return false
+	var source := scene.instantiate()
+	var original := source.get_node_or_null("EaglePylons") as MeshInstance3D
+	if not original or not original.mesh:
+		source.free()
+		return false
+	# One textured assembly shared by all three station pairs on this jet.
+	var pylons := MeshInstance3D.new()
+	pylons.name = "EaglePylons"
+	pylons.mesh = original.mesh
+	pylons.hide()
+	jet.add_child(pylons)
+	source.free()
+	return true
+
+
 static func fit(jet: Node3D, prefix: String) -> void:
 	if prefix == "Falcon" and jet.has_node("jet"):
 		prefix = "Bundled"
@@ -25,7 +73,8 @@ static func fit(jet: Node3D, prefix: String) -> void:
 		return
 	if jet.has_node(PARTS[0]) or not Pack.available():
 		return
-	if not _pylon:
+	var eagle := prefix == "Eagle" and _fit_eagle_pylons(jet)
+	if not _pylon and not eagle:
 		_pylon = _make_pylon()
 		_shoe = BoxMesh.new()
 		_shoe.size = Vector3(.068, .06, 1.24)
@@ -33,7 +82,16 @@ static func fit(jet: Node3D, prefix: String) -> void:
 		alloy.albedo_color = Color("56616c")
 		alloy.metallic = .55
 		_shoe.material = alloy
-	for i in PARTS.size():
+	var rails: Node3D
+	var block52 := prefix == "Falcon" and ResourceLoader.exists(PYLON_SCENES.Block52)
+	var rail_path: String = PYLON_SCENES.Block52 if block52 else PYLON_SCENES.get(prefix, "")
+	if not rail_path.is_empty() and ResourceLoader.exists(rail_path):
+		var scene := load(rail_path) as PackedScene
+		if scene:
+			rails = scene.instantiate()
+	# Older exports combine the tanks and saddles. Keep their original menu.
+	var separate := block52 and rails != null and rails.has_node("TankPort")
+	for i in (2 if separate else PARTS.size()):
 		var pair := Node3D.new()
 		pair.name = PARTS[i]
 		pair.hide()
@@ -45,22 +103,67 @@ static func fit(jet: Node3D, prefix: String) -> void:
 			mount.name = "Port" if side < 0 else "Starboard"
 			mount.position = station * Vector3(side, 1, 1)
 			pair.add_child(mount)
-			var support := MeshInstance3D.new()
 			var body := Pack.item(CODES[i])
+			if eagle:
+				var pos: Vector4 = EAGLE_MOUNTS[CODES[i]]
+				mount.position = Vector3(side * pos.x, pos.y, pos.z)
+				mount.rotation.z = deg_to_rad(side * pos.w)
+				mount.add_child(body)
+				continue
+			var support := MeshInstance3D.new()
+			var original: MeshInstance3D
+			if rails and not tip:
+				var station_name := "Mid" if i < 4 else "Inner"
+				original = rails.get_node_or_null(station_name + str(mount.name))
 			if tip:
 				support.name = "Shoe"
 				support.mesh = _shoe
 				support.position.x = side * .084
 				body.position.x = side * (.113 + RADII[i])
+				if separate:
+					body.position.z = FALCON_TIP_END - (body.transform * body.get_aabb()).end.z
 				# The two local rails rise slightly towards the tail.
 				if prefix != "Bundled":
 					mount.rotation.x = TIP_TILT
+			elif original and original.mesh:
+				support.name = "Pylon"
+				support.mesh = original.mesh
+				# The donor's two materials have their own UVs, not the Falcon paint atlas.
+				if not block52:
+					support.material_override = jet.get_node(prefix + "Body").mesh.surface_get_material(0)
+				mount.position = original.position
+				var axis: Basis
+				var offset: Vector2
+				if block52:
+					axis = Basis(Vector3.RIGHT, -deg_to_rad(2.5))
+					offset = Vector2(BLK52_DROPS[CODES[i]], 0)
+				elif prefix == "Falcon":
+					axis = Basis(Vector3.RIGHT, -deg_to_rad(3))
+					offset = Vector2(FALCON_DROPS[CODES[i]], 0)
+				else:
+					# The Hornet's saddles also toe out. Keep the pivot for wing flex.
+					mount.set_meta("rail_origin", original.position)
+					axis = Basis(Vector3.UP, -side * deg_to_rad(3)) * Basis(Vector3.RIGHT, -.0658)
+					offset = HORNET_OFFSETS[CODES[i]]
+				body.position = axis * Vector3(0, -offset.x, offset.y)
+				body.basis = axis * body.basis
 			else:
 				support.name = "Pylon"
 				support.mesh = _pylon
 				body.position.y = -(.31 + RADII[i])
 			mount.add_child(support)
 			mount.add_child(body)
+	if rails:
+		if separate:
+			Block52.fit(jet, rails)
+		elif block52:
+			var tanks := rails.get_node_or_null("InnerTanks") as MeshInstance3D
+			if tanks and tanks.mesh:
+				tanks.hide()
+				tanks.owner = null
+				rails.remove_child(tanks)
+				jet.add_child(tanks)
+		rails.free()
 
 
 static func pose(jet: Node3D, pivot: Vector2, fold: float, flex: float) -> void:
@@ -81,11 +184,12 @@ static func pose(jet: Node3D, pivot: Vector2, fold: float, flex: float) -> void:
 				mount.rotation.z = side * flex
 				mount.position = root + mount.basis * (rest - root)
 			else:
+				rest = mount.get_meta("rail_origin", rest)
 				var hinge := Vector3(side * pivot.x, pivot.y, 0)
 				var turn := Basis(Vector3.BACK, side * fold if i < 2 else 0.0)
 				mount.basis = turn * Basis(Vector3.RIGHT, TIP_TILT if i < 2 else 0.0)
 				mount.position = hinge + turn * (rest - hinge)
-				mount.position.y += flex * (station.x - 1.54)
+				mount.position.y += flex * (absf(rest.x) - 1.54)
 
 
 static func _make_pylon() -> ArrayMesh:

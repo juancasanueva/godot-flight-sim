@@ -48,6 +48,9 @@ that aren't installed. Your choice lasts until you switch again or restart.
 Press **5** for [Loadout](flight/director/README.md#hangar-07) on the F-14 and F-15E.
 The [US pack](models/README.md#local-us-weapon-pack) adds options for both and
 equips the F-16, F/A-18F and F-15EX. The Su-35 uses its own pack.
+On the F-16 with [Block 52 pylons](models/README.md#block-52-pylons-and-fuel-tanks),
+choose one pair per station. **K** replaces the innermost weapons with
+two 370-gallon tanks without changing the other three pairs.
 Click to preview optional equipment or press **0** for a clean aircraft.
 The selection and each aircraft’s saved **F2** paint survive a restart.
 

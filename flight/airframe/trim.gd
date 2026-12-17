@@ -154,7 +154,8 @@ func _ready() -> void:
 	Wings.fit(jet, airframe)
 	preload("res://flight/airframe/us_native.gd").fit(jet, airframe)
 	for part in jet.get_children():
-		if part is MeshInstance3D or part == get_parent() or part.name in Wings.PARTS or part.name in ["WingArt", "Sparrows"]:
+		if (part is MeshInstance3D or part == get_parent() or part.name in Wings.PARTS
+				or part.name in Wings.Block52.kit.parts or part.name in ["WingArt", "Sparrows"]):
 			rest_height[part as Node3D] = part.position.y
 	for side in [-1,1]:
 		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)

@@ -34,9 +34,13 @@ func restore(game: Node) -> void:
 	var us = data.get("us_artwork")
 	if us is Dictionary:
 		for name in Loadout.US_TYPES:
-			var mask := _read_pairs(us.get(name), Loadout.US)
+			var mask := _read_pairs(us.get(name), Loadout.FALCON if name == "Falcon" else Loadout.US)
 			if mask:
 				us_artwork[name] = mask
+		if us.has("Falcon52"):
+			var stores := _read_mask(us.Falcon52, Loadout.Block52.kit)
+			if Loadout.Block52.valid(stores):
+				us_artwork.Falcon52 = stores
 	flanker_artwork = _read_pairs(data.get("flanker_artwork"), Loadout.FLANKER)
 	game.settings.values[7] = paint_for(game.effects.trim.airframe, game.effects.livery)
 	game.effects.set_livery(game.settings.values[7])
@@ -85,6 +89,9 @@ func remember_artwork(mask: int, tomcat := tomcat_artwork, flanker := flanker_ar
 	for name in Loadout.US_TYPES:
 		if selections.get(name, 0):
 			us[name] = selections[name]
+	# An explicit Clean must not bring back the earlier Falcon selection.
+	if selections.has("Falcon52"):
+		us.Falcon52 = selections.Falcon52
 	if us == us_artwork and mask == artwork and tomcat == tomcat_artwork and flanker == flanker_artwork:
 		return true
 	if not _save(paints, mask, tomcat, flanker, us):

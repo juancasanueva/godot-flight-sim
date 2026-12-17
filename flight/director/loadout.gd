@@ -2,6 +2,7 @@ extends RefCounted
 ## Cosmetic selection restored when the hangar opens. The preview and flight have separate meshes.
 
 const Hud := preload("res://flight/hud.gd")
+const Block52 := preload("res://flight/airframe/blk52.gd")
 # Part order defines the saved mask for each aircraft. Clean has no bit.
 const STRIKE := {
 	"name": "Strike",
@@ -31,6 +32,13 @@ const US := {
 	"labels": ["AIM-9X", "AIM-120", "AIM-7", "AGM-88", "AGM-65", "GBU-24", "Clean"],
 	"headings": {0: "OUTER", 2: "MIDDLE", 4: "INNER", 6: "RESET"},
 }
+const FALCON := {
+	"name": "Falcon",
+	"parts": US.parts + ["InnerTanks"],
+	"shortcuts": [KEY_Q, KEY_A, KEY_W, KEY_S, KEY_E, KEY_D, KEY_K, KEY_0],
+	"labels": ["AIM-9X", "AIM-120", "AIM-7", "AGM-88", "AGM-65", "GBU-24", "Tanks ×2", "Clean"],
+	"headings": {0: "WINGTIPS", 2: "OUTER", 4: "MIDDLE", 6: "INNER / RESET"},
+}
 const FLANKER := preload("res://flight/airframe/flanker_stores.gd").KIT
 const VIEW := 4
 var kit := STRIKE
@@ -42,6 +50,8 @@ var selected: int:
 
 
 func _matches(jet: Node3D) -> bool:
+	if kit.name == "Falcon52":
+		return jet.has_node("FalconBody") and jet.has_node("OuterAim9")
 	return jet.has_node(kit.name + "Body") or (kit.name == "Falcon" and jet.has_node("jet"))
 
 
@@ -57,6 +67,12 @@ func preview(jet: Node3D) -> void:
 		kit = TOMCAT_US if jet.has_node("Sparrows") else TOMCAT
 	elif jet.has_node("StrikeBody"):
 		kit = STRIKE
+	elif jet.has_node("FalconBody") and jet.has_node("OuterAim9"):
+		kit = Block52.kit
+		if not masks.has(kit.name):
+			selected = Block52.from_legacy(masks.Falcon)
+	elif jet.has_node("FalconBody") and jet.has_node("InnerTanks"):
+		kit = FALCON
 	else:
 		kit = US.duplicate()
 		kit.name = "Hornet" if jet.has_node("HornetBody") else ("Eagle" if jet.has_node("EagleBody") else "Falcon")
@@ -68,6 +84,8 @@ func preview(jet: Node3D) -> void:
 func apply(jet: Node3D) -> void:
 	if not available or not _matches(jet):
 		return
+	if kit.name == "Eagle" and jet.has_node("EaglePylons"):
+		jet.get_node("EaglePylons").visible = selected != 0
 	for i in kit.parts.size():
 		jet.get_node(kit.parts[i]).visible = bool(selected & (1 << i))
 
@@ -76,7 +94,9 @@ func toggle(index: int, jet: Node3D) -> void:
 	if index == kit.parts.size():
 		selected = 0
 	else:
-		if _paired():
+		if kit.name == "Falcon52":
+			selected &= ~kit.groups[index] | (1 << index)
+		elif _paired() and (index ^ 1) < kit.parts.size():
 			selected &= ~(1 << (index ^ 1))
 		elif kit.name == "Tomcat" and index in [1, 4]:
 			# Phoenix and Sparrow share the same two pylons.
@@ -90,13 +110,16 @@ func button(size: Vector2) -> Rect2:
 
 
 func _span() -> int:
-	if _paired():
+	if _paired() or kit.name == "Falcon52":
 		return kit.headings.size() * 168 - 16
 	return 116 * kit.shortcuts.size() - 6 + 20 * (kit.headings.size() - 1)
 
 
 func slot(size: Vector2, index: int) -> Rect2:
 	var origin := floorf((size.x - _span()) * .5)
+	if kit.name == "Falcon52":
+		var cell: Vector2 = kit.cells[index]
+		return Rect2(origin + 168 * cell.x, size.y - 190 + 42 * cell.y, 152, 37)
 	if _paired():
 		return Rect2(origin + 168 * (index >> 1), size.y - 143 + 54 * (index % 2), 152, 48)
 	var x := origin + 116 * index
@@ -117,7 +140,8 @@ func draw(ui: Control, face: Font, open: bool) -> void:
 	if not open:
 		return
 
-	var panel := Rect2(slot(ui.size, 0).position - Vector2(16, 44), Vector2(_span() + 32, 162 if _paired() else 110))
+	var height := 216 if kit.name == "Falcon52" else (162 if _paired() else 110)
+	var panel := Rect2(slot(ui.size, 0).position - Vector2(16, 44), Vector2(_span() + 32, height))
 	ui.draw_rect(panel, Color("101b26f5"))
 	ui.draw_rect(panel, Color("53616e"), false, 1)
 	for i in kit.shortcuts.size():
@@ -130,8 +154,8 @@ func draw(ui: Control, face: Font, open: bool) -> void:
 		ui.draw_rect(rect, Hud.GOLD if active else Color("293c4b"))
 		if hover:
 			ui.draw_rect(rect, Color.WHITE, false, 2)
-		var cap := Rect2(rect.position + Vector2(10,12), Vector2(26,26))
+		var cap := Rect2(rect.position + Vector2(10, floorf(rect.size.y * .5) - 13), Vector2(26,26))
 		ui.draw_rect(cap, Color("101b26"))
 		ui.draw_string(face, cap.position + Vector2(0,19), OS.get_keycode_string(kit.shortcuts[i]),
 			HORIZONTAL_ALIGNMENT_CENTER, 26, 15, Hud.CLOUD)
-		ui.draw_string(face, rect.position + Vector2(43,32), kit.labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ink)
+		ui.draw_string(face, cap.position + Vector2(33,20), kit.labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ink)
