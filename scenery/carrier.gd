@@ -1,5 +1,7 @@
 extends Node3D
 ## The ship is on station. Deck machinery is driven by the recorded flight tick.
+const Aircraft := preload("res://flight/airframe/aircraft.gd")
+const Trim := preload("res://flight/airframe/trim.gd")
 const Deck := preload("res://flight/deck.gd")
 const KIT := preload("res://models/deck_kit.glb")
 const SHIP := preload("res://models/carrier.glb")
@@ -31,15 +33,16 @@ func setup(deck: Deck, field: Texture2D = null) -> void:
 	scanner = ship.get_node_or_null("Scanner")
 	deflector = ship.get_node("Deflector")
 	var kit := KIT.instantiate()
+	var parked := _parked_jet(kit)
 	for lift in lifts:
-		jets.append(_place(kit, "DeckJet", lift, Vector3.ZERO, 0))
+		_park(parked, lift, Vector3.ZERO, 0)
 	# Keep the landing lane, catapult track and the lift cutouts clear.
 	var spots := [Vector3(26,0,12), Vector3(23,0,101), Vector3(-32,0,48),
-		Vector3(-31,0,72), Vector3(-30,0,98), Vector3(-26,0,121)] if enterprise else [
+		Vector3(-31,0,72), Vector3(-30,0,98), Vector3(-21,0,121)] if enterprise else [
 		Vector3(22,0,-51), Vector3(22,0,58), Vector3(22,0,81),
 		Vector3(22,0,104), Vector3(22,0,127), Vector3(-24,0,98)]
 	for p in spots:
-		jets.append(_place(kit, "DeckJet", self, p + Vector3.UP*Deck.DECK, .11 * signf(p.x)))
+		_park(parked, self, p + Vector3.UP*Deck.DECK, .11 * signf(p.x))
 	for p in [Vector3(13,20,62), Vector3(14,20,-7), Vector3(-16,20,134)]:
 		_place(kit, "Tug", self, p, .34)
 	for p in [Vector3(-12,0,-8), Vector3(-11,0,6), Vector3(12,0,16)]:
@@ -55,12 +58,53 @@ func setup(deck: Deck, field: Texture2D = null) -> void:
 	_steam(deck, field)
 	seek(sample, hook, fired)
 
+# Prepare one static rig. Copies share its meshes and parked materials, not
+# the player's flight controls, crew, lights or engine effects.
+func _parked_jet(kit: Node3D) -> Node3D:
+	var fallback := kit.get_node("DeckJet") as MeshInstance3D
+	fallback.visibility_range_end = 2300
+	if not ResourceLoader.exists(Aircraft.HORNET):
+		return fallback
+	var jet := Aircraft.create("Hornet")
+	var body := jet.get_node_or_null("HornetBody") as MeshInstance3D
+	if not body:
+		jet.free()
+		return fallback
+	kit.add_child(jet)
+	jet.position.y = Deck.FLOOR - Deck.DECK
+	for part in ["Pilot", "Helmet", "RearPilot", "RearHelmet", "HornetClosed"]:
+		jet.get_node(part).hide()
+	for part in jet.find_children("*", "MeshInstance3D", true, false):
+		part.visibility_range_end = 2300
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://flight/airframe/bubble.gdshader")
+	jet.get_node("HornetCanopy").material_override = glass
+	for i in body.mesh.get_surface_count():
+		var skin := body.mesh.surface_get_material(i) as StandardMaterial3D
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://flight/airframe/falcon.gdshader")
+		paint.set_shader_parameter("twin", true)
+		paint.set_shader_parameter("fold_pivot", Trim.FOLD_PIVOT)
+		paint.set_shader_parameter("fold", deg_to_rad(95))
+		paint.set_shader_parameter("livery", skin.albedo_texture)
+		paint.set_shader_parameter("wear", skin.roughness_texture)
+		paint.set_shader_parameter("rivets", skin.normal_texture)
+		body.set_surface_override_material(i, paint)
+	return jet
+
+func _park(template: Node3D, parent: Node3D, at: Vector3, yaw: float) -> void:
+	var jet := template.duplicate() as Node3D
+	parent.add_child(jet)
+	jet.position = at + Vector3.UP * template.position.y
+	jet.rotation.y = yaw
+	jets.append(jet)
+
 func _place(kit: Node, part: String, parent: Node3D, at: Vector3, yaw: float) -> Node3D:
 	var copy := kit.get_node(part).duplicate() as MeshInstance3D
 	parent.add_child(copy)
 	copy.position = at
 	copy.rotation.y = yaw
-	copy.visibility_range_end = 2300 if part == "DeckJet" else 900
+	copy.visibility_range_end = 900
 	return copy
 
 func _director(kit: Node, at: Vector3, yaw: float, color: int) -> void:

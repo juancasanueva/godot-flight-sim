@@ -238,7 +238,10 @@ towers, with local -Z toward Marin and +Z toward San Francisco.
 
 The carrier at sea uses the local **USS Enterprise** when installed. Otherwise
 it uses the bundled CV 72. Both have independently rigged lifts and a blast
-deflector. Both use the same bundled folded-wing jets, tow tractors and crew.
+deflector. Both park the same F/A-18F used in flight on deck and on the
+elevators, with folded wings, empty seats and landing gear down. If the
+local Hornet is missing or incompatible, the bundled deck jet takes its
+place. The tow tractors and crew are bundled with the game.
 
 To fit the local model, put the original `uss_enterprise_cvn-65_aircraft_carrier.glb`
 in your Downloads folder. From the project root run:
