@@ -31,6 +31,7 @@ pauses the live flight.
 - **O** lifts or lowers the glass and frame together. The front windshield
   stays fixed except on the F-16, whose bubble lifts as one piece. The canopy
   closes for departure.
+- **Y** folds or unfolds the F/A-18F wings, including in photo mode. They extend automatically for departure.
 - **U** shows or hides all pilots. The setting follows aircraft changes until
   you leave the hangar. Each visit starts with empty seats; flight is unaffected.
 - **T** cycles Studio, Sunset and Blue hour, independently of flight weather.

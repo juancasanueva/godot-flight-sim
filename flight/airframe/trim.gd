@@ -3,6 +3,8 @@ extends Node3D
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 
+const Sweep := preload("res://flight/airframe/sweep.gd")
+const FOLD_PIVOT := Vector2(4.35, .675)
 # Each row: flap span and split, flap hinge, stabilator limits and pivot,
 # rudder line. Measured in metres on the fitted skins (+Z aft).
 const HINGES := {
@@ -14,9 +16,11 @@ const HINGES := {
 	"Flanker": [Vector4(2.17,5.31,3.85,.68), Vector3(3.02,.35,5.63), Vector4(1.8,5.64,.40,7.47), Vector3(6.34,.10,3.92)],
 }
 
+var sweep := Sweep.new()
 var brakes := preload("res://flight/airframe/airbrakes.gd").new()
 var pedals := 0.0
-var tip_height := 0.045
+var rest_tip: Vector3
+var rest_trail: Vector3
 var airframe := "Falcon"
 var twin := false
 var aircraft_label: String:
@@ -91,6 +95,8 @@ func _ready() -> void:
 	local_body = jet.has_node(airframe + "Body")
 	if local_body:
 		_paint_body(jet.get_node(airframe + "Body"))
+		if airframe == "Tomcat":
+			sweep.fit(jet)
 		jet.get_node(airframe + "Canopy").material_override = glass
 	else:
 		_pacific(jet)
@@ -128,7 +134,8 @@ func _ready() -> void:
 		tip = Vector3(4.56,-0.03,2.42)
 		trail_tip = Vector3(4.60,0.006,3.13)
 		tail = Vector3(0,3.14,6.27)
-	tip_height = tip.y
+	rest_tip = tip
+	rest_trail = trail_tip
 	if local_body:
 		flash_height = trail_tip.y
 	port = beacon(self, Vector3(-tip.x,tip.y,tip.z), Color("ff2115"), 0.96)
@@ -178,6 +185,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 		material.set_shader_parameter("fin_line", hinges[3])
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")
+		material.set_shader_parameter("fold_pivot", FOLD_PIVOT)
 		material.set_shader_parameter("twin", twin)
 		material.set_shader_parameter("livery", paint.albedo_texture)
 		material.set_shader_parameter("wear", paint.roughness_texture)
@@ -257,13 +265,14 @@ func animate(plane: RefCounted, dt: float) -> void:
 		leg.roll(dt, plane.speed, contact, squat)
 
 
-func pose(pitch: float, bank: float, speed := 160.0, power := .5) -> void:
+func pose(pitch: float, bank: float, speed := 160.0, power := .5, fold := 0.0) -> void:
 	# Pose directly from arcade attitude so replays don't need an animation clock.
 	var aileron := 0.46 * clampf(bank, -1.0, 1.0)
 	var rudder := clampf(aileron + pedals * .46, -.46, .46)
 	var landing := (1.0 - smoothstep(90, 157, speed)) * (.35 + .65 * extension)
 	var braking := (1.0 - smoothstep(.04, .25, power)) * smoothstep(80, 145, speed)
 	brakes.pose(braking)
+	var lift := deg_to_rad(95) * fold if airframe == "Hornet" else 0.0
 	if not local_body:
 		finish.set_shader_parameter("rudder", rudder)
 	joints.set_shader_parameter("rudder", rudder)
@@ -275,16 +284,39 @@ func pose(pitch: float, bank: float, speed := 160.0, power := .5) -> void:
 			material.set_shader_parameter("landing", landing)
 			material.set_shader_parameter("braking", braking)
 			material.set_shader_parameter("rudder", rudder)
+			material.set_shader_parameter("fold", lift)
 			material.set_shader_parameter("pitch", pitch)
 			material.set_shader_parameter("flex", flex)
 	# Both Su-35 emitters are aft of the paint shader's flex cutoff (z = 5.2).
 	if airframe == "Flanker":
 		flex = 0.0
-	for light in tip_flashes:
-		light.position.y = flash_height + flex * (absf(light.position.x) - 1.54)
-	port.position.y = tip_height + flex * (absf(port.position.x) - 1.54)
-	starboard.position.y = port.position.y
-	trail_tip.y = flash_height + flex * (trail_tip.x - 1.54) if local_body else port.position.y
+	var tip := rest_tip
+	tip.y += flex * (tip.x - 1.54)
+	trail_tip = rest_trail
+	trail_tip.y += flex * (trail_tip.x - 1.54) if local_body else tip.y - rest_tip.y
+	if airframe == "Tomcat":
+		var angle := deg_to_rad(46) * smoothstep(170, 310, speed)
+		sweep.pose(angle)
+		var turn := Sweep.hinge(1, angle)
+		tip = turn * tip
+		trail_tip = turn * trail_tip
+		for i in 2:
+			var veil := mist.get_child(i) as MeshInstance3D
+			veil.transform = Sweep.hinge(2*i-1, angle) * Transform3D(
+				Basis.from_scale(Vector3(2.04,1,1.15)), Vector3(0,.56,.61))
+	elif lift > 0:
+		var pivot := Vector3(FOLD_PIVOT.x, FOLD_PIVOT.y, 0)
+		var turn := Basis(Vector3.BACK, lift)
+		tip = pivot + turn * (tip - pivot)
+		trail_tip = pivot + turn * (trail_tip - pivot)
+	starboard.position = tip
+	port.position = tip * Vector3(-1,1,1)
+	if local_body:
+		tip_flashes[1].position = trail_tip
+		tip_flashes[0].position = trail_tip * Vector3(-1,1,1)
+	else:
+		for light in tip_flashes:
+			light.position.y = flash_height + flex * (absf(light.position.x) - 1.54)
 	for i in wings.size():
 		var side := signf(wings[i].position.x)
 		wings[i].rotation.z = side * flex

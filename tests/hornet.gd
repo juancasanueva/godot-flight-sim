@@ -52,11 +52,30 @@ func test() -> void:
 			check(absf(bottom + 2.0) < .002, "%s tire touches floor (y=%.4f)" % [leg.name, bottom])
 	check(game.jet.has_node(falcon) and game.jet.transform == original, "Preview leaves live flight alone")
 	await shot("hornet-studio")
+	var body := display.get_node("HornetBody") as MeshInstance3D
+	var edges := await leading_edges(body)
+	var tip: Vector3 = room.effects.trim.starboard.position
+	key(KEY_Y)
+	room.advance(.8)
+	var midway: float = room.effects.trim.starboard.position.y
+	room.advance(2)
+	check(tip.y < midway and midway < room.effects.trim.starboard.position.y, "Fold progressively")
+	check(room.effects.trim.port.position.y > 2.3, "Both tips raised")
+	await shot("hornet-folded")
+	if not edges.is_empty():
+		check(edges == await leading_edges(body), "Both inboard leading edges stay fixed during fold")
+	key(KEY_Y)
+	room.advance(3)
+	check(room.effects.trim.starboard.position.is_equal_approx(tip), "Unfold to exact rest position")
 	for i in [KEY_2, KEY_3, KEY_4]:
 		key(i)
 		room.advance(1.0)
 		await shot("hornet-view-" + str(i - KEY_0))
+	key(KEY_Y)
+	room.advance(3)
 	key(KEY_SPACE)
+	room.advance(2.5)
+	check(room.effects.trim.starboard.position.is_equal_approx(tip), "Unfold before departure")
 	key(KEY_SPACE)
 	check(game.state == game.FLYING and game.jet.has_node("HornetBody"), "Fly the selected aircraft")
 	check(game.effects.trim.pilot.is_visible_in_tree(), "Crew visible in flight")
@@ -94,6 +113,39 @@ func test() -> void:
 	check(game.jet.has_node(falcon) and game.jet.transform == pose, "Switch back without respawning")
 	check(game.effects.livery == 2 and game.cinema.history.is_empty(), "Keep paint but not stale replay")
 	quit(1 if failed else 0)
+
+
+func leading_edges(body: MeshInstance3D) -> Array[Rect2i]:
+	var edges: Array[Rect2i] = []
+	if DisplayServer.get_name() == "headless":
+		return edges
+	# Front silhouette at 100 px/m. Clip behind the slats so the rear
+	# wing skin can't hide a lifted edge. Use the actual hangar shader.
+	var probe := SubViewport.new()
+	probe.own_world_3d = true
+	probe.transparent_bg = true
+	probe.size = Vector2i(1000, 100)
+	probe.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(probe)
+	var skin := MeshInstance3D.new()
+	skin.mesh = body.mesh
+	skin.material_override = body.get_active_material(0)
+	probe.add_child(skin)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 1.0
+	camera.position = Vector3(0, .7, -1)
+	camera.rotation.y = PI
+	camera.far = 3.0
+	probe.add_child(camera)
+	await RenderingServer.frame_post_draw
+	var frame := probe.get_texture().get_image()
+	for x in [90, 840]:
+		var bounds := frame.get_region(Rect2i(x, 0, 70, 100)).get_used_rect()
+		check(bounds.has_area(), "Leading edge visible between 3.4 and 4.1 m from center")
+		edges.append(bounds)
+	probe.free()
+	return edges
 
 
 func check_exhausts() -> void:

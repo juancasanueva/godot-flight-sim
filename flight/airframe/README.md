@@ -24,6 +24,9 @@ fade over four seconds. Enter photo mode during a turn to freeze the flow.
   body mesh. `surfaces.gdshaderinc` bends both the paint and the trim using
   the fin profile in `models/build.py`. These poses never steer the jet.
 
+On the **F-14**, accelerate from cruise toward full thrust. Both wings sweep
+back between 170 and 310 m/s. Slow down to extend them. The wingtip lights,
+mist and trails follow the moving panels; the glove pylons stay fixed.
 On all jets, slow down and lower the gear to see the landing flaps extend.
 The nozzle contracts under dry power and opens again in afterburner.
 

@@ -24,6 +24,8 @@ var face := FontVariation.new()
 var view := 0
 var angles := Vector2.ZERO
 var zoom := 1.0
+var folded := false
+var fold := 0.0
 var starting := false
 var elapsed := 0.0
 var disabled_before := false
@@ -80,6 +82,8 @@ func _display(airframe: String) -> void:
 			return
 		show_pilots = effects.trim.pilot.visible
 		effects.get_parent().free()
+	folded = false
+	fold = 0.0
 	var aircraft := Aircraft.create(airframe)
 	effects = Effects.new()
 	screen.add_child(aircraft)
@@ -131,6 +135,8 @@ func open(index: int) -> void:
 	photo = false
 	message = ""
 	canopy_open = false
+	folded = false
+	fold = 0.0
 	effects.trim.pilot.hide()
 	lift = 0.0
 	livery = index
@@ -162,6 +168,7 @@ func _start() -> void:
 		_close(true)
 		return
 	canopy_open = false
+	folded = false
 	starting = true
 	elapsed = 0
 	if not effects.sound.stream:
@@ -218,6 +225,10 @@ func handle(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_O:
 				canopy_open = not canopy_open
+				return
+			KEY_Y:
+				if effects.trim.airframe == "Hornet":
+					folded = not folded
 				return
 			KEY_U:
 				effects.trim.pilot.visible = not effects.trim.pilot.visible
@@ -338,6 +349,9 @@ func advance(dt: float) -> void:
 	camera.fov = lens / clampf(size.aspect()/1.6,.6,1)
 	effects.trim.update(dt,true,0,false)
 	effects.pose_nozzles(.65 * smoothstep(.35, 2.7, elapsed) if starting else 0.0)
+	if effects.trim.airframe == "Hornet":
+		fold = move_toward(fold, float(folded), dt / 2.2)
+		effects.trim.pose(0, 0, 160, .5, smoothstep(0, 1, fold))
 	effects.trim.animate(idle,dt)
 	ui.queue_redraw()
 
@@ -386,6 +400,8 @@ func _overlay() -> void:
 	_text(Vector2(size.x-222,128),"U    " + ("Hide pilots" if effects.trim.pilot.visible else "Show pilots"),17,Hud.CLOUD)
 	_text(Vector2(size.x-222,158),"T     " + stage.LIGHTING[stage.lighting],17,Hud.CLOUD)
 	_text(Vector2(size.x-222,188),"F     Photo    /    J  Save",17,Hud.CLOUD)
+	if effects.trim.airframe == "Hornet":
+		_text(Vector2(size.x-222,218),"Y    " + ("Unfold wings" if folded else "Fold wings"),17,Hud.CLOUD)
 	_text(Vector2(50,y-92),"0%d   /   %s" % [view+1,VIEWS[view].to_upper()],20,Hud.GOLD,true)
 	var hint := "Drag   Orbit      Wheel   Zoom" if view == loadout.VIEW else "1–4   Views       Drag   Orbit       Wheel   Zoom"
 	_text(Vector2(50,y-53),hint,18,Hud.CLOUD)

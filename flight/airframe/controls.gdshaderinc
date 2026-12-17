@@ -8,6 +8,8 @@ uniform float landing;
 uniform float braking;
 uniform bool toe_brake;
 uniform bool tomcat;
+uniform float fold;
+uniform vec2 fold_pivot;
 
 mat2 hinge_rotation(float a) {
 	return mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
@@ -48,5 +50,20 @@ void controls(inout vec3 p, inout vec3 n, inout vec3 t, inout vec3 b) {
 		n.xz = turn * n.xz;
 		t.xz = turn * t.xz;
 		b.xz = turn * b.xz;
+	}
+	if (fold > 0.0 && span > fold_pivot.x) {
+		// The Hornet's fixed slat ends at 4.62 m, farther out than the
+		// rear hinge. Blend back to the main axis before the tip rail.
+		float slat = (1.0 - smoothstep(2.0, 3.3, p.z)) * (1.0 - smoothstep(4.64, 6.3, span));
+		vec2 hinge = mix(fold_pivot, vec2(4.63, 0.59), slat);
+		if (span <= hinge.x) {
+			return;
+		}
+		vec2 root = hinge * vec2(side, 1.0);
+		mat2 turn = hinge_rotation(side * fold);
+		p.xy = turn * (p.xy - root) + root;
+		n.xy = turn * n.xy;
+		t.xy = turn * t.xy;
+		b.xy = turn * b.xy;
 	}
 }

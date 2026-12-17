@@ -55,7 +55,7 @@ const DISPLAY := [
 	["N", "Toggle airport radio"],
 	["F11", "Toggle fullscreen"],
 	["F2", "Settings and keybindings"],
-	["Tab", "Hangar: ←/→ jet • 5 loadout • U pilots"],
+	["Tab", "Hangar: ←/→ jet • 5 kit • U crew • Y fold"],
 	["Shift + F2", "Benchmark on start screen"],
 ]
 const MAP := [

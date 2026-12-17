@@ -33,6 +33,20 @@ func exercise(jet: Node3D) -> void:
 	plane.speed = 325
 	plane.throttle = 0
 	fx.update(plane, false, null, 0, false)
+	if trim.airframe == "Tomcat":
+		for part in ["TomcatBody", "TomcatDeck", "TomcatLights"]:
+			var skin := jet.get_node(part)
+			for side in ["PortWing", "StarboardWing"]:
+				var panel := skin.get_node(side) as MeshInstance3D
+				var anchor := tip * Vector3(-1 if side == "PortWing" else 1, 1, 1)
+				check((panel.transform * anchor).is_equal_approx(trim.tip_flashes[int(anchor.x>0)].position),
+					part + ": moving mesh and emitter agree")
+		check(trim.trail_tip.x < 7 and trim.trail_tip.z > 8, "Sweep carries trails aft")
+		check(trim.port.position.x < 0 and trim.port.position.z > 7, "Lights follow sweep")
+		check(trim.tip_flashes[1].position.is_equal_approx(trim.trail_tip), "Strobe follows tip")
+		plane.speed = 240
+		fx.update(plane, false, null, 0, false)
+		check(trim.trail_tip.x > 7 and trim.trail_tip.x < 10, "Intermediate sweep")
 	var split: bool = trim.airframe in ["Hornet", "Flanker"]
 	check(trim.brakes.visible != split, "Idle deploys conventional panels unless using rudders")
 	for paint in trim.paints:

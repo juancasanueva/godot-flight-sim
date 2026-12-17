@@ -65,7 +65,7 @@ BAY_REQUIRE_TOMCAT=1 godot --headless -s tests/tomcat.gd
 
 Press **Tab**, select **F-14**, then press **5** for the
 [optional missiles and tanks](../flight/director/README.md#hangar-07).
-The Tomcat uses the shared flight model with its wings extended.
+The Tomcat uses the shared flight model.
 
 Source: [Grumman F-14 Tomcat Fighter Jet](https://sketchfab.com/3d-models/grumman-f-14-tomcat-fighter-jet-ea556e61aebf4153b9b34cdb3a64b559)
 by [Muhamad Mirza Arrafi](https://sketchfab.com/MirzaArrafiERV_45),
