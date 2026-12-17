@@ -23,6 +23,8 @@ const VIEWS := [
 	["Right drag", "Look around or orbit in photo"],
 	["G / Shift + G", "Flyby / next • Hangar: service gear"],
 	["X", "Cycle ground spotting cameras"],
+	["Comma / Shift + ,", "Wingmen on or off / change formation"],
+	["Period", "Next formation shot / return"],
 	["H", "Show or hide instruments"],
 ]
 const CINEMA := [
@@ -147,8 +149,8 @@ func _draw() -> void:
 	group(58, 404, "STARTING LOCATIONS", routes)
 	group(58, 666, "LIGHT & WEATHER", WORLD)
 	group(566, 112, "CAMERA", VIEWS)
-	group(566, 374, "PHOTO & DRONE", CINEMA)
-	group(566, 636, "REPLAY", REPLAY)
+	group(566, 424, "PHOTO & DRONE", CINEMA)
+	group(566, 676, "REPLAY", REPLAY)
 	group(1074, 112, "FLIGHT MAP", MAP)
 	group(1074, 374, "GAMEPAD & JOYSTICK", PAD)
 	group(1074, 666, "DISPLAY & AUDIO", DISPLAY)

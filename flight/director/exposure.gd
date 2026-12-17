@@ -29,6 +29,7 @@ var wake_time: float
 var wind_offset: Vector3
 var wake: Array[Dictionary]
 var travel: float
+var escorts: Array[Transform3D] = []
 
 func _init(game: Node) -> void:
 	var sky = game.weather
@@ -48,6 +49,8 @@ func _init(game: Node) -> void:
 	airport = game.airport.schedule
 	wildlife = game.life.elapsed
 	travel = game.presentation.travel
+	for jet in game.formation.wingmen.jets:
+		escorts.append(jet.transform)
 	var fx = game.effects
 	airflow = fx.airflow_time
 	trim_clock = fx.trim.clock
@@ -86,6 +89,8 @@ func apply(game: Node, resume := false) -> void:
 	game.coast._process(0)
 	game.harbor.seek(vessels,commute)
 	game.presentation.travel = travel
+	if not escorts.is_empty() or not game.formation.wingmen.jets.is_empty():
+		game.formation.restore(game, escorts if resume else game.cinema.escort_poses, resume)
 	var fx = game.effects
 	fx.airflow_time = airflow
 	fx.trim.clock = trim_clock

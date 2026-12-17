@@ -8,6 +8,7 @@ var frames: Array[Exposure] = []
 var live: Exposure
 var edit: Highlights
 var current: Exposure
+var escort_poses: Array[Transform3D] = []
 var photo := false
 var replay := false
 var tracking := false
@@ -41,6 +42,7 @@ func clear_recording() -> void:
 	edit = null
 	live = null
 	current = null
+	escort_poses.clear()
 	attitudes.clear()
 	cursor = 0
 
@@ -161,6 +163,16 @@ func _playback() -> void:
 	var i := (cursor+floori(sample)) % history.size()
 	current = frames[i]
 	var j := (i+1) % history.size()
+	# Match the leader's sub-tick motion without blending across a join
+	# or dismissal. Never write interpolated positions into the recording.
+	escort_poses.clear()
+	if current and not current.escorts.is_empty():
+		var next := frames[j]
+		for slot in current.escorts.size():
+			var escort := current.escorts[slot]
+			if next and slot < next.escorts.size():
+				escort = escort.interpolate_with(next.escorts[slot], fposmod(sample,1))
+			escort_poses.append(escort)
 	var pose := history[i].lerp(history[j],fposmod(sample,1))
 	var angles := attitudes[i].lerp(attitudes[j],fposmod(sample,1))
 	proxy.position = Vector3(pose.x,pose.y,pose.z)

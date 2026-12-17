@@ -168,6 +168,9 @@ click **Close**, to return to the previous view.
 | F | Toggle the moving fog bank in the Golden Gate |
 | I | Toggle the 3D cockpit; drag the right mouse button to look around |
 | G / Shift+G | Toggle the automatic flyby reel / cut to the next shot |
+| Comma (,) | Call two AI wingmen and frame the group, or dismiss them |
+| Shift + Comma | Switch between delta, line abreast and open wedge |
+| Period (.) | Cycle four formation shots, then return to your own view without dismissing the wingmen |
 | X | Cycle two fixed spotting cameras and return to flight |
 | L / Shift+L | Replay the last 20 seconds / watch automatic highlights; L or Esc returns to flight |
 | P | Enter or leave photo mode; Esc also returns |

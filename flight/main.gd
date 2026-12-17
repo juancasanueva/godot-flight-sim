@@ -31,6 +31,7 @@ var weather := preload("res://sky/weather.gd").new()
 var coast := preload("res://scenery/waterfront/coast.gd").new()
 var harbor := preload("res://scenery/harbor/harbor.gd").new()
 var cinema := preload("res://flight/cinema.gd").new()
+var formation := preload("res://flight/director/formation.gd").new()
 var airport := preload("res://scenery/airport/field.gd").new()
 var runway := preload("res://flight/runway.gd").new()
 var jet := preload("res://flight/airframe/aircraft.gd").create()
@@ -89,6 +90,7 @@ func _ready() -> void:
 	add_child(life)
 	life.setup(self)
 	_attach_aircraft()
+	add_child(formation)
 	camera.far = 60000
 	camera.near = 0.25
 	add_child(camera)
@@ -118,6 +120,7 @@ func start(index: int, mode := READY) -> void:
 	route = index
 	state = mode
 	impact.clear()
+	formation.clear(self)
 	cinema.reset()
 	audio.reset()
 	runway.reset()
@@ -189,6 +192,10 @@ func _switch_aircraft(airframe: String) -> void:
 	effects.trim.extension = extension
 	effects.trim.update(0, extension > 0.5, 0, false)
 	place_jet()
+	if not formation.wingmen.jets.is_empty():
+		var pattern := formation.wingmen.pattern
+		formation.wingmen.join(self)
+		formation.wingmen.pattern = pattern
 	# Previous replay samples carry the former airframe's wake and wheels.
 	cinema.clear_recording()
 
@@ -311,7 +318,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			cinema.playback_key(event.keycode)
 		return
+	if event.keycode in [KEY_G, KEY_C, KEY_I, KEY_V, KEY_X]:
+		formation.leave_shot(self)
 	match event.keycode:
+		KEY_COMMA, KEY_PERIOD:
+			if state == FLYING:
+				formation.command(self, event.keycode, event.shift_pressed)
+				move_camera(0)
 		KEY_TAB: _open_hangar()
 		KEY_M:
 			prepare_overlay()
@@ -327,6 +340,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				stop_replay()
 			else:
 				cinema.enter(self,event.shift_pressed)
+				if cinema.replay:
+					formation.leave_shot(self)
 		KEY_X:
 			if state == FLYING:
 				cinema.toggle_spot(plane.position,bay)
@@ -426,6 +441,7 @@ func _physics_process(dt: float) -> void:
 	if not (runway.rolling or runway.assist or runway.hard_contact):
 		plane.position += presentation.wind * dt
 	place_jet()
+	formation.advance(self, dt)
 	cinema.record(plane,self)
 	var p := plane.position
 	if runway.hard_contact or clearance < 2.0 or obstacles.contact(p, bridge) or coast.contact(p):
@@ -442,6 +458,8 @@ func _physics_process(dt: float) -> void:
 		state = LIMIT
 	if state == FLYING:
 		book.advance(plane,runway,dt)
+	elif not formation.wingmen.jets.is_empty():
+		formation.clear(self)
 
 func place_jet() -> void:
 	var p := plane.position
@@ -524,6 +542,9 @@ func move_camera(dt: float) -> void:
 		panel.visible = false
 		jet.visible = state != CRASH or cinema.replay
 		hud.visible = show_hud and cinema.shutter == 0
+		if formation.shot >= 0 and not cinema.photo and not cinema.replay:
+			formation.frame(self, dt)
+			return
 		if cinema.photo and cinema.drone:
 			var axes := Vector3(held(KEY_D)-held(KEY_A),held(KEY_E)-held(KEY_Q),held(KEY_S)-held(KEY_W))
 			cinema.drive(camera,bay,axes,held(KEY_SHIFT)>0,dt)

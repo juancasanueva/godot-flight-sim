@@ -51,6 +51,20 @@ pauses the live flight.
   Press again to skip, or **Esc** to cancel. An existing flight resumes directly.
 - **Esc** or **Tab** returns to the previous screen without launching.
 
+## Fly in formation
+
+Once airborne, press **Comma (,)** to call two wingmen. They join on either
+side of your jet and adjust speed and bank to keep up. You still fly the lead.
+Press **Shift + Comma** to move between delta, line abreast and open wedge.
+
+**Period (.)** cycles four moving camera angles, then returns to your own
+view. You can also switch straight to the cockpit with **I** or hide the
+overlay with **H**. The wingmen stay with you when you change cameras.
+
+Press **Comma** again to fly solo. The pair also breaks off below 30 metres
+of ground clearance. New flights start solo. Replay remembers where the
+wingmen were, even if you've already dismissed them.
+
 ## Replay and spotting
 
 - **Shift+L** automatically edits up to three highlights from the current

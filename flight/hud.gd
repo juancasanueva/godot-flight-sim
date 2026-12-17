@@ -41,6 +41,8 @@ func _draw() -> void:
 			label_at(Vector2(x,65),mode.hint,18,GOLD,true,true)
 		var title := "FLYBY     /     Shift + G   Next shot      G   Exit"
 		draw_texture_rect(fade,Rect2(0,y-135,size.x,135),false,Color(1,1,1,0.74))
+		if game.formation.shot >= 0:
+			title = game.formation.title()
 		if mode.station:
 			title = "SPOTTER   %d / 2     •     X   Next / exit" % mode.station
 		if mode.photo:
