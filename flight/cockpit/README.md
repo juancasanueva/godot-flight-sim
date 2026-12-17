@@ -7,6 +7,7 @@ Switch aircraft in the hangar to change the 3D dashboard. The Falcon keeps
 three exposed round instruments. The Hornet puts the throttle and clearance
 screens in raised pods, the Eagle II uses digital tapes across a glass strip,
 and the Strike Eagle has stepped shades and brass-rimmed instruments.
+The Tomcat uses a sea-gray panel with large ivory-rimmed dials.
 These are stylized game interiors, not replicas.
 
 The center instrument shows the horizon behind fixed wings as the aircraft

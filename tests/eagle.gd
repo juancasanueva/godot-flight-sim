@@ -15,6 +15,8 @@ func test() -> void:
 	var strike_gear := {}
 	var strike_height := 0.0
 	key(KEY_LEFT)
+	if room.choices.has("Tomcat"):
+		key(KEY_LEFT)
 	if strike:
 		strike_height = room.effects.plume.global_position.y
 		for leg in room.effects.trim.gear.get_children():
@@ -60,6 +62,8 @@ func test() -> void:
 	key(KEY_RIGHT)
 	if strike:
 		key(KEY_RIGHT)
+	if room.choices.has("Tomcat"):
+		key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Right wraps to Falcon")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -91,6 +95,8 @@ func test() -> void:
 	key(KEY_TAB)
 	key(KEY_RIGHT)
 	if strike:
+		key(KEY_RIGHT)
+	if room.choices.has("Tomcat"):
 		key(KEY_RIGHT)
 	key(KEY_ESCAPE)
 	check(game.effects.trim.airframe == "Falcon" and game.jet.transform == pose, "Switch back without respawn")

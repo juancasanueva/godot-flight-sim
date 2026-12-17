@@ -5,6 +5,29 @@ with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.
 
+## Local Tomcat
+
+Install the F-14 from the project root using the original 65-part GLB:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_tomcat.py -- \
+  "$HOME/Downloads/grumman_f-14_tomcat_fighter_jet.glb"
+godot --headless --import
+BAY_REQUIRE_TOMCAT=1 godot --headless -s tests/tomcat.gd
+```
+
+Press **Tab**, select **F-14**, then press **5** for the
+[optional missiles and tanks](../flight/director/README.md#hangar-07).
+The Tomcat uses the shared flight model with its wings extended.
+
+Source: [Grumman F-14 Tomcat Fighter Jet](https://sketchfab.com/3d-models/grumman-f-14-tomcat-fighter-jet-ea556e61aebf4153b9b34cdb3a64b559)
+by [Muhamad Mirza Arrafi](https://sketchfab.com/MirzaArrafiERV_45),
+credited in the GLB under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The importer centres and rotates the model, separates the canopy, landing
+gear and equipment, and adds the bundled crew. It leaves the original
+untouched and writes `models/local/tomcat.glb` outside Git.
+
 ## Local Strike Eagle
 
 Install the F-15E as a separate aircraft from the F-15EX. From the project root:
@@ -18,7 +41,7 @@ BAY_REQUIRE_STRIKE=1 godot --headless -s tests/strike.gd
 BAY_REQUIRE_LOADOUT=1 godot --headless -s tests/loadout.gd
 ```
 
-Press **Tab**, then click **F-15E** or press **←** from the F-16.
+Press **Tab**, then click **F-15E**.
 Press **5** to open [Loadout](../flight/director/README.md#hangar-07).
 If the button is missing on an older export, rerun the conversion and import above.
 The two Eagles share the same scale, flight model and first-person view,

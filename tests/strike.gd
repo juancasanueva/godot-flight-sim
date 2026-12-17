@@ -12,6 +12,8 @@ func test() -> void:
 	key(KEY_TAB)
 	var room = game.hangar
 	key(KEY_LEFT)
+	if room.choices.has("Tomcat"):
+		key(KEY_LEFT)
 	if not ResourceLoader.exists("res://models/local/strike.glb"):
 		check(OS.get_environment("BAY_REQUIRE_STRIKE") != "1", "Strike Eagle must be installed")
 		check(not room.choices.has("Strike"), "Absent artwork has no slot")
@@ -19,7 +21,7 @@ func test() -> void:
 		return
 	var display: Node3D = room.effects.get_parent()
 	if not display.has_node("StrikeBody"):
-		push_error("Left from the Falcon wraps to the F-15E")
+		push_error("Select the F-15E")
 		quit(1)
 		return
 	var bounds: AABB = display.get_node("StrikeBody").get_aabb()
@@ -39,6 +41,8 @@ func test() -> void:
 		room.advance(1.0)
 		await shot("strike-view-" + str(i - KEY_0))
 	key(KEY_RIGHT)
+	if room.choices.has("Tomcat"):
+		key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Right wraps to Falcon")
 	var index := 1
 	for model in ["hornet", "eagle"]:
@@ -51,7 +55,7 @@ func test() -> void:
 	game._unhandled_input(click)
 	key(KEY_SPACE)
 	key(KEY_SPACE)
-	check(game.state == game.FLYING and game.jet.has_node("StrikeBody"), "Fly the last slot")
+	check(game.state == game.FLYING and game.jet.has_node("StrikeBody"), "Fly the Strike Eagle")
 	check(game.effects.trim.pilot.get_node("RearPilot").is_visible_in_tree(), "Both seats occupied")
 	check(not game.effects.trim.gear.visible, "Gear stowed")
 	var plume = game.effects.plume

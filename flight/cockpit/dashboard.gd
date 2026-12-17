@@ -16,6 +16,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Hornet": _hornet(s)
 			"Eagle": _eagle(s)
 			"Strike": _strike(s)
+			"Tomcat": _tomcat(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 
@@ -76,6 +77,20 @@ func _strike(s: int) -> void:
 	for i in 5:
 		_box(s*(.313+i*.025), -.385, -.598, .014, .007, .019,
 			Color("ffad48") if i < 2 else SEAL)
+
+func _tomcat(s: int) -> void:
+	# A low sea-gray panel with large, proud clock rims and outboard annunciators.
+	var gray := Color("506567")
+	var ivory := Color("e6deba")
+	_box(s*.271, -.292, -.638, .33, .239, .06, gray)
+	_box(s*.271, -.174, -.629, .337, .013, .081, SEAL)
+	_round(s, .201, -.263, .168, ivory)
+	_box(s*.364, -.279, -.608, .14, .12, .024, SEAL)
+	_face(s, true, .364, -.279, .128)
+	for i in 4:
+		var x := s*(.316+i*.032)
+		_box(x, -.2, -.605, .025, .014, .011, Color("efab4e") if i == 0 else BODY)
+		_knob(x, -.37, .013, STEEL)
 
 func _round(s: int, x: float, y: float, size: float, rim: Color) -> void:
 	_knob(x*s, y, size*.54, rim)

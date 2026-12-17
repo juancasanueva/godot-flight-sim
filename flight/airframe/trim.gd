@@ -46,7 +46,7 @@ func _ready() -> void:
 		if jet.has_node(prefix + "Body"):
 			airframe = prefix
 			break
-	twin = airframe in ["Hornet", "Eagle", "Strike"]
+	twin = airframe in ["Hornet", "Eagle", "Strike", "Tomcat"]
 	if twin:
 		var rear := jet.get_node("RearPilot")
 		jet.get_node("RearHelmet").reparent(rear)
@@ -66,7 +66,11 @@ func _ready() -> void:
 	vapor.shader = preload("res://flight/airframe/mist.gdshader")
 	var tip := Vector3(4.93,0.045,1.82)
 	var tail := Vector3(0,3.37,5.86)
-	if airframe == "Strike":
+	if airframe == "Tomcat":
+		tip = Vector3(10.08,.56,3.4)
+		trail_tip = Vector3(10.08,.56,4.10)
+		tail = Vector3(1.55,3.18,8.9)
+	elif airframe == "Strike":
 		tip = Vector3(6.64,.54,4.12)
 		trail_tip = Vector3(6.63,.54,4.45)
 		tail = Vector3(1.76,3.91,8.35)
@@ -101,7 +105,10 @@ func _ready() -> void:
 		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)
 		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
 		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
-		if airframe in ["Eagle", "Strike"]:
+		if airframe == "Tomcat":
+			veil.scale = Vector3(2.04,1,1.15)
+			veil.position = Vector3(0,.56,.61)
+		elif airframe in ["Eagle", "Strike"]:
 			veil.scale = Vector3(1.31,1,1.37)
 			veil.position.y = .58 if airframe == "Strike" else .42
 		elif airframe == "Hornet":
@@ -111,7 +118,7 @@ func _ready() -> void:
 
 
 func _paint_body(body: MeshInstance3D) -> void:
-	# The Strike Eagle splits its skin across separate UV maps. Share
+	# Local models can split their skin across separate UV maps. Share
 	# animation and paint controls without replacing the artist's textures.
 	for i in body.mesh.get_surface_count():
 		var paint := body.mesh.surface_get_material(i) as StandardMaterial3D
@@ -123,7 +130,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 		material.set_shader_parameter("livery", paint.albedo_texture)
 		material.set_shader_parameter("wear", paint.roughness_texture)
 		material.set_shader_parameter("rivets", paint.normal_texture)
-		material.set_shader_parameter("diffuse_only", airframe == "Strike")
+		material.set_shader_parameter("diffuse_only", airframe in ["Strike", "Tomcat"])
 		body.set_surface_override_material(i, material)
 
 

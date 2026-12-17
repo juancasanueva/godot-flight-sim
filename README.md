@@ -40,10 +40,11 @@ Press **Tab** or click **Hangar** before a flight. Drag to orbit, scroll to
 zoom, or use **1–4** for the whole aircraft, canopy, landing gear and exhaust.
 Press **← / →** or click an aircraft name to switch between the F-16,
 [F/A-18F](models/README.md#local-super-hornet),
-[F-15EX](models/README.md#local-eagle-ii) and
-[F-15E](models/README.md#local-strike-eagle). The hangar skips models
+[F-15EX](models/README.md#local-eagle-ii),
+[F-15E](models/README.md#local-strike-eagle) and
+[F-14](models/README.md#local-tomcat). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
-On the F-15E, press **5** for [Loadout](flight/director/README.md#hangar-07).
+On the F-14 or F-15E, press **5** for [Loadout](flight/director/README.md#hangar-07).
 Click to preview optional equipment or press **0** for a clean aircraft.
 The selection and each aircraft’s saved **F2** paint survive a restart.
 
@@ -135,7 +136,7 @@ click **Close**, to return to the previous view.
 | --- | --- |
 | F1 / F2 | Controls guide / settings |
 | Shift+F2 | Run the graphics benchmark from the start screen |
-| Tab | Hangar (outside photo mode, replay and menus) · **5** opens the F-15E loadout inside the hangar |
+| Tab | Hangar (outside photo mode, replay and menus) · **5** opens the F-14 or F-15E loadout inside the hangar |
 | Space / Enter / Esc | Start, pause, resume or retry |
 | 1 / 2 / 3 / 4 / 5 | Golden Gate, Downtown, Pacific approach, Above the clouds or Bridge pass |
 | 6 / 7 | SFO departure / approach |

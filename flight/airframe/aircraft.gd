@@ -5,9 +5,10 @@ const LOCAL := "res://models/local/falcon.glb"
 const HORNET := "res://models/local/hornet.glb"
 const EAGLE := "res://models/local/eagle.glb"
 const STRIKE := "res://models/local/strike.glb"
-const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE}
-const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle"}
-const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E"}
+const TOMCAT := "res://models/local/tomcat.glb"
+const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE, "Tomcat": TOMCAT}
+const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle", "Tomcat": "Tomcat"}
+const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E", "Tomcat": "F-14"}
 const LEGS := ["Nose", "Port", "Starboard"]
 const GEAR_PARTS := ["Gear", "Wheel", "Door"]
 
@@ -74,7 +75,7 @@ static func _compatible(model: Node3D, prefix: String) -> bool:
 	var parts := [prefix + "Body", prefix + "Canopy", "Pilot", "Helmet"]
 	if prefix in ["Falcon", "Hornet"]:
 		parts.append(prefix + "Closed")
-	if prefix in ["Hornet", "Eagle", "Strike"]:
+	if prefix in ["Hornet", "Eagle", "Strike", "Tomcat"]:
 		parts.append_array(["RearPilot", "RearHelmet"])
 	for part in parts:
 		if not model.get_node_or_null(part) is MeshInstance3D:
