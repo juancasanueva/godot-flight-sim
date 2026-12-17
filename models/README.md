@@ -93,6 +93,32 @@ The converter rescales and aligns the model, rigs the landing gear and
 lights, adjusts HUD transparency and adds the bundled pilot. It writes
 `models/local/fulcrum.glb` outside Git and leaves the download unchanged.
 
+## Local A-10 Thunderbolt II
+
+Install the single-seat A-10 from the original eight-part GLB. From the
+project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_warthog.py -- \
+  "$HOME/Downloads/a-10_thunderbolt_ii_-_free.glb"
+godot --headless --import
+BAY_REQUIRE_WARTHOG=1 godot --headless -s tests/warthog_model.gd
+```
+
+Press **Tab** and select **A-10**. The aircraft flies clean without the
+[US weapon pack](#local-us-weapon-pack). With the pack installed, press
+**5** for Loadout. All three pairs start fitted: **Q** toggles AIM-9X
+Sidewinders, **W** toggles AGM-65 Mavericks and **E** toggles GBU-24s.
+Press **0** for Clean. The original pylons stay on the aircraft.
+
+Source: [A-10 Thunderbolt II - Free](https://sketchfab.com/3d-models/a-10-thunderbolt-ii-free-f297968397534b59bd41fe989497ffcb)
+by [bohmerang](https://sketchfab.com/bohmerang),
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+The converter rescales and aligns the airframe, separates the hinged
+canopy and landing gear, and adds the bundled pilot. It writes
+`models/local/warthog.glb` outside Git and leaves the download unchanged.
+
 ## Local Su-15TM
 
 Install the single-seat Su-15TM **with its original missiles and gun pods**.
