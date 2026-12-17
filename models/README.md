@@ -198,6 +198,31 @@ This creates only `models/local/hornet_pylons.glb`. The middle and inner
 mounts reuse the Hornet's paint maps. The source includes just the left
 inner pylon, so the converter mirrors it for the right wing.
 
+## Local F-16C Barak II
+
+Install the Barak II alongside the Fighting Falcon. From the project root,
+convert the original 51-part GLB and import it into Godot:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_barak.py -- \
+  "$HOME/Downloads/f-16c_barak_ii.glb"
+godot --headless --import
+BAY_REQUIRE_BARAK=1 godot --headless -s tests/barak_model.gd
+```
+
+Press **Tab**, select **Barak II**, then press **5** for
+[Loadout](../flight/director/README.md#hangar-07). The AIM-9s, AIM-120s,
+wing tanks and centre tank come from this GLB. No weapon pack or other
+downloaded aircraft is required.
+
+Source: [F-16C Barak II](https://sketchfab.com/3d-models/f-16c-barak-ii-254d71878cd24eb0915c0bb04147bcba)
+by [Jeyhun1985](https://sketchfab.com/Jeyhun1985), credited in the GLB under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The converter
+aligns the aircraft, separates the canopy and stores, and adds the bundled
+crew and landing gear. It writes `models/local/barak.glb` outside Git and
+leaves the original unchanged.
+
 ## Local Fighting Falcon
 
 The flight and hangar scenes prefer `models/local/falcon.glb` when installed.
