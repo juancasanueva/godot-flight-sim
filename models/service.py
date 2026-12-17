@@ -528,10 +528,11 @@ def baton(at, tip):
     rod(white, point(.97), tip, .026)
 
 
-tractor()
-lift()
-bench()
-crew(True)
-crew(False)
-bpy.ops.wm.save_as_mainfile(filepath="models/source/Service.blend", compress=True, copy=True)
-bpy.ops.export_scene.gltf(filepath="models/service.glb", export_format="GLB", export_yup=True)
+if globals().get("__name__", "__main__") == "__main__":
+    tractor()
+    lift()
+    bench()
+    crew(True)
+    crew(False)
+    bpy.ops.wm.save_as_mainfile(filepath="models/source/Service.blend", compress=True, copy=True)
+    bpy.ops.export_scene.gltf(filepath="models/service.glb", export_format="GLB", export_yup=True)
