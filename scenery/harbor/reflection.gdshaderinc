@@ -2,6 +2,47 @@
 uniform sampler2D skyline : filter_linear, repeat_disable;
 uniform vec4 vessels[10]; // (center.xz, stern direction.xz), in fleet order
 uniform int quality = 1;
+uniform vec3 aircraft_origin;
+uniform vec3 aircraft_right;
+uniform vec3 aircraft_aft;
+uniform vec3 aircraft_tip; // Local starboard tip; zero disables the proxy.
+
+float aircraft_reflection(vec3 p, vec3 ray) {
+	vec3 offset = p - aircraft_origin;
+	float depth = -dot(offset, ray);
+	float reach = quality == 2 ? 180.0 : 100.0;
+	if (depth <= 0.0 || depth >= reach) { return 0.0; }
+	// Most rays miss even the bounding sphere. Only transform close
+	// passes into aircraft space, relative to their nearest point.
+	vec3 closest = offset + ray * depth;
+	if (dot(closest, closest) > 196.0) { return 0.0; }
+	vec3 up = cross(aircraft_aft, aircraft_right);
+	mat3 local = transpose(mat3(aircraft_right, up, aircraft_aft));
+	vec3 origin = local * closest;
+	vec3 direction = local * ray;
+
+	// An ellipsoid keeps the fuselage visible edge-on. Intersect the
+	// tapered wings and tailplane separately at the animated wing height.
+	vec3 radii = vec3(1.05, 0.93, 8.5);
+	vec3 body = origin / radii;
+	vec3 axis = normalize(direction / radii);
+	vec3 miss = body - dot(body, axis) * axis;
+	float mask = 1.0 - smoothstep(0.65, 1.35, dot(miss, miss));
+	if (abs(direction.y) > 0.001) {
+		float t = (aircraft_tip.y - origin.y) / direction.y;
+		vec2 hit = (origin + t * direction).xz;
+		float x = abs(hit.x);
+		float span_fraction = clamp(x / aircraft_tip.x, 0.0, 1.0);
+		float chord = mix(2.95, 0.55, span_fraction);
+		float center = mix(0.6, aircraft_tip.z, span_fraction);
+		float wing = max(x - aircraft_tip.x, abs(hit.y - center) - chord);
+		float tail = max(x - 3.2, abs(hit.y - 5.7 - 0.32 * x) - 1.1);
+		if (depth + t > 0.0) {
+			mask = max(mask, 1.0 - smoothstep(-0.2, 0.2, min(wing, tail)));
+		}
+	}
+	return mask * (1.0 - smoothstep(reach * 0.48, reach, depth));
+}
 
 float bay_bridge(vec3 p, vec3 ray, vec2 origin, vec2 axis, float span_length, bool west) {
 	vec2 n = vec2(-axis.y,axis.x);

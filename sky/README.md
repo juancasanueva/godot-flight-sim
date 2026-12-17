@@ -78,6 +78,11 @@ cloud, rain and shadow costs and skips ambient occlusion and the lens pass.
 All presets retain automatic exposure, altitude haze and runway contact
 shading. The screen effects run below the HUD and map.
 
+Balanced and Ultra concentrate the first two sun shadow cascades around
+the chase camera and the runway approach. The closest cascade ends at
+44 m on Balanced and 42 m on Ultra, even as the last cascade extends
+from 2.3 km to 3.2 km. Performance keeps its shorter 1.25 km range.
+
 With an adaptive target in F2, the monitor compares the measured GPU
 frame time with the target every half second. Two over-budget windows
 reduce cloud samples before reducing resolution. Three windows with
@@ -90,7 +95,14 @@ deck and nearby terrain. A short ray trace through the elevation map
 samples the aerial photo at the first detected ridge. This works even
 when the ridge is off screen, but the trace can miss narrow features.
 Bridges, ships and the skyline retain their separate reflection proxies.
-Performance skips the cloud and terrain traces.
+Low passes also reflect the visible aircraft, including its bank and
+wing sweep in replay. Waves distort a simplified silhouette, not a copy
+of the screen or the full livery. It fades out over 100 m of reflected
+ray travel on Balanced and 180 m on Ultra. Performance skips the aircraft,
+cloud and terrain traces.
+
+Run `godot -s tests/harbor.gd` on a Vulkan display to check the reflected
+silhouette and verify that exhaust light only reaches nearby water.
 
 Run `godot --headless -s tests/sky_live.gd` for depth-pass culling during replay
 and `godot --headless -s tests/fronts.gd` for the front, both cloud decks,

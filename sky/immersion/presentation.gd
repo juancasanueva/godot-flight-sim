@@ -63,7 +63,7 @@ func set_quality(index: int) -> void:
 	var sky = game.weather
 	set_cloud_samples(CLOUD_LIMITS[quality])
 	sky.env.ssao_enabled = quality > 0
-	sky.sunlight.directional_shadow_max_distance = [1250,2300,3200][quality]
+	sky.set_shadow_ranges(quality)
 	sky.rain.multimesh.visible_instance_count = [2200,3600,4400][quality]
 	optics.set_shader_parameter("taps", 6 if quality == 2 else 4)
 	lens.visible = quality > 0
@@ -88,8 +88,19 @@ func update(dt: float) -> void:
 	travel += dt*(0.053 + speed*0.0034)
 	game.panel.glass.set_shader_parameter("travel", travel)
 	game.panel.glass.set_shader_parameter("rain", sky.local_rain_at(p))
+	_reflection(sky.ocean, p)
 	_runway(p,speed)
 	_camera(dt,speed)
+
+func _reflection(ocean: ShaderMaterial, p: Vector3) -> void:
+	# The displayed jet already includes replay, bank and wing sweep.
+	if quality == 0 or not game.jet.visible or p.y > 180.0:
+		ocean.set_shader_parameter("aircraft_tip", Vector3.ZERO)
+		return
+	ocean.set_shader_parameter("aircraft_origin", p)
+	ocean.set_shader_parameter("aircraft_right", game.jet.global_basis.x)
+	ocean.set_shader_parameter("aircraft_aft", game.jet.global_basis.z)
+	ocean.set_shader_parameter("aircraft_tip", game.effects.trim.starboard.position)
 
 func _runway(p: Vector3, speed: float) -> void:
 	var airport = game.airport

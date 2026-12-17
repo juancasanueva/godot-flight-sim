@@ -83,12 +83,39 @@ func test() -> void:
 	check(view.optics.get_shader_parameter("glint") == 0, "No moon flare")
 	check(game.camera.attributes != null and game.camera.attributes.auto_exposure_enabled, "Auto exposure")
 	check(sky.env.ssao_light_affect > 0 and view.lens.z_index < game.hud.z_index, "Contact shading and clean HUD")
+	# Pose the displayed jet independently of the live plane, as in replay.
+	game.jet.transform = Transform3D(Basis(Vector3.FORWARD, 0.6), Vector3(-8000, 12, 0))
+	game.jet.show()
 	view.set_quality(0)
+	view.update(0)
 	check(not view.lens.visible and not sky.env.ssao_enabled, "Performance")
+	check(sky.ocean.get_shader_parameter("aircraft_tip") == Vector3.ZERO, "No aircraft trace on Performance")
 	var budget: int = sky.atmosphere.get_shader_parameter("samples")
 	view.set_quality(2)
+	view.update(0)
 	check(view.lens.visible and sky.env.ssao_enabled and sky.atmosphere.get_shader_parameter("samples") > budget, "Ultra")
+	check(sky.ocean.get_shader_parameter("aircraft_origin") == game.jet.global_position
+		and sky.ocean.get_shader_parameter("aircraft_right") == game.jet.global_basis.x
+		and sky.ocean.get_shader_parameter("aircraft_aft") == game.jet.global_basis.z
+		and sky.ocean.get_shader_parameter("aircraft_tip") == game.effects.trim.starboard.position,
+		"Reflection follows the displayed airframe, bank and wing pose")
+	check_shadow_reach(sky.sunlight, 3200)
 	view.set_quality(1)
+	view.update(0)
 	check(view.quality == 1, "Balanced")
+	check_shadow_reach(sky.sunlight, 2300)
+	check(sky.ocean.get_shader_parameter("aircraft_tip") == game.effects.trim.starboard.position,
+		"Balanced retains the low pass reflection")
+	game.jet.hide()
+	view.update(0)
+	check(sky.ocean.get_shader_parameter("aircraft_tip") == Vector3.ZERO, "No stale silhouette for a hidden jet")
 	print("Immersion: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+func check_shadow_reach(sun: DirectionalLight3D, reach: float) -> void:
+	var near_end := sun.directional_shadow_split_1 * sun.directional_shadow_max_distance
+	var middle_end := sun.directional_shadow_split_2 * sun.directional_shadow_max_distance
+	check(sun.shadow_enabled and sun.directional_shadow_blend_splits
+		and sun.directional_shadow_max_distance == reach
+		and near_end >= 40 and near_end <= 46 and middle_end >= 150 and middle_end <= 210,
+		"Near cascades cover chase views and approach detail without losing distant shadows")

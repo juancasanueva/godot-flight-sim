@@ -213,6 +213,13 @@ void fragment() {
 		sky = mix(sky,ship.rgb,ship.a);
 		shadow = max(shadow,max(span_shadow,ship.a));
 	}
+	if (quality > 0 && aircraft_tip.x > 0.0 && ray.y > 0.0) {
+		float plane = aircraft_reflection(world, ray);
+		vec3 belly = vec3(0.065, 0.082, 0.105) * mix(1.0, 0.055, night);
+		sky = mix(sky, belly, plane);
+		shadow = max(shadow, plane);
+		ship.a *= 1.0 - plane;
+	}
 	float glint = pow(facing,3400.0)*5.0 + pow(facing,170.0)*0.37 + pow(facing,12.0)*fresnel;
 	vec3 highlight = light * glint * (1.0-max(steel,shadow)) * mix(1.0,0.28,night);
 	vec3 water = mix(vec3(0.004,0.04,0.074),vec3(0.014,0.16,0.175),tide);

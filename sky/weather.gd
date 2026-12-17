@@ -93,10 +93,7 @@ func _ready() -> void:
 
 	add_child(sunlight)
 	sunlight.shadow_enabled = true
-	sunlight.directional_shadow_max_distance = 2300
-	sunlight.directional_shadow_split_1 = 0.022
-	sunlight.directional_shadow_split_2 = 0.11
-	sunlight.directional_shadow_split_3 = 0.37
+	set_shadow_ranges(1)
 	sunlight.directional_shadow_blend_splits = true
 	sunlight.shadow_bias = 0.023
 
@@ -122,6 +119,15 @@ func _ready() -> void:
 	_cloud_layer.material_override = cloud_tops
 	add_child(_cloud_layer)
 	set_hour(hour)
+
+func set_shadow_ranges(quality: int) -> void:
+	# Fractions alone stretch the near cascades as the horizon moves out.
+	# Budget in meters so the wing and runway shadows stay sharp on Ultra.
+	var reach: float = [1250.0, 2300.0, 3200.0][quality]
+	sunlight.directional_shadow_max_distance = reach
+	sunlight.directional_shadow_split_1 = [27.5, 44.0, 42.0][quality] / reach
+	sunlight.directional_shadow_split_2 = [137.5, 190.0, 180.0][quality] / reach
+	sunlight.directional_shadow_split_3 = [462.5, 720.0, 820.0][quality] / reach
 
 func light_ground(material: ShaderMaterial, south: ShaderMaterial = null) -> void:
 	ground = material

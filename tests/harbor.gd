@@ -53,13 +53,13 @@ func test() -> void:
 		harbor.hide()
 		harbor.set_process(false) # Freeze the wave clock as well as the weather.
 		weather.set_process(false)
-		await check_ocean_light()
+		await check_ocean_light(weather.ocean)
 	print("Harbor: ", "FAILED" if failed else "OK")
 	bay.free()
 	quit(1 if failed else 0)
 
 
-func check_ocean_light() -> void:
+func check_ocean_light(ocean: ShaderMaterial) -> void:
 	# Look down over open water. Keep distant water and a nearby exhaust
 	# light in the same Forward+ depth slice, as in the chase camera.
 	root.use_taa = false
@@ -84,3 +84,14 @@ func check_ocean_light() -> void:
 		frames.append(root.get_texture().get_image().get_data())
 	check(frames[0] == frames[1], "High exhaust light must not brighten distant water")
 	check(frames[0] != frames[2], "A nearby light must still illuminate the water")
+	# Keep the real mesh out of the viewport. Only the reflected silhouette
+	# should change when a low aircraft passes below the camera.
+	spill.hide()
+	ocean.set_shader_parameter("aircraft_right", Vector3.RIGHT)
+	ocean.set_shader_parameter("aircraft_aft", Vector3.BACK)
+	ocean.set_shader_parameter("aircraft_origin", Vector3(-8000, 12, 0))
+	ocean.set_shader_parameter("aircraft_tip", Vector3(5, 0, 2))
+	for i in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	check(frames[0] != root.get_texture().get_image().get_data(), "A low aircraft reflects on open water")
