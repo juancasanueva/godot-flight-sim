@@ -235,7 +235,7 @@ func _loadout_input(event: InputEvent) -> bool:
 			_select(0 if editing else loadout.VIEW)
 			return true
 		if editing:
-			for i in loadout.kit.shortcuts.size():
+			for i in loadout.kit.get("slot_count", loadout.kit.shortcuts.size()):
 				if loadout.slot(size, i).has_point(event.position):
 					index = i
 					break

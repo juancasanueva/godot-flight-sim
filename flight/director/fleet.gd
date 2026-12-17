@@ -3,6 +3,7 @@ extends RefCounted
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Loadout := preload("res://flight/director/loadout.gd")
+const Warthog := preload("res://flight/airframe/warthog_stores.gd")
 var path := "user://bay-fleet.json"
 var paints := {}
 var artwork := 0
@@ -35,6 +36,11 @@ func restore(game: Node) -> void:
 		tomcat_artwork |= 16
 	var us = data.get("us_artwork")
 	if us is Dictionary:
+		var legacy = us.get("Warthog")
+		if legacy is float and legacy == floorf(legacy) and legacy >= 0 and legacy < 64:
+			us_artwork.Warthog = int(legacy)
+		if Warthog.valid(us.get("WarthogStations")):
+			us_artwork.WarthogStations = int(us.WarthogStations)
 		# Only an explicit zero means Clean. Missing or invalid masks keep the native stores.
 		for kit in Loadout.NATIVE:
 			var raw = us.get(kit.name)
@@ -108,6 +114,12 @@ func remember_paint(name: String, paint: int) -> bool:
 
 func remember_artwork(mask: int, tomcat := tomcat_artwork, flanker := flanker_artwork, selections := us_artwork) -> bool:
 	var us := {}
+	# Preserve the legacy selection. Only store a station override when it differs.
+	if selections.has("Warthog"):
+		us.Warthog = selections.Warthog
+	if Warthog.valid(selections.get("WarthogStations")):
+		if selections.WarthogStations != Warthog.from_legacy(us.get("Warthog", 63)):
+			us.WarthogStations = selections.WarthogStations
 	for kit in Loadout.NATIVE:
 		if selections.get(kit.name, kit.full) != kit.full:
 			us[kit.name] = selections[kit.name]

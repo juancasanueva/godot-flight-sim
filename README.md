@@ -55,12 +55,14 @@ On the **Su-15TM**, toggle the wing missiles with **Q** and the gun pods
 with **W**. Both pairs come from the aircraft model, so no separate pack
 is needed. Press **0** to remove both.
 
-With the [US pack](models/README.md#local-us-weapon-pack) installed, the
-**A-10** starts with all three pairs fitted. Toggle **Q** for AIM-9X
-Sidewinders, **W** for AGM-65 Mavericks and **E** for GBU-24s. Press **0**
-to clear the weapons and leave the aircraft's own pylons in place.
+With the [A-10 collection](models/README.md#a-10-weapon-collection) installed,
+press **5** in the **A-10** hangar. Click any of the 11 pylons or use **[**
+and **]** to move across the row. The row matches the nose-on camera.
+Choose **Q** AIM-9, **W** AGM-65, **E** GBU-12, **R** large JDAM, **A** small
+JDAM or **S** Empty. AIM-9 fits two standard Sidewinders on either outermost
+pylon and one elsewhere. **0** clears all pylons; **D** restores the default.
 
-The US pack also adds options for the
+The [US pack](models/README.md#local-us-weapon-pack) adds options for the
 F-14 and F-15E and equips the F-16, F/A-18F and F-15EX. The Su-35 and
 MiG-29 share the Russian pack.
 On the F-16 with [Block 52 pylons](models/README.md#block-52-pylons-and-fuel-tanks),

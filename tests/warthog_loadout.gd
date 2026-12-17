@@ -1,87 +1,123 @@
 extends "res://tests/barak_loadout.gd"
-## Keep the selector and profile checks runnable without either local GLB.
+## Exercise the same station editor with or without the optional collection.
 
-const Pack := preload("res://flight/airframe/us_pack.gd")
 const Warthog := preload("res://flight/airframe/warthog_stores.gd")
-const STORES := ["WarthogSidewinders", "WarthogMavericks", "WarthogGBUs"]
-const CODES := ["AIM9X", "AGM65", "GBU24"]
+const COLLECTION := "res://models/local/warthog_collection.glb"
+const MATERIALS := ["", "AIM-9_Sidewinder", "AGM-65_Maverick", "GBU-12_Paveway_II", "JDAM", "JDAM_2"]
+const DEFAULT := [1, 2, 3, 4, 5, 5, 5, 4, 3, 2, 1]
+const SPAN := [-5.844, -4.754, -3.658, -1.71, -.585, 0, .585, 1.71, 3.658, 4.754, 5.844]
+var originals := {}
 
 
-func inspect_warthog(jet: Node3D, mask: int) -> void:
-	for i in STORES.size():
-		check(jet.get_node(STORES[i]).visible == bool(mask & (1 << i)),
-			"%s: mask %d" % [STORES[i], mask])
-
-
-func inspect_pack(jet: Node3D) -> void:
+func aircraft() -> Node3D:
+	var jet := model("WarthogBody", [])
 	Warthog.fit(jet)
-	if not Pack.available():
-		check(jet.get_child_count() == 1, "The bare aircraft keeps only its own pylons")
-		return
 	Warthog.fit(jet)
-	check(jet.get_child_count() == 4, "One pair per station, even after repeat fitting")
-	var last_x := INF
-	for i in STORES.size():
-		var pair := jet.get_node_or_null(STORES[i])
-		check(pair != null and pair.get_child_count() == 2, "Fit both %s" % STORES[i])
-		if not pair or pair.get_child_count() != 2:
+	if not ResourceLoader.exists(COLLECTION):
+		check(jet.get_child_count() == 1, "Without the collection the aircraft keeps only its pylons")
+		for i in 11:
+			var pylon := Node3D.new()
+			pylon.name = "WarthogPylon%d" % (i + 1)
+			jet.add_child(pylon)
+	check(jet.get_child_count() == 12, "Fit exactly 11 independent pylon roots")
+	return jet
+
+
+func verify(selection, jet: Node3D, expected: Array) -> void:
+	for i in 11:
+		var code: int = expected[i]
+		check((selection.selected >> (3 * i)) & 7 == code, "Selection at pylon %d" % (i + 1))
+		var pylon := jet.get_node("WarthogPylon%d" % (i + 1))
+		check(pylon.visible == (code != 0), "Empty hides just that pylon's stores")
+		if originals.is_empty() or not pylon.visible:
 			continue
-		var item := Pack.item(CODES[i])
-		var left := pair.get_child(0) as MeshInstance3D
-		var right := pair.get_child(1) as MeshInstance3D
-		check(left.mesh == item.mesh and right.mesh == item.mesh, "Use US pack %s" % CODES[i])
-		check(left.position == right.position * Vector3(-1, 1, 1), "Mirror both mounts")
-		check(right.position.x > 0 and right.position.x < last_x, "Order pairs outboard to inboard")
-		last_x = right.position.x
-		item.free()
+		var twin := code == 1 and i in [0, 10]
+		var centers := []
+		for item: MeshInstance3D in pylon.get_children():
+			if not item.visible:
+				continue
+			check(item.mesh == originals[MATERIALS[code]], "Supplied artwork: " + MATERIALS[code])
+			var bounds := item.transform * item.get_aabb()
+			check(bounds.size.z > 2 and bounds.size.z < 4.2, "Aircraft scale, not gallery coordinates")
+			var center := bounds.get_center()
+			centers.append(absf(center.x))
+			check(signf(center.x) == signf(SPAN[i]) or absf(center.x - SPAN[i]) < .01, "Correct wing")
+			if not twin:
+				check(absf(center.x - SPAN[i]) < .015, "Centered under selected pylon")
+			if code == 2 and i in [1, 9]:
+				check(absf(center.z + .30) < .005, "Maverick sits forward on its pylon")
+			if code == 3 and i in [2, 8]:
+				check(absf(center.z + .80) < .005, "GBU-12 sits forward on its pylon")
+		centers.sort()
+		check(centers.size() == (2 if twin else 1), "Two on outer AIM-9 rails, otherwise one")
+		if twin and centers.size() == 2:
+			check(absf(centers[0] - 5.47) < .01 and absf(centers[1] - 6.217) < .01, "Both rails")
 
 
 func test() -> void:
 	game = Profile.new()
 	var fleet := Fleet.new()
 	fleet.path = "user://warthog-test-%d.json" % Time.get_ticks_usec()
-	var preview := model("WarthogBody", STORES)
-	var flight := model("WarthogBody", [])
-	check(fleet.remember_artwork(0, 0, 0, {"Barak": 7}), "Save a pre-Warthog profile")
-	fleet.restore(game)
+	var preview := aircraft()
+	var flight := aircraft()
+	if ResourceLoader.exists(COLLECTION):
+		var source := (load(COLLECTION) as PackedScene).instantiate()
+		for item: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
+			originals[item.mesh.surface_get_material(0).resource_name] = item.mesh
+		source.free()
 	var selection := fleet.loadout()
-	selection.preview(flight)
-	check(not selection.available, "No loadout tab without artwork")
-	inspect_pack(flight)
-	if not Pack.available():
-		flight.free()
-		flight = model("WarthogBody", STORES)
 	selection.preview(preview)
-	check(selection.available and selection.kit.name == "Warthog", "A-10 has a loadout")
-	if selection.available:
-		check(selection.kit.shortcuts == [KEY_Q, KEY_W, KEY_E, KEY_0], "Three pairs and Clean")
-		var face := FontVariation.new()
-		face.base_font = ThemeDB.fallback_font
-		face.variation_embolden = .86
-		for i in selection.kit.labels.size():
-			var label_width := face.get_string_size(selection.kit.labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-			check(selection.slot(Vector2(1280,720), i).size.x >= 43 + label_width + 6,
-				"Fit the full %s label beside its shortcut" % selection.kit.labels[i])
-		check(selection.selected == 7, "All three pairs start fitted")
-		inspect_warthog(preview, 7)
-		for step in [[0, 6], [1, 4], [0, 5], [2, 1], [1, 3], [2, 7], [3, 0], [1, 2]]:
-			var mask: int = step[1]
-			selection.toggle(step[0], preview)
-			inspect_warthog(preview, mask)
-			selection.apply(flight)
-			inspect_warthog(flight, mask)
-			check(fleet.remember_artwork(0, 0, 0, selection.masks), "Save A-10 mask %d" % mask)
+	check(selection.available and selection.kit.parts.size() == 11, "Independent A-10 loadout")
+	if selection.available and selection.kit.parts.size() == 11:
+		verify(selection, preview, DEFAULT)
+		var expected := DEFAULT.duplicate()
+		for i in 11:
+			selection.toggle(10 + i, preview)
+			verify(selection, preview, expected)
+			for code in [0, 1, 2, 3, 4, 5]:
+				selection.toggle(code, preview)
+				expected[i] = code
+				verify(selection, preview, expected)
+				selection.apply(flight)
+				verify(selection, flight, expected)
+			expected[i] = i % 6
+			selection.toggle(expected[i], preview)
+		selection.masks.Barak = 0
+		for action in [-1, 6, 7]:
+			if action >= 0:
+				selection.toggle(action, preview)
+				expected = DEFAULT.duplicate()
+				if action == 6:
+					expected.fill(0)
+			check(fleet.remember_artwork(0, 0, 0, selection.masks), "Save selection")
 			fleet.restore(game)
-			var expected := {"Barak": 7}
-			if mask != 7:
-				expected.Warthog = mask
-			check(fleet.us_artwork == expected, "Persist Clean but omit the full default")
+			selection = fleet.loadout()
+			selection.preview(flight)
+			verify(selection, flight, expected)
+			check(selection.masks.Barak == 0, "Other aircraft keep their selection")
+		for invalid in [null, 6, 7 << 30, -1, 1 << 33, 1.5, "1"]:
+			var file := FileAccess.open(fleet.path, FileAccess.WRITE)
+			file.store_string(JSON.stringify({"us_artwork":{"Warthog": 9, "WarthogStations": invalid}}))
+			file.close()
+			fleet.restore(game)
 			selection = fleet.loadout()
 			selection.preview(preview)
-			check(selection.selected == mask, "Restore A-10 mask %d" % mask)
-			inspect_warthog(preview, mask)
-	DirAccess.remove_absolute(fleet.path)
+			verify(selection, preview, [1, 0, 0, 4, 0, 0, 0, 4, 0, 0, 1])
+		# Override a legacy selection with a mixed loadout requiring more than 32 bits.
+		selection.masks.Barak = 0
+		for i in 11:
+			selection.toggle(10 + i, preview)
+			selection.toggle(5, preview)
+		selection.toggle(8, preview)
+		selection.toggle(0, preview)
+		check(fleet.remember_artwork(33, 0, 0, selection.masks), "Override legacy groups")
+		fleet.restore(game)
+		selection = fleet.loadout()
+		selection.preview(flight)
+		verify(selection, flight, [0, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5])
+		check(selection.masks.Barak == 0 and fleet.artwork == 33, "Preserve sibling aircraft")
+		DirAccess.remove_absolute(fleet.path)
 	for node in [preview, flight, game, screen]:
 		node.free()
-	print("Warthog loadout (", "US pack" if Pack.available() else "stand-in", "): ", "FAILED" if failed else "OK")
+	print("A-10 pylons: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)

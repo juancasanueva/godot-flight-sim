@@ -1,9 +1,9 @@
 extends "res://tests/controls.gd"
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
-const Pack := preload("res://flight/airframe/us_pack.gd")
+const Pack := preload("res://flight/airframe/warthog_stores.gd")
 const MODEL := "res://models/local/warthog.glb"
-const PARTS := ["WarthogSidewinders", "WarthogMavericks", "WarthogGBUs"]
+const PARTS := Pack.KIT.parts
 
 
 func test() -> void:
@@ -26,7 +26,7 @@ func test() -> void:
 	game = load("res://flight.tscn").instantiate()
 	game.fleet.path = "user://warthog-flight-%d.json" % Time.get_ticks_usec()
 	var profile := FileAccess.open(game.fleet.path, FileAccess.WRITE)
-	profile.store_string('{"us_artwork":{"Warthog":8,"Barak":0}}')
+	profile.store_string('{"us_artwork":{"Warthog":64,"Barak":0}}')
 	profile.close()
 	var before := FileAccess.get_sha256(game.fleet.path)
 	screen.add_child(game)
@@ -80,33 +80,46 @@ func test() -> void:
 	check(glass.global_transform.is_equal_approx(closed), "Canopy returns flush")
 
 	var armed := Pack.available()
-	check(room.loadout.available == armed, "Only offer stores when the US pack is installed")
-	check(room.loadout.selected == 7 and game.loadout.masks.Barak == 0,
+	check(room.loadout.available == armed, "Only offer stores with the A-10 collection")
+	check(room.loadout.selected == Pack.from_legacy() and game.loadout.masks.Barak == 0,
 		"Invalid A-10 mask falls back to full without changing Barak Clean")
 	check(FileAccess.get_sha256(game.fleet.path) == before, "Preview leaves saved choices alone")
 	if armed:
 		key(KEY_5)
 		room.advance(1.0)
-		stores(parked, 7)
+		stores(parked, Pack.from_legacy())
 		await shot("warthog-loadout")
 		key(KEY_0)
 		stores(parked, 0)
-		key(KEY_Q)
-		stores(parked, 1)
+		var mixed := 0
+		for i in 11:
+			click(room.loadout.slot(room.size, 10 + i).get_center())
+			check(room.loadout.station == i, "Click station %d" % (i + 1))
+			key([KEY_S, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_A][i % 6])
+			mixed |= (i % 6) << (3 * i)
+			stores(parked, mixed)
+		key(KEY_BRACKETLEFT)
+		check(room.loadout.station == 0, "Previous station wraps")
+		key(KEY_BRACKETRIGHT)
+		check(room.loadout.station == 10, "Next station wraps")
+		key(KEY_D)
+		stores(parked, Pack.from_legacy())
+		click(room.loadout.slot(room.size, 0).get_center())
+		stores(parked, Pack.from_legacy() & ~(7 << 30))
 	key(KEY_SPACE)
 	room.advance(2.2)
 	await shot("warthog-start")
 	key(KEY_SPACE)
 	check(game.state == game.FLYING and game.jet.has_node("WarthogBody"), "Fly the A-10")
 	if armed:
-		stores(game.jet, 1)
-		for mask in [2, 4, 0, 3, 5, 6, 7]:
+		stores(game.jet, Pack.from_legacy() & ~(7 << 30))
+		for code in [1, 2, 3, 4, 5, 0]:
 			key(KEY_TAB)
 			key(KEY_5)
 			key(KEY_0)
-			for i in 3:
-				if mask & (1 << i):
-					click(room.loadout.slot(room.size, i).get_center())
+			click(room.loadout.slot(room.size, 20).get_center())
+			click(room.loadout.slot(room.size, code).get_center())
+			var mask: int = code << 30
 			stores(parked, mask)
 			key(KEY_SPACE)
 			stores(game.jet, mask)
@@ -139,7 +152,8 @@ func test() -> void:
 		var hull: Node3D = game.jet.get_node("WarthogBody")
 		check(hull.position.y < -.05, "Hull settles on the suspension")
 		for part in PARTS:
-			check(is_equal_approx(game.jet.get_node(part).position.y, hull.position.y),
+			var group = game.jet.get_node_or_null(part)
+			check(group != null and is_equal_approx(group.position.y, hull.position.y),
 				part + " stays attached under compression")
 	print("A-10: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
@@ -147,4 +161,5 @@ func test() -> void:
 
 func stores(jet: Node3D, mask: int) -> void:
 	for i in PARTS.size():
-		check(jet.get_node(PARTS[i]).visible == bool(mask & (1 << i)), PARTS[i] + " mask %d" % mask)
+		var group := jet.get_node_or_null(PARTS[i])
+		check(group != null and group.visible == (Pack.choice(mask, i) != 0), PARTS[i] + " mask %d" % mask)

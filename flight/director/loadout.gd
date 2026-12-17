@@ -58,8 +58,10 @@ const FLAGON := {
 	"labels": ["Missiles", "Gun pods", "Clean"],
 	"headings": {0: "WINGS", 1: "BELLY", 2: "RESET"},
 }
-const WARTHOG := preload("res://flight/airframe/warthog_stores.gd").KIT
-const NATIVE := [BARAK, FLAGON, WARTHOG]
+const Warthog := preload("res://flight/airframe/warthog_stores.gd")
+const Pylons := preload("res://flight/director/warthog_panel.gd")
+const NATIVE := [BARAK, FLAGON]
+var station := 0
 const EAGLE := {
 	"name": "EagleEX",
 	"parts": preload("res://flight/airframe/us_wings.gd").EAGLE_PARTS,
@@ -90,6 +92,8 @@ var selected: int:
 
 
 func _matches(jet: Node3D) -> bool:
+	if kit.name == Warthog.KIT.name:
+		return jet.has_node("WarthogBody")
 	if kit.name == "EagleEX":
 		return jet.has_node("EagleBody")
 	if kit.name == "Falcon52":
@@ -116,7 +120,9 @@ func preview(jet: Node3D) -> void:
 	elif jet.has_node("FlagonBody"):
 		kit = FLAGON
 	elif jet.has_node("WarthogBody"):
-		kit = WARTHOG
+		kit = Warthog.KIT
+		if not masks.has(kit.name):
+			selected = Warthog.from_legacy(masks.get("Warthog", 63))
 	elif jet.has_node("FalconBody") and jet.has_node("OuterAim9"):
 		kit = Block52.kit if jet.has_node("ASQ213") and jet.has_node("Sniper") else Block52.wing_kit
 		if not masks.has(kit.name):
@@ -147,6 +153,9 @@ func preview(jet: Node3D) -> void:
 func apply(jet: Node3D) -> void:
 	if not available or not _matches(jet):
 		return
+	if kit.name == Warthog.KIT.name:
+		Warthog.apply(jet, selected)
+		return
 	if kit.name == "EagleEX" and jet.has_node("EaglePylons"):
 		jet.get_node("EaglePylons").visible = selected != 0
 	for i in kit.parts.size():
@@ -154,6 +163,22 @@ func apply(jet: Node3D) -> void:
 
 
 func toggle(index: int, jet: Node3D) -> void:
+	if kit.name == Warthog.KIT.name:
+		if index >= Warthog.FIRST_PYLON:
+			station = index - Warthog.FIRST_PYLON
+			return
+		match index:
+			Warthog.CLEAN: selected = 0
+			Warthog.RESTORE: selected = Warthog.from_legacy()
+			Warthog.PREVIOUS, Warthog.NEXT:
+				# Station numbers run right to left in the nose-on view.
+				station = posmod(station + (1 if index == Warthog.PREVIOUS else -1), kit.parts.size())
+				return
+			_:
+				var shift := station * 3
+				selected = (selected & ~(7 << shift)) | (index << shift)
+		apply(jet)
+		return
 	if index == kit.parts.size():
 		selected = 0
 	else:
@@ -179,6 +204,8 @@ func _span() -> int:
 
 
 func slot(size: Vector2, index: int) -> Rect2:
+	if kit.name == Warthog.KIT.name:
+		return Pylons.slot(size, index)
 	var origin := floorf((size.x - _span()) * .5)
 	if kit.has("cells"):
 		var cell: Vector2 = kit.cells[index]
@@ -202,6 +229,9 @@ func draw(ui: Control, face: Font, open: bool) -> void:
 	var title := "5    Close loadout" if open else "5    Loadout"
 	ui.draw_string(face, tab.position + Vector2(0,27), title, HORIZONTAL_ALIGNMENT_CENTER, tab.size.x, 18, accent)
 	if not open:
+		return
+	if kit.name == Warthog.KIT.name:
+		Pylons.draw(ui, face, selected, station)
 		return
 
 	var height := 216 if kit.has("cells") else (162 if _paired() else 110)

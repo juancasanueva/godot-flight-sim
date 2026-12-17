@@ -56,10 +56,13 @@ pauses the live flight.
     - **Middle:** **W** AIM-9X, **S** AIM-120.
     - **Inner:** **E** AGM-65, **D** GBU-24, **C** AIM-7, **R** AGM-88.
     - Older AIM-7 or AGM-88 selections move to Inner if that station was empty.
-  - A-10 Thunderbolt II with the [US pack](../../models/README.md#local-us-weapon-pack):
-    **Q** toggles the outer AIM-9X Sidewinders, **W** the AGM-65 Mavericks
-    and **E** the inboard GBU-24 bombs. All three pairs start fitted and
-    toggle independently. Without the pack the pylons stay empty.
+  - A-10 Thunderbolt II with the [A-10 collection](../../models/README.md#a-10-weapon-collection):
+    select one pylon by clicking its tile or stepping with **[** and **]**.
+    The row follows the nose-on view, with the pilot's left on screen right.
+    **S** empties only the selected pylon. Fit **Q** AIM-9, **W** AGM-65,
+    **E** GBU-12, **R** large JDAM or **A** small JDAM. AIM-9 uses both
+    rails on an outermost pylon and a single missile elsewhere. **0** clears
+    all 11 pylons; **D** restores the original mixed loadout.
   - Su-15TM Flagon: **Q** toggles the two wing missiles and **W** toggles
     the two gun pods under the fuselage. Both pairs start fitted and use
     the aircraft's own hardware. No separate weapon pack is needed.

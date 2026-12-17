@@ -106,11 +106,8 @@ godot --headless --import
 BAY_REQUIRE_WARTHOG=1 godot --headless -s tests/warthog_model.gd
 ```
 
-Press **Tab** and select **A-10**. The aircraft flies clean without the
-[US weapon pack](#local-us-weapon-pack). With the pack installed, press
-**5** for Loadout. All three pairs start fitted: **Q** toggles AIM-9X
-Sidewinders, **W** toggles AGM-65 Mavericks and **E** toggles GBU-24s.
-Press **0** for Clean. The original pylons stay on the aircraft.
+Press **Tab** and select **A-10**. The aircraft flies clean unless you
+install the [A-10 weapon collection](#a-10-weapon-collection) below.
 
 Source: [A-10 Thunderbolt II - Free](https://sketchfab.com/3d-models/a-10-thunderbolt-ii-free-f297968397534b59bd41fe989497ffcb)
 by [bohmerang](https://sketchfab.com/bohmerang),
@@ -118,6 +115,26 @@ by [bohmerang](https://sketchfab.com/bohmerang),
 The converter rescales and aligns the airframe, separates the hinged
 canopy and landing gear, and adds the bundled pilot. It writes
 `models/local/warthog.glb` outside Git and leaves the download unchanged.
+
+### A-10 weapon collection
+
+The A-10 uses its own collection, not the US pack. Copy the original GLB
+into the ignored local model directory, then import it from the project root:
+
+```sh
+cp -n "$HOME/Downloads/missile__bomb_collection_-_fighter_jets_-_free.glb" models/local/warthog_collection.glb
+godot --headless --import
+godot --headless -s tests/warthog_loadout.gd
+```
+
+Press **5** for Loadout. Select any pylon, then pick a store or **Empty**.
+The default fits four standard AIM-9s on the two
+outer twin rails, two AGM-65s, two GBU-12s and five JDAMs. Press **0** to
+clear all pylons or **D** to restore the 13 default stores.
+
+Source: [Missile & Bomb Collection - Fighter Jets - Free](https://sketchfab.com/3d-models/missile-bomb-collection-fighter-jets-free-d203b678424a43568703bf85ba680f47)
+by [bohmerang](https://sketchfab.com/bohmerang),
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 ## Local Su-15TM
 
