@@ -408,6 +408,7 @@ func advance(dt: float) -> void:
 		camera.position = camera.position.lerp(position3,blend)
 		camera.basis = camera.basis.slerp(Basis.looking_at(focus-position3),blend).orthonormalized()
 		camera.fov = lens / clampf(size.aspect()/1.6,.6,1)
+	stage.clear_orbit(0.0 if walk.active or starting else camera.position.x)
 	effects.trim.update(dt,true,0,false)
 	if effects.trim.airframe == "Hornet":
 		fold = move_toward(fold, float(folded), dt / 2.2)

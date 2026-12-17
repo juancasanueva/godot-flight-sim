@@ -37,6 +37,43 @@ func check_loader(room) -> void:
 	check(not room.walk._clear(center, false, Vector2.ZERO), "Cannot walk through the loader")
 
 
+func check_orbit_clearance(room) -> void:
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	for i in 6:
+		game._unhandled_input(wheel)
+	check(is_equal_approx(room.zoom, 1.37), "Wheel reaches the wide hangar view")
+	var frame: Array[MeshInstance3D] = []
+	for piece in room.stage.find_children("*", "MeshInstance3D", true, false):
+		if piece.mesh != room.stage.cube:
+			continue
+		# Sample the actual braces, handrails, platforms and columns, not their parent.
+		for x in [15.3, 17.56, 18.5, 19.7]:
+			if is_equal_approx(absf(piece.global_position.x), x):
+				frame.append(piece)
+	check(not frame.is_empty(), "Found gallery and supports")
+	for side in [-1, 1]:
+		for pitch in [.105, .44]:
+			room.angles = Vector2(side * PI / 2, pitch)
+			room.advance(1.0)
+			var clear := true
+			for piece in frame:
+				var near_side: bool = piece.global_position.x * side > 0
+				var opacity := 1.0 - piece.transparency if piece.is_visible_in_tree() else 0.0
+				clear = clear and is_equal_approx(opacity, 0.0 if near_side else 1.0)
+			check(clear, "Clear near-side steelwork only: %s, pitch %s" % [side, pitch])
+	room.angles = Vector2(PI / 4, .105)
+	room.advance(1.0)
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	for i in 12:
+		game._unhandled_input(wheel)
+	room.advance(1.0)
+	for piece in frame:
+		check(piece.is_visible_in_tree() and piece.transparency == 0, "Restore steelwork on zoom-in")
+	key(KEY_1)
+
+
 func test() -> void:
 	screen.size = Vector2i(1600, 900)
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -48,6 +85,7 @@ func test() -> void:
 	key(KEY_TAB)
 	var room = game.hangar
 	var camera: Camera3D = room.camera
+	check_orbit_clearance(room)
 	key(KEY_V)
 	room.advance(.1)
 	check_loader(room)

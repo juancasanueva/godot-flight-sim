@@ -2,6 +2,8 @@ extends Node3D
 ## A small, isolated lighting set. All repeated steelwork shares box geometry.
 
 var doors: Array[Node3D] = []
+var galleries := {}
+var gallery_fade := {-1: 0.0, 1: 0.0}
 var pools: Array[SpotLight3D] = []
 var fixtures: Array[StandardMaterial3D] = []
 var env := Environment.new()
@@ -108,20 +110,23 @@ func _ready() -> void:
 			add_child(lamp)
 		bar(Vector3(s*20,5,0),Vector3(.3,16,48),steel)
 		bar(Vector3(0,11.5 if s<0 else 5.0,s*24),Vector3(41,3 if s<0 else 16,.25),dark)
+		var gallery := Node3D.new()
+		add_child(gallery)
+		galleries[s] = gallery
 		for j in range(-5,6):
 			var z := j*4.0
-			bar(Vector3(s*19.7,4.2,z),Vector3(.55,14, .44),dark)
-			bar(Vector3(s*19.36,5.6,z),Vector3(.12,8,.13),white if j%3==0 else wall)
+			bar(Vector3(s*19.7,4.2,z),Vector3(.55,14, .44),dark,gallery)
+			bar(Vector3(s*19.36,5.6,z),Vector3(.12,8,.13),white if j%3==0 else wall,gallery)
 			bar(Vector3(s*19.6,8.35,z+2),Vector3(.2,2.4,3.54),paint("81adcb",.85))
-			bar(Vector3(s*19.3,-1,z),Vector3(.68,2,.77),wall)
-			bar(Vector3(s*19.3,-.6,z),Vector3(.69,.17,.79),amber)
-			bar(Vector3(s*15.3,9,z),Vector3(1,12,.46),dark).rotation.z = s*.84
+			bar(Vector3(s*19.3,-1,z),Vector3(.68,2,.77),wall,gallery)
+			bar(Vector3(s*19.3,-.6,z),Vector3(.69,.17,.79),amber,gallery)
+			bar(Vector3(s*15.3,9,z),Vector3(1,12,.46),dark,gallery).rotation.z = s*.84
 		# Service gallery with a double handrail and wheeled tool cabinets.
-		bar(Vector3(s*18.5,2.1,0),Vector3(2,.21,45),dark)
+		bar(Vector3(s*18.5,2.1,0),Vector3(2,.21,45),dark,gallery)
 		for h in [2.77,3.2]:
-			bar(Vector3(s*17.56,h,0),Vector3(.048,.05,45),paint("ce8042"))
+			bar(Vector3(s*17.56,h,0),Vector3(.048,.05,45),paint("ce8042"),gallery)
 		for j in range(-11,12):
-			bar(Vector3(s*17.56,2.65,j*2),Vector3(.046,1.14,.046),wall)
+			bar(Vector3(s*17.56,2.65,j*2),Vector3(.046,1.14,.046),wall,gallery)
 		for i in 18:
 			bar(Vector3(s*(i+1),4.4,23.72),Vector3(.075,13,.28),steel)
 		for j in [-1,1]:
@@ -157,6 +162,20 @@ func _ready() -> void:
 	for mesh in find_children("*","MeshInstance3D",true,false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(service)
+
+func clear_orbit(camera_x: float) -> void:
+	# The diagonal braces reach farther in than the rails at the highest orbit.
+	# Fade instances, not their paints: the opposite gallery shares the materials.
+	for side in galleries:
+		var fade := smoothstep(12.0, 14.0, side * camera_x)
+		if fade == gallery_fade[side]:
+			continue
+		gallery_fade[side] = fade
+		var gallery: Node3D = galleries[side]
+		gallery.visible = fade < 1.0
+		if gallery.visible:
+			for piece: MeshInstance3D in gallery.get_children():
+				piece.transparency = fade
 
 func reveal(t: float) -> void:
 	var opening := 9.7*smoothstep(1.7,5.1,t)

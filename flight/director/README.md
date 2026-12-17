@@ -17,7 +17,8 @@ pauses the live flight.
   Switching aircraft keeps your position and starts a fresh replay recording.
   Each aircraft remembers the paint saved in **F2**. Until you save one,
   it uses the current finish. Inspecting the same aircraft keeps the existing replay.
-- Drag with either mouse button to orbit. Scroll to zoom.
+- Drag with either mouse button to orbit. Scroll to zoom. As the camera
+  approaches a side gallery, its rails, columns and braces fade out of the way.
 - **V** switches to a walk-around at eye level. **WASD** moves relative to
   your view, **Shift** speeds up your stride and dragging looks around.
   **V** or **Esc** returns to orbit. Selecting another jet or a numbered
