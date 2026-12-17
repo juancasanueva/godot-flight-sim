@@ -134,6 +134,10 @@ func _pick(index: int) -> void:
 	advance(1.0)
 
 
+static func _aircraft_label(airframe: String) -> String:
+	return "F-16C" if airframe == "Falcon" else Aircraft.LABELS[airframe]
+
+
 func _slot(index: int) -> Rect2:
 	return Rect2(floor(size.x / 2.0) + (index - choices.size() * .5) * 142, 35, 142, 42)
 
@@ -435,7 +439,7 @@ func _overlay() -> void:
 	ui.draw_set_transform(Vector2.ZERO)
 	ui.draw_texture_rect(shade,Rect2(0,y-194,size.x,194),false)
 	_text(Vector2(50,62),"SFO    /    HANGAR  07",18,Hud.GOLD,true)
-	_text(Vector2(48,115),effects.trim.aircraft_label,48,Hud.CLOUD,true)
+	_text(Vector2(48,115),_aircraft_label(effects.trim.airframe),48,Hud.CLOUD,true)
 	if choices.size() > 1:
 		for i in choices.size():
 			var slot := _slot(i)
@@ -444,7 +448,7 @@ func _overlay() -> void:
 			var ink := Hud.GOLD if active else (Color.WHITE if hover else Hud.CLOUD)
 			ui.draw_rect(slot, Color(0.03,0.06,0.09,0.92 if active else 0.68))
 			ui.draw_rect(Rect2(slot.position,Vector2(slot.size.x,2)), ink if active else Color(1,1,1,.25))
-			ui.draw_string(face, slot.position + Vector2(0,28), Aircraft.LABELS[choices[i]],
+			ui.draw_string(face, slot.position + Vector2(0,28), _aircraft_label(choices[i]),
 				HORIZONTAL_ALIGNMENT_CENTER, slot.size.x, 18, ink)
 			if i == 0 or i == choices.size() - 1:
 				_text(slot.position + Vector2(11 if i == 0 else 109,28), "←" if i == 0 else "→",18,ink)
