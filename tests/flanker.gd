@@ -18,9 +18,10 @@ func test() -> void:
 			"Install the local Su-35")
 		quit(1 if failed else 0)
 		return
-	key(KEY_LEFT)
+	for i in room.choices.size() - room.choices.find("Flanker"):
+		key(KEY_LEFT)
 	if room.effects.trim.airframe != "Flanker":
-		push_error("Left from the Falcon should select the installed Su-35")
+		push_error("Cycle left to the installed Su-35")
 		quit(1)
 		return
 	var model: Node3D = room.effects.get_parent()
@@ -40,7 +41,8 @@ func test() -> void:
 		key(code)
 		room.advance(1.0)
 		await shot("flanker-view-" + str(code - KEY_0))
-	key(KEY_RIGHT)
+	for i in room.choices.size() - room.choices.find("Flanker"):
+		key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Right wraps to Falcon")
 	click(room._slot(room.choices.find("Flanker")).get_center())
 	key(KEY_SPACE)

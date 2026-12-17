@@ -3,6 +3,7 @@ extends RefCounted
 ## Whole-Hz partials close exactly over the three-second loop.
 const VOICES := {
 	"Falcon": Vector4(62, 873, 3, 4.9),
+	"Barak": Vector4(58, 811, 4, 4.6),
 	"Hornet": Vector4(48, 601, 7, 3.2),
 	"Eagle": Vector4(54, 714, 4, 3.9),
 	"Strike": Vector4(38, 488, 5, 2.4),

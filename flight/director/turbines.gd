@@ -6,6 +6,7 @@ extends Node3D
 const LINERS := {
 	"Pacific": Vector2(.53, .59),
 	"Falcon": Vector2(.385, .47),
+	"Barak": Vector2(.385, .47),
 	"Hornet": Vector2(.294, .36),
 	"Eagle": Vector2(.47, .55),
 	"Strike": Vector2(.30, .32),

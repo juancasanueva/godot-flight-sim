@@ -7,12 +7,13 @@ const EAGLE := "res://models/local/eagle.glb"
 const STRIKE := "res://models/local/strike.glb"
 const TOMCAT := "res://models/local/tomcat.glb"
 const FLANKER := "res://models/local/flanker.glb"
+const BARAK := "res://models/local/barak.glb"
 const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE,
-	"Tomcat": TOMCAT, "Flanker": FLANKER}
+	"Tomcat": TOMCAT, "Flanker": FLANKER, "Barak": BARAK}
 const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle",
-	"Tomcat": "Tomcat", "Flanker": "Flanker"}
+	"Tomcat": "Tomcat", "Flanker": "Flanker", "Barak": "Barak II"}
 const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E",
-	"Tomcat": "F-14", "Flanker": "Su-35"}
+	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C"}
 const LEGS := ["Nose", "Port", "Starboard"]
 const GEAR_PARTS := ["Gear", "Wheel", "Door"]
 
@@ -79,6 +80,8 @@ static func _load_rig(path: String, prefix: String) -> Node3D:
 
 static func _compatible(model: Node3D, prefix: String) -> bool:
 	var parts := [prefix + "Body", prefix + "Canopy", "Pilot", "Helmet"]
+	if prefix == "Barak":
+		parts.append_array(["BarakDeck", "BarakTip", "BarakOuter", "BarakTanks", "BarakCenter"])
 	if prefix in ["Falcon", "Hornet", "Flanker"]:
 		parts.append(prefix + "Closed")
 	if prefix in ["Hornet", "Eagle", "Strike", "Tomcat"]:

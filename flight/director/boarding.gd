@@ -8,6 +8,7 @@ const ROLLER := .073
 # inner edge of the landing next to the sill. The Hornet has a broad LEX.
 const CLEARANCE := {
 	"Falcon": Vector2(.92, .57), "Bundled": Vector2(.92, .62),
+	"Barak": Vector2(.92, .57),
 	"Hornet": Vector2(1.11, .56), "Tomcat": Vector2(1.0, .66),
 	"Eagle": Vector2(.83, .58), "Strike": Vector2(.83, .58),
 	"Flanker": Vector2(1.04, .72)

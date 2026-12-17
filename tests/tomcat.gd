@@ -77,8 +77,7 @@ func test() -> void:
 	key(KEY_ESCAPE)
 	art(game.jet, 0)
 	key(KEY_TAB)
-	key(KEY_RIGHT)
-	if room.choices.has("Flanker"):
+	for i in room.choices.size() - room.choices.find("Tomcat"):
 		key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Wrap to Falcon")
 	DirAccess.remove_absolute(game.fleet.path)

@@ -16,6 +16,7 @@ func _initialize() -> void:
 func test() -> void:
 	inspect("Falcon", 2, 2, false)
 	inspect("Falcon", 2, 2)
+	inspect("Barak", 2, 2)
 	inspect("Eagle", 1, 0)
 	inspect("Strike", 1, 0)
 	inspect("Tomcat", 1, 2)

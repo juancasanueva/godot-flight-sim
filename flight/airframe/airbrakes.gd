@@ -22,6 +22,10 @@ class Mount extends Node3D:
 
 func setup(airframe: String, local_body: bool) -> void:
 	match airframe:
+		"Barak":
+			for side in [-1, 1]:
+				_door(Vector3(side * .88, -.015, 5.35), .33, .9, 60)
+				_door(Vector3(side * .88, -.185, 5.35), .33, .9, -60)
 		"Falcon":
 			for side in [-1, 1]:
 				if local_body:

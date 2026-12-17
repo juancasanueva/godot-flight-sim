@@ -3,9 +3,10 @@ extends Node3D
 ## shared GLB meshes: the flying aircraft may be using them at the same time.
 
 # Rear frame pivot (Y, Z) and the raked windshield seam z + slope*y = offset.
-# Both F-16 exports have a continuous bubble, with no fixed front pane.
+# The F-16 exports have a continuous bubble, with no fixed front pane.
 const PIVOTS := {
 	"Falcon": Vector2(.776, -1.894), "Bundled": Vector2(.763, -1.610),
+	"Barak": Vector2(.71, -2.64),
 	"Hornet": Vector2(1.424, -1.426), "Eagle": Vector2(1.248, -2.171),
 	"Strike": Vector2(1.572, -2.196), "Tomcat": Vector2(1.043, -1.932),
 	"Flanker": Vector2(1.888, -4.393)
@@ -40,7 +41,7 @@ func _pane(p: Vector3) -> bool:
 		return false
 	if model == "Bundled":
 		return not (absf(p.x) < .15 and p.z > -4.55 and p.z < -4.4 and p.y < .84)
-	if model == "Falcon":
+	if model in ["Falcon", "Barak"]:
 		return true
 	if model == "Strike" and absf(p.x) < .18 and p.z < -5.42 and p.y < 1.69:
 		return false # HUD
@@ -113,7 +114,7 @@ func _surface(mesh: ArrayMesh, arrays: Array, material: Material) -> void:
 # Find connected trim islands in the cockpit region. Join coincident UV
 # seams only for the lookup; the original normals, UVs and indices survive.
 func _islands(points: PackedVector3Array, indices: PackedInt32Array, body: bool) -> Dictionary:
-	var weld := not body or model in ["Eagle", "Strike", "Tomcat"]
+	var weld := not body or model in ["Barak", "Eagle", "Strike", "Tomcat"]
 	var roots := {}
 	var links := {}
 	var positions := {}
@@ -169,6 +170,9 @@ func _frame(bounds: AABB, body: bool, a: Vector3, b: Vector3, c: Vector3) -> boo
 	var hi := bounds.end
 	var span := bounds.size
 	match model:
+		"Barak":
+			# The painted arch and the inner gasket share the same bounds.
+			return lo.z > -5.21 and hi.z < -2.63 and span.z > 2.55 and hi.y > 1.02
 		"Falcon":
 			if body:
 				return lo.z > -3.1 and hi.z < -1.88 and hi.y > 1.02 and span.x > .6

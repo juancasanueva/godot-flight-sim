@@ -9,6 +9,7 @@ const FOLD_PIVOT := Vector2(4.35, .675)
 # Tail limits and pivot, then rudder line, in local metres (+Z aft).
 const TAILS := {
 	"Falcon": [Vector4(1.04,4.1,-.22,5.55), Vector3.ZERO],
+	"Barak": [Vector4(1.067,4.22,-.23,5.64), Vector3.ZERO],
 	"Hornet": [Vector4(1,5.25,.52,7.23), Vector3(5.04,.52,3.26)],
 	"Eagle": [Vector4(1.76,6.35,-.02,8.0), Vector3(7.42,.09,3.42)],
 	"Strike": [Vector4(1.79,6.31,.25,8.0), Vector3(7.42,.09,3.83)],
@@ -133,6 +134,10 @@ func _ready() -> void:
 		tip = Vector3(6.48,0.53,3.3)
 		trail_tip = Vector3(6.40,0.52,4.04)
 		tail = Vector3(1.83,3.42,6.46)
+	elif airframe == "Barak":
+		tip = Vector3(4.682,-.111,2.51)
+		trail_tip = Vector3(4.682,.009,2.52)
+		tail = Vector3(0,3.218,6.26)
 	elif local_body:
 		tip = Vector3(4.56,-0.03,2.42)
 		trail_tip = Vector3(4.60,0.006,3.13)

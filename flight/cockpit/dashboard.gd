@@ -12,7 +12,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 	name = aircraft
 	for s in [-1, 1]:
 		match aircraft:
-			"Falcon": _falcon(s)
+			"Falcon", "Barak": _falcon(s)
 			"Hornet": _hornet(s)
 			"Eagle": _eagle(s)
 			"Strike": _strike(s)

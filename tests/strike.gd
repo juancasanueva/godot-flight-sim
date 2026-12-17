@@ -12,7 +12,7 @@ func test() -> void:
 	key(KEY_TAB)
 	var room = game.hangar
 	key(KEY_LEFT)
-	for later in ["Flanker", "Tomcat"]:
+	for later in ["Barak", "Flanker", "Tomcat"]:
 		if room.choices.has(later):
 			key(KEY_LEFT)
 	if not ResourceLoader.exists("res://models/local/strike.glb"):
@@ -42,7 +42,7 @@ func test() -> void:
 		room.advance(1.0)
 		await shot("strike-view-" + str(i - KEY_0))
 	key(KEY_RIGHT)
-	for later in ["Tomcat", "Flanker"]:
+	for later in ["Tomcat", "Flanker", "Barak"]:
 		if room.choices.has(later):
 			key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Right wraps to Falcon")

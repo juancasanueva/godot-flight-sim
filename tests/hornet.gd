@@ -26,6 +26,8 @@ func test() -> void:
 			next = "TomcatBody"
 		elif room.choices.has("Flanker"):
 			next = "FlankerBody"
+		elif room.choices.has("Barak"):
+			next = "BarakBody"
 		check(display.has_node(next), "Skip absent Hornet")
 		quit(1 if failed else 0)
 		return

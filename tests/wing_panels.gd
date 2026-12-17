@@ -2,10 +2,10 @@ extends SceneTree
 ## Exercise the same imported geometry and poses as the player and escorts.
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
-const ROLL := {"Falcon":"Flaperon", "Flanker":"Flaperon", "Eagle":"Aileron",
+const ROLL := {"Falcon":"Flaperon", "Barak":"Flaperon", "Flanker":"Flaperon", "Eagle":"Aileron",
 	"Strike":"Aileron", "Tomcat":"Spoilers"}
 # Include all sections, even where an artist split a panel across materials.
-const FACES := {"Falcon":[46,44], "Flanker":[22,22], "Eagle":[239,239],
+const FACES := {"Falcon":[46,44], "Barak":[226,226], "Flanker":[22,22], "Eagle":[239,239],
 	"Strike":[165,165], "Tomcat":[294,294]}
 var failed := false
 

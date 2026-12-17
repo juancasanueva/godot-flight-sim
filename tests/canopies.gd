@@ -5,7 +5,8 @@ extends "res://tests/controls.gd"
 const MOVING := {
 	"Falcon": Vector2i(354, 442), "Hornet": Vector2i(958, 1153),
 	"Eagle": Vector2i(1754, 6826), "Strike": Vector2i(906, 2236),
-	"Tomcat": Vector2i(1820, 4745), "Flanker": Vector2i(188, 691)
+	"Tomcat": Vector2i(1820, 4745), "Flanker": Vector2i(188, 691),
+	"Barak": Vector2i(2800, 3750)
 }
 
 

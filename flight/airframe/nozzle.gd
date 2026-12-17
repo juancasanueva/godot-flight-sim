@@ -5,6 +5,7 @@ extends RefCounted
 const SLEEVES := {
 	"Pacific": Vector2(6.20, .70),
 	"Falcon": Vector2(5.94, .57),
+	"Barak": Vector2(5.90, .57),
 	"Hornet": Vector2(7.72, .46),
 	"Eagle": Vector2(7.62, .585),
 	"Strike": Vector2(7.56, .59),

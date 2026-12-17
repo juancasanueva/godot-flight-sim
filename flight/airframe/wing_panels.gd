@@ -5,6 +5,7 @@ extends RefCounted
 # Inboard and outboard bearings on the right wing (metres, +Z aft).
 const HINGES := {
 	"Falcon": {"Flaperon": [Vector3(1.036,-.061,2.172), Vector3(3.473,-.021,2.569)]},
+	"Barak": {"Flaperon": [Vector3(1.090,-.059,1.917), Vector3(3.604,-.053,2.490)]},
 	"Flanker": {"Flaperon": [Vector3(2.234,.827,3.783), Vector3(5.297,.771,4.882)]},
 	"Eagle": {
 		"Flap": [Vector3(2.05,.425,4.364), Vector3(3.913,.425,4.38)],
@@ -17,7 +18,7 @@ const HINGES := {
 		"Spoilers": [Vector3(4.52,.628,3.04), Vector3(8.73,.607,3.44)]},
 }
 # Visual travel limits in degrees: differential roll, landing droop.
-const TRAVEL := {"Falcon": Vector2(18,21), "Flanker": Vector2(15,24),
+const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": Vector2(15,24),
 	"Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32)}
 
 class WingPanel extends MeshInstance3D:
@@ -137,11 +138,16 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var result := PackedInt32Array()
 	var falcon := model == "Falcon"
+	var barak := model == "Barak"
 	for j in range(0, indices.size(), 3):
 		var a := points[indices[j]]
 		# Discard the fuselage and forward wing before building adjacency.
 		if falcon:
 			if not _falcon(a):
+				continue
+		elif barak:
+			# Separate flaperon islands below the other aircraft's wing plane.
+			if a.z < 1.9 or a.z > 3 or absf(a.x) < 1 or a.y < -.17 or a.y > .05:
 				continue
 		elif a.z < 3 or a.z > 5.85 or absf(a.x) < 2 or a.y < .3 or a.y > 1:
 			continue

@@ -15,7 +15,7 @@ func test() -> void:
 	var strike_gear := {}
 	var strike_height := 0.0
 	key(KEY_LEFT)
-	for later in ["Flanker", "Tomcat"]:
+	for later in ["Barak", "Flanker", "Tomcat"]:
 		if room.choices.has(later):
 			key(KEY_LEFT)
 	if strike:
@@ -63,7 +63,7 @@ func test() -> void:
 	key(KEY_RIGHT)
 	if strike:
 		key(KEY_RIGHT)
-	for later in ["Tomcat", "Flanker"]:
+	for later in ["Tomcat", "Flanker", "Barak"]:
 		if room.choices.has(later):
 			key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Right wraps to Falcon")
@@ -98,7 +98,7 @@ func test() -> void:
 	key(KEY_RIGHT)
 	if strike:
 		key(KEY_RIGHT)
-	for later in ["Tomcat", "Flanker"]:
+	for later in ["Tomcat", "Flanker", "Barak"]:
 		if room.choices.has(later):
 			key(KEY_RIGHT)
 	key(KEY_ESCAPE)

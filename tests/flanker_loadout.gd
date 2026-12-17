@@ -39,14 +39,14 @@ func test() -> void:
 	var room = game.hangar
 	if not room.choices.has("Flanker") or not ResourceLoader.exists(PACK):
 		if room.choices.has("Flanker"):
-			key(KEY_LEFT)
+			click(game.hangar._slot(game.hangar.choices.find("Flanker")).get_center())
 			key(KEY_5)
 			check(room.view == 0 and not room.loadout.available, "Missing pack keeps original hangar")
 		check(OS.get_environment("BAY_REQUIRE_STORES") != "1", "Install the local Su-35 and pack")
 		DirAccess.remove_absolute(fleet.path)
 		quit(1 if failed else 0)
 		return
-	key(KEY_LEFT)
+	click(game.hangar._slot(game.hangar.choices.find("Flanker")).get_center())
 	key(KEY_5)
 	if room.view != 4 or room.effects.trim.airframe != "Flanker":
 		push_error("5 opens the Su-35 loadout")
@@ -71,9 +71,9 @@ func test() -> void:
 		key(code)
 	inspect(model, 170)
 	await shot("flanker-alt")
-	key(KEY_RIGHT)
+	click(room._slot(room.choices.find("Falcon")).get_center())
 	check(room.view == 0 and room.effects.trim.airframe == "Falcon", "Leave loadout on the F-16")
-	key(KEY_LEFT)
+	click(game.hangar._slot(game.hangar.choices.find("Flanker")).get_center())
 	inspect(room.effects.get_parent(), 170)
 	key(KEY_ESCAPE)
 	inspect(game.jet, 170)
@@ -81,7 +81,7 @@ func test() -> void:
 	room.free()
 	fleet.restore(game)
 	key(KEY_TAB)
-	key(KEY_LEFT)
+	click(game.hangar._slot(game.hangar.choices.find("Flanker")).get_center())
 	inspect(game.hangar.effects.get_parent(), 170)
 	check(fleet.artwork == 33 and fleet.tomcat_artwork == 6, "Other aircraft unchanged")
 	key(KEY_5)
