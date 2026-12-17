@@ -38,11 +38,11 @@ const CINEMA := [
 ]
 const REPLAY := [
 	["L / Shift + L", "Replay / auto highlights"],
-	["Enter", "Pause or play"],
+	["Enter / Esc / Space", "Pause or play / leave replay"],
 	["← / →   or drag", "Seek by 1 second or drag bar"],
 	["Home / End", "First / last frame"],
 	["↓ / ↑", "Slower / faster playback"],
-	["Esc or Space", "Leave replay"],
+	["J / Esc", "Export movie / cancel export"],
 ]
 const WORLD := [
 	["T", "Cycle lighting presets"],

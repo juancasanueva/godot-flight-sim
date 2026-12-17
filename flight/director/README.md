@@ -116,6 +116,13 @@ wingmen were, even if you've already dismissed them.
   Drag the timeline to hold a frame, or use **← / →** to seek by one second.
   **Home / End** go to the first or last sample. **Enter** pauses or resumes;
   **↓ / ↑** change speed between ¼×, ½× and 1×. **L**, **Space** or **Esc** exits.
+- **J** during either replay renders the entire cut at the selected speed,
+  even from pause. **Esc** cancels. Both paths restore the playhead and
+  camera. The title bar shows progress; keep the window size unchanged.
+  The silent, HUD-free Motion JPEG AVI goes to `user://Bay-*.avi` at 30 FPS,
+  downscaled to fit 1920×1080 without upscaling. The writer streams frames
+  directly to disk. Allow up to 2 GB per clip; if it hits that limit, try a
+  smaller window, faster playback or a shorter recording.
 - **X** in flight cycles two ground observation points and then returns to
   the flight camera. The local pair depends on the aircraft position at
   selection: Golden Gate, waterfront or SFO. The camera pans and zooms from a

@@ -4,7 +4,7 @@ extends Control
 const ACTIONS := {
 	KEY_A:"Bank left", KEY_D:"Bank right", KEY_W:"Throttle up", KEY_S:"Throttle down / brake",
 	KEY_Q:"Yaw left", KEY_E:"Yaw right", KEY_C:"Cycle view", KEY_I:"Cockpit", KEY_V:"Side view",
-	KEY_G:"Flyby", KEY_H:"Instruments", KEY_L:"Replay", KEY_P:"Photo mode", KEY_J:"Save photo",
+	KEY_G:"Flyby", KEY_H:"Instruments", KEY_L:"Replay", KEY_P:"Photo mode", KEY_J:"Save photo or replay",
 	KEY_T:"Lighting", KEY_Y:"Time lapse", KEY_B:"Weather", KEY_F:"Fog", KEY_K:"Graphics quality",
 	KEY_N:"Airport radio", KEY_M:"Flight map", KEY_O:"Sightseeing", KEY_R:"Retry",
 	KEY_BRACKETLEFT:"Earlier", KEY_BRACKETRIGHT:"Later", KEY_X:"Spotting camera",

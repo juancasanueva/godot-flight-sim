@@ -183,6 +183,8 @@ func toggle() -> void:
 		_: start(route, FLYING)
 
 func _exit_tree() -> void:
+	if cinema.movie:
+		cinema.end_movie(get_window())
 	cinema.cancel_capture()
 	Input.joy_connection_changed.disconnect(pad.connection)
 
@@ -243,6 +245,10 @@ func _leave_hangar(launch: bool) -> void:
 	move_camera(0)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if cinema.movie:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			cinema.end_movie(get_window())
+		return
 	if benchmark:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 			benchmark.close(self)
@@ -336,6 +342,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if cinema.replay and event.keycode not in [KEY_L, KEY_H, KEY_F11]:
 		if event.keycode in [KEY_ESCAPE,KEY_SPACE]:
 			stop_replay()
+		elif event.keycode == KEY_J:
+			cinema.export_movie(get_viewport())
 		else:
 			cinema.playback_key(event.keycode)
 		return
@@ -520,7 +528,10 @@ func _process(dt: float) -> void:
 		return
 	sync_lights()
 	var playing := cinema.replay
-	cinema.advance(dt)
+	if cinema.movie:
+		dt = cinema.render_movie(get_viewport())
+	else:
+		cinema.advance(dt)
 	cinema.expose(get_viewport())
 	if playing and not cinema.replay:
 		stop_replay()
@@ -575,7 +586,7 @@ func move_camera(dt: float) -> void:
 	if cinema.photo or cinema.replay or (cinema.tracking and state == FLYING):
 		panel.visible = false
 		jet.visible = state != CRASH or cinema.replay
-		hud.visible = show_hud and cinema.shutter == 0
+		hud.visible = show_hud and cinema.shutter == 0 and not cinema.movie
 		if formation.shot >= 0 and not cinema.photo and not cinema.replay:
 			formation.frame(self, dt)
 			return

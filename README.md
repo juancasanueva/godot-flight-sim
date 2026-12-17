@@ -186,6 +186,7 @@ click **Close**, to return to the previous view.
 | Period (.) | Cycle four formation shots, then return to your own view without dismissing the wingmen |
 | X | Cycle two fixed spotting cameras and return to flight |
 | L / Shift+L | Replay the last 20 seconds / watch automatic highlights; L or Esc returns to flight |
+| J in replay | Export the whole replay or highlights at the selected speed; Esc cancels |
 | P | Enter or leave photo mode; Esc also returns |
 | Tab in photo mode | Switch between orbit and drone |
 | H / F11 | Toggle instruments / fullscreen |
@@ -243,6 +244,12 @@ or use Home/End to jump to either end. Enter pauses or resumes.
 Replay rewinds weather, traffic and aircraft effects with the flight. It records
 scene state in memory, not video. Photo mode holds the jet but leaves the world moving. Changing routes or
 restarting clears the replay.
+
+**Export:** Press **J** during replay to render a silent, overlay-free 30 FPS
+Motion JPEG movie to `user://Bay-*.avi` (the same folder as photos). The
+window title shows progress. Keep the window at its current size. **Esc**
+cancels the export and returns to the replay. See the [camera guide](flight/director/README.md)
+for resolution and size limits.
 
 For a clean profile shot, start route **4**, press **Space**, then **V** and
 **H**. Change the sun with **T**. The lighting presets use the same cloud
@@ -325,6 +332,7 @@ BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/li
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/pacific.gd
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/showroom.gd
 XDG_DATA_HOME="$(mktemp -d)" BAY_TEST_PHOTO=1 godot --fixed-fps 60 --audio-driver Dummy -s tests/cinema.gd
+XDG_DATA_HOME="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/export.gd
 godot --disable-vsync --fixed-fps 60 --audio-driver Dummy -s tests/flyby.gd
 godot --disable-vsync --fixed-fps 60 --audio-driver Dummy -s tests/performance.gd
 ```

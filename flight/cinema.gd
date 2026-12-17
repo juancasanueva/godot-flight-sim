@@ -13,6 +13,10 @@ var photo := false
 var replay := false
 var tracking := false
 var shutter := 0
+const Movie := preload("res://flight/director/movie.gd")
+var movie: Movie
+var bookmark: Dictionary
+var warming := 0
 var lens := 50.0
 var orbit := Vector2(0.61,0.31)
 var proxy := preload("res://flight/motion.gd").new()
@@ -90,6 +94,8 @@ func enter(scene: Node, highlights: bool) -> void:
 		_playback()
 
 func leave(scene: Node) -> void:
+	if movie:
+		end_movie(scene.get_window())
 	replay = false
 	edit = null
 	if live:
@@ -271,7 +277,7 @@ func frame(camera: Camera3D, plane: RefCounted, bay: Node3D, dt: float) -> void:
 		anchor.y += 14 if take % 3 == 0 else -9
 		anchor.y = maxf(anchor.y,bay.height_at(anchor.x,anchor.z)+5)
 		# A paused seek still needs exactly one camera cut.
-		shot_age = 1.0/tick_rate if replay and paused else 0.0
+		shot_age = 1.0/tick_rate if replay and (paused or movie) else 0.0
 	if not replay or not paused:
 		shot_age += dt*rate if replay else dt
 	camera.position = anchor
@@ -294,6 +300,63 @@ func frame(camera: Camera3D, plane: RefCounted, bay: Node3D, dt: float) -> void:
 	camera.fov = clampf(rad_to_deg(2*atan(14.5/distance)),0.54 if station else 3.0,66.0)
 	camera.look_at(focus,Vector3.UP)
 	focus_lens(camera,distance)
+
+func export_movie(screen: Viewport) -> void:
+	if not replay or movie:
+		return
+	if DisplayServer.get_name() == "headless":
+		notice("Movie export needs a display")
+		return
+	var clip := Movie.new()
+	if not clip.begin(screen.get_texture().get_size(),ceili(duration()*Movie.FPS/rate)):
+		clip.discard()
+		notice("Unable to start movie export")
+		return
+	var window := screen.get_window()
+	bookmark = {time=play_time, paused=paused, age=shot_age, anchor=anchor, take=take, title=window.title}
+	movie = clip
+	warming = 3
+	scrubbing = false
+	paused = false
+	shot_age = 0
+	take = 0
+	play_time = 0
+	_playback()
+	window.title = "Exporting replay   /   0%   •   Esc to cancel"
+
+# Capture the previous completed render. Drive the next pose by output
+# frame number, not wall time: a slow encoder must never skip a shot.
+func render_movie(screen: Viewport) -> float:
+	if warming > 0:
+		warming -= 1
+		return 0.0
+	var window := screen.get_window()
+	if not movie.append(screen.get_texture().get_image()):
+		end_movie(window,"Movie export failed — check window size and disk space")
+		return 0.0
+	var count := movie.index.size()
+	if count == movie.frames:
+		var message := "Saved   /   "+movie.path.get_file() if movie.finish() else "Unable to save movie"
+		end_movie(window,message)
+		return 0.0
+	window.title = "Exporting replay   /   %d%%   •   Esc to cancel" % floori(100.0*count/movie.frames)
+	play_time = count*rate/Movie.FPS
+	_playback()
+	return 1.0/Movie.FPS
+
+func end_movie(window: Window, message := "Movie export cancelled") -> void:
+	if not movie:
+		return
+	movie.discard()
+	movie = null
+	window.title = bookmark.title
+	play_time = bookmark.time
+	paused = bookmark.paused
+	shot_age = bookmark.age
+	anchor = bookmark.anchor
+	take = bookmark.take
+	_playback()
+	notice(message)
 
 func cancel_capture() -> void:
 	shutter = 0
