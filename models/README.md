@@ -93,6 +93,31 @@ The converter rescales and aligns the model, rigs the landing gear and
 lights, adjusts HUD transparency and adds the bundled pilot. It writes
 `models/local/fulcrum.glb` outside Git and leaves the download unchanged.
 
+## Local Su-15TM
+
+Install the single-seat Su-15TM **with its original missiles and gun pods**.
+No weapon pack is needed. From the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_flagon.py -- \
+  "$HOME/Downloads/sukhoi_su-15tm.glb"
+godot --headless --import
+BAY_REQUIRE_FLAGON=1 godot --headless -s tests/flagon_model.gd
+```
+
+Press **Tab**, select **Su-15TM**, then press **5** for Loadout.
+Toggle the two wing missiles with **Q** and the two belly gun pods with
+**W**, or press **0** for Clean. The mounting hardware stays on the jet.
+
+Source: [Sukhoi Su-15TM](https://sketchfab.com/3d-models/sukhoi-su-15tm-3403b6f0f47d428eb2dd098f864d9ae1)
+by [Tim Samedov](https://sketchfab.com/citizensnip),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The converter rescales and aligns the original, separates the two store
+pairs, rigs the canopy and gear, and adds closed bay covers and the
+bundled pilot. It writes `models/local/flagon.glb` outside Git and leaves
+the download unchanged.
+
 ## Local Tomcat
 
 Install the F-14 from the project root using the original 65-part GLB:
