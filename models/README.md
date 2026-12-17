@@ -69,6 +69,30 @@ by Rhine_Lab_Muelsyse, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 The game repositions, rotates and scales the meshes and pairs the separate
 glass with its body. LASM uses the pack's generic label.
 
+## Local MiG-29
+
+Install the single-seat MiG-29 from the original GLB. From the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_fulcrum.py -- \
+  "$HOME/Downloads/mig-29_-_fighter_jet_-_free.glb"
+godot --headless --import
+BAY_REQUIRE_FULCRUM=1 godot --headless -s tests/fulcrum_model.gd
+```
+
+Press **Tab** and select **MiG-29**. For loadouts, install the same
+[Russian weapon pack](#local-flanker) as the Su-35 and press **5**.
+The MiG uses all three original pylon pairs: the inner and middle pairs
+come from the rails mesh, the outer pair from the airframe.
+
+Source: [MiG-29 - Fighter Jet - Free](https://sketchfab.com/3d-models/mig-29-fighter-jet-free-0a21787096244220b246ec8747e7b09c)
+by [bohmerang](https://sketchfab.com/bohmerang),
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+The converter rescales and aligns the model, rigs the landing gear and
+lights, adjusts HUD transparency and adds the bundled pilot. It writes
+`models/local/fulcrum.glb` outside Git and leaves the download unchanged.
+
 ## Local Tomcat
 
 Install the F-14 from the project root using the original 65-part GLB:
