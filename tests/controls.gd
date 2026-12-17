@@ -7,6 +7,27 @@ func click(point: Vector2) -> void:
 	event.position = point
 	game._unhandled_input(event)
 
+func check_aircraft_selector(room: Control) -> void:
+	var rows := {}
+	for i in room.choices.size():
+		var slot: Rect2 = room._slot(i)
+		check(slot.position.x >= 0 and slot.end.x <= room.size.x and slot.position.y >= 0,
+			"Selector stays on screen")
+		check(slot.end.y <= 42 or (slot.position.x >= 240 and slot.end.x <= room.size.x - 222),
+			"Aircraft tabs clear both header corners")
+		check(slot.end.y <= room.loadout.button(room.size).position.y, "Keep Loadout accessible")
+		for j in i:
+			check(not slot.intersects(room._slot(j)), "Aircraft tabs do not overlap")
+		rows[slot.position.y] = rows.get(slot.position.y, 0) + 1
+	var count: int = room.choices.size()
+	check(rows.size() == 2 and rows.values()[0] == ceili(count * .5), "Two balanced aircraft rows")
+	var first := 0
+	for length in rows.values():
+		var edges: float = room._slot(first).position.x + room._slot(first + length - 1).end.x
+		check(absf(edges - room.size.x) <= 1, "Each row is centered")
+		first += length
+
+
 func test() -> void:
 	screen.size = Vector2i(1600,900)
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS

@@ -27,12 +27,11 @@ func test() -> void:
 	key(KEY_TAB)
 	var room = game.hangar
 	var slot: Rect2 = room._slot(room.choices.find("Flagon"))
-	check(slot.end.x <= room.size.x - 222 and room._slot(0).position.x >= 240,
-		"Selector leaves room for both header corners at 1280 px")
+	check_aircraft_selector(room)
 	check(room.face.get_string_size("Su-15TM", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x < slot.size.x,
 		"Full designation fits the selector")
 	key(KEY_LEFT)
-	check(room.effects.trim.airframe == "Flagon", "Left wraps from Falcon to Flagon")
+	check(room.effects.trim.airframe == choices.back(), "Left wraps from Falcon to the last installed jet")
 	key(KEY_RIGHT)
 	check(room.effects.trim.airframe == "Falcon", "Right returns to the Falcon")
 	click(slot.get_center())

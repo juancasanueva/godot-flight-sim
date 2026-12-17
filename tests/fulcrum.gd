@@ -28,8 +28,7 @@ func test() -> void:
 	key(KEY_TAB)
 	var room = game.hangar
 	var slot: Rect2 = room._slot(room.choices.find("Fulcrum"))
-	check(slot.end.x <= room.size.x - 222 and room._slot(0).position.x >= 240,
-		"Selector leaves room for both header corners")
+	check_aircraft_selector(room)
 	click(slot.get_center())
 	if room.effects.trim.airframe != "Fulcrum":
 		push_error("Mouse selects the installed MiG-29")

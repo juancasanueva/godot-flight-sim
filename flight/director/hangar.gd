@@ -142,12 +142,15 @@ static func _aircraft_label(airframe: String) -> String:
 
 
 func _slot(index: int) -> Rect2:
-	# Reserve the header corners for the hangar title and Return hint.
-	# When that pinches the names, give the selector its own top row.
-	var separate := size.x < 500 + 86 * choices.size()
-	var width := minf(142, floorf((size.x - (0 if separate else 500)) / choices.size()))
-	return Rect2(floor(size.x / 2.0) + (index - choices.size() * .5) * width,
-		0 if separate else 35, width, 42)
+	# Keep the keyboard order across rows. Center a shorter second row independently.
+	var columns := ceili(choices.size() * .5)
+	var row := 0 if index < columns else 1
+	var count := columns if row == 0 else choices.size() - columns
+	# At narrow widths both rows sit above the title and Return hint.
+	var compact := size.x < 500 + 86 * columns
+	var width := minf(142, floorf((size.x - (0 if compact else 500)) / columns))
+	var x := floorf((size.x - count * width) * .5) + (index % columns) * width
+	return Rect2(x, row * 21 if compact else 7 + row * 39, width, 20 if compact else 36)
 
 
 func _resize() -> void:
@@ -471,10 +474,13 @@ func _overlay() -> void:
 			ui.draw_rect(slot, Color(0.03,0.06,0.09,0.92 if active else 0.68))
 			ui.draw_rect(Rect2(slot.position,Vector2(slot.size.x,2)), ink if active else Color(1,1,1,.25))
 			var label := Aircraft.NAMES.Barak if choices[i] == "Barak" else _aircraft_label(choices[i])
-			ui.draw_string(face, slot.position + Vector2(0,28), label,
-				HORIZONTAL_ALIGNMENT_CENTER, slot.size.x, 16 if slot.size.x < 92 else 18, ink)
-			if slot.size.x >= 132 and (i == 0 or i == choices.size() - 1):
-				_text(slot.position + Vector2(11 if i == 0 else slot.size.x-33,28), "←" if i == 0 else "→",18,ink)
+			var compact := slot.size.y == 20
+			var baseline := 16 if compact else 25
+			var font_size := 14 if compact else (16 if slot.size.x < 92 else 18)
+			ui.draw_string(face, slot.position + Vector2(0,baseline), label,
+				HORIZONTAL_ALIGNMENT_CENTER, slot.size.x, font_size, ink)
+			if not compact and slot.size.x >= 132 and (i == 0 or i == choices.size() - 1):
+				_text(slot.position + Vector2(11 if i == 0 else slot.size.x-33,baseline), "←" if i == 0 else "→",18,ink)
 	_text(Vector2(52,147),effects.livery_name(effects.livery),19,Hud.CLOUD)
 	_text(Vector2(size.x-222,62),"ESC    Return",18,Hud.CLOUD,true)
 	_text(Vector2(size.x-222,98),"O    " + ("Close canopy" if canopy_open else "Open canopy"),17,Hud.CLOUD)

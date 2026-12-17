@@ -43,9 +43,7 @@ func test() -> void:
 	game.set_physics_process(false)
 	key(KEY_TAB)
 	var room = game.hangar
-	var last: Rect2 = room._slot(room.choices.find("Barak"))
-	check(last.end.x <= room.size.x - 222 and room._slot(0).position.x >= 240,
-		"Selector leaves room for both header corners at 1280 px")
+	check_aircraft_selector(room)
 	for model in ["Barak", "Falcon"]:
 		click(room._slot(room.choices.find(model)).get_center())
 		check(room.effects.trim.airframe == model, "Mouse selects " + model)
