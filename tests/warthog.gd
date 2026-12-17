@@ -95,8 +95,13 @@ func test() -> void:
 		for i in 11:
 			click(room.loadout.slot(room.size, 10 + i).get_center())
 			check(room.loadout.station == i, "Click station %d" % (i + 1))
-			key([KEY_S, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_A][i % 6])
-			mixed |= (i % 6) << (3 * i)
+			var code := 1 if i in [0, 10] else 2 + i % 4
+			key([KEY_S, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_A][code])
+			mixed |= code << (3 * i)
+			stores(parked, mixed)
+			key(KEY_W if i in [0, 10] else KEY_Q)
+			click(room.loadout.slot(room.size, 5 if i in [0, 10] else 1).get_center())
+			check(room.loadout.selected == mixed, "Blocked key and click preserve pylon %d" % (i + 1))
 			stores(parked, mixed)
 		key(KEY_BRACKETLEFT)
 		check(room.loadout.station == 0, "Previous station wraps")
@@ -119,7 +124,7 @@ func test() -> void:
 			key(KEY_0)
 			click(room.loadout.slot(room.size, 20).get_center())
 			click(room.loadout.slot(room.size, code).get_center())
-			var mask: int = code << 30
+			var mask: int = (1 << 30) if code == 1 else 0
 			stores(parked, mask)
 			key(KEY_SPACE)
 			stores(game.jet, mask)

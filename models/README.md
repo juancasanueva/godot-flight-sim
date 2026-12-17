@@ -128,6 +128,7 @@ godot --headless -s tests/warthog_loadout.gd
 ```
 
 Press **5** for Loadout. Select any pylon, then pick a store or **Empty**.
+Only pylons 1 and 11 take AIM-9 pairs, and they take no other stores.
 The default fits four standard AIM-9s on the two
 outer twin rails, two AGM-65s, two GBU-12s and five JDAMs. Press **0** to
 clear all pylons or **D** to restore the 13 default stores.

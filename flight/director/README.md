@@ -59,10 +59,11 @@ pauses the live flight.
   - A-10 Thunderbolt II with the [A-10 collection](../../models/README.md#a-10-weapon-collection):
     select one pylon by clicking its tile or stepping with **[** and **]**.
     The row follows the nose-on view, with the pilot's left on screen right.
-    **S** empties only the selected pylon. Fit **Q** AIM-9, **W** AGM-65,
-    **E** GBU-12, **R** large JDAM or **A** small JDAM. AIM-9 uses both
-    rails on an outermost pylon and a single missile elsewhere. **0** clears
-    all 11 pylons; **D** restores the original mixed loadout.
+    Pylons **1 and 11** are reserved for **Q** AIM-9 pairs. Pylons **2–10**
+    accept **W** AGM-65, **E** GBU-12, **R** large JDAM or **A** small JDAM.
+    **S** empties any selected pylon. **0** clears all 11 pylons; **D** restores
+    the original mixed loadout. Older selections keep compatible stores and
+    leave incompatible pylons empty.
   - Su-15TM Flagon: **Q** toggles the two wing missiles and **W** toggles
     the two gun pods under the fuselage. Both pairs start fitted and use
     the aircraft's own hardware. No separate weapon pack is needed.

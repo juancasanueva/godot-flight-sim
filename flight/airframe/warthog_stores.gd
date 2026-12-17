@@ -19,20 +19,19 @@ const KIT := {
 	"labels": ["Empty", "AIM-9", "AGM-65", "GBU-12", "JDAM L", "JDAM S", "Clean", "Default"],
 	"slot_count": FIRST_PYLON + 11,
 }
-# Distances in aircraft space. Each row is a mirrored rack, outer to center;
-# each column follows MATERIALS. Heights account for the different fins and lugs.
-const SPAN := [5.844, 4.754, 3.658, 1.71, .585, 0.0]
+# Ground stores only: rows run from pylon 2 to the centerline, mirrored on
+# the other wing. Columns run from MAVERICK through JDAM_S.
+const SPAN := [4.754, 3.658, 1.71, .585, 0.0]
 const HEIGHT := [
-	[null, -.383, -.479, -.374, -.292], # Twin AIM-9 rails are fitted separately.
-	[-.089, -.188, -.210, -.290, -.216],
-	[-.236, -.335, -.360, -.442, -.367],
-	[-.348, -.447, -.472, -.554, -.479],
-	[-.304, -.403, -.483, -.505, -.428],
-	[-.280, -.403, -.434, -.505, -.428],
+	[-.188, -.210, -.290, -.216],
+	[-.335, -.360, -.442, -.367],
+	[-.447, -.472, -.554, -.479],
+	[-.403, -.483, -.505, -.428],
+	[-.403, -.434, -.505, -.428],
 ]
-const FORWARD := [.55, .30, .80, .26, .40]
+const FORWARD := [.30, .80, .26, .40]
 # Stagger the centerline fins so adjacent belly stores clear one another.
-const CENTER_FORWARD := [.20, .30, .40, .26, .40]
+const CENTER_FORWARD := [.30, .40, .26, .40]
 static var _art := {}
 
 
@@ -76,6 +75,23 @@ static func choice(mask: int, station: int) -> int:
 	return (mask >> (3 * station)) & 7
 
 
+static func allows(station: int, code: int) -> bool:
+	if code == EMPTY:
+		return true
+	if station in [0, 10]:
+		return code == SIDEWINDER
+	return code >= MAVERICK and code <= JDAM_S
+
+
+# Earlier profiles allowed every store on every pylon. Clear only incompatible
+# stations, rather than replacing the entire loadout with the default.
+static func compatible_mask(mask: int) -> int:
+	for i in KIT.parts.size():
+		if not allows(i, choice(mask, i)):
+			mask &= ~(7 << (3 * i))
+	return mask
+
+
 static func valid(mask: Variant) -> bool:
 	if not (mask is float or mask is int) or mask < 0 or mask >= (1 << 33) or mask != int(mask):
 		return false
@@ -86,6 +102,7 @@ static func valid(mask: Variant) -> bool:
 
 
 static func apply(jet: Node3D, mask: int) -> void:
+	mask = compatible_mask(mask)
 	for i in KIT.parts.size():
 		var pylon := jet.get_node(KIT.parts[i])
 		var code := choice(mask, i)
@@ -101,18 +118,18 @@ static func fit(jet: Node3D) -> void:
 		var pylon := Node3D.new()
 		pylon.name = KIT.parts[i]
 		jet.add_child(pylon)
-		var rack := mini(i, 10 - i)
 		var side := -1 if i < 5 else 1
-		for code in range(SIDEWINDER, JDAM_S + 1):
-			if rack == 0 and code == SIDEWINDER:
-				# The outer launchers have two oppositely canted rail faces.
-				_mount(pylon, code, Vector3(6.217 * side, -.088, -1.36), -2, -10 * side)
-				_mount(pylon, code, Vector3(5.470 * side, -.088, -1.36), -2, 10 * side)
-			else:
-				var forward := CENTER_FORWARD if rack == 5 else FORWARD
-				var z: float = -forward[code - 1] - (.81 if rack == 0 else 0.0)
-				var center := Vector3(SPAN[rack] * side, HEIGHT[rack][code - 1], z)
-				_mount(pylon, code, center, -4, 0)
+		if allows(i, SIDEWINDER):
+			# The outer launchers have two oppositely canted rail faces.
+			_mount(pylon, SIDEWINDER, Vector3(6.217 * side, -.088, -1.36), -2, -10 * side)
+			_mount(pylon, SIDEWINDER, Vector3(5.470 * side, -.088, -1.36), -2, 10 * side)
+			continue
+		var rack := mini(i, 10 - i) - 1
+		var forward := CENTER_FORWARD if i == 5 else FORWARD
+		for code in range(MAVERICK, JDAM_S + 1):
+			var column := code - MAVERICK
+			var center := Vector3(SPAN[rack] * side, HEIGHT[rack][column], -forward[column])
+			_mount(pylon, code, center, -4, 0)
 	apply(jet, from_legacy())
 
 

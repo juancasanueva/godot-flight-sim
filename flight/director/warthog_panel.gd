@@ -29,9 +29,14 @@ static func draw(ui: Control, face: Font, mask: int, station: int) -> void:
 	ui.draw_rect(panel, Color("101b26f5"))
 	ui.draw_rect(panel, Color("53616e"), false, 1)
 	ui.draw_string(face, origin + Vector2(0, -12), "A-10   /   PYLON %02d" % (station + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Hud.GOLD)
-	ui.draw_string(face, origin + Vector2(0, -12), "Select a pylon, then choose a store", HORIZONTAL_ALIGNMENT_RIGHT, WIDTH, 15, Hud.CLOUD)
+	var hint := "Pylons 1 and 11: AIM-9 pairs only     /     Pylons 2–10: ground stores only"
+	ui.draw_string(face, origin + Vector2(0, -12), hint, HORIZONTAL_ALIGNMENT_RIGHT, WIDTH, 15, Hud.CLOUD)
 	for i in KIT.slot_count:
 		var rect := slot(ui.size, i)
+		if i < Warthog.CLEAN and not Warthog.allows(station, i):
+			ui.draw_rect(rect, Color("192936"))
+			_label(ui, face, rect, 25, KIT.labels[i], 16, Color("8594a0"))
+			continue
 		var pylon: int = i - Warthog.FIRST_PYLON
 		var active := pylon == station or i == Warthog.choice(mask, station)
 		var ink := Hud.INK if active else Hud.CLOUD

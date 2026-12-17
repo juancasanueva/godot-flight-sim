@@ -58,9 +58,9 @@ is needed. Press **0** to remove both.
 With the [A-10 collection](models/README.md#a-10-weapon-collection) installed,
 press **5** in the **A-10** hangar. Click any of the 11 pylons or use **[**
 and **]** to move across the row. The row matches the nose-on camera.
-Choose **Q** AIM-9, **W** AGM-65, **E** GBU-12, **R** large JDAM, **A** small
-JDAM or **S** Empty. AIM-9 fits two standard Sidewinders on either outermost
-pylon and one elsewhere. **0** clears all pylons; **D** restores the default.
+Pylons **1 and 11** accept only **Q** (two standard AIM-9 Sidewinders).
+On **2–10**, choose **W** AGM-65, **E** GBU-12, **R** large JDAM or **A** small
+JDAM. **S** empties any selected pylon. **0** clears all; **D** restores the default.
 
 The [US pack](models/README.md#local-us-weapon-pack) adds options for the
 F-14 and F-15E and equips the F-16, F/A-18F and F-15EX. The Su-35 and

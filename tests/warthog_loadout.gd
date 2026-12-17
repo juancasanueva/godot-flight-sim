@@ -3,7 +3,7 @@ extends "res://tests/barak_loadout.gd"
 
 const Warthog := preload("res://flight/airframe/warthog_stores.gd")
 const COLLECTION := "res://models/local/warthog_collection.glb"
-const MATERIALS := ["", "AIM-9_Sidewinder", "AGM-65_Maverick", "GBU-12_Paveway_II", "JDAM", "JDAM_2"]
+const MATERIALS := ["Empty", "AIM-9_Sidewinder", "AGM-65_Maverick", "GBU-12_Paveway_II", "JDAM", "JDAM_2"]
 const DEFAULT := [1, 2, 3, 4, 5, 5, 5, 4, 3, 2, 1]
 const SPAN := [-5.844, -4.754, -3.658, -1.71, -.585, 0, .585, 1.71, 3.658, 4.754, 5.844]
 var originals := {}
@@ -29,7 +29,7 @@ func verify(selection, jet: Node3D, expected: Array) -> void:
 		check((selection.selected >> (3 * i)) & 7 == code, "Selection at pylon %d" % (i + 1))
 		var pylon := jet.get_node("WarthogPylon%d" % (i + 1))
 		check(pylon.visible == (code != 0), "Empty hides just that pylon's stores")
-		if originals.is_empty() or not pylon.visible:
+		if originals.is_empty() or code == 0 or not pylon.visible:
 			continue
 		var twin := code == 1 and i in [0, 10]
 		var centers := []
@@ -74,13 +74,17 @@ func test() -> void:
 		for i in 11:
 			selection.toggle(10 + i, preview)
 			verify(selection, preview, expected)
-			for code in [0, 1, 2, 3, 4, 5]:
+			var allowed := [0, 1] if i in [0, 10] else [0, 2, 3, 4, 5]
+			for code in [0, 1, 2, 3, 4, 5, 1, 0]:
 				selection.toggle(code, preview)
-				expected[i] = code
+				if code in allowed:
+					expected[i] = code
+				check(selection.selected >> (3 * i) & 7 == expected[i],
+					"Pylon %d: choosing %s must leave %s fitted" % [i + 1, MATERIALS[code], MATERIALS[expected[i]]])
 				verify(selection, preview, expected)
 				selection.apply(flight)
 				verify(selection, flight, expected)
-			expected[i] = i % 6
+			expected[i] = allowed[i % allowed.size()]
 			selection.toggle(expected[i], preview)
 		selection.masks.Barak = 0
 		for action in [-1, 6, 7]:
@@ -95,6 +99,17 @@ func test() -> void:
 			selection.preview(flight)
 			verify(selection, flight, expected)
 			check(selection.masks.Barak == 0, "Other aircraft keep their selection")
+		# A formerly legal loadout can have invalid stores next to valid ones.
+		var old := 2 | (3 << 3) | (1 << 15) | (4 << 27) | (5 << 30)
+		var profile := FileAccess.open(fleet.path, FileAccess.WRITE)
+		profile.store_string(JSON.stringify({"us_artwork":{"WarthogStations": old}}))
+		profile.close()
+		fleet.restore(game)
+		selection = fleet.loadout()
+		selection.preview(preview)
+		selection.apply(flight)
+		verify(selection, preview, [0, 3, 0, 0, 0, 0, 0, 0, 0, 4, 0])
+		verify(selection, flight, [0, 3, 0, 0, 0, 0, 0, 0, 0, 4, 0])
 		for invalid in [null, 6, 7 << 30, -1, 1 << 33, 1.5, "1"]:
 			var file := FileAccess.open(fleet.path, FileAccess.WRITE)
 			file.store_string(JSON.stringify({"us_artwork":{"Warthog": 9, "WarthogStations": invalid}}))
@@ -103,18 +118,18 @@ func test() -> void:
 			selection = fleet.loadout()
 			selection.preview(preview)
 			verify(selection, preview, [1, 0, 0, 4, 0, 0, 0, 4, 0, 0, 1])
-		# Override a legacy selection with a mixed loadout requiring more than 32 bits.
+		# Override a legacy selection while retaining the outer Sidewinders.
 		selection.masks.Barak = 0
 		for i in 11:
 			selection.toggle(10 + i, preview)
-			selection.toggle(5, preview)
+			selection.toggle(1 if i in [0, 10] else 5, preview)
 		selection.toggle(8, preview)
 		selection.toggle(0, preview)
 		check(fleet.remember_artwork(33, 0, 0, selection.masks), "Override legacy groups")
 		fleet.restore(game)
 		selection = fleet.loadout()
 		selection.preview(flight)
-		verify(selection, flight, [0, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5])
+		verify(selection, flight, [0, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1])
 		check(selection.masks.Barak == 0 and fleet.artwork == 33, "Preserve sibling aircraft")
 		DirAccess.remove_absolute(fleet.path)
 	for node in [preview, flight, game, screen]:

@@ -121,7 +121,9 @@ func preview(jet: Node3D) -> void:
 		kit = FLAGON
 	elif jet.has_node("WarthogBody"):
 		kit = Warthog.KIT
-		if not masks.has(kit.name):
+		if masks.has(kit.name):
+			selected = Warthog.compatible_mask(selected)
+		else:
 			selected = Warthog.from_legacy(masks.get("Warthog", 63))
 	elif jet.has_node("FalconBody") and jet.has_node("OuterAim9"):
 		kit = Block52.kit if jet.has_node("ASQ213") and jet.has_node("Sniper") else Block52.wing_kit
@@ -175,6 +177,8 @@ func toggle(index: int, jet: Node3D) -> void:
 				station = posmod(station + (1 if index == Warthog.PREVIOUS else -1), kit.parts.size())
 				return
 			_:
+				if not Warthog.allows(station, index):
+					return
 				var shift := station * 3
 				selected = (selected & ~(7 << shift)) | (index << shift)
 		apply(jet)
