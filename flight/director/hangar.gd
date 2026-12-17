@@ -108,8 +108,9 @@ func _display(airframe: String) -> void:
 func _pick(index: int) -> void:
 	if starting or choices.size() < 2:
 		return
+	var previous := effects.trim.airframe
 	_display(choices[posmod(index, choices.size())])
-	_select(0 if view == loadout.VIEW and not loadout.available else view)
+	_select(0 if view == loadout.VIEW and previous != effects.trim.airframe else view)
 	advance(1.0)
 
 
@@ -175,13 +176,13 @@ func _loadout_input(event: InputEvent) -> bool:
 			_select(0 if editing else loadout.VIEW)
 			return true
 		if editing:
-			index = loadout.KEYS.find(event.keycode)
+			index = loadout.kit.shortcuts.find(event.keycode)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if loadout.button(size).has_point(event.position):
 			_select(0 if editing else loadout.VIEW)
 			return true
 		if editing:
-			for i in loadout.KEYS.size():
+			for i in loadout.kit.shortcuts.size():
 				if loadout.slot(size, i).has_point(event.position):
 					index = i
 					break

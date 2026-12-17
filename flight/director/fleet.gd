@@ -6,12 +6,14 @@ const Loadout := preload("res://flight/director/loadout.gd")
 var path := "user://bay-fleet.json"
 var paints := {}
 var artwork := 0
+var tomcat_artwork := 0
 var startup_paint := 0
 
 func restore(game: Node) -> void:
 	startup_paint = game.effects.livery
 	paints.clear()
 	artwork = 0
+	tomcat_artwork = 0
 	if not FileAccess.file_exists(path):
 		return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -21,11 +23,16 @@ func restore(game: Node) -> void:
 		var color = data.get(name)
 		if color is float and color == floorf(color) and color >= 0 and color < game.effects.LIVERIES.size():
 			paints[name] = int(color)
-	var mask = data.get("artwork")
-	if mask is float and mask == floorf(mask) and mask >= 0 and mask < (1 << Loadout.PARTS.size()):
-		artwork = int(mask)
+	artwork = _read_mask(data.get("artwork"), Loadout.STRIKE)
+	tomcat_artwork = _read_mask(data.get("tomcat_artwork"), Loadout.TOMCAT)
 	game.settings.values[7] = paint_for(game.effects.trim.airframe, game.effects.livery)
 	game.effects.set_livery(game.settings.values[7])
+
+
+func _read_mask(mask: Variant, kit: Dictionary) -> int:
+	if mask is float and mask == floorf(mask) and mask >= 0 and mask < (1 << kit.parts.size()):
+		return int(mask)
+	return 0
 
 
 func paint_for(name: String, fallback: int) -> int:
@@ -39,24 +46,27 @@ func remember_paint(name: String, paint: int) -> bool:
 	if not next.has("Falcon"):
 		next["Falcon"] = startup_paint
 	next[name] = paint
-	if not _save(next, artwork):
+	if not _save(next, artwork, tomcat_artwork):
 		return false
 	paints = next
 	return true
 
 
-func remember_artwork(mask: int) -> bool:
-	if mask == artwork:
+func remember_artwork(mask: int, tomcat := tomcat_artwork) -> bool:
+	if mask == artwork and tomcat == tomcat_artwork:
 		return true
-	if not _save(paints, mask):
+	if not _save(paints, mask, tomcat):
 		return false
 	artwork = mask
+	tomcat_artwork = tomcat
 	return true
 
 
-func _save(colors: Dictionary, mask: int) -> bool:
+func _save(colors: Dictionary, mask: int, tomcat: int) -> bool:
 	var data := colors.duplicate()
 	data["artwork"] = mask
+	if tomcat:
+		data["tomcat_artwork"] = tomcat
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if not file:
 		return false

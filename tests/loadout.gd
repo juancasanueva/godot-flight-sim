@@ -23,7 +23,8 @@ func test() -> void:
 	var room = game.hangar
 	key(KEY_5)
 	check(room.view == 0, "No loadout view for the Falcon")
-	key(KEY_LEFT)
+	if room.choices.has("Strike"):
+		click(room._slot(room.choices.find("Strike")).get_center())
 	var jet: Node3D = room.effects.get_parent()
 	if not jet.has_node("StrikeBody") or not jet.has_node("TankCenter"):
 		check(OS.get_environment("BAY_REQUIRE_LOADOUT") != "1", "Install the converted F-15E artwork")

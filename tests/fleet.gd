@@ -13,6 +13,13 @@ func paint(steps: int, save: bool) -> void:
 		key(KEY_RIGHT)
 	key(KEY_ENTER if save else KEY_ESCAPE)
 
+func select_other() -> void:
+	var room = game.hangar
+	if room.choices.has("Strike"):
+		click(room._slot(room.choices.find("Strike")).get_center())
+	else:
+		key(KEY_LEFT)
+
 func test() -> void:
 	screen.size = Vector2i(1600,900)
 	root.add_child(screen)
@@ -28,10 +35,10 @@ func test() -> void:
 	paint(1, true)
 	var paint_one: int = game.effects.livery
 	key(KEY_TAB)
-	key(KEY_LEFT)
+	select_other()
 	var other: String = game.hangar.effects.trim.airframe
 	var separate: bool = other != "Falcon"
-	var art: bool = game.hangar.loadout.available
+	var art: bool = other == "Strike" and game.hangar.loadout.available
 	if art:
 		key(KEY_5)
 		key(KEY_0)
@@ -53,7 +60,7 @@ func test() -> void:
 	game.fleet.restore(game)
 	check(game.effects.livery == paint_one, "Restore first paint at startup")
 	key(KEY_TAB)
-	key(KEY_LEFT)
+	select_other()
 	check(game.hangar.effects.livery == paint_two, "Restore second paint on preview")
 	if art:
 		check(game.hangar.loadout.selected == 33, "Strike cosmetics survive restart")
@@ -64,11 +71,12 @@ func test() -> void:
 			"Only selected artwork restored")
 	# Invalid values must not silently overwrite an existing profile.
 	var file := FileAccess.open(path,FileAccess.WRITE)
-	file.store_string('{"Eagle":-1,"Hornet":"3","Falcon":99,"Strike":1.5,"artwork":64}')
+	file.store_string('{"Eagle":-1,"Hornet":"3","Falcon":99,"Strike":1.5,"artwork":64,"tomcat_artwork":16}')
 	file.close()
 	var checksum := FileAccess.get_sha256(path)
 	game.fleet.restore(game)
-	check(game.fleet.paints.is_empty() and game.fleet.artwork == 0 and checksum == FileAccess.get_sha256(path),
+	check(game.fleet.paints.is_empty() and game.fleet.artwork == 0 and game.fleet.tomcat_artwork == 0
+		and checksum == FileAccess.get_sha256(path),
 		"Ignore invalid profiles without rewriting them")
 	for mask in [63, 24, 0]:
 		check(game.fleet.remember_artwork(mask) and game.fleet.remember_paint("Hornet", 0), "Save cosmetics")
