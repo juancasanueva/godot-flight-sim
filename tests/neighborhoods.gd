@@ -32,6 +32,9 @@ func _test() -> void:
 		if child.get_meta("district", "") == "Street":
 			street = child.material_override
 	check(courts > 10, "Open courtyard blocks")
+	check(street.get_shader_parameter("streets") != null
+		and street.get_shader_parameter("streets") == bay.ground.get_shader_parameter("streets"),
+		"Detailed roads share the terrain's night light map")
 	check(bay.has_method("set_street_weather"), "Rain response")
 	if bay.has_method("set_street_weather"):
 		bay.set_street_weather(0.7, 0.9)

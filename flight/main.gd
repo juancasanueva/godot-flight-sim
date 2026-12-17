@@ -87,6 +87,7 @@ func _ready() -> void:
 	impact.setup(weather.ocean.get_shader_parameter("field"))
 	add_child(bay)
 	weather.light_ground(bay.ground, bay.peninsula)
+	bay.street.set_shader_parameter("field", bay.ground.get_shader_parameter("field"))
 	obstacles.build(bay)
 	bridge.rotation.y = 0.10
 	add_child(bridge)

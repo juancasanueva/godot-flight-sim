@@ -110,7 +110,7 @@ func install(bay: Node3D) -> void:
 	finish.shader = preload("res://scenery/harbor/paint.gdshader")
 	var street: ShaderMaterial = bay.street
 	street.shader = preload("res://scenery/buildings/districts/avenue.gdshader")
-	for parameter in ["relief", "gate", "fine_start", "fine_size", "feather", "span", "gate_uv"]:
+	for parameter in ["relief", "gate", "fine_start", "fine_size", "feather", "span", "gate_uv", "streets"]:
 		street.set_shader_parameter(parameter, bay.ground.get_shader_parameter(parameter))
 	var strip := PlaneMesh.new()
 	strip.size = Vector2(17, 1)

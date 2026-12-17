@@ -2,7 +2,6 @@ shader_type spatial;
 #include "res://scenery/terrain/pages.gdshaderinc"
 uniform float night = 0.0;
 uniform float wetness = 0.0;
-uniform sampler2D streets : filter_linear_mipmap_anisotropic, repeat_disable;
 
 #include "res://scenery/relief/height.gdshaderinc"
 
@@ -21,6 +20,7 @@ uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 
 #include "res://sky/cover.gdshaderinc"
+#include "res://scenery/lights/streets.gdshaderinc"
 
 varying float altitude;
 varying float steepness;
@@ -151,12 +151,11 @@ void fragment() {
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(gradient.x, rock * beds.g * 0.6, gradient.y));
 	float wet_road = 0.0;
 	if (night > 0.0 || wetness > 0.0) {
-		vec2 road_uv = (p - vec2(-5000.0, -1800.0)) / 16384.0;
+		vec2 road_uv = street_uv(p);
 		float road = texture(streets, road_uv).r;
 		wet_road = wetness * smoothstep(0.013, 0.54, road);
 		ALBEDO *= 1.0 - 0.29 * wet_road;
-		float warmth = noise3(vec3(p*0.002,4.0));
-		EMISSION = mix(vec3(2.2,0.81,0.21),vec3(1.42,1.35,1.11),warmth*warmth) * road * night;
+		EMISSION = street_light(p, road);
 		vec2 ray = (mat3(INV_VIEW_MATRIX) * VIEW).xz;
 		float reflection = texture(streets, road_uv - ray * (9.0 / 16384.0)).r;
 		EMISSION += vec3(1.7,0.79,0.32) * reflection * wet_road * night;

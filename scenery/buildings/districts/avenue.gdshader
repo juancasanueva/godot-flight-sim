@@ -1,10 +1,14 @@
 shader_type spatial;
 uniform float wetness = 0.0;
 uniform float night = 0.0;
+uniform sampler2D field : repeat_enable, filter_linear;
+#include "res://sky/cover.gdshaderinc"
+#include "res://scenery/lights/streets.gdshaderinc"
 #include "res://scenery/relief/height.gdshaderinc"
 
 // Lateral distance to centre line and metres to the closest junction.
 varying vec2 block;
+varying vec2 world_xz;
 varying vec3 eye;
 varying float road_length;
 instance uniform bool furniture = false;
@@ -21,6 +25,7 @@ void vertex() {
 	road_length = span_z;
 	block = vec2(VERTEX.x, (0.5 + VERTEX.z) * span_z);
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	world_xz = p;
 	VERTEX.y += max(0.0, elevation(p + gate_uv * span)) + 0.19;
 	if (span_z > 5.0) {
 		// Lower one overlap in the intersection, not the parked cars.
@@ -62,13 +67,19 @@ void fragment() {
 		float wet = wetness * (1.0 - 0.7 * step(6.0, x) * step(8.5, y));
 		ALBEDO *= 1.0 - 0.38 * wet;
 		ROUGHNESS = mix(0.88, 0.13, wet);
+		if (night > 0.0) {
+			float light = texture(streets, street_uv(world_xz)).r;
+			// Let the paint and curbs catch more light than the asphalt up close.
+			vec3 response = mix(0.36 + ALBEDO * 1.6, vec3(1.0), smoothstep(100.0, 550.0, length(VERTEX)));
+			EMISSION = street_light(world_xz, light) * response;
+		}
 		if (wet * night > 0.0 && road_length > 33.0) {
 			// Project the mirrored pair of corner lamps onto the road plane.
 			vec2 reflected = block - eye.xz * (7.72 / max(eye.y, 0.4));
 			vec2 a = (reflected - vec2(4.97,12.0)) / vec2(1.05,3.8);
 			vec2 b = (reflected - vec2(-4.97,road_length-12.0)) / vec2(1.05,3.8);
 			float streak = 1.0 / (0.42 + min(dot(a,a), dot(b,b)));
-			EMISSION = vec3(2.1,1.05,0.4) * wet * night * streak;
+			EMISSION += vec3(2.1,1.05,0.4) * wet * night * streak;
 		}
 	} else if (COLOR.a < 0.75 && COLOR.a > 0.25) {
 		EMISSION = COLOR.rgb * night * 5.0;

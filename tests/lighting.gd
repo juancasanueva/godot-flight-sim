@@ -55,5 +55,8 @@ func lighting() -> void:
 	for i in 3:
 		key(KEY_T)
 	check(game.sun_preset == 3 and env.adjustment_enabled, "night grade")
+	var field = game.bay.ground.get_shader_parameter("field")
+	check(field != null and game.bay.street.get_shader_parameter("field") == field,
+		"Street light color matches the surrounding terrain")
 	await shot("night")
 	key(KEY_H)
