@@ -17,6 +17,21 @@ func test() -> void:
 		return
 	check(room.hinge.rotation.x > .4, "Raised glass")
 	check(not room.effects.trim.pilot.visible, "No display pilot")
+	key(KEY_U)
+	check(room.effects.trim.helmet.is_visible_in_tree(), "U reveals the seated pilot with the canopy open")
+	if room.choices.size() > 1:
+		key(KEY_RIGHT)
+		var crew = room.effects.trim.pilot
+		check(crew.is_visible_in_tree(), "Crew setting follows the selected aircraft")
+		if crew.has_node("RearPilot"):
+			check(crew.get_node("RearPilot/RearHelmet").is_visible_in_tree(), "Rear crew follows the pilot")
+		key(KEY_LEFT)
+	key(KEY_F)
+	key(KEY_U)
+	check(not room.effects.trim.helmet.is_visible_in_tree() and room.photo,
+		"U hides the pilot without leaving photo mode")
+	key(KEY_F)
+	check(game.effects.trim.pilot.visible, "Inspection never hides the flight pilot")
 	var deck = room.stage.service
 	check(deck.arm is MeshInstance3D and deck.tug is MeshInstance3D and deck.platform is MeshInstance3D,
 		"Hangar animates the imported marshaller, tractor and basket meshes")
@@ -51,6 +66,8 @@ func test() -> void:
 	check(is_zero_approx(room.hinge.rotation.x), "Close canopy")
 	var cameras := []
 	for i in room.choices.size():
+		check(not room.effects.trim.pilot.visible, "Each hangar visit starts with an empty cockpit")
+		key(KEY_U)
 		key(KEY_O)
 		room.advance(1.0)
 		key(KEY_SPACE)

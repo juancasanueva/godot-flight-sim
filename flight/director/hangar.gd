@@ -74,9 +74,11 @@ func _ready() -> void:
 	_resize()
 
 func _display(airframe: String) -> void:
+	var show_pilots := false
 	if effects:
 		if airframe == effects.trim.airframe:
 			return
+		show_pilots = effects.trim.pilot.visible
 		effects.get_parent().free()
 	var aircraft := Aircraft.create(airframe)
 	effects = Effects.new()
@@ -86,7 +88,7 @@ func _display(airframe: String) -> void:
 	# Fit once at aircraft selection so the first press of O animates immediately.
 	hinge = Canopy.new()
 	hinge.fit(aircraft, effects.trim)
-	effects.trim.pilot.hide()
+	effects.trim.pilot.visible = show_pilots
 	effects.plume.hide()
 	effects.trim.update(1,true,0,false)
 	var gear := effects.trim.gear
@@ -129,6 +131,7 @@ func open(index: int) -> void:
 	photo = false
 	message = ""
 	canopy_open = false
+	effects.trim.pilot.hide()
 	lift = 0.0
 	livery = index
 	effects.set_livery(index)
@@ -215,6 +218,9 @@ func handle(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_O:
 				canopy_open = not canopy_open
+				return
+			KEY_U:
+				effects.trim.pilot.visible = not effects.trim.pilot.visible
 				return
 			KEY_T:
 				stage.cycle_lighting()
@@ -376,8 +382,9 @@ func _overlay() -> void:
 	_text(Vector2(52,147),effects.livery_name(effects.livery),19,Hud.CLOUD)
 	_text(Vector2(size.x-222,62),"ESC    Return",18,Hud.CLOUD,true)
 	_text(Vector2(size.x-222,98),"O    " + ("Close canopy" if canopy_open else "Open canopy"),17,Hud.CLOUD)
-	_text(Vector2(size.x-222,128),"T     " + stage.LIGHTING[stage.lighting],17,Hud.CLOUD)
-	_text(Vector2(size.x-222,158),"F     Photo    /    J  Save",17,Hud.CLOUD)
+	_text(Vector2(size.x-222,128),"U    " + ("Hide pilots" if effects.trim.pilot.visible else "Show pilots"),17,Hud.CLOUD)
+	_text(Vector2(size.x-222,158),"T     " + stage.LIGHTING[stage.lighting],17,Hud.CLOUD)
+	_text(Vector2(size.x-222,188),"F     Photo    /    J  Save",17,Hud.CLOUD)
 	_text(Vector2(50,y-92),"0%d   /   %s" % [view+1,VIEWS[view].to_upper()],20,Hud.GOLD,true)
 	var hint := "Drag   Orbit      Wheel   Zoom" if view == loadout.VIEW else "1–4   Views       Drag   Orbit       Wheel   Zoom"
 	_text(Vector2(50,y-53),hint,18,Hud.CLOUD)

@@ -49,7 +49,8 @@ On the F-14 or F-15E, press **5** for [Loadout](flight/director/README.md#hangar
 Click to preview optional equipment or press **0** for a clean aircraft.
 The selection and each aircraft’s saved **F2** paint survive a restart.
 
-Press **O** to lift the canopy, **T** to cycle studio lighting or **F** to hide
+Press **U** to show or hide the pilots in the hangar, **O** to lift the canopy,
+**T** to cycle studio lighting or **F** to hide
 the interface. **J** saves a clean hangar photo. Press **F** again to return.
 Look for the moving tug, crew and lift behind the aircraft.
 **Space** starts the cinematic departure; press it again to skip. **Esc**

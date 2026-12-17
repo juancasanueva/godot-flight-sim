@@ -31,8 +31,10 @@ pauses the live flight.
 - **O** lifts or lowers the glass and frame together. The front windshield
   stays fixed except on the F-16, whose bubble lifts as one piece. The canopy
   closes for departure.
+- **U** shows or hides all pilots. The setting follows aircraft changes until
+  you leave the hangar. Each visit starts with empty seats; flight is unaffected.
 - **T** cycles Studio, Sunset and Blue hour, independently of flight weather.
-- **F** hides the interface for framing. Orbit, zoom, **1–4**, **O** and **T**
+- **F** hides the interface for framing. Orbit, zoom, **1–4**, **O**, **U** and **T**
   still work. **J** saves the hangar viewport without labels as
   `user://Hangar-*.png` at its native resolution, even outside photo mode.
   **F**, **Esc** or **Tab** returns to the hangar controls.
