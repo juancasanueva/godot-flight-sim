@@ -36,8 +36,8 @@ func _test() -> void:
 	check(counts.get("Italianate", 0) > 40, "Flat cornices around Pacific Heights")
 	for kind in ["Balcony", "Condenser", "Terrace"]:
 		check(counts.get(kind, 0) > 50, kind + " missing from city blocks")
-	check(counts.get("Street", 0) >= 1446, "Traffic streets and crossings")
-	check(counts.get("Parked", 0) > 4000, "Curbside parking")
+	check(counts.get("Street", 0) >= 5400, "Traffic streets and crossings")
+	check(counts.get("Parked", 0) > 35000, "Curbside parking")
 	var obstacles := preload("res://flight/obstacles.gd").new()
 	obstacles.build(bay)
 	for site in [Vector3(6372, 50, 1948), Vector3(5190, 65, 4521)]:
