@@ -1,8 +1,8 @@
 extends RefCounted
 ## Independent local artwork: the original aircraft GLB stays intact.
 const PACK := "res://models/local/russian_weapon_pack.glb"
-# Adjacent bits are alternatives on one mirrored pair of rails. Keep this order
-# stable: it also defines the optional flanker_artwork field in the fleet file.
+# Keep the part order stable: it defines both Russian aircraft's saved masks.
+# The Su-35 uses adjacent pairs; the MiG-29 shares one station for the last four.
 const KIT := {
 	"name": "Flanker",
 	"parts": ["R73", "R77M", "R77", "RVV", "R27R", "R33", "Kh29", "LASM"],
@@ -21,6 +21,18 @@ const MOUNTS := {
 	"Kh29": ["ru_kh-29", Vector3(3.492, .34, 2.61), "ru_kh-29_Glass"],
 	"LASM": ["w_lasm_r0", Vector3(3.492, .34, 2.61)],
 }
+# Right-hand centres under the MiG's original rails. Each body seats a few
+# millimetres into the sloped underside; the larger fins are not load points.
+const FULCRUM_MOUNTS := {
+	"R73": Vector3(3.8356, -.590, 3.1106),
+	"R77M": Vector3(3.8356, -.610, 3.1106),
+	"R77": Vector3(3.1620, -.492, 2.7586),
+	"RVV": Vector3(3.1620, -.492, 2.7586),
+	"R27R": Vector3(2.4123, -.465, 2.0883),
+	"R33": Vector3(2.4123, -.547, 2.0883),
+	"Kh29": Vector3(2.4123, -.552, 2.0883),
+	"LASM": Vector3(2.4123, -.542, 2.0883),
+}
 
 
 static func fit(jet: Node3D) -> void:
@@ -38,8 +50,10 @@ static func fit(jet: Node3D) -> void:
 	for mount in MOUNTS.values():
 		if not meshes.get(mount[0]) or (mount.size() == 3 and not meshes.get(mount[2])):
 			return
+	var fulcrum := jet.has_node("FulcrumBody")
 	for part in KIT.parts:
 		var mount: Array = MOUNTS[part]
+		var centre: Vector3 = FULCRUM_MOUNTS[part] if fulcrum else mount[1]
 		var pair := Node3D.new()
 		pair.name = part
 		pair.hide()
@@ -50,8 +64,10 @@ static func fit(jet: Node3D) -> void:
 			body.mesh = meshes[mount[0]]
 			# Skip the gallery layout. All raw meshes face +X, including glass.
 			body.rotation.y = PI / 2
+			if fulcrum:
+				body.basis = Basis(Vector3.RIGHT, deg_to_rad(-2.5)) * body.basis
 			body.scale = Vector3.ONE * .1
-			body.position = mount[1] * Vector3(side, 1, 1)
+			body.position = centre * Vector3(side, 1, 1)
 			pair.add_child(body)
 			if mount.size() == 3:
 				var glass := MeshInstance3D.new()

@@ -13,7 +13,8 @@ camera and lighting. It shows the selected paint with the gear down and
 pauses the live flight.
 
 - Click a name or press **← / →** to cycle through the F-16 and any installed
-  F-16C Barak II, F/A-18F, F-15EX, F-15E, F-14 or Su-35. Leaving the hangar applies your selection, including on **Esc**.
+  F-16C Barak II, F/A-18F, F-15EX, F-15E, F-14, Su-35 or MiG-29.
+  Leaving the hangar applies your selection, including on **Esc**.
   Switching aircraft keeps your position and starts a fresh replay recording.
   Each aircraft remembers the paint saved in **F2**. Until you save one,
   it uses the current finish. Inspecting the same aircraft keeps the existing replay.
@@ -59,6 +60,12 @@ pauses the live flight.
     **W / S** R-77 or RVV-AE-PD outboard, **E / D** R-27R or R-33 in the
     middle, and **R / C** Kh-29 or LASM inboard. Choose the other item in a
     column to replace the pair, or the same item again to remove it.
+  - MiG-29 with the same [Russian pack](../../models/README.md#local-flanker):
+    choose one pair for each of the MiG's three original pylon positions.
+    The Su-35 keeps its own selection.
+    - **Outer:** **Q** R-73, **A** R-77M.
+    - **Middle:** **W** R-77, **S** RVV-AE-PD.
+    - **Inner:** **E** R-27R, **D** R-33, **R** Kh-29, **C** LASM.
   - [F-14](../../models/README.md#local-tomcat): **B** for four belly missiles,
     **W** for two wing Phoenix missiles, **R** for two short rail missiles and **K** for both tanks.
     With the US pack, **S** swaps the wing pair for AIM-7s; **W** switches back.

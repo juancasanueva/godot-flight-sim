@@ -58,9 +58,18 @@ const EAGLE := {
 	"groups": [3, 3, 12, 12, 240, 240, 240, 240],
 }
 const FLANKER := preload("res://flight/airframe/flanker_stores.gd").KIT
+const FULCRUM := {
+	"name": "Fulcrum",
+	"parts": FLANKER.parts,
+	"shortcuts": FLANKER.shortcuts,
+	"labels": FLANKER.labels,
+	"headings": EAGLE.headings,
+	"cells": EAGLE.cells,
+	"groups": EAGLE.groups,
+}
 const VIEW := 4
 var kit := STRIKE
-var masks := {"Strike": 0, "Tomcat": 0, "Flanker": 0, "Falcon": 0, "Hornet": 0, "Eagle": 0}
+var masks := {"Strike": 0, "Tomcat": 0, "Flanker": 0, "Fulcrum": 0, "Falcon": 0, "Hornet": 0, "Eagle": 0}
 var available := false
 var selected: int:
 	get: return masks[kit.name]
@@ -83,6 +92,8 @@ func preview(jet: Node3D) -> void:
 	# Earlier exports have no separate artwork. Keep their existing hangar.
 	if jet.has_node("FlankerBody"):
 		kit = FLANKER
+	elif jet.has_node("FulcrumBody"):
+		kit = FULCRUM
 	elif jet.has_node("TomcatBody"):
 		kit = TOMCAT_US if jet.has_node("Sparrows") else TOMCAT
 	elif jet.has_node("StrikeBody"):

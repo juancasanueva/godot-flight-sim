@@ -8,6 +8,7 @@ var paints := {}
 var artwork := 0
 var tomcat_artwork := 0
 var flanker_artwork := 0
+var fulcrum_artwork := 0
 var us_artwork := {}
 var startup_paint := 0
 
@@ -18,6 +19,7 @@ func restore(game: Node) -> void:
 	artwork = 0
 	tomcat_artwork = 0
 	flanker_artwork = 0
+	fulcrum_artwork = 0
 	if not FileAccess.file_exists(path):
 		return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -47,6 +49,9 @@ func restore(game: Node) -> void:
 				if _valid_stations(stores, kit):
 					us_artwork[kit.name] = stores
 	flanker_artwork = _read_pairs(data.get("flanker_artwork"), Loadout.FLANKER)
+	var fulcrum := _read_mask(data.get("fulcrum_artwork"), Loadout.FULCRUM)
+	if _valid_stations(fulcrum, Loadout.FULCRUM):
+		fulcrum_artwork = fulcrum
 	game.settings.values[7] = paint_for(game.effects.trim.airframe, game.effects.livery)
 	game.effects.set_livery(game.settings.values[7])
 
@@ -77,6 +82,7 @@ func loadout() -> Loadout:
 	kit.masks.Strike = artwork
 	kit.masks.Tomcat = tomcat_artwork
 	kit.masks.Flanker = flanker_artwork
+	kit.masks.Fulcrum = fulcrum_artwork
 	kit.masks.merge(us_artwork, true)
 	return kit
 
@@ -92,7 +98,7 @@ func remember_paint(name: String, paint: int) -> bool:
 	if not next.has("Falcon"):
 		next["Falcon"] = startup_paint
 	next[name] = paint
-	if not _save(next, artwork, tomcat_artwork, flanker_artwork, us_artwork):
+	if not _save(next, artwork, tomcat_artwork, flanker_artwork, fulcrum_artwork, us_artwork):
 		return false
 	paints = next
 	return true
@@ -109,18 +115,21 @@ func remember_artwork(mask: int, tomcat := tomcat_artwork, flanker := flanker_ar
 	for name in ["Falcon52", "EagleEX"]:
 		if selections.has(name):
 			us[name] = selections[name]
-	if us == us_artwork and mask == artwork and tomcat == tomcat_artwork and flanker == flanker_artwork:
+	var fulcrum: int = selections.get("Fulcrum", fulcrum_artwork)
+	if (us == us_artwork and mask == artwork and tomcat == tomcat_artwork
+			and flanker == flanker_artwork and fulcrum == fulcrum_artwork):
 		return true
-	if not _save(paints, mask, tomcat, flanker, us):
+	if not _save(paints, mask, tomcat, flanker, fulcrum, us):
 		return false
 	artwork = mask
 	tomcat_artwork = tomcat
 	flanker_artwork = flanker
+	fulcrum_artwork = fulcrum
 	us_artwork = us
 	return true
 
 
-func _save(colors: Dictionary, mask: int, tomcat: int, flanker: int, us: Dictionary) -> bool:
+func _save(colors: Dictionary, mask: int, tomcat: int, flanker: int, fulcrum: int, us: Dictionary) -> bool:
 	var data := colors.duplicate()
 	data["artwork"] = mask
 	# Keep the original four-bit mask readable without the optional pack.
@@ -132,6 +141,8 @@ func _save(colors: Dictionary, mask: int, tomcat: int, flanker: int, us: Diction
 		data["us_artwork"] = us
 	if flanker:
 		data["flanker_artwork"] = flanker
+	if fulcrum:
+		data["fulcrum_artwork"] = fulcrum
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if not file:
 		return false
