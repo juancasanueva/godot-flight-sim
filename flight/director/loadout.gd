@@ -58,7 +58,8 @@ const FLAGON := {
 	"labels": ["Missiles", "Gun pods", "Clean"],
 	"headings": {0: "WINGS", 1: "BELLY", 2: "RESET"},
 }
-const NATIVE := [BARAK, FLAGON]
+const WARTHOG := preload("res://flight/airframe/warthog_stores.gd").KIT
+const NATIVE := [BARAK, FLAGON, WARTHOG]
 const EAGLE := {
 	"name": "EagleEX",
 	"parts": preload("res://flight/airframe/us_wings.gd").EAGLE_PARTS,
@@ -114,6 +115,8 @@ func preview(jet: Node3D) -> void:
 		kit = BARAK
 	elif jet.has_node("FlagonBody"):
 		kit = FLAGON
+	elif jet.has_node("WarthogBody"):
+		kit = WARTHOG
 	elif jet.has_node("FalconBody") and jet.has_node("OuterAim9"):
 		kit = Block52.kit if jet.has_node("ASQ213") and jet.has_node("Sniper") else Block52.wing_kit
 		if not masks.has(kit.name):

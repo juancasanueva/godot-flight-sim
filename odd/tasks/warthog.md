@@ -5,8 +5,8 @@ S1 “lets do another aircraft: A-10 Thunderbolt II here /home/juancasanueva/Dow
 S2 “For the weapons, use a sidewinder, MAverivk and GBUs” Verify all three visual loadout choices, independently and together in hangar and flight.
 S3 “make the aircraft selector be in two lines” Verify centered, non-overlapping rows, clickable tabs and keyboard order.
 ## Tasks
-T1 S1 delegated, done (missing model RED → GREEN): offline converter and native model tests. Independent model surface.
-T2 S2 delegated, focused checks passed: US pack mounts and hangar toggles with profile tests. Independent loadout surface.
+T1 S1 delegated, done 27df0e0 (missing model RED → GREEN): offline converter and native model tests. Independent model surface.
+T2 S2 delegated, done (loadout RED → GREEN): US pack mounts and hangar toggles with profile tests. Independent loadout surface.
 T3 S1–S2 delegated, focused checks passed: fleet, hangar, flight effects and integration checks. Independent runtime surface.
 T4 S1–S2 inline, active: seam check, Vulkan inspection, guide, delegated suite and item 3 verification.
 T5 S3 inline, checks passed: two-row selector and regression checks. Shared header hit testing, risk item 3.
@@ -17,3 +17,4 @@ L3 Missing registration, model, stores and control surfaces failed tests first. 
 L4 Full suite 95/97 on first run; Barak and MiG-29 assumed a single row alongside the header. After correcting that assumption all five affected tests passed. Independent S1–S2 verifier: all eight masks, with/without pack launch, invalid mask and Flagon baseline passed. No blockers.
 L5 2026-12-17: make the aircraft selector be in two lines
 L6 S3 RED with one row, GREEN with two. Verified in Vulkan at 800, 1280 and 1600 px. Independent baseline failed, candidate passed for 2–10 aircraft at nine widths. Added regression checks for gap/edge clicks, wraparound and the compact threshold; selector rerun passed. Full updated suite passed 98/98; only existing showflight ObjectDB shutdown warning. GPU benchmarks excluded. S1–S2 roundtrip probe integrated; invalid saved mask preserves Barak Clean.
+L7 27df0e0: 299 lines including tracker and UID, medium under_budget. T2 shared selection and native loadout defaults: risk item 3.
