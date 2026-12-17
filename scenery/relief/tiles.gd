@@ -6,6 +6,9 @@ const FINE := Rect2i(6, 10, 9, 22) # zoom-15 tiles relative to the bay
 const CITY := Rect2i(12, 16, 12, 12) # downtown and Bay Bridge
 const MOVEMENT := 80.0
 const TRANSITIONS := [295.0, 520.0, 1400.0, 3200.0, 10200.0, 19600.0]
+# A remote camera still owns the horizon. Keep only a compact set of
+# transition rings under the aircraft, scaled by the graphics preset.
+const AIRCRAFT_LIMITS := [340.0, 610.0, 920.0, 1320.0, 1850.0, 2600.0]
 # For each row of gate.png, columns whose maximum elevation is below
 # -3 m, including a 12-sample halo. No need to tessellate the sea floor.
 const SUBMERGED := [
@@ -24,12 +27,15 @@ class Patch extends MeshInstance3D:
 var _patches: Array[Patch] = []
 var _grids: Dictionary[Vector2i, PlaneMesh] = {}
 var _previous := Vector3.INF
+var _previous_aircraft := Vector3.INF
+var _previous_scale := 0.0
 
 
 func build(bay: Node3D, material: ShaderMaterial) -> void:
 	var tile: float = bay.SPAN / 40.0
 	var origin: Vector2 = bay.ORIGIN - Vector2.ONE * bay.PIXEL * 0.5
 	material.set_shader_parameter("lod_limits", PackedFloat32Array(TRANSITIONS))
+	material.set_shader_parameter("aircraft_limits", PackedFloat32Array(AIRCRAFT_LIMITS))
 	material.set_shader_parameter("city_bounds", Vector4(CITY.position.x, CITY.position.y,
 		CITY.end.x, CITY.end.y) * tile)
 	# Keep large patches for the distant hills; subdivide across the high-resolution corridor.
@@ -84,20 +90,26 @@ func _grid(width: int, level: int, side: float, material: ShaderMaterial) -> Pla
 	return _grids[key]
 
 
-func update(camera: Vector3) -> void:
-	if camera.distance_squared_to(_previous) < MOVEMENT * MOVEMENT:
+func update(camera: Vector3, aircraft := Vector3.ONE * 100000.0, scale := 1.0) -> void:
+	if (scale == _previous_scale and camera.distance_squared_to(_previous) < MOVEMENT * MOVEMENT
+			and aircraft.distance_squared_to(_previous_aircraft) < MOVEMENT * MOVEMENT):
 		return
 	_previous = camera
+	_previous_aircraft = aircraft
+	_previous_scale = scale
 	for patch in _patches:
 		var grid: PlaneMesh = patch.mesh
 		var side := grid.size.x
 		# A lower bound on distance to any vertex, including movement
 		# between updates. Never retire vertices still mid-transition.
-		var relative := (camera - patch.position).abs()
-		var gap := relative - Vector3(side * 0.5, 0, side * 0.5)
-		var nearest := gap.max(Vector3.ZERO).length() - MOVEMENT
+		var half := Vector3(side * 0.5, 0, side * 0.5)
+		var camera_gap := (camera - patch.position).abs() - half
+		var aircraft_gap := (aircraft - patch.position).abs() - half
+		var nearest := camera_gap.max(Vector3.ZERO).length() - MOVEMENT
+		var jet_nearest := (aircraft_gap.max(Vector3.ZERO).length() - MOVEMENT) / scale
 		var level := patch.first_level
-		while level < TRANSITIONS.size() and nearest > TRANSITIONS[level]:
+		while (level < TRANSITIONS.size() and nearest > TRANSITIONS[level]
+				and jet_nearest > AIRCRAFT_LIMITS[level]):
 			level += 1
 		var next := _grid(patch.half_tiles, level, side, grid.material)
 		if grid != next:

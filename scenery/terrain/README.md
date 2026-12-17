@@ -30,7 +30,7 @@ mipmaps. The shader blends back to the wider imagery at the edges.
 - `micro.png`: original seamless synthetic height field made from periodic
   fractal noise and two anisotropic ridged layers. Red and green hold the
   centered horizontal slopes; blue holds relative elevation. The shader
-  samples this at two scales to vary the color and shading of grass, cliff
+  samples this at several scales to vary the color and shading of grass, cliff
   faces, sand and foliage without repeating the aerial imagery.
 
 Run `godot --headless --path . --script tests/terrain.gd` after import to
@@ -93,6 +93,14 @@ the distant Marin grid and flight clearance.
 
 ## Low passes
 
+- The main camera keeps its terrain coverage. The Bay's grid also
+  refines around the visible jet, even in replay with a remote camera.
+  Both views use the same elevation samples and edge transitions.
+  Flight clearance and the photo cache are unchanged.
+- Across the Bay and the SFO peninsula, a 24 m repeating grain adds
+  surface color and normal detail. The pattern stays fixed to the ground
+  and fades with distance from the aircraft, disappearing at 384 m on
+  Performance, 640 m on Balanced and 832 m on Ultra.
 - Tree groups exchange a close multi-crown mesh, a middle-distance
   silhouette and a single distant crown. Presets adjust these distances
   and ground cover density. At the Marin and Presidio insets, grass,
@@ -109,6 +117,7 @@ the distant Marin grid and flight clearance.
   equally spaced points from one road curve. Cars use that row for both
   position and heading, including the grade through each interchange.
 
-After import, run `godot --headless -s tests/habitat.gd` for the tree LOD,
+After import, run `godot --headless -s tests/relief.gd` for the independent
+camera and aircraft grids, and `godot --headless -s tests/habitat.gd` for the tree LOD,
 cover, road geometry and page budgets. For visual checks, try a low pass
 north along Baker Beach, or follow the freeway west of the SFO terminals.

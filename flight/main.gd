@@ -556,6 +556,7 @@ func _process(dt: float) -> void:
 	if not cinema.replay:
 		life.update(dt)
 	presentation.update(visual_dt)
+	bay.set_aircraft_focus(jet.global_position)
 	bay.set_traffic_time(coast.elapsed)
 	bay.set_street_weather(weather.precipitation_at(camera.global_position),weather.night_amount)
 	beacon.visible = show_hud and not cinema.replay and not cinema.photo and not cinema.tracking

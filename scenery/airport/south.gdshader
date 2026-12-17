@@ -33,6 +33,9 @@ void fragment() {
 	vec3 land = mix(texture(wide, UV).rgb, texture(detail,uv).rgb, smoothstep(0.0,0.024,min(edge.x,edge.y)));
 	land = cached_photo(land, world);
 	float grit = texture(micro,world/105.0).b - 0.5;
+	vec3 fine = close_grain(micro, vec3(world.x, altitude, world.y), grit);
+	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(fine.x, 0.0, fine.y) * 0.28);
+	land *= 1.0 + fine.b * 0.33;
 	ALBEDO = land * (0.71+0.11*grit);
 	if (sun.y > 0.0) {
 		ALBEDO *= cloud_light(vec3(world.x, altitude, world.y), sun, cloud_time);

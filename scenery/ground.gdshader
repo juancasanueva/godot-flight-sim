@@ -15,6 +15,7 @@ uniform sampler2D port : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D turf : filter_linear_mipmap, repeat_disable;
 uniform sampler2D micro : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float lod_limits[6];
+uniform float aircraft_limits[6];
 uniform vec4 city_bounds;
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
@@ -35,12 +36,18 @@ void vertex() {
 	vec2 grid = round((position + origin) / step_m);
 	vec3 camera = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
 	camera.xz += origin;
+	vec3 aircraft = aircraft_focus;
+	aircraft.xz += origin;
 	for (int i = 0; i < 6; i++) {
 		float stride = float(2 << i);
 		vec2 parent = floor(grid / stride + 0.25) * stride;
 		vec2 point = grid * step_m;
-		float dist = length(vec3(point.x, 0.0, point.y) - camera);
+		vec3 lattice_point = vec3(point.x, 0.0, point.y);
+		float dist = distance(lattice_point, camera);
+		float jet_dist = distance(lattice_point, aircraft) / aircraft_scale;
 		float collapse = smoothstep(0.75 * lod_limits[i], lod_limits[i], dist);
+		// Retire a row only once both views have collapsed it (tiles.gd).
+		collapse = min(collapse, smoothstep(0.75 * aircraft_limits[i], aircraft_limits[i], jet_dist));
 		if (i < 4) {
 			// Return to the base spacing at all four inset boundaries.
 			float edge = edge_distance(point);
@@ -67,12 +74,13 @@ void vertex() {
 	steepness = length(NORMAL.xz);
 	// Sub-sample stone relief only on dry slopes. Keep streets and the
 	// sea-level contour anchored to the source terrain.
-	float range_m = length(grid * step_m - camera.xz);
+	vec2 local = map - gate_uv * span;
+	float jet_range = distance(vec3(local.x, altitude, local.y), aircraft_focus) / aircraft_scale;
+	float range_m = min(length(grid * step_m - camera.xz), jet_range);
 	float ridges = smoothstep(0.18, 0.60, steepness) * smoothstep(3.0, 12.0, altitude)
 			* (1.0 - smoothstep(260.0, 940.0, range_m));
 	if (ridges > 0.0) {
-		vec2 p = (map - gate_uv * span).yx;
-		vec3 rock = textureLod(micro, p / 94.0, 2.0).grb - 0.5;
+		vec3 rock = textureLod(micro, local.yx / 94.0, 2.0).grb - 0.5;
 		VERTEX.y += 1.5 * rock.z * ridges;
 		NORMAL = normalize(NORMAL + vec3(rock.x, 0.0, rock.y) * ridges * 0.46);
 	}
@@ -143,11 +151,15 @@ void fragment() {
 	land = mix(land, vec3(0.133, 0.209, 0.043) * (1.0 + 0.15 * stripes), course.r * 0.69);
 	land = mix(land, vec3(0.225, 0.344, 0.081), course.g);
 	land = mix(land, vec3(0.51, 0.445, 0.32), course.b);
+	vec3 fine = close_grain(micro, vec3(p.x, altitude, p.y), grit);
+	fine *= 0.16 + 0.64 * detail + 0.2 * rock;
+	land *= 1.0 + fine.b * 0.74;
 	ALBEDO = land * 0.72 * (1.0 + grit * (0.10 + detail * 0.72 + rock * 0.58));
 	if (sun.y > 0.0) {
 		ALBEDO *= cloud_light(vec3(p.x, altitude, p.y), sun, cloud_time);
 	}
 	vec2 gradient = (strata.rg + grain.rg * 0.67) * (detail * 0.32 + rock * 0.68);
+	gradient += fine.rg * 0.62;
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(gradient.x, rock * beds.g * 0.6, gradient.y));
 	float wet_road = 0.0;
 	if (night > 0.0 || wetness > 0.0) {

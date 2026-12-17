@@ -18,10 +18,26 @@ uniform vec2 center_7 = vec2(100000.0);
 uniform float page_reach = 3500.0;
 uniform bool extra_pages = false;
 uniform vec3 page_camera;
+uniform vec3 aircraft_focus = vec3(100000.0);
+uniform float aircraft_scale = 1.0;
 
 // Keep roughly a third of a mip more photo detail under minification.
 // Scale both derivatives together to retain the anisotropic footprint.
 const float PHOTO_GRAD = 0.8;
+
+// Low passes reveal fine grain without sliding the pattern with the jet.
+// Warp with the coarser relief to break up repeats, and mip before it aliases.
+vec3 close_grain(sampler2D source, vec3 world, float relief_noise) {
+	vec2 uv = (world.xz + world.y * vec2(0.57, -0.41) + relief_noise * vec2(3.0, 2.0)) / 24.0;
+	vec2 dx = dFdx(uv);
+	vec2 dy = dFdy(uv);
+	float range_m = distance(world, aircraft_focus) / aircraft_scale;
+	if (range_m < 640.0) {
+		vec3 sample_grain = textureGrad(source, uv, dx, dy).rgb - 0.5;
+		return sample_grain * (1.0 - smoothstep(200.0, 640.0, range_m));
+	}
+	return vec3(0.0);
+}
 
 vec3 page_sample(vec3 base, sampler2D page, vec2 offset) {
 	vec2 uv = offset / 1932.183 + 0.5;

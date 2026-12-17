@@ -18,6 +18,8 @@ const CITY := preload("res://scenery/city.jpg")
 var _detail := preload("res://scenery/terrain/detail.gd").new()
 var _pages := preload("res://scenery/terrain/pages.gd").new()
 var _quality := 1
+var _aircraft := Vector3.ONE * 100000.0
+var _aircraft_scale := 1.0
 var furniture: Node3D
 var street := ShaderMaterial.new()
 var _traffic: Array[ShaderMaterial] = []
@@ -59,6 +61,15 @@ func set_street_weather(wetness: float, night: float) -> void:
 
 func set_quality(index: int) -> void:
 	_quality = clampi(index, 0, 2)
+	_aircraft_scale = [0.6, 1.0, 1.3][_quality]
+	for material in [ground, peninsula]:
+		material.set_shader_parameter("aircraft_scale", _aircraft_scale)
+
+
+func set_aircraft_focus(world_position: Vector3) -> void:
+	_aircraft = world_position
+	for material in [ground, peninsula]:
+		material.set_shader_parameter("aircraft_focus", _aircraft)
 
 
 func _sample(x: int, y: int, source: Image = _heights) -> float:
@@ -121,7 +132,7 @@ func _landscape() -> void:
 func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera:
-		_tiles.update(camera.global_position)
+		_tiles.update(camera.global_position, _aircraft, _aircraft_scale)
 		_detail.update(camera.global_position, _quality)
 		_pages.update(camera.global_position, _quality)
 		furniture.update(self, camera.global_position, _quality)

@@ -43,6 +43,7 @@ func test() -> void:
 	key(KEY_L)
 	reel.seek(frame*dt)
 	game._process(dt)
+	check(game.bay.ground.get_shader_parameter("aircraft_focus") == game.jet.global_position and game.jet.global_position != live, "terrain follows replay, not live aircraft")
 	check(sky.hour == 8.5 and sky.condition == 1 and is_equal_approx(sky.drift,dawn), "weather follows seek")
 	check(harbor.cars[0].origin.distance_to(saved_car)<.01 and harbor.fleet.get_child(0).position.distance_to(saved_ship)<.01 and game.airport.schedule == schedule, "road, sea and apron rewind")
 	check(game.bay.ground.get_shader_parameter("wetness") > 0 and
