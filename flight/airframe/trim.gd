@@ -153,8 +153,9 @@ func _ready() -> void:
 	# Fit before recording ground compression, including multi-mesh groups.
 	Wings.fit(jet, airframe)
 	preload("res://flight/airframe/us_native.gd").fit(jet, airframe)
+	var wing_parts := Wings.EAGLE_PARTS if airframe == "Eagle" else Wings.PARTS
 	for part in jet.get_children():
-		if (part is MeshInstance3D or part == get_parent() or part.name in Wings.PARTS
+		if (part is MeshInstance3D or part == get_parent() or part.name in wing_parts
 				or part.name in Wings.Block52.kit.parts or part.name in ["WingArt", "Sparrows"]):
 			rest_height[part as Node3D] = part.position.y
 	for side in [-1,1]:

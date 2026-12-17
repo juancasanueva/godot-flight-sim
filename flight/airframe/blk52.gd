@@ -53,14 +53,6 @@ static func _make_kit() -> Dictionary:
 	return result
 
 
-static func valid(mask: int) -> bool:
-	for first in kit.headings:
-		var bits: int = mask & kit.groups[first]
-		if bits & (bits - 1):
-			return false
-	return true
-
-
 static func from_legacy(mask: int) -> int:
 	# Keep existing choices on their original rails. The retired outer AGM-88
 	# moves to the first free compatible station, never displacing a tank.

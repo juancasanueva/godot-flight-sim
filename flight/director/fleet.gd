@@ -37,13 +37,23 @@ func restore(game: Node) -> void:
 			var mask := _read_pairs(us.get(name), Loadout.FALCON if name == "Falcon" else Loadout.US)
 			if mask:
 				us_artwork[name] = mask
-		if us.has("Falcon52"):
-			var stores := _read_mask(us.Falcon52, Loadout.Block52.kit)
-			if Loadout.Block52.valid(stores):
-				us_artwork.Falcon52 = stores
+		for kit in [Loadout.Block52.kit, Loadout.EAGLE]:
+			if us.has(kit.name):
+				var stores := _read_mask(us[kit.name], kit)
+				if _valid_stations(stores, kit):
+					us_artwork[kit.name] = stores
 	flanker_artwork = _read_pairs(data.get("flanker_artwork"), Loadout.FLANKER)
 	game.settings.values[7] = paint_for(game.effects.trim.airframe, game.effects.livery)
 	game.effects.set_livery(game.settings.values[7])
+
+
+func _valid_stations(mask: int, kit: Dictionary) -> bool:
+	for first in kit.headings:
+		if first < kit.parts.size():
+			var bits: int = mask & kit.groups[first]
+			if bits & (bits - 1):
+				return false
+	return true
 
 
 func _read_pairs(value: Variant, kit: Dictionary) -> int:
@@ -89,9 +99,10 @@ func remember_artwork(mask: int, tomcat := tomcat_artwork, flanker := flanker_ar
 	for name in Loadout.US_TYPES:
 		if selections.get(name, 0):
 			us[name] = selections[name]
-	# An explicit Clean must not bring back the earlier Falcon selection.
-	if selections.has("Falcon52"):
-		us.Falcon52 = selections.Falcon52
+	# Explicit Clean must not bring back the old station selections.
+	for name in ["Falcon52", "EagleEX"]:
+		if selections.has(name):
+			us[name] = selections[name]
 	if us == us_artwork and mask == artwork and tomcat == tomcat_artwork and flanker == flanker_artwork:
 		return true
 	if not _save(paints, mask, tomcat, flanker, us):

@@ -39,6 +39,16 @@ const FALCON := {
 	"labels": ["AIM-9X", "AIM-120", "AIM-7", "AGM-88", "AGM-65", "GBU-24", "Tanks ×2", "Clean"],
 	"headings": {0: "WINGTIPS", 2: "OUTER", 4: "MIDDLE", 6: "INNER / RESET"},
 }
+const EAGLE := {
+	"name": "EagleEX",
+	"parts": preload("res://flight/airframe/us_wings.gd").EAGLE_PARTS,
+	"shortcuts": [KEY_Q, KEY_A, KEY_W, KEY_S, KEY_E, KEY_D, KEY_C, KEY_R, KEY_0],
+	"labels": ["AIM-9X", "AIM-120", "AIM-9X", "AIM-120", "AGM-65", "GBU-24", "AIM-7", "AGM-88", "Clean"],
+	"headings": {0: "OUTER", 2: "MIDDLE", 4: "INNER", 8: "RESET"},
+	"cells": [Vector2(0,0), Vector2(0,1), Vector2(1,0), Vector2(1,1),
+		Vector2(2,0), Vector2(2,1), Vector2(2,2), Vector2(2,3), Vector2(3,0)],
+	"groups": [3, 3, 12, 12, 240, 240, 240, 240],
+}
 const FLANKER := preload("res://flight/airframe/flanker_stores.gd").KIT
 const VIEW := 4
 var kit := STRIKE
@@ -50,6 +60,8 @@ var selected: int:
 
 
 func _matches(jet: Node3D) -> bool:
+	if kit.name == "EagleEX":
+		return jet.has_node("EagleBody")
 	if kit.name == "Falcon52":
 		return jet.has_node("FalconBody") and jet.has_node("OuterAim9")
 	return jet.has_node(kit.name + "Body") or (kit.name == "Falcon" and jet.has_node("jet"))
@@ -73,9 +85,17 @@ func preview(jet: Node3D) -> void:
 			selected = Block52.from_legacy(masks.Falcon)
 	elif jet.has_node("FalconBody") and jet.has_node("InnerTanks"):
 		kit = FALCON
+	elif jet.has_node("EagleBody"):
+		kit = EAGLE
+		if not masks.has(kit.name):
+			# Old middle stores moved to inner. Never displace an existing inner pair.
+			var old: int = masks.Eagle
+			selected = old & 0x33
+			if not (old & 0x30):
+				selected |= (old & 0x0c) << 4
 	else:
 		kit = US.duplicate()
-		kit.name = "Hornet" if jet.has_node("HornetBody") else ("Eagle" if jet.has_node("EagleBody") else "Falcon")
+		kit.name = "Hornet" if jet.has_node("HornetBody") else "Falcon"
 		if kit.name == "Hornet":
 			kit.headings = US.headings.duplicate()
 			kit.headings[0] = "WINGTIP"
@@ -87,7 +107,7 @@ func preview(jet: Node3D) -> void:
 func apply(jet: Node3D) -> void:
 	if not available or not _matches(jet):
 		return
-	if kit.name == "Eagle" and jet.has_node("EaglePylons"):
+	if kit.name == "EagleEX" and jet.has_node("EaglePylons"):
 		jet.get_node("EaglePylons").visible = selected != 0
 	for i in kit.parts.size():
 		jet.get_node(kit.parts[i]).visible = bool(selected & (1 << i))
@@ -97,7 +117,7 @@ func toggle(index: int, jet: Node3D) -> void:
 	if index == kit.parts.size():
 		selected = 0
 	else:
-		if kit.name == "Falcon52":
+		if kit.has("groups"):
 			selected &= ~kit.groups[index] | (1 << index)
 		elif _paired() and (index ^ 1) < kit.parts.size():
 			selected &= ~(1 << (index ^ 1))
@@ -113,14 +133,14 @@ func button(size: Vector2) -> Rect2:
 
 
 func _span() -> int:
-	if _paired() or kit.name == "Falcon52":
+	if _paired() or kit.has("cells"):
 		return kit.headings.size() * 168 - 16
 	return 116 * kit.shortcuts.size() - 6 + 20 * (kit.headings.size() - 1)
 
 
 func slot(size: Vector2, index: int) -> Rect2:
 	var origin := floorf((size.x - _span()) * .5)
-	if kit.name == "Falcon52":
+	if kit.has("cells"):
 		var cell: Vector2 = kit.cells[index]
 		return Rect2(origin + 168 * cell.x, size.y - 190 + 42 * cell.y, 152, 37)
 	if _paired():
@@ -143,7 +163,7 @@ func draw(ui: Control, face: Font, open: bool) -> void:
 	if not open:
 		return
 
-	var height := 216 if kit.name == "Falcon52" else (162 if _paired() else 110)
+	var height := 216 if kit.has("cells") else (162 if _paired() else 110)
 	var panel := Rect2(slot(ui.size, 0).position - Vector2(16, 44), Vector2(_span() + 32, height))
 	ui.draw_rect(panel, Color("101b26f5"))
 	ui.draw_rect(panel, Color("53616e"), false, 1)

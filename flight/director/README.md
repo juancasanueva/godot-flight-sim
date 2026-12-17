@@ -35,14 +35,18 @@ pauses the live flight.
     - **Outer:** **W** AIM-9X, **S** AIM-120, **X** AIM-7.
     - **Middle:** **E** GBU-24, **D** AGM-88, **C** AGM-65.
     - **Inner:** **K** two 370-gallon tanks, **R** GBU-24, **H** AGM-88, **B** AGM-65.
-  - Standard F-16, F/A-18F and F-15EX with the [US pack](../../models/README.md#local-us-weapon-pack):
+  - Standard F-16 and F/A-18F with the [US pack](../../models/README.md#local-us-weapon-pack):
     **Q / A** choose AIM-9X or AIM-120 under **Wingtip** on the F/A-18F
-    and **Outer** on the other two aircraft. **W / S** select AIM-7 or
+    and **Outer** on the F-16. **W / S** select AIM-7 or
     AGM-88 in the middle, **E / D** AGM-65 or GBU-24 inboard. Each column
     holds one pair at a time. The Hornet's wingtip pair folds with the wings.
-    With the [original F-15EX pylons](../../models/README.md#original-eagle-ii-pylons),
-    the three columns use the outer rail, inner rail and underside of each
-    pylon, respectively. **0** removes the entire assembly.
+  - F-15EX with the US pack: select one pair per column. With the
+    [original pylons](../../models/README.md#original-eagle-ii-pylons), the columns
+    use the outer rail, inner rail and underside of each pylon. **0** clears all three.
+    - **Outer:** **Q** AIM-9X, **A** AIM-120.
+    - **Middle:** **W** AIM-9X, **S** AIM-120.
+    - **Inner:** **E** AGM-65, **D** GBU-24, **C** AIM-7, **R** AGM-88.
+    - Older AIM-7 or AGM-88 selections move to Inner if that station was empty.
   - [Su-35](../../models/README.md#local-flanker) with the optional pack: each
     column equips a pair. **Q / A** choose R-73 or R-77M at the wingtips,
     **W / S** R-77 or RVV-AE-PD outboard, **E / D** R-27R or R-33 in the

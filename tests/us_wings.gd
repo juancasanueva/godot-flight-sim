@@ -5,6 +5,8 @@ const Pack := preload("res://flight/airframe/us_pack.gd")
 const Trim := preload("res://flight/airframe/trim.gd")
 const PARTS := ["OuterA", "OuterB", "MidA", "MidB", "InnerA", "InnerB"]
 const CODES := ["AIM9X", "AIM120", "AIM7", "AGM88", "AGM65", "GBU24"]
+const EAGLE_PARTS := PARTS + ["InnerAim7", "InnerAgm88"]
+const EAGLE_CODES := ["AIM9X", "AIM120", "AIM9X", "AIM120", "AGM65", "GBU24", "AIM7", "AGM88"]
 const EAGLE_PYLONS := "res://models/local/eagle_pylons.glb"
 const FALCON_PYLONS := "res://models/local/falcon_pylons.glb"
 const BLK52_PYLONS := "res://models/local/falcon_blk52_pylons.glb"
@@ -58,28 +60,34 @@ func _exercise(prefix: String, path: String) -> void:
 		_block52(jet, count)
 		jet.free()
 		return
-	check(jet.get_child_count() == count + PARTS.size() + int(eagle), "Fit once: " + path)
+	var parts := EAGLE_PARTS if prefix == "Eagle" else PARTS
+	var codes := EAGLE_CODES if prefix == "Eagle" else CODES
+	check(jet.get_child_count() == count + parts.size() + int(eagle), "Fit once: " + path)
 	if eagle:
 		_eagle_pylons(jet)
-	for i in PARTS.size():
-		var pair := jet.get_node_or_null(PARTS[i]) as Node3D
-		var label: String = path + " " + PARTS[i]
+	for i in parts.size():
+		var pair := jet.get_node_or_null(parts[i]) as Node3D
+		var label: String = path + " " + parts[i]
 		if not pair or pair.visible or pair.get_child_count() != 2:
 			check(false, "Expected a hidden pair: " + label)
 			continue
 		var port := pair.get_node("Port") as Node3D
 		var starboard := pair.get_node("Starboard") as Node3D
-		var left := port.get_node(CODES[i]) as MeshInstance3D
-		var right := starboard.get_node(CODES[i]) as MeshInstance3D
+		var left := port.get_node(codes[i]) as MeshInstance3D
+		var right := starboard.get_node(codes[i]) as MeshInstance3D
 		var center := starboard.transform * right.position
 		check(left.mesh == right.mesh and center.x > 2 and
 			(port.transform * left.position).is_equal_approx(center * Vector3(-1, 1, 1)), label)
 		if eagle:
 			check(not starboard.has_node("Pylon") and not port.has_node("Pylon"), "No duplicated pylons: " + label)
 			var stations := [Vector3(3.335,.077,1.10), Vector3(3.387,.077,.8),
-				Vector3(2.485,.045,-.55), Vector3(2.455,.077,-.45),
-				Vector3(2.934,-.379,1.4), Vector3(2.934,-.445,1)]
+				Vector3(2.533,.077,1.10), Vector3(2.481,.077,.8),
+				Vector3(2.934,-.379,1.4), Vector3(2.934,-.445,1),
+				Vector3(2.934,-.377,1.2), Vector3(2.934,-.379,1.2)]
 			check(center.distance_to(stations[i]) < .001, "Eagle rail contact: " + label)
+			var roll := PI / 2 if i < 2 else (-PI / 2 if i < 4 else 0.0)
+			check(is_equal_approx(starboard.rotation.z, roll) and is_equal_approx(port.rotation.z, -roll),
+				"Mirrored Eagle mounts: " + label)
 		elif i < 2 and prefix != "Eagle":
 			var edge := 6.52 if prefix == "Hornet" else (4.98 if jet.has_node("jet") else 4.70)
 			check(center.x > edge and center.x < edge + .16, "Outside the tip rail: " + label)
@@ -119,16 +127,16 @@ func _eagle_pylons(jet: Node3D) -> void:
 		check(paint and paint.albedo_texture and paint.normal_texture, "Original Eagle mount paint and normals")
 	var selection := preload("res://flight/director/loadout.gd").new()
 	selection.preview(jet)
-	for i in PARTS.size():
+	for i in EAGLE_PARTS.size():
 		selection.toggle(i, jet)
-		check(rails.visible, "Show shared pylons for " + PARTS[i])
+		check(rails.visible, "Show shared pylons for " + EAGLE_PARTS[i])
 		selection.toggle(i, jet)
 		check(not rails.visible, "Remove pylons with last pair")
 	selection.toggle(0, jet)
 	selection.toggle(3, jet)
 	selection.toggle(0, jet)
 	check(rails.visible, "One pair still needs the saddle")
-	selection.toggle(PARTS.size(), jet)
+	selection.toggle(EAGLE_PARTS.size(), jet)
 	check(not rails.visible, "Clean hides the Eagle assembly")
 
 

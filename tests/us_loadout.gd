@@ -39,6 +39,69 @@ func _stations(room, jet: Node3D) -> int:
 	return 1 | (1 << 4) | (1 << 5) | (1 << 9)
 
 
+func _eagle(room, jet: Node3D) -> int:
+	var kit: Dictionary = room.loadout.kit
+	var labels := ["AIM-9X", "AIM-120", "AIM-9X", "AIM-120", "AGM-65", "GBU-24", "AIM-7", "AGM-88", "Clean"]
+	check(kit.headings == {0:"OUTER", 2:"MIDDLE", 4:"INNER", 8:"RESET"} and kit.labels == labels,
+		"Eagle: two outer, two middle and four inner options")
+	if kit.parts.size() != 8:
+		return 0
+	var keys := KEYS + [KEY_C, KEY_R]
+	var mask := 0
+	for group in [[0, 1], [2, 3], [4, 5, 6, 7]]:
+		for i in group:
+			key(keys[i])
+			inspect(jet, kit.parts, mask | (1 << i))
+			click(room.loadout.slot(room.size, i).get_center())
+			inspect(jet, kit.parts, mask)
+			key(keys[i])
+		mask |= 1 << group.back()
+	click(room.loadout.slot(room.size, 8).get_center())
+	inspect(jet, kit.parts, 0)
+	for code in [KEY_Q, KEY_W, KEY_R]:
+		key(code)
+	return 1 | 4 | 128
+
+
+func _eagle_profiles(fleet, jet: Node3D) -> void:
+	var selection = fleet.loadout()
+	selection.preview(jet)
+	var parts: Array = selection.kit.parts
+	for outer in [0, 1, 2]:
+		for middle in [0, 4, 8]:
+			for inner in [0, 16, 32, 64, 128]:
+				var mask: int = outer | middle | inner
+				selection.toggle(parts.size(), jet)
+				for i in parts.size():
+					if mask & (1 << i):
+						selection.toggle(i, jet)
+				check(fleet.remember_artwork(0, 0, 0, selection.masks), "Save Eagle configuration")
+				fleet.restore(game)
+				selection = fleet.loadout()
+				selection.preview(jet)
+				inspect(jet, parts, mask)
+				for i in parts.size():
+					var group := 3 if i < 2 else (12 if i < 4 else 240)
+					selection.selected = mask
+					selection.toggle(i, jet)
+					inspect(jet, parts, (mask & ~group) | ((1 << i) & ~mask))
+	for middle in [0, 4, 8]:
+		for inner in [0, 16, 32]:
+			var file := FileAccess.open(fleet.path, FileAccess.WRITE)
+			file.store_string(JSON.stringify({"us_artwork":{"Eagle":2 | middle | inner}}))
+			file.close()
+			fleet.restore(game)
+			selection = fleet.loadout()
+			selection.preview(jet)
+			inspect(jet, parts, 2 | (inner if inner else middle << 4))
+			selection.toggle(parts.size(), jet)
+			check(fleet.remember_artwork(0, 0, 0, selection.masks), "Save a clean Eagle")
+			fleet.restore(game)
+			selection = fleet.loadout()
+			selection.preview(jet)
+			inspect(jet, parts, 0)
+
+
 func test() -> void:
 	screen.size = Vector2i(1600, 900)
 	screen.use_taa = true
@@ -75,6 +138,8 @@ func test() -> void:
 		inspect(jet, parts, 0)
 		var mask := 0
 		match prefix:
+			"Eagle":
+				mask = _eagle(room, jet)
 			"Tomcat":
 				key(KEY_W)
 				key(KEY_S)
@@ -99,7 +164,7 @@ func test() -> void:
 					inspect(jet, parts, 1 << i)
 					click(room.loadout.slot(room.size, i).get_center())
 					inspect(jet, parts, 0)
-				mask = {"Falcon":21, "Hornet":42, "Eagle":25}[prefix]
+				mask = {"Falcon":21, "Hornet":42}[prefix]
 				for i in [0,2,4]:
 					key(KEYS[i + 1])
 					if mask & (1 << i):
@@ -144,12 +209,18 @@ func test() -> void:
 	click(room._slot(room.choices.find("Falcon")).get_center())
 	key(KEY_ESCAPE)
 	var file := FileAccess.open(fleet.path, FileAccess.WRITE)
-	file.store_string('{"tomcat_artwork":15,"tomcat_sparrows":true,"us_artwork":{"Falcon":3,"Falcon52":768,"Hornet":42,"Eagle":64}}')
+	file.store_string('{"tomcat_artwork":15,"tomcat_sparrows":true,"us_artwork":{"Falcon":3,"Falcon52":768,"Hornet":42,"Eagle":64,"EagleEX":80}}')
 	file.close()
 	var before := FileAccess.get_sha256(fleet.path)
 	fleet.restore(game)
 	check(fleet.us_artwork == {"Hornet":42} and fleet.tomcat_artwork == 15
 		and FileAccess.get_sha256(fleet.path) == before, "Reject overlapping or invalid pairs without rewriting the profile")
+	if expected.has("Eagle"):
+		key(KEY_TAB)
+		click(room._slot(room.choices.find("Eagle")).get_center())
+		_eagle_profiles(fleet, room.effects.get_parent())
+		click(room._slot(room.choices.find("Falcon")).get_center())
+		key(KEY_ESCAPE)
 	if expected.Falcon[0].size() == 12:
 		file = FileAccess.open(fleet.path, FileAccess.WRITE)
 		file.store_string('{"us_artwork":{"Falcon":85}}')

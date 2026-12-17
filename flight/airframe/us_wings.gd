@@ -11,15 +11,18 @@ const TIP_TILT := -.053
 const FALCON_TIP_END := 1.30472
 const HORNET_TIP_END := 1.39694
 const EAGLE_PYLONS := "res://models/local/eagle_pylons.glb"
+const EAGLE_PARTS := PARTS + ["InnerAim7", "InnerAgm88"]
+# Key by station choice, since the same model fits both side rails.
 # Starboard store centres and roll about +Z. Mirror both for the port side.
-# Move the inboard pair forward to clear the wing and the lower store.
 const EAGLE_MOUNTS := {
-	"AIM9X": Vector4(3.335, .077, 1.10, 90),
-	"AIM120": Vector4(3.387, .077, .80, 90),
-	"AIM7": Vector4(2.485, .045, -.55, -90),
-	"AGM88": Vector4(2.455, .077, -.45, -90),
-	"AGM65": Vector4(2.934, -.379, 1.40, 0),
-	"GBU24": Vector4(2.934, -.445, 1.00, 0),
+	"OuterA": ["AIM9X", Vector4(3.335, .077, 1.10, 90)],
+	"OuterB": ["AIM120", Vector4(3.387, .077, .80, 90)],
+	"MidA": ["AIM9X", Vector4(2.533, .077, 1.10, -90)],
+	"MidB": ["AIM120", Vector4(2.481, .077, .80, -90)],
+	"InnerA": ["AGM65", Vector4(2.934, -.379, 1.40, 0)],
+	"InnerB": ["GBU24", Vector4(2.934, -.445, 1.00, 0)],
+	"InnerAim7": ["AIM7", Vector4(2.934, -.377, 1.20, 0)],
+	"InnerAgm88": ["AGM88", Vector4(2.934, -.379, 1.20, 0)],
 }
 const PYLON_SCENES := {
 	"Block52": "res://models/local/falcon_blk52_pylons.glb",
@@ -92,21 +95,23 @@ static func fit(jet: Node3D, prefix: String) -> void:
 			rails = scene.instantiate()
 	# Older exports combine the tanks and saddles. Keep their original menu.
 	var separate := block52 and rails != null and rails.has_node("TankPort")
-	for i in (2 if separate else PARTS.size()):
+	var parts := EAGLE_PARTS if prefix == "Eagle" else PARTS
+	for i in (2 if separate else parts.size()):
 		var pair := Node3D.new()
-		pair.name = PARTS[i]
+		pair.name = parts[i]
 		pair.hide()
 		jet.add_child(pair)
 		var tip := i < 2 and prefix != "Eagle"
-		var station: Vector3 = STATIONS[prefix][i >> 1]
+		var station: Vector3 = STATIONS[prefix][mini(i >> 1, 2)]
+		var code: String = EAGLE_MOUNTS[parts[i]][0] if prefix == "Eagle" else CODES[i]
 		for side in [-1, 1]:
 			var mount := Node3D.new()
 			mount.name = "Port" if side < 0 else "Starboard"
 			mount.position = station * Vector3(side, 1, 1)
 			pair.add_child(mount)
-			var body := Pack.item(CODES[i])
+			var body := Pack.item(code)
 			if eagle:
-				var pos: Vector4 = EAGLE_MOUNTS[CODES[i]]
+				var pos: Vector4 = EAGLE_MOUNTS[parts[i]][1]
 				mount.position = Vector3(side * pos.x, pos.y, pos.z)
 				mount.rotation.z = deg_to_rad(side * pos.w)
 				mount.add_child(body)
@@ -153,7 +158,7 @@ static func fit(jet: Node3D, prefix: String) -> void:
 			else:
 				support.name = "Pylon"
 				support.mesh = _pylon
-				body.position.y = -(.31 + RADII[i])
+				body.position.y = -(.31 + RADII[CODES.find(code)])
 			mount.add_child(support)
 			mount.add_child(body)
 	if rails:
