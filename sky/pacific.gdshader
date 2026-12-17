@@ -133,21 +133,24 @@ void sky() {
 		}
 		vec4 bank = clouds(air,eye,d,32.0);
 		COLOR = bank.rgb + (1.0-bank.a)*air;
-		// Continue the near fog grid out to the cloud base. Sample the same
+		// Overlap the near grid for a forward-scattering halo. Sample the same
 		// projected holes along each sightline so the rays follow the sun.
-		float length_km = min(16.0,(1.35-eye.y)/max(d.y,0.01)) - 4.1;
-		float strength = smoothstep(0.52,0.95,mu)*(1.0-night)*(1.0-storm);
+		float length_km = min(16.0,(1.35-eye.y)/max(d.y,0.01)) - 0.6;
+		float strength = smoothstep(0.32,0.94,mu)*(1.0-night)*(1.0-storm);
+		strength *= smoothstep(-0.02,0.08,d.y)*smoothstep(0.0,0.11,sun.y);
 		if (length_km > 0.0 && strength > 0.0) {
 			float rays = 0.0;
+			int taps = clamp(samples / 2, 8, 18);
 			float jitter = 0.41 + 0.18*textureLod(field,d.xy*5.79,0.0).b;
-			for (int i=0; i<14; i++) {
-				float t = 4.1 + (float(i)+jitter)*length_km/14.0;
+			for (int i=0; i<taps; i++) {
+				float t = 0.6 + (float(i)+jitter)*length_km/float(taps);
 				rays += beam(eye+d*t,sun,drift);
 			}
 			vec3 tint = mix(vec3(0.87,0.93,1.0),vec3(1.0,0.65,0.24),dusk);
-			strength *= smoothstep(-0.02,0.08,d.y)*smoothstep(0.0,0.1,sun.y);
-			COLOR *= 1.0 - 0.29*strength*smoothstep(0.0,5.0,length_km);
-			COLOR += tint*rays*length_km*0.009*strength;
+			float haze_depth = strength * (1.0 - exp(-0.28 * length_km));
+			float transmission = rays / float(taps);
+			COLOR *= 1.0 - 0.68 * haze_depth * (1.0 - transmission);
+			COLOR += tint * transmission * haze_depth * 1.65;
 		}
 		ALPHA = (1.0-bank.a)*(1.0-occlusion);
 	} else {

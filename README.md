@@ -87,7 +87,8 @@ Try a bank in wet weather for denser condensation.
   [Districts](scenery/buildings/README.md) includes the new courtyards
   and street furniture. In rain, nearby roads reflect pools of light.
 - **Clouds:** start above the clouds with **4** and descend through the lower
-  layer. Switch to rain with **B** for a moving weather front. The distant
+  layer, or climb into the upper deck. Both buffet the jet, even in fair
+  weather. Switch to rain with **B** for a moving weather front. The distant
   ridges are a scenic backdrop, not new surveyed terrain.
 
 - **Golden Gate:** start with **Space**, then press **X** for a ground
@@ -110,6 +111,11 @@ Press **0** for SFO at dusk. Hold **S** from the start for the assisted
 arcade descent. Press **I** to see rain track across the canopy, then **I**
 again to watch the wheels throw spray. The score appears on touchdown.
 **R** retries the challenge. **K** cycles Balanced → Ultra → Performance.
+
+In rain and storms, wind changes direction over time and with altitude.
+On final, the HUD shows which side the crosswind comes **from**. For a
+manual landing, point slightly into the wind to stay over the centerline
+and straighten just before touchdown. Assistance does this for you.
 
 [Rain on the canopy](docs/rain_glass.png) · [Wet rollout](docs/rollout.png) · [Flight map](docs/tour_map.png) · [Strait circuit](docs/sightseeing.png)
 
@@ -288,7 +294,8 @@ hills and Pacific.
 
 ## Verification
 
-After import, run `godot --headless -s tests/flight.gd` for motion and
+After import, run `godot --headless -s tests/flight.gd` for motion,
+`godot --headless -s tests/wind.gd` for cloud turbulence and crosswind landings, and
 `godot --headless -s tests/scene.gd` for routes, elevation, camera modes,
 lighting, contact and recovery. Run `godot --headless -s tests/buildings.gd`
 and `godot --headless -s tests/terrain.gd` for landmark contact and texture

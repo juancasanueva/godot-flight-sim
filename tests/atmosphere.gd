@@ -43,6 +43,23 @@ func test() -> void:
 
 	sky.set_day(264)
 	sky.set_weather(1)
+	var dry := 0
+	var downpour := 0
+	var flank := Vector3.ZERO
+	for x in range(-3600,3601,100):
+		var pt := Vector3(x,0,0)
+		var water: float = sky.local_rain_at(pt)
+		if water == 0:
+			dry += 1
+		elif water > 0.4:
+			downpour += 1
+		elif water > 0.1 and water < 0.3:
+			flank = pt
+	check(dry >= 5 and downpour >= 5, "Dry breaks and downpours within one front")
+	check(flank != Vector3.ZERO and is_equal_approx(sky.local_rain_at(flank),
+		sky.local_rain_at(flank+Vector3(160,1000,-60))), "Continuous tilted rain column")
+	check(sky.local_rain_at(flank+Vector3(256,1600,-96)) == 0, "Rain tapers into the cloud base")
+	check(sky.local_rain_at(Vector3(12200,146,23759)) > 0.1, "Dusk arrival starts in rain")
 	check(is_equal_approx(sky.rain_at(Vector3.ZERO),0.55*0.78), "Existing rain band for flight handling")
 	var peak := 0.0
 	var low := 1.0
@@ -52,7 +69,10 @@ func test() -> void:
 		low = minf(low,wet)
 	check(peak-low > 0.32, "Distinct shower cores and gaps")
 	var source: float = sky.shower_at(Vector3.ZERO)
+	var edge: float = sky.local_rain_at(flank)
 	sky._process(10)
+	check(is_equal_approx(edge,sky.local_rain_at(flank-Vector3(130,0,0)))
+		and not is_equal_approx(edge,sky.local_rain_at(flank)), "Rain edge travels with the curtain")
 	check(is_equal_approx(source,sky.shower_at(Vector3(-130,0,0))), "Shear follows the low deck")
 	for mat in [sky.curtain,sky.marine,sky.atmosphere,sky.cloud_tops]:
 		check(mat.get_shader_parameter("drift") == sky.drift, "Synchronized fog, clouds and showers")

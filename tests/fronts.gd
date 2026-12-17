@@ -72,16 +72,19 @@ func gpu_budget(game: Flight) -> void:
 func weather_pass(sky) -> void:
 	sky.seek_weather(0,7,1,true)
 	var wet: float = sky.precipitation_at(Vector3.ZERO)
+	check(sky.local_rain_at(Vector3.ZERO) > 0 and sky.local_rain_at(Vector3(-600,0,0)) == 0, "Rain and a nearby dry break")
 	sky.visibility_at(Vector3.ZERO)
 	var haze: float = sky.env.fog_density
 	var light: float = sky.sunlight.light_energy
 	check(sky.front_at(Vector3.ZERO) > 0.9 and sky.front_at(Vector3(9000,0,0)) < 0.1, "Bay-wide front")
+	await capture("showers")
 	sky.seek_weather(700,7,1,true)
 	sky.visibility_at(Vector3.ZERO)
 	check(sky.rain_at(Vector3.ZERO) > wet*0.5, "Weather visuals do not scale the arcade wind band")
 	check(sky.precipitation_at(Vector3.ZERO) < wet*0.45 and sky.env.fog_density < haze, "Clearing behind the front")
 	check(sky.sunlight.light_energy > light, "Sun returns in the wake of a front")
 	check(is_equal_approx(sky.precipitation_at(Vector3(-9100,0,0)),wet), "Advection with the lower deck")
+	check(sky.local_rain_at(Vector3(-9700,0,0)) == 0, "The dry break travels with the showers")
 	sky.seek_weather(0,7,0,false)
 	check(not sky.rain.visible and not sky.env.volumetric_fog_enabled and sky.precipitation_at(Vector3.ZERO) == 0, "Manual fair reset")
 	await capture("ridges")

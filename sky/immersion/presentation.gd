@@ -2,6 +2,7 @@ extends Node3D
 ## Presentation follows the rendered subject (including replay) and camera,
 ## without taking ownership of flight integration or the simulation clock.
 
+const Wind := preload("res://flight/wind.gd")
 var game: Node3D
 var wind := Vector3.ZERO
 var wetness := 0.0
@@ -77,9 +78,8 @@ func update(dt: float) -> void:
 	var p: Vector3 = game.jet.global_position
 	var speed: float = game.cinema.proxy.speed if game.cinema.replay else game.plane.speed
 	sky.visibility_at(game.camera.global_position)
-	var rain: float = sky.precipitation_at(p)
-	var phase: float = sky.drift + p.x*0.0013 + p.z*0.003
-	wind = sky.rain_at(p) * Vector3(-7-3*sin(phase*1.7), 2*sin(phase*5.2)+sin(phase*13), 4+2*cos(phase))
+	var rain: float = sky.local_rain_at(game.camera.global_position)
+	wind = Wind.new(sky,p).velocity
 	sky.drops.set_shader_parameter("intensity", rain*0.88)
 	if rain > 0:
 		var streak: Vector3 = wind + game.jet.global_basis.z * speed
@@ -87,7 +87,7 @@ func update(dt: float) -> void:
 	# Integrate distance, not speed*TIME: acceleration must never teleport drops.
 	travel += dt*(0.053 + speed*0.0034)
 	game.panel.glass.set_shader_parameter("travel", travel)
-	game.panel.glass.set_shader_parameter("rain", rain*(1-smoothstep(1310,2140,p.y)))
+	game.panel.glass.set_shader_parameter("rain", sky.local_rain_at(p))
 	_runway(p,speed)
 	_camera(dt,speed)
 

@@ -214,6 +214,7 @@ func update_lighting(flash := 0.0) -> void:
 	env.glow_intensity = lerpf(0.64,0.78,night)
 	env.glow_bloom = 0.023*(1-night)
 	shafts.set_shader_parameter("strength", (1-night)*(1-storm)*smoothstep(0,0.11,direction.y))
+	shafts.set_shader_parameter("storm", storm)
 	marine.set_shader_parameter("inflow", 1.0 - 0.62*warmth*(1.0-night)*(1.0-storm))
 	curtain.set_shader_parameter("bow", (1.0-night)*smoothstep(0.0,0.09,direction.y) if condition == 1 else 0.0)
 	for material in [atmosphere, ocean, cloud_tops, curtain]:
@@ -312,7 +313,7 @@ func noise_field() -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 # Sample the four packed RG texels used by cover.gdshaderinc. This runs at
-# the eye only, inside one of the two decks; never read back the GPU texture.
+# the camera and aircraft; never read back the GPU texture.
 func _noise(p: Vector3) -> float:
 	var i := Vector3i(p.floor())
 	var f := p - p.floor()
@@ -340,7 +341,18 @@ func rain_at(world: Vector3) -> float:
 	return storm*(0.78 + 0.22*sin(p.x*2.7 + p.z*1.3 + sin(p.z*2.2)))
 
 func precipitation_at(world: Vector3) -> float:
+	# Broad moisture persists on pavement and in humid air between cells.
 	return rain_at(world)*lerpf(0.15,1.0,front_at(world))
+
+func local_rain_at(world: Vector3) -> float:
+	if storm == 0 or world.y >= 1590:
+		return 0
+	# Trace the slanted column back to its source at cloud base. Mirror
+	# showers.gdshader: weak parts of a bank need not rain at the surface.
+	var source := world + Vector3(0.16,0,-0.06)*(1350-world.y)
+	var cell := shower_at(source)/storm
+	var core := smoothstep(0.15,0.31,cell)*(0.22+0.78*cell)
+	return storm*core*(1.0-smoothstep(1180,1590,world.y))
 
 # Embedded cells sweep west with the low deck. Mirror rain_band in cover.gdshaderinc.
 func shower_at(world: Vector3) -> float:
@@ -358,7 +370,7 @@ func visibility_at(eye: Vector3) -> void:
 	local_front = front_at(eye)
 	var height := maxf(0,eye.y)
 	haze_factor = 0.19 + 0.58*exp(-height/2400) + 0.23*exp(-height/380)
-	cloud_amount = smoothstep(0.01,0.65,_cloud(eye))
+	cloud_amount = cloud_at(eye)
 	_apply_visibility()
 
 func _apply_visibility() -> void:
@@ -368,6 +380,9 @@ func _apply_visibility() -> void:
 	env.fog_density = (0.000046 + aerosol*0.000122)*haze_factor + cloud_amount*0.004
 	var mist := Color("b9cada").lerp(Color("344366"),night_amount)
 	env.fog_light_color = haze.lerp(mist, cloud_amount*0.75)
+
+func cloud_at(world: Vector3) -> float:
+	return smoothstep(0.01,0.65,_cloud(world))
 
 # Mirror the density profiles in clouds.gdshaderinc, including gaps and wind shear.
 func _cloud(world: Vector3) -> float:

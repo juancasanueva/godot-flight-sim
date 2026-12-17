@@ -34,26 +34,32 @@ void fragment() {
 	float far_km = min(limit,max(bounds.x,bounds.y));
 	if (far_km <= near_km) { discard; }
 
-	// The same moving cells feed the cloud belly, canopy and surface.
-	// Tilt the column downwind and feather it into the low deck.
 	// Keep the sample lattice fixed as depth changes. Stretching a small
 	// set of jittered taps to each surface makes the horizon shimmer.
 	float ds = 0.5;
 	float column = 0.0;
 	for (int i=0; i<24; i++) {
-		float t = near_km + (float(i)+0.5)*ds;
-		if (t > far_km+0.25) { break; }
+		float start = near_km + float(i)*ds;
+		if (start >= far_km) { break; }
+		float span = ds*smoothstep(0.0,ds,far_km-start);
+		float t = start + 0.5*ds;
 		vec3 p = eye + dir*t;
-		vec2 q = p.xz + vec2(drift*0.013,0.0) + vec2(0.16,-0.06)*p.y;
-		float core = smoothstep(0.48,0.96,rain_band(q))*mix(0.15,1.0,front_strength(q));
-		float veil = noise3(vec3(q.x*6.0,p.y*0.45,q.y*6.0));
+		// Mirror local_rain_at: the shower starts at the cloud belly
+		// and falls west with the nearby streaks.
+		vec2 q = p.xz + vec2(drift*0.013,0.0) + vec2(0.16,-0.06)*(1.35-p.y);
+		float cell = rain_band(q)*mix(0.15,1.0,front_strength(q));
+		if (cell <= 0.15) { continue; }
+		float core = smoothstep(0.15,0.31,cell)*(0.22+0.78*cell);
 		float base = 1.0-smoothstep(1.18,1.59,p.y);
-		float weight = smoothstep(-0.25,0.25,far_km-t);
-		column += weight*core*(0.28+1.25*veil)*base*(1.0-smoothstep(6.0,12.0,t));
+		// Stretched filaments inside broader veils. Only the detail falls;
+		// the footprint stays attached to the drifting cloud bank.
+		float veil = noise3(vec3(q.x*6.0,p.y*0.45,q.y*6.0));
+		float strands = noise3(vec3(q.x*32.0,p.y*1.1+drift*0.023,q.y*32.0));
+		float density = 0.22 + 1.55*smoothstep(0.22,0.81,veil*0.66+strands*0.34);
+		column += span*core*core*density*base*(1.0-smoothstep(6.0,12.0,t));
 	}
-	column *= ds;
 	float facing = dot(dir,sun);
-	float opacity = 1.0-exp(-column*storm*0.49);
+	float opacity = 1.0-exp(-column*storm*0.68);
 	vec3 tint = mix(vec3(0.18,0.24,0.34),vec3(0.038,0.057,0.093),smoothstep(-0.75,0.45,facing));
 	tint *= (1.0-0.90*night)*(1.0-0.48*storm);
 	tint += vec3(0.22,0.31,0.49)*flash;

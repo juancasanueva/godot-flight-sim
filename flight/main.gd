@@ -2,6 +2,7 @@ extends Node3D
 
 enum { READY, FLYING, PAUSED, CRASH, LIMIT }
 const Deck := preload("res://flight/deck.gd")
+const Wind := preload("res://flight/wind.gd")
 const LAUNCH := 12
 const RECOVERY := 13
 const STARTS := [
@@ -460,10 +461,12 @@ func _physics_process(dt: float) -> void:
 		throttle = pad.power()
 	effects.trim.pedals = move_toward(effects.trim.pedals, stick.z, dt * 5.0)
 	var previous := plane.position
+	var wind := Wind.new(weather, previous)
 	if not deck.drive(plane, dt, stick, throttle):
-		runway.step(plane, dt, stick, throttle)
-		if not (runway.rolling or runway.assist or runway.hard_contact):
-			plane.position += presentation.wind * dt
+		if not runway.rolling:
+			plane.roll += wind.roll_rate * dt
+			plane.pitch += wind.pitch_rate * dt
+		runway.step(plane, dt, stick, throttle, wind.velocity)
 	deck.contact(plane, previous)
 	carrier.advance(deck, plane.position, dt)
 	place_jet()
@@ -481,7 +484,7 @@ func _physics_process(dt: float) -> void:
 		elif clearance < 2.0:
 			p.y = bay.height_at(p.x, p.z)
 		var sea := not runway.hard_contact and p.y == 0.0
-		impact.ignite(p, plane.yaw, sea, presentation.wind, weather.night_amount)
+		impact.ignite(p, plane.yaw, sea, wind.velocity, weather.night_amount)
 	elif p.x < -9900 or p.x > 21000 or p.z < -16000 or p.z > 30000 or p.y > 5800:
 		state = LIMIT
 	if state == FLYING:

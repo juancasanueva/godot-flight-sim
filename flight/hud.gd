@@ -124,6 +124,10 @@ func _draw() -> void:
 		elif game.route in [6,9] and plane.position.y < 240:
 			var help := "Hold S   Assisted landing" if not game.runway.assist else "LANDING ASSIST    /    Steer to cancel"
 			label_at(Vector2(x,y-112),help,18,GOLD,true,true)
+			var knots := roundi(game.runway.crosswind(game.presentation.wind)*1.94384)
+			if knots != 0:
+				var cue := "CROSSWIND    %d KT FROM %s" % [absi(knots), "LEFT" if knots > 0 else "RIGHT"]
+				label_at(Vector2(x,y-84),cue,15,CLOUD,true,true)
 		elif game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
 		if game.clock < 10:

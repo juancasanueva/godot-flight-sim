@@ -29,15 +29,17 @@ streaks below the cloud deck. In storms, a forked discharge illuminates a
 nearby patch of the clouds and changes the light on the scene; a synthesized
 rumble follows. The first strike is one second after selection.
 
-Fly east across the Bay in rain to leave the darker cloud bank. A curved
-front travels west with the low deck at 13 m/s. Sunlight, haze, cloud cover
-and rain intensity change together. Rain and thunderstorm modes retain
-light drizzle in the gaps; fair mode stays dry.
-`atmosphere/showers.gdshader` integrates the slanted columns out to 12 km,
-stopping at opaque geometry. The broader rain bands still drive gusts,
-turbulence, runway wetness and nearby precipitation; fair weather restores still air. In cockpit view
-(`I`), beads stick to the glass as you turn your head and slide faster at
-speed. In the chase view, watch for wheel spray during the ground roll.
+Fly east from the Golden Gate in rain. Look for slanted curtains below
+the darker clouds and dry breaks between showers. The front and its cells
+travel west with the low deck at 13 m/s. In cockpit view (`I`), beads stick
+to the glass as you turn your head and slide faster at speed.
+
+`local_rain_at` samples the same tilted cells as
+`atmosphere/showers.gdshader`, which integrates the curtains out to 12 km
+or the first opaque surface. Nearby streaks follow the camera's location;
+canopy rain follows the aircraft. Runway wetness still follows the broader
+rain band, so the pavement stays wet through a break in the showers.
+In chase view, watch for wheel spray during the ground roll.
 The wet asphalt shader projects the runway and taxiway lamps onto the
 water film instead of rendering a second view of the airport.
 
@@ -59,9 +61,12 @@ edges catch a silver lining that warms at sunset.
 Haze thins rapidly above the marine layer. Two procedural inland ridges
 extend the horizon beyond the terrain. Their summits and sunlit folds
 are not surveyed or collidable.
-Sunbeams use the same moving shadow field as the ocean and
-terrain, including the southern peninsula around SFO. A fog volume handles the first 4.1 km and occlusion by nearby
-geometry; the half-resolution sky integrates the more distant shafts.
+Sunbeams project the moving cloud density at 1.69 and 2.12 km along the
+sun direction, including the extra cover over showers. The near fog volume
+stops at solid surfaces. The half-resolution sky integrates forward scattering
+from 600 m to the cloud base (up to 16 km) with
+8–18 samples per ray depending on the current cloud budget. Try looking
+west under a broken deck before sunset; fully overcast storms suppress the rays.
 For local visibility, the camera samples the same packed noise and deck
 profiles on the CPU. Keep `weather.gd`, `cover.gdshaderinc` and
 `clouds.gdshaderinc` in sync.
@@ -90,7 +95,8 @@ Performance skips the cloud and terrain traces.
 Run `godot --headless -s tests/sky_live.gd` for depth-pass culling during replay
 and `godot --headless -s tests/fronts.gd` for the front, both cloud decks,
 weather replay and adaptive sample limits. Set `BAY_CAPTURE` to an existing
-directory and omit `--headless` to save views inside each deck and at dawn.
+directory and omit `--headless` to save views of the rain curtains, each
+cloud deck and the dawn ridges.
 After importing, run `godot --headless -s tests/bay_cinema.gd` to check
 the terrain grids, elevated traffic, reflected textures and SFO shadow
 bindings. Run `godot --headless -s tests/atmosphere.gd` for seasonal

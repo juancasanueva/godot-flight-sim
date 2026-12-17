@@ -23,6 +23,16 @@ func run() -> void:
 	root.add_child(weather)
 	weather.set_process(false)
 	weather.light_ground(bay.ground, bay.peninsula)
+	weather.seek_weather(90, 12, 1, true)
+	check(weather.shafts.get_shader_parameter("storm") == weather.storm
+		and weather.shafts.get_shader_parameter("field") == weather.atmosphere.get_shader_parameter("field")
+		and weather.shafts.get_shader_parameter("drift") == 90.0,
+		"Near shafts project the same moving rain-cloud gaps as the sky")
+	for state in [[23, 0], [12, 2]]:
+		weather.seek_weather(90, state[0], state[1], true)
+		check(weather.shafts.get_shader_parameter("strength") == 0.0, "No rays at night or in a thunderstorm")
+	weather.seek_weather(0, 12, 0, true)
+	check(weather.shafts.get_shader_parameter("strength") > 0.9, "Fair daylight restores sunbeams")
 
 	# Zoom-16 over the southern city, where the base photo is coarser.
 	camera.position = Vector3(34 * 256, 0, 60 * 256) * (bay.PIXEL / 16)
