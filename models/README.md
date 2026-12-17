@@ -5,6 +5,21 @@ with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.
 
+## Flight crew
+
+The aircraft exports supply seat and neck pivots. At runtime, the flight rig
+uses the suit and helmet meshes from `aircrew.glb` in every seat, including
+the bundled F-16. Existing local aircraft need no reimport. In the hangar,
+press **2** for the canopy view and **U** to show or hide the crew.
+
+Open `source/Aircrew.blend` to edit the model. To regenerate both the Blender
+source and GLB from the project root (overwrites manual edits):
+
+```sh
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/aircrew.py
+godot --headless --import
+```
+
 ## Hangar ground service
 
 `service.glb` contains the ground crew, tow tractor, scissor lift and linked

@@ -14,6 +14,7 @@ func _initialize() -> void:
 
 
 func _test() -> void:
+	check_aircrew()
 	var jet := preload("res://models/jet.glb").instantiate()
 	root.add_child(jet)
 	var effects = preload("res://flight/effects.gd").new()
@@ -77,3 +78,32 @@ func _test() -> void:
 	bay.free()
 	print("Flight rig: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+
+func check_aircrew() -> void:
+	const Aircraft := preload("res://flight/airframe/aircraft.gd")
+	var rigs := [preload("res://models/jet.glb").instantiate()]
+	for aircraft in Aircraft.available():
+		rigs.append(Aircraft.create(aircraft))
+	var crew := preload("res://models/aircrew.glb").instantiate()
+	for model in rigs:
+		root.add_child(model)
+		var seats := [model.get_node("Pilot")]
+		var heads := [model.get_node("Helmet")]
+		if model.has_node("RearPilot"):
+			seats.append(model.get_node("RearPilot"))
+			heads.append(model.get_node("RearHelmet"))
+		var necks := []
+		for i in seats.size():
+			necks.append(heads[i].position - seats[i].position)
+		model.add_child(preload("res://flight/effects.gd").new())
+		for i in seats.size():
+			var body: MeshInstance3D = seats[i]
+			var helmet: MeshInstance3D = heads[i]
+			check(helmet.get_parent() == body and helmet.position.is_equal_approx(necks[i]),
+				"Detailed crew retain the aircraft's neck pivot")
+			check(body.mesh == crew.get_node("FlightSuit").mesh and
+				helmet.mesh == crew.get_node("FlightHelmet").mesh,
+				"All seats use the shared Blender suit and helmet")
+		model.free()
+	crew.free()

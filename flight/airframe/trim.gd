@@ -35,11 +35,20 @@ var helmet: Node3D
 var elapsed := 0.0
 var squat := 0.0
 
+
+# Reuse the exported neck pivot, including in previously imported aircraft.
+func _fit_seat(body: MeshInstance3D, head: MeshInstance3D, crew: Node3D) -> void:
+	body.mesh = crew.get_node("FlightSuit").mesh
+	head.mesh = crew.get_node("FlightHelmet").mesh
+	head.reparent(body)
+
+
 func _ready() -> void:
 	var jet := get_node("../..")
+	var crew := preload("res://models/aircrew.glb").instantiate()
 	pilot = jet.get_node("Pilot")
 	helmet = jet.get_node("Helmet")
-	helmet.reparent(pilot)
+	_fit_seat(pilot, helmet, crew)
 	joints.shader = preload("res://flight/airframe/surfaces.gdshader")
 	glass.shader = preload("res://flight/airframe/bubble.gdshader")
 	for prefix in Aircraft.PATHS:
@@ -51,8 +60,20 @@ func _ready() -> void:
 	twin = two_seats or airframe == "Flanker"
 	if two_seats:
 		var rear := jet.get_node("RearPilot")
-		jet.get_node("RearHelmet").reparent(rear)
+		_fit_seat(rear, jet.get_node("RearHelmet"), crew)
+		# Seat the longer suit against the cushions and clear the head boxes.
+		match airframe:
+			"Eagle":
+				pilot.position += Vector3(0, -.035, .064)
+				rear.position.z += .035
+			"Tomcat":
+				pilot.position.z -= .115
+				rear.position.z -= .045
+			"Hornet":
+				pilot.position.z -= .026
+				rear.position.z -= .026
 		rear.reparent(pilot)
+	crew.free()
 	closed_covers = jet.get_node_or_null(airframe + "Closed")
 	local_body = jet.has_node(airframe + "Body")
 	if local_body:
