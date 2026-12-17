@@ -53,9 +53,14 @@ On the F/A-18F, **Y** folds or unfolds the wings. They unfold for departure.
 Press **U** to show or hide the pilots in the hangar, **O** to lift the canopy,
 **T** to cycle studio lighting or **F** to hide
 the interface. **J** saves a clean hangar photo. Press **F** again to return.
-Look for the moving tug, crew and lift behind the aircraft.
-**Space** starts the cinematic departure; press it again to skip. **Esc**
-backs out. For an immediate flight, use **Space** on the normal start screen.
+
+Press **V** to walk around the jet at eye level. Move with **WASD**, hold
+**Shift** for a faster pace and drag to look around. Press **V** again to orbit.
+Watch the mechanic work on the right main wheel. **G** clears or returns
+the service crew, boarding ladder and wheel chocks.
+
+From the start screen hangar, **Space** clears the aircraft and cuts to
+the turbines as they spin up. Press again to skip. **Esc** cancels. For an immediate flight, use **Space** on the normal start screen.
 
 In flight, **G** starts the [flyby reel](flight/director/README.md).
 **Shift+G** cuts to the next shot. **Tab** lets you inspect the aircraft

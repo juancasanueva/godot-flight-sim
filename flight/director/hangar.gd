@@ -5,6 +5,9 @@ signal closed(launch: bool)
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Hud := preload("res://flight/hud.gd")
 const DURATION := 5.8
+const CLEAR_TIME := 1.65
+const IGNITION := 1.8
+const DEPARTURE := 3.8
 const EAGLE_LIFT := .32
 const VIEWS := ["Airframe","Canopy","Gear","Exhaust","Loadout"]
 const FOCUS := [Vector3(0,.1,0),Vector3(0,.66,-3.73),Vector3(.78,-1.23,.54),Vector3(0,.07,5.94),Vector3(0,-.38,0)]
@@ -12,7 +15,13 @@ const ANGLES := [Vector2(-2.28,.215),Vector2(-2.06,.32),Vector2(1.0,.04),Vector2
 const DISTANCE := [21.0,5.4,6.3,6.4,17.8]
 var screen := SubViewport.new()
 var stage := preload("res://flight/director/stage.gd").new()
+var boarding := preload("res://flight/director/boarding.gd").new()
+var maintenance := preload("res://flight/director/maintenance.gd").new()
+var turbines := preload("res://flight/director/turbines.gd").new()
+var servicing := true
+var service_amount := 1.0
 var camera := Camera3D.new()
+var walk := preload("res://flight/director/walkaround.gd").new()
 const Effects := preload("res://flight/effects.gd")
 var effects: Effects
 var choices := Aircraft.available()
@@ -40,7 +49,7 @@ var message := ""
 var notice_until := 0.0
 const Canopy := preload("res://flight/director/canopy.gd")
 var hinge: Canopy
-# Opening camera, tail camera and final pass per airframe.
+# Canopy angle, engine dolly side and final pass per airframe.
 const SHOTS := {
 	"Falcon":[-2.28,.42,1.93],
 	"Hornet":[2.23,-.76,-1.68],
@@ -60,6 +69,9 @@ func _ready() -> void:
 	screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(screen)
 	screen.add_child(stage)
+	stage.add_child(boarding)
+	stage.add_child(maintenance)
+	stage.add_child(turbines)
 	screen.add_child(camera)
 	_display("Falcon")
 	camera.near = .055
@@ -103,6 +115,9 @@ func _display(airframe: String) -> void:
 		gear.position.y -= EAGLE_LIFT
 		for leg in gear.get_children():
 			leg.door.position.y -= EAGLE_LIFT
+	boarding.fit(effects.trim)
+	maintenance.fit(effects.trim)
+	turbines.fit(effects)
 	stage.place_shadows(gear.get_node("NoseGear/Wheel").global_position,
 		gear.get_node("StarboardGear/Wheel").global_position, 0.42 if effects.trim.airframe == "Hornet" else 0.0)
 	effects.set_livery(get_parent().fleet.paint_for(effects.trim.airframe,livery))
@@ -133,6 +148,8 @@ func open(index: int) -> void:
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	show()
 	photo = false
+	servicing = true
+	service_amount = 1.0
 	message = ""
 	canopy_open = false
 	folded = false
@@ -148,6 +165,7 @@ func open(index: int) -> void:
 	advance(1)
 
 func _close(launch: bool) -> void:
+	walk.active = false
 	sound.stop()
 	hide()
 	starting = false
@@ -156,6 +174,7 @@ func _close(launch: bool) -> void:
 	closed.emit(launch)
 
 func _select(index: int) -> void:
+	walk.active = false
 	view = index
 	angles = ANGLES[view]
 	if effects.trim.airframe in ["Tomcat", "Flanker"] and view == 2:
@@ -169,6 +188,8 @@ func _start() -> void:
 		return
 	canopy_open = false
 	folded = false
+	walk.active = false
+	servicing = false
 	starting = true
 	elapsed = 0
 	if not effects.sound.stream:
@@ -220,11 +241,29 @@ func _save_photo() -> void:
 	notice_until = elapsed + 2.0
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		walk.keys.clear()
+
+
 func handle(event: InputEvent) -> void:
+	if walk.active and walk.handle(event):
+		return
 	if not starting and event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_V:
+				if walk.active:
+					walk.active = false
+				else:
+					if view == loadout.VIEW:
+						_select(0)
+					walk.enter(effects.trim)
+				return
 			KEY_O:
 				canopy_open = not canopy_open
+				return
+			KEY_G:
+				servicing = not servicing
 				return
 			KEY_Y:
 				if effects.trim.airframe == "Hornet":
@@ -248,6 +287,9 @@ func handle(event: InputEvent) -> void:
 				KEY_ESCAPE, KEY_TAB: photo = false
 				KEY_1,KEY_2,KEY_3,KEY_4: _select(event.keycode-KEY_1)
 			return
+	if walk.active and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		walk.active = false
+		return
 	if photo and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		return
 	if not starting and not photo and loadout.available and _loadout_input(event):
@@ -270,7 +312,7 @@ func handle(event: InputEvent) -> void:
 					if _slot(i).has_point(event.position):
 						_pick(i)
 						return
-		elif not starting and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		elif not starting and not walk.active and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			zoom = clampf(zoom * (0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.11),.52,1.37)
 	elif not starting and event is InputEventMouseMotion and event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT):
 		angles.x -= event.relative.x*.006
@@ -279,6 +321,12 @@ func handle(event: InputEvent) -> void:
 func advance(dt: float) -> void:
 	elapsed += dt
 	stage.service.advance(dt)
+	service_amount = move_toward(service_amount, float(servicing), dt / CLEAR_TIME)
+	boarding.pose(service_amount)
+	maintenance.advance(dt, service_amount)
+	var spool := maxf(elapsed - IGNITION, 0) if starting else 0.0
+	turbines.pose(spool)
+	effects.pose_nozzles(.65 * smoothstep(0, 2.5, spool))
 	lift = move_toward(lift, float(canopy_open), dt)
 	var travel := smoothstep(0.0, 1.0, lift)
 	hinge.rotation.x = .51 * travel
@@ -322,33 +370,37 @@ func advance(dt: float) -> void:
 			_close(true)
 			return
 		stage.reveal(elapsed)
-		sound.pitch_scale = .48 + .9*smoothstep(0,5,elapsed)
-		sound.volume_db = lerpf(-36,-5,smoothstep(0,4.7,elapsed))-35*smoothstep(5,5.8,elapsed)
-		# Three editorial cuts: a rack of lights over closing glass, the tail
-		# silhouetted against the opening doors, then a low tracking pass.
-		if elapsed < 1.8:
-			focus = canopy + Vector3.UP*travel*.56
-			arm = Vector2(shots[0]+.28*elapsed,.28)
-			distance = DISTANCE[1]*(1.0 if effects.trim.airframe == "Falcon" else 1.26)-.45*elapsed
-		elif elapsed < 3.8:
-			focus = Vector3(0,.36,1)
-			arm = Vector2(shots[1]-.12*(elapsed-1.8),.12)
-			distance = 21-2*(elapsed-1.8)
+		sound.pitch_scale = .48 + .9 * smoothstep(0, 3.3, spool)
+		sound.volume_db = lerpf(-36, -5, smoothstep(0, 2.7, spool)) - 35*smoothstep(5, DURATION, elapsed)
+		if elapsed < IGNITION:
+			focus = canopy + Vector3(0, -.62 + travel*.56, .35)
+			arm = Vector2(shots[0] + .28*elapsed, .17)
+			distance = DISTANCE[1] * (1.55 if effects.trim.twin else 1.35) - .45*elapsed
+		elif elapsed < DEPARTURE:
+			focus = turbines.center
+			lens = turbines.fov
 		else:
 			focus = FOCUS[0]
-			arm = Vector2(shots[2]+signf(shots[2])*.47*(elapsed-3.8),.088)
-			distance = 22-2*(elapsed-3.8)
-	var offset := Basis(Vector3.UP,arm.x)*Basis(Vector3.RIGHT,-arm.y)
-	var position3 := focus + offset.z*distance
-	position3.y = clampf(position3.y,-1.72,9.3)
-	position3.x = clampf(position3.x,-18.5,18.5)
-	position3.z = clampf(position3.z,-21.5,21.5)
-	var blend := 1.0 if starting else 1-exp(-12*dt)
-	camera.position = camera.position.lerp(position3,blend)
-	camera.basis = camera.basis.slerp(Basis.looking_at(focus-position3),blend).orthonormalized()
-	camera.fov = lens / clampf(size.aspect()/1.6,.6,1)
+			arm = Vector2(shots[2] + signf(shots[2])*.47*(elapsed-DEPARTURE), .088)
+			distance = 22 - 2*(elapsed-DEPARTURE)
+	if walk.active:
+		var worker := maintenance.worker.global_position
+		walk.advance(camera, dt, service_amount > 0, Vector2(worker.x, worker.z))
+	else:
+		var offset := Basis(Vector3.UP,arm.x)*Basis(Vector3.RIGHT,-arm.y)
+		var position3 := focus + offset.z*distance
+		if starting and elapsed >= IGNITION and elapsed < DEPARTURE:
+			var dolly := smoothstep(IGNITION, DEPARTURE, elapsed)
+			var side: float = SHOTS[effects.trim.airframe][1]
+			position3 = turbines.eye.lerp(focus, .1*dolly) + Vector3(.35*side, .08, 0)*dolly
+		position3.y = clampf(position3.y,-1.72,9.3)
+		position3.x = clampf(position3.x,-18.5,18.5)
+		position3.z = clampf(position3.z,-21.5,21.5)
+		var blend := 1.0 if starting else 1-exp(-12*dt)
+		camera.position = camera.position.lerp(position3,blend)
+		camera.basis = camera.basis.slerp(Basis.looking_at(focus-position3),blend).orthonormalized()
+		camera.fov = lens / clampf(size.aspect()/1.6,.6,1)
 	effects.trim.update(dt,true,0,false)
-	effects.pose_nozzles(.65 * smoothstep(.35, 2.7, elapsed) if starting else 0.0)
 	if effects.trim.airframe == "Hornet":
 		fold = move_toward(fold, float(folded), dt / 2.2)
 		effects.trim.pose(0, 0, 160, .5, smoothstep(0, 1, fold))
@@ -372,7 +424,7 @@ func _overlay() -> void:
 		ui.draw_rect(Rect2(0,0,size.x,69),Color.BLACK)
 		ui.draw_rect(Rect2(0,y-69,size.x,69),Color.BLACK)
 		ui.draw_rect(Rect2(0,y-69,size.x*elapsed/DURATION,2),Hud.GOLD)
-		_text(Vector2(48,y-28),"BAY  FLIGHT      /      " + ["POWER","DOORS","DEPARTURE"][int(elapsed>=1.8)+int(elapsed>=3.8)],17,Hud.GOLD,true)
+		_text(Vector2(48,y-28),"BAY  FLIGHT      /      " + ["GROUND CLEAR","ENGINE START","DEPARTURE"][int(elapsed>=IGNITION)+int(elapsed>=DEPARTURE)],17,Hud.GOLD,true)
 		_text(Vector2(size.x-208,y-28),"SPACE    Skip",17,Hud.CLOUD)
 		return
 	var shade: Texture2D = get_parent().hud.fade
@@ -400,10 +452,15 @@ func _overlay() -> void:
 	_text(Vector2(size.x-222,128),"U    " + ("Hide pilots" if effects.trim.pilot.visible else "Show pilots"),17,Hud.CLOUD)
 	_text(Vector2(size.x-222,158),"T     " + stage.LIGHTING[stage.lighting],17,Hud.CLOUD)
 	_text(Vector2(size.x-222,188),"F     Photo    /    J  Save",17,Hud.CLOUD)
+	_text(Vector2(size.x-222,218),"G    " + ("Clear ground crew" if servicing else "Call ground crew"),17,Hud.CLOUD)
 	if effects.trim.airframe == "Hornet":
-		_text(Vector2(size.x-222,218),"Y    " + ("Unfold wings" if folded else "Fold wings"),17,Hud.CLOUD)
-	_text(Vector2(50,y-92),"0%d   /   %s" % [view+1,VIEWS[view].to_upper()],20,Hud.GOLD,true)
+		_text(Vector2(size.x-222,278),"Y    " + ("Unfold wings" if folded else "Fold wings"),17,Hud.CLOUD)
+	_text(Vector2(size.x-222,248),"V    " + ("Orbit view" if walk.active else "Walk around"),17,Hud.CLOUD)
+	var title := "WALK-AROUND" if walk.active else "0%d   /   %s" % [view+1,VIEWS[view].to_upper()]
+	_text(Vector2(50,y-92),title,20,Hud.GOLD,true)
 	var hint := "Drag   Orbit      Wheel   Zoom" if view == loadout.VIEW else "1–4   Views       Drag   Orbit       Wheel   Zoom"
+	if walk.active:
+		hint = "WASD   Move      Shift   Faster      Drag   Look      V   Orbit"
 	_text(Vector2(50,y-53),hint,18,Hud.CLOUD)
 	if loadout.available:
 		loadout.draw(ui,face,view == loadout.VIEW)

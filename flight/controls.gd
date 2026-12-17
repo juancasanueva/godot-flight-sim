@@ -19,9 +19,9 @@ const FLIGHT := [
 const VIEWS := [
 	["C", "Cycle chase and forward views"],
 	["I", "Toggle cockpit"],
-	["V", "Toggle side view"],
+	["V", "Side view • Hangar: walk (WASD)"],
 	["Right drag", "Look around or orbit in photo"],
-	["G / Shift + G", "Toggle flyby / next shot"],
+	["G / Shift + G", "Flyby / next • Hangar: service gear"],
 	["X", "Cycle ground spotting cameras"],
 	["H", "Show or hide instruments"],
 ]

@@ -18,6 +18,13 @@ pauses the live flight.
   Each aircraft remembers the paint saved in **F2**. Until you save one,
   it uses the current finish. Inspecting the same aircraft keeps the existing replay.
 - Drag with either mouse button to orbit. Scroll to zoom.
+- **V** switches to a walk-around at eye level. **WASD** moves relative to
+  your view, **Shift** speeds up your stride and dragging looks around.
+  **V** or **Esc** returns to orbit. Selecting another jet or a numbered
+  view also ends the walk. **F** and **J** work while walking.
+- **G** withdraws the ladder, chocks and mechanic. Press again to bring them
+  back. Inspect the ladder on the left and the mechanic at the right main
+  wheel. The equipment stays in the hangar, never on the flying aircraft.
 - **1** frames the aircraft, **2** the canopy, **3** the gear, **4** the exhaust.
 - Click **Loadout** or press **5** on either aircraft below. Click an item
   or use its shortcut to toggle it. **0** clears the current aircraft.
@@ -40,7 +47,8 @@ pauses the live flight.
   `user://Hangar-*.png` at its native resolution, even outside photo mode.
   **F**, **Esc** or **Tab** returns to the hangar controls.
 - **Space** or **Enter** runs the departure sequence from the start screen.
-  Press again to skip. If you already have a flight, it resumes directly.
+  The crew clears the jet before the camera moves to the engine for spool-up.
+  Press again to skip, or **Esc** to cancel. An existing flight resumes directly.
 - **Esc** or **Tab** returns to the previous screen without launching.
 
 ## Replay and spotting
