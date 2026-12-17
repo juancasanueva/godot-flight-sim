@@ -244,6 +244,21 @@ the converter if the loadout still shows tanks as the only inner choice.
 The current export separates each tank from its pylon so the same pylon
 can also carry a GBU-24, AGM-88 or AGM-65. **K** toggles the tank pair.
 
+To add the two optional intake pods from the same donor, run:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_blk52_pods.py -- \
+  "$HOME/Downloads/f-16c_blk_52_sead_loadout.glb"
+godot --headless --import
+BAY_REQUIRE_BLK52_PODS=1 godot --headless -s tests/us_wings.gd
+```
+
+This exports the ASQ-213 and Sniper with their original mounts and optics to
+`models/local/falcon_blk52_pods.glb`, aligned to the local Falcon intake.
+In **5 → Loadout**, use **N** and **M** independently. Without this file the
+four wing columns remain available and saved pod choices are retained until cleared.
+
 Source: [F-16C BLK 52 SEAD Loadout](https://sketchfab.com/3d-models/f-16c-blk-52-sead-loadout-f0092ec4cb05448eafa5d7d8a27f5c78)
 by [billsnavycareer](https://sketchfab.com/billsnavycareer), credited in the
 download under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

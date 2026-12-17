@@ -1,6 +1,8 @@
 extends RefCounted
-## Each column controls one mirrored pair. Order defines the Falcon52 save bits.
+## Mirrored wing stations followed by independent intake pods. Order defines save bits.
 const Pack := preload("res://flight/airframe/us_pack.gd")
+const POD_SCENE := "res://models/local/falcon_blk52_pods.glb"
+const PODS := [["ASQ213", "ASQ-213", KEY_N], ["Sniper", "Sniper", KEY_M]]
 const MIDDLE_FORWARD := .865
 const INNER_FORWARD := .70
 const ADAPTER_DROP := .272
@@ -29,10 +31,12 @@ const STATIONS := [
 		["InnerAgm88", "AGM88", KEY_H, .1385],
 		["InnerAgm65", "AGM65", KEY_B, .152]]},
 ]
-static var kit := _make_kit()
+# Validate the full saved mask even when this installation lacks the optional artwork.
+static var kit := _make_kit(true)
+static var wing_kit := _make_kit(false)
 
 
-static func _make_kit() -> Dictionary:
+static func _make_kit(with_pods: bool) -> Dictionary:
 	var result := {"name": "Falcon52", "parts": [], "shortcuts": [], "labels": [],
 		"headings": {}, "cells": [], "groups": []}
 	for column in STATIONS.size():
@@ -47,6 +51,15 @@ static func _make_kit() -> Dictionary:
 			result.shortcuts.append(choice[2])
 			result.cells.append(Vector2(column, row))
 			result.groups.append(mask)
+	if with_pods:
+		result.headings[result.parts.size()] = "PODS"
+		for row in PODS.size():
+			var pod: Array = PODS[row]
+			result.groups.append(1 << result.parts.size())
+			result.parts.append(pod[0])
+			result.labels.append(pod[1])
+			result.shortcuts.append(pod[2])
+			result.cells.append(Vector2(STATIONS.size(), row))
 	result.shortcuts.append(KEY_0)
 	result.labels.append("Clean")
 	result.cells.append(Vector2(0, 3))
@@ -87,7 +100,28 @@ static func _lower_adapter(source: Mesh) -> ArrayMesh:
 	return null
 
 
+static func _fit_pods(jet: Node3D) -> void:
+	if not ResourceLoader.exists(POD_SCENE):
+		return
+	var scene := load(POD_SCENE) as PackedScene
+	if not scene:
+		return
+	var source := scene.instantiate()
+	for choice in PODS:
+		var part := source.get_node_or_null(choice[0]) as MeshInstance3D
+		if not part or not part.mesh:
+			source.free()
+			return
+	for choice in PODS:
+		var part := source.get_node(choice[0]) as MeshInstance3D
+		part.hide()
+		part.owner = null
+		part.reparent(jet, false)
+	source.free()
+
+
 static func fit(jet: Node3D, rails: Node3D) -> void:
+	_fit_pods(jet)
 	var axis := Basis(Vector3.RIGHT, -deg_to_rad(2.5))
 	var adapters := {}
 	for side in ["Port", "Starboard"]:

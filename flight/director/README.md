@@ -29,12 +29,14 @@ pauses the live flight.
 - Click **Loadout** or press **5** on any aircraft below. Click an item
   or use its shortcut to toggle it. **0** clears the current aircraft.
   - F-16 with [Block 52 hardware](../../models/README.md#block-52-pylons-and-fuel-tanks)
-    and the US pack: choose one pair in each column. Selecting another
+    and the US pack: choose one pair in each wing column. Selecting another
     item replaces only that pair. The artwork does not change flight physics.
     - **Wingtips:** **Q** AIM-9X, **A** AIM-120.
     - **Outer:** **W** AIM-9X, **S** AIM-120, **X** AIM-7.
     - **Middle:** **E** GBU-24, **D** AGM-88, **C** AGM-65.
     - **Inner:** **K** two 370-gallon tanks, **R** GBU-24, **H** AGM-88, **B** AGM-65.
+    - **Pods** (optional): **N** toggles the left ASQ-213, **M** the right Sniper.
+      Equip either or both independently of the wing stations. **0** clears everything.
   - Standard F-16 and F/A-18F with the [US pack](../../models/README.md#local-us-weapon-pack):
     **Q / A** choose AIM-9X or AIM-120 under **Wingtip** on the F/A-18F
     and **Outer** on the F-16. **W / S** select AIM-7 or

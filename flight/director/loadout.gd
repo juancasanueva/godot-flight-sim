@@ -80,7 +80,7 @@ func preview(jet: Node3D) -> void:
 	elif jet.has_node("StrikeBody"):
 		kit = STRIKE
 	elif jet.has_node("FalconBody") and jet.has_node("OuterAim9"):
-		kit = Block52.kit
+		kit = Block52.kit if jet.has_node("ASQ213") and jet.has_node("Sniper") else Block52.wing_kit
 		if not masks.has(kit.name):
 			selected = Block52.from_legacy(masks.Falcon)
 	elif jet.has_node("FalconBody") and jet.has_node("InnerTanks"):

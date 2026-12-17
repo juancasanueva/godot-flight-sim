@@ -10,6 +10,7 @@ const EAGLE_CODES := ["AIM9X", "AIM120", "AIM9X", "AIM120", "AGM65", "GBU24", "A
 const EAGLE_PYLONS := "res://models/local/eagle_pylons.glb"
 const FALCON_PYLONS := "res://models/local/falcon_pylons.glb"
 const BLK52_PYLONS := "res://models/local/falcon_blk52_pylons.glb"
+const BLK52_PODS := "res://models/local/falcon_blk52_pods.glb"
 const HORNET_PYLONS := "res://models/local/hornet_pylons.glb"
 var wings = load("res://flight/airframe/us_wings.gd")
 var failed := false
@@ -34,6 +35,9 @@ func _initialize() -> void:
 	if OS.get_environment("BAY_REQUIRE_BLK52_PYLONS") == "1":
 		check(ResourceLoader.exists(Aircraft.LOCAL) and Pack.available() and ResourceLoader.exists(BLK52_PYLONS),
 			"Install the local Falcon, Block 52 pylons and the US pack")
+	if OS.get_environment("BAY_REQUIRE_BLK52_PODS") == "1":
+		check(ResourceLoader.exists(BLK52_PODS) and ResourceLoader.exists(BLK52_PYLONS)
+			and ResourceLoader.exists(Aircraft.LOCAL) and Pack.available(), "Install both Block 52 pods")
 	if OS.get_environment("BAY_REQUIRE_HORNET_PYLONS") == "1":
 		check(ResourceLoader.exists(Aircraft.HORNET) and Pack.available() and ResourceLoader.exists(HORNET_PYLONS),
 			"Install the Hornet, its original pylons and the US pack")
@@ -159,14 +163,23 @@ func _block52(jet: Node3D, count: int) -> void:
 	var selection := preload("res://flight/director/loadout.gd").new()
 	selection.preview(jet)
 	var parts: Array = selection.kit.parts
-	check(jet.get_child_count() == count + 12 and parts.size() == 12, "Fit 12 Block 52 pairs once")
-	if parts.size() != 12:
+	var equipped := ResourceLoader.exists(BLK52_PODS)
+	var expected := 14 if equipped else 12
+	check(jet.get_child_count() == count + expected and parts.size() == expected, "Fit Block 52 artwork once")
+	if parts.size() != expected:
 		return
+	if equipped:
+		for i in 2:
+			var pod := jet.get_node(parts[12 + i]) as MeshInstance3D
+			var triangles := 9401 if i == 0 else 14836
+			var pivot := Vector3(-.60, -.71, -2.25) if i == 0 else Vector3(.58, -.70, -2.11)
+			check(pod and not pod.visible and pod.position.distance_to(pivot) < .001
+				and pod.mesh.get_faces().size() == 3 * triangles, "Original pod and mount: " + parts[12 + i])
 	var codes := ["AIM9X", "AIM120", "AIM9X", "AIM120", "AIM7", "GBU24", "AGM88", "AGM65",
 		"Tank", "GBU24", "AGM88", "AGM65"]
 	var drops := [0, 0, .064, .111, .1215, .265, .130, .147, 0, .537, .402, .419]
 	var axis := Basis(Vector3.RIGHT, -deg_to_rad(2.5))
-	for i in parts.size():
+	for i in codes.size():
 		var pair := jet.get_node(parts[i]) as Node3D
 		check(not pair.visible and pair.get_child_count() == 2, "Clean pair: " + parts[i])
 		for side in [-1, 1]:

@@ -4,6 +4,8 @@ extends "res://tests/controls.gd"
 const PACK := preload("res://flight/airframe/us_pack.gd")
 const PAIRS := ["OuterA","OuterB","MidA","MidB","InnerA","InnerB"]
 const KEYS := [KEY_Q, KEY_A, KEY_W, KEY_S, KEY_E, KEY_D]
+const ASQ213 := 1 << 12
+const SNIPER := 1 << 13
 
 
 func inspect(jet: Node3D, parts: Array, mask: int) -> void:
@@ -19,8 +21,14 @@ func _stations(room, jet: Node3D) -> int:
 	var labels := ["AIM-9X", "AIM-120", "AIM-9X", "AIM-120", "AIM-7", "GBU-24", "AGM-88", "AGM-65",
 		"Tanks ×2", "GBU-24", "AGM-88", "AGM-65", "Clean"]
 	var keys := [KEY_Q, KEY_A, KEY_W, KEY_S, KEY_X, KEY_E, KEY_D, KEY_C, KEY_K, KEY_R, KEY_H, KEY_B]
-	check(room.loadout.kit.labels == labels and parts.size() == 12, "Four F-16 station menus")
-	if parts.size() != 12:
+	var pods := ResourceLoader.exists("res://models/local/falcon_blk52_pods.glb")
+	if pods:
+		labels.insert(12, "ASQ-213")
+		labels.insert(13, "Sniper")
+		check(room.loadout.kit.headings.get(12) == "PODS" and parts.slice(12) == ["ASQ213", "Sniper"],
+			"Independent F-16 intake pods")
+	check(room.loadout.kit.labels == labels and parts.size() == labels.size() - 1, "F-16 station menus")
+	if parts.size() != labels.size() - 1:
 		return 0
 	var mask := 0
 	for group in [[0, 1], [2, 3, 4], [5, 6, 7], [8, 9, 10, 11]]:
@@ -31,12 +39,49 @@ func _stations(room, jet: Node3D) -> int:
 			inspect(jet, parts, mask)
 			key(keys[i])
 		mask |= 1 << group.back()
-	click(room.loadout.slot(room.size, 12).get_center())
+	if pods:
+		key(KEY_N)
+		inspect(jet, parts, mask | ASQ213)
+		click(room.loadout.slot(room.size, 13).get_center())
+		inspect(jet, parts, mask | ASQ213 | SNIPER)
+		click(room.loadout.slot(room.size, 12).get_center())
+		inspect(jet, parts, mask | SNIPER)
+		key(KEY_M)
+		inspect(jet, parts, mask)
+		key(KEY_M)
+	click(room.loadout.slot(room.size, parts.size()).get_center())
 	inspect(jet, parts, 0)
+	if pods:
+		_wing_only_install(jet, parts)
 	for code in [KEY_Q, KEY_X, KEY_E, KEY_R]:
 		key(code)
-	# Two independent GBU-24 pairs, both still present after restart.
-	return 1 | (1 << 4) | (1 << 5) | (1 << 9)
+	if pods:
+		key(KEY_N)
+		key(KEY_M)
+	# Both GBU-24 pairs and any intake pods must survive restart.
+	return 1 | (1 << 4) | (1 << 5) | (1 << 9) | ((ASQ213 | SNIPER) if pods else 0)
+
+
+func _wing_only_install(jet: Node3D, parts: Array) -> void:
+	var selection := preload("res://flight/director/loadout.gd").new()
+	var fallback := Node3D.new()
+	for part in ["FalconBody"] + parts.slice(0, 12):
+		var child := Node3D.new()
+		child.name = part
+		fallback.add_child(child)
+	selection.masks.Falcon52 = 1 | ASQ213 | SNIPER
+	selection.preview(fallback)
+	check(selection.kit.parts == parts.slice(0, 12) and selection.kit.shortcuts[12] == KEY_0,
+		"Original wing menu without pod artwork")
+	inspect(fallback, selection.kit.parts, 1)
+	selection.toggle(1, fallback)
+	selection.preview(jet)
+	inspect(jet, parts, 2 | ASQ213 | SNIPER)
+	selection.preview(fallback)
+	selection.toggle(12, fallback)
+	selection.preview(jet)
+	inspect(jet, parts, 0)
+	fallback.free()
 
 
 func _eagle(room, jet: Node3D) -> int:
@@ -221,7 +266,7 @@ func test() -> void:
 		_eagle_profiles(fleet, room.effects.get_parent())
 		click(room._slot(room.choices.find("Falcon")).get_center())
 		key(KEY_ESCAPE)
-	if expected.Falcon[0].size() == 12:
+	if expected.Falcon[0].size() >= 12:
 		file = FileAccess.open(fleet.path, FileAccess.WRITE)
 		file.store_string('{"us_artwork":{"Falcon":85}}')
 		file.close()
