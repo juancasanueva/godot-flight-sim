@@ -249,8 +249,10 @@ hills and Pacific.
   minimum speed. The [instrument panel](flight/cockpit/README.md) reflects the
   arcade simulation, not real avionics. Terrain, water, building footprints,
   major waterfront structures, the bridge deck and main towers
-  trigger contact; thin cables and trees do not. Flight stops before the
-  scenery boundary or above 5,800 m.
+  trigger contact; thin cables and trees do not. On a crash, the camera
+  pulls back to show fire and smoke on land or spray and foam at sea.
+  Press **Space** to retry immediately. Leaving the scenery boundary or
+  exceeding 5,800 m ends the flight without an explosion.
 
 ## Verification
 

@@ -43,6 +43,7 @@ var monitor := preload("res://flight/settings/monitor.gd").new()
 var controls := preload("res://flight/controls.gd").new()
 var hud := preload("res://flight/hud.gd").new()
 var effects := preload("res://flight/effects.gd").new()
+var impact := preload("res://flight/impact.gd").new()
 const Hangar := preload("res://flight/director/hangar.gd")
 var hangar: Hangar
 const Benchmark := preload("res://flight/director/benchmark.gd")
@@ -71,6 +72,8 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(pad.connection)
 	add_child(audio)
 	add_child(weather)
+	add_child(impact)
+	impact.setup(weather.ocean.get_shader_parameter("field"))
 	add_child(bay)
 	weather.light_ground(bay.ground, bay.peninsula)
 	obstacles.build(bay)
@@ -114,6 +117,7 @@ func start(index: int, mode := READY) -> void:
 		cinema.leave(self)
 	route = index
 	state = mode
+	impact.clear()
 	cinema.reset()
 	audio.reset()
 	runway.reset()
@@ -424,6 +428,14 @@ func _physics_process(dt: float) -> void:
 	var p := plane.position
 	if runway.hard_contact or clearance < 2.0 or obstacles.contact(p, bridge) or coast.contact(p):
 		state = CRASH
+		# Anchor at the surface even if the last physics step passed through it.
+		# Keep elevated obstacles (including bridges over water) at contact height.
+		if runway.hard_contact:
+			p.y = runway.FLOOR - 2.0
+		elif clearance < 2.0:
+			p.y = bay.height_at(p.x, p.z)
+		var sea := not runway.hard_contact and p.y == 0.0
+		impact.ignite(p, plane.yaw, sea, presentation.wind, weather.night_amount)
 	elif p.x < -9900 or p.x > 21000 or p.z < -16000 or p.z > 30000 or p.y > 5800:
 		state = LIMIT
 	if state == FLYING:
@@ -466,6 +478,11 @@ func _process(dt: float) -> void:
 	var subject := cinema.proxy if cinema.replay else plane
 	if cinema.replay:
 		jet.transform = Transform3D(subject.attitude(), subject.position)
+	if state == CRASH and impact.age < impact.DURATION:
+		impact.visible = not cinema.replay
+		impact.sound.stream_paused = cinema.photo or cinema.replay
+		if not cinema.photo and not cinema.replay:
+			impact.advance(dt)
 	move_camera(dt)
 	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo)
 	effects.gear_down = subject.position.z > 19000 and subject.position.y < 190
@@ -494,9 +511,16 @@ func _process(dt: float) -> void:
 	hud.queue_redraw()
 
 func move_camera(dt: float) -> void:
+	if state == CRASH and not cinema.replay and not cinema.photo:
+		jet.hide()
+		panel.hide()
+		hud.visible = show_hud and impact.age > 1.4
+		cinema.focus_lens(camera)
+		impact.frame(camera, bay)
+		return
 	if cinema.photo or cinema.replay or (cinema.tracking and state == FLYING):
 		panel.visible = false
-		jet.visible = true
+		jet.visible = state != CRASH or cinema.replay
 		hud.visible = show_hud and cinema.shutter == 0
 		if cinema.photo and cinema.drone:
 			var axes := Vector3(held(KEY_D)-held(KEY_A),held(KEY_E)-held(KEY_Q),held(KEY_S)-held(KEY_W))

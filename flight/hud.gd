@@ -113,7 +113,8 @@ func _draw() -> void:
 	label_at(Vector2(size.x-pad-235,58),airframe + "    /    FREE FLIGHT",17,CLOUD,true)
 	if game.state == game.READY:
 		label_at(Vector2(size.x-pad-210,86),"Shift + F2    Benchmark",16,CLOUD)
-	var titles := [game.STARTS[game.route][2],"","Flight paused","Ground contact","Flight area limit"]
+	var contact := "Water impact" if game.state == game.CRASH and game.impact.water else "Ground contact"
+	var titles := [game.STARTS[game.route][2],"","Flight paused",contact,"Flight area limit"]
 	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    CUSTOM" if game.route == 12 else "SAN FRANCISCO    /    %02d   —   12" % (game.route+1),17,GOLD,true)
 	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)
 	label_at(Vector2(pad,y-35),"M   Flight map      0   Dusk landing      O   Tours      I   Cockpit      T   Light",17)
