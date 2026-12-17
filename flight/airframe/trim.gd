@@ -9,7 +9,7 @@ const FOLD_PIVOT := Vector2(4.35, .675)
 # Tail limits and pivot, then rudder line, in local metres (+Z aft).
 const TAILS := {
 	"Falcon": [Vector4(1.04,4.1,-.22,5.55), Vector3.ZERO],
-	"Barak": [Vector4(1.067,4.22,-.23,5.64), Vector3.ZERO],
+	"Barak": [Vector4.ZERO, Vector3.ZERO], # Rigid hinges in wing_panels.gd.
 	"Hornet": [Vector4(1,5.25,.52,7.23), Vector3(5.04,.52,3.26)],
 	"Eagle": [Vector4(1.76,6.35,-.02,8.0), Vector3(7.42,.09,3.42)],
 	"Strike": [Vector4(1.79,6.31,.25,8.0), Vector3(7.42,.09,3.83)],
@@ -211,6 +211,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 			# The tip rail extends aft of the stabilator's leading edge.
 			material.set_shader_parameter("tail_span", 4.9)
 		material.set_shader_parameter("stabilator", TAILS[airframe][0])
+		material.set_shader_parameter("rigid_tail", airframe == "Barak")
 		material.set_shader_parameter("fin_line", TAILS[airframe][1])
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")
@@ -312,7 +313,7 @@ func pose(pitch: float, bank: float, speed := 160.0, power := .5, fold := 0.0) -
 		flex = 0.039 * smoothstep(0.0, 1.36, absf(bank))
 		Wings.pose(get_node("../.."), FOLD_PIVOT, lift, flex)
 	else:
-		controls.pose(bank, landing, speed)
+		controls.pose(bank, landing, speed, pitch, rudder)
 	vapor.set_shader_parameter("flex", flex)
 	if local_body:
 		for material in paints:

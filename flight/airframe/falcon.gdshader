@@ -9,6 +9,7 @@ uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 uniform int scheme = 0;
 uniform bool twin = false;
+uniform bool rigid_tail = false;
 uniform bool fulcrum = false;
 uniform bool diffuse_only = false;
 uniform float pitch;
@@ -24,13 +25,14 @@ varying vec3 shell;
 varying float daylight;
 
 void vertex() {
-	// This artist's wings and tail share vertices with the body. Blend
-	// deformation into their roots instead of cutting the painted mesh.
 	shell = VERTEX;
-	if (!twin) {
-		deflect(VERTEX, NORMAL, TANGENT, BINORMAL);
+	// Barak's controls already move as rigid children, including the rudder.
+	if (!rigid_tail) {
+		if (!twin) {
+			deflect(VERTEX, NORMAL, TANGENT, BINORMAL);
+		}
+		controls(VERTEX, NORMAL, TANGENT, BINORMAL);
 	}
-	controls(VERTEX, NORMAL, TANGENT, BINORMAL);
 	nozzle(VERTEX, NORMAL, TANGENT, BINORMAL);
 	VERTEX.y += flex * max(0.0, abs(shell.x) - 1.54) * (1.0 - smoothstep(4.2, 5.2, shell.z));
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

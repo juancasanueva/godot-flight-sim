@@ -5,7 +5,10 @@ extends RefCounted
 # Inboard and outboard bearings on the right wing (metres, +Z aft).
 const HINGES := {
 	"Falcon": {"Flaperon": [Vector3(1.036,-.061,2.172), Vector3(3.473,-.021,2.569)]},
-	"Barak": {"Flaperon": [Vector3(1.090,-.059,1.917), Vector3(3.604,-.053,2.490)]},
+	"Barak": {
+		"Flaperon": [Vector3(1.090,-.059,1.917), Vector3(3.604,-.053,2.490)],
+		"Stabilator": [Vector3(1.066,-.0974,5.2681), Vector3(1.0918,-.102,5.2681)],
+		"Rudder": [Vector3(0,1.1809,5.2726), Vector3(0,2.9173,6.4491)]},
 	"Flanker": {"Flaperon": [Vector3(2.234,.827,3.783), Vector3(5.297,.771,4.882)]},
 	"Fulcrum": {
 		"Flap": [Vector3(1.778,-.01,3.58), Vector3(3.60,-.09,4.03)],
@@ -51,14 +54,17 @@ func fit(body: MeshInstance3D, airframe: String) -> void:
 		_split(body)
 
 
-func pose(bank: float, landing: float, speed: float) -> void:
+func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0) -> void:
 	if panels.is_empty():
 		return
 	var travel: Vector2 = TRAVEL[model]
 	for panel in panels:
-		var roll := clampf(bank, -1, 1) * panel.side * travel.x
+		var differential := clampf(bank, -1, 1) * panel.side
+		var roll := differential * travel.x
 		var drop := landing * travel.y
 		match panel.kind:
+			"Stabilator": panel.hinge(-.55 * clampf(pitch, -.6, .6) + .22 * .46 * differential)
+			"Rudder": panel.hinge(rudder)
 			"Flaperon": panel.hinge(deg_to_rad(drop + roll * (1 - .5 * landing)))
 			"Aileron": panel.hinge(deg_to_rad(roll))
 			"Flap": panel.hinge(deg_to_rad(drop))
@@ -94,9 +100,11 @@ func _split(source: MeshInstance3D) -> void:
 			var kind: String = "Flaperon" if model == "Falcon" else islands.get(p, "")
 			if kind.is_empty():
 				continue
-			var key := ("Port" if p.x < 0 else "Starboard") + kind
+			# The single rudder straddles the centerline.
+			var side := -1 if p.x < 0 and kind != "Rudder" else 1
+			var key := kind if kind == "Rudder" else ("Port" if side < 0 else "Starboard") + kind
 			if not parts.has(key):
-				parts[key] = _panel(key, kind, -1 if p.x < 0 else 1)
+				parts[key] = _panel(key, kind, side)
 			var group: Array = groups.get_or_add(key, [])
 			group.append(j)
 			if start < j:
@@ -129,7 +137,7 @@ func _panel(key: String, kind: String, side: int) -> WingPanel:
 	var ends: Array = HINGES[model][kind]
 	var mirror := Vector3(side, 1, 1)
 	panel.pivot = ends[0] * mirror
-	# Both hinge axes point toward +X so positive travel always lowers the flap.
+	# Both lateral hinges point toward +X; the centerline rudder points up.
 	panel.axis = panel.pivot.direction_to(ends[1] * mirror) * side
 	return panel
 
@@ -150,8 +158,7 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 			if not _falcon(a):
 				continue
 		elif barak:
-			# Separate flaperon islands below the other aircraft's wing plane.
-			if a.z < 1.9 or a.z > 3 or absf(a.x) < 1 or a.y < -.17 or a.y > .05:
+			if not _barak(a) or not _barak(points[indices[j+1]]) or not _barak(points[indices[j+2]]):
 				continue
 		elif fulcrum:
 			if a.z < 3.5 or a.z > 5 or absf(a.x) < 1.7 or a.y < -.20 or a.y > .10:
@@ -175,6 +182,12 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 
 func _falcon(p: Vector3) -> bool:
 	return absf(p.x) >= 1.03 and absf(p.x) <= 3.474 and p.y >= -.16 and p.y <= .04 and p.z >= 2.12 and p.z <= 2.97
+
+
+func _barak(p: Vector3) -> bool:
+	if p.z < 4.2:
+		return p.z >= 1.9 and p.z <= 3 and absf(p.x) >= 1 and p.y >= -.17 and p.y <= .05
+	return (absf(p.x) > 1.05 and p.y > -.5 and p.y < .05) or (absf(p.x) < .15 and p.y > .85)
 
 
 func _classify(graph: Dictionary) -> Dictionary:
@@ -204,6 +217,14 @@ func _classify(graph: Dictionary) -> Dictionary:
 func _identify(box: AABB) -> String:
 	var inner := minf(absf(box.position.x), absf(box.end.x))
 	var outer := inner + box.size.x
+	if model == "Barak" and box.position.z >= 4.2:
+		# Include the separate static discharge wicks along each trailing
+		# edge, but leave the hinge pins, fin cap and speed brakes fixed.
+		if inner > 1.05 and outer > 1.9:
+			return "Stabilator"
+		if box.position.z > 5.04 and box.end.z > 6.55 and box.position.y > .9 and box.end.y < 3.04:
+			return "Rudder"
+		return ""
 	if model == "Tomcat":
 		# Three flap sections with their slot lips and four upper spoilers.
 		if box.position.z > 3.18 and box.size.x > 1.95 and box.size.x < 2.6:

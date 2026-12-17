@@ -84,8 +84,11 @@ func test() -> void:
 		"Flight carries only the selected donor missiles")
 	var trim = game.effects.trim
 	check(trim.pilot.is_visible_in_tree() and not game.jet.has_node("RearPilot"), "Single pilot in flight")
-	check(not trim.gear.visible and not trim.twin and trim.controls.panels.size() == 2,
-		"Stowed gear, one nozzle and two flaperons")
+	check(not trim.gear.visible and not trim.twin, "Stowed gear and one nozzle")
+	var body := game.jet.get_node("BarakBody") as Node3D
+	check(trim.controls.panels.size() == 5, "Two flaperons, two stabilators and one rudder")
+	for panel in ["PortFlaperon", "StarboardFlaperon", "PortStabilator", "StarboardStabilator", "Rudder"]:
+		check(body.get_node_or_null(panel) in trim.controls.panels, "Mounted control: " + panel)
 	game.plane.throttle = 1.0
 	key(KEY_H)
 	await shot("barak-flight")
