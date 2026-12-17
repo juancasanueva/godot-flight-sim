@@ -7,6 +7,7 @@ var path := "user://bay-fleet.json"
 var paints := {}
 var artwork := 0
 var tomcat_artwork := 0
+var flanker_artwork := 0
 var startup_paint := 0
 
 func restore(game: Node) -> void:
@@ -14,6 +15,7 @@ func restore(game: Node) -> void:
 	paints.clear()
 	artwork = 0
 	tomcat_artwork = 0
+	flanker_artwork = 0
 	if not FileAccess.file_exists(path):
 		return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -25,6 +27,10 @@ func restore(game: Node) -> void:
 			paints[name] = int(color)
 	artwork = _read_mask(data.get("artwork"), Loadout.STRIKE)
 	tomcat_artwork = _read_mask(data.get("tomcat_artwork"), Loadout.TOMCAT)
+	flanker_artwork = _read_mask(data.get("flanker_artwork"), Loadout.FLANKER)
+	# Reject a corrupt selection with two stores on the same pair of rails.
+	if flanker_artwork & (flanker_artwork >> 1) & 0x55:
+		flanker_artwork = 0
 	game.settings.values[7] = paint_for(game.effects.trim.airframe, game.effects.livery)
 	game.effects.set_livery(game.settings.values[7])
 
@@ -46,27 +52,30 @@ func remember_paint(name: String, paint: int) -> bool:
 	if not next.has("Falcon"):
 		next["Falcon"] = startup_paint
 	next[name] = paint
-	if not _save(next, artwork, tomcat_artwork):
+	if not _save(next, artwork, tomcat_artwork, flanker_artwork):
 		return false
 	paints = next
 	return true
 
 
-func remember_artwork(mask: int, tomcat := tomcat_artwork) -> bool:
-	if mask == artwork and tomcat == tomcat_artwork:
+func remember_artwork(mask: int, tomcat := tomcat_artwork, flanker := flanker_artwork) -> bool:
+	if mask == artwork and tomcat == tomcat_artwork and flanker == flanker_artwork:
 		return true
-	if not _save(paints, mask, tomcat):
+	if not _save(paints, mask, tomcat, flanker):
 		return false
 	artwork = mask
 	tomcat_artwork = tomcat
+	flanker_artwork = flanker
 	return true
 
 
-func _save(colors: Dictionary, mask: int, tomcat: int) -> bool:
+func _save(colors: Dictionary, mask: int, tomcat: int, flanker: int) -> bool:
 	var data := colors.duplicate()
 	data["artwork"] = mask
 	if tomcat:
 		data["tomcat_artwork"] = tomcat
+	if flanker:
+		data["flanker_artwork"] = flanker
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if not file:
 		return false

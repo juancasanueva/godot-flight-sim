@@ -36,6 +36,8 @@ static func create(prefix := "Falcon") -> Node3D:
 				_remember_gear(model)
 			elif prefix == "Eagle" and ResourceLoader.exists(STRIKE):
 				_fit_strike_gear(model)
+			elif prefix == "Flanker":
+				preload("res://flight/airframe/flanker_stores.gd").fit(model)
 			return model
 	if prefix != "Falcon":
 		return create()

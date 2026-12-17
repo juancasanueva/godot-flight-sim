@@ -26,15 +26,20 @@ pauses the live flight.
   back. Inspect the ladder on the left and the mechanic at the right main
   wheel. The equipment stays in the hangar, never on the flying aircraft.
 - **1** frames the aircraft, **2** the canopy, **3** the gear, **4** the exhaust.
-- Click **Loadout** or press **5** on either aircraft below. Click an item
+- Click **Loadout** or press **5** on any aircraft below. Click an item
   or use its shortcut to toggle it. **0** clears the current aircraft.
+  - [Su-35](../../models/README.md#local-flanker) with the optional pack: each
+    column equips a pair. **Q / A** choose R-73 or R-77M at the wingtips,
+    **W / S** R-77 or RVV-AE-PD outboard, **E / D** R-27R or R-33 in the
+    middle, and **R / C** Kh-29 or LASM inboard. Choose the other item in a
+    column to replace the pair, or the same item again to remove it.
   - [F-14](../../models/README.md#local-tomcat): **B** for four belly missiles,
     **W** for two wing missiles, **R** for two short rail missiles and **K** for both tanks.
   - [F-15E](../../models/README.md#local-strike-eagle): **L / C / R** for the
     left, centre and right tanks, **B / W** for body and wing artwork, **P** for pods.
 
   Equipment is cosmetic. You can orbit and zoom to inspect it. Leaving the hangar
-  saves both selections independently in `user://bay-fleet.json` alongside aircraft paints.
+  saves each selection independently in `user://bay-fleet.json` alongside aircraft paints.
 - **O** lifts or lowers the glass and frame together. The front windshield
   stays fixed except on the F-16, whose bubble lifts as one piece. The canopy
   closes for departure.

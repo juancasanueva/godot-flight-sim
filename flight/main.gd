@@ -220,6 +220,7 @@ func _open_hangar() -> void:
 		hangar = Hangar.new()
 		hangar.loadout.masks.Strike = fleet.artwork
 		hangar.loadout.masks.Tomcat = fleet.tomcat_artwork
+		hangar.loadout.masks.Flanker = fleet.flanker_artwork
 		add_child(hangar)
 		hangar.closed.connect(_leave_hangar)
 	hangar.open(effects.livery)
@@ -229,7 +230,7 @@ func _leave_hangar(launch: bool) -> void:
 		_switch_aircraft(hangar.effects.trim.airframe)
 	hangar.loadout.apply(jet)
 	var masks := hangar.loadout.masks
-	if not fleet.remember_artwork(masks.Strike, masks.Tomcat):
+	if not fleet.remember_artwork(masks.Strike, masks.Tomcat, masks.Flanker):
 		cinema.notice("Could not save hangar selection")
 	if launch and state != FLYING:
 		toggle()

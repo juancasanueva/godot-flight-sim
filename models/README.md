@@ -51,6 +51,24 @@ Press **Tab**, then select **Su-35**. The importer keeps the original
 paint, separates the landing gear and adds the bundled pilot. It writes
 `models/local/flanker.glb` outside Git without saving the source scene.
 
+For the optional Su-35 loadout, copy the original pack into the same local
+directory. No changes to the aircraft or the downloaded GLB are needed.
+
+```sh
+cp -n "$HOME/Downloads/russian_weapon_pack.glb" models/local/
+godot --headless --import
+BAY_REQUIRE_STORES=1 godot --headless -s tests/flanker_loadout.gd
+```
+
+Press **5** in the [hangar](../flight/director/README.md#hangar-07) to preview
+four mirrored pairs. These are cosmetic combinations, not a compatibility
+simulation. Without the pack the original Su-35 remains available.
+
+Source: [Russian weapon pack](https://sketchfab.com/3d-models/russian-weapon-pack-af00b7135a184ecfb2812a0e54458a8a)
+by Rhine_Lab_Muelsyse, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The game repositions, rotates and scales the meshes and pairs the separate
+glass with its body. LASM uses the pack's generic label.
+
 ## Local Tomcat
 
 Install the F-14 from the project root using the original 65-part GLB:

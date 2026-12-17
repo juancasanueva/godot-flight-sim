@@ -17,9 +17,10 @@ const TOMCAT := {
 	"labels": ["Belly", "Wings", "Rails", "Tanks", "Clean"],
 	"headings": {0: "LONG MISSILES", 2: "SHORT", 3: "FUEL", 4: "RESET"},
 }
+const FLANKER := preload("res://flight/airframe/flanker_stores.gd").KIT
 const VIEW := 4
 var kit := STRIKE
-var masks := {"Strike": 0, "Tomcat": 0}
+var masks := {"Strike": 0, "Tomcat": 0, "Flanker": 0}
 var available := false
 var selected: int:
 	get: return masks[kit.name]
@@ -28,7 +29,12 @@ var selected: int:
 
 func preview(jet: Node3D) -> void:
 	# Earlier exports have no separate artwork. Keep their existing hangar.
-	kit = TOMCAT if jet.has_node("TomcatBody") else STRIKE
+	if jet.has_node("FlankerBody"):
+		kit = FLANKER
+	elif jet.has_node("TomcatBody"):
+		kit = TOMCAT
+	else:
+		kit = STRIKE
 	available = jet.has_node(kit.name + "Body") and kit.parts.all(func(part): return jet.has_node(part))
 	if available:
 		apply(jet)
@@ -42,7 +48,12 @@ func apply(jet: Node3D) -> void:
 
 
 func toggle(index: int, jet: Node3D) -> void:
-	selected = 0 if index == kit.parts.size() else selected ^ (1 << index)
+	if index == kit.parts.size():
+		selected = 0
+	else:
+		if kit.name == "Flanker":
+			selected &= ~(1 << (index ^ 1))
+		selected ^= 1 << index
 	apply(jet)
 
 
@@ -51,11 +62,16 @@ func button(size: Vector2) -> Rect2:
 
 
 func _span() -> int:
+	if kit.name == "Flanker":
+		return 5 * 168 - 16
 	return 116 * kit.shortcuts.size() - 6 + 20 * (kit.headings.size() - 1)
 
 
 func slot(size: Vector2, index: int) -> Rect2:
-	var x := floorf((size.x - _span()) * .5) + 116 * index
+	var origin := floorf((size.x - _span()) * .5)
+	if kit.name == "Flanker":
+		return Rect2(origin + 168 * (index >> 1), size.y - 143 + 54 * (index % 2), 152, 48)
+	var x := origin + 116 * index
 	for boundary in kit.headings:
 		if boundary > 0 and index >= boundary:
 			x += 20
@@ -73,7 +89,7 @@ func draw(ui: Control, face: Font, open: bool) -> void:
 	if not open:
 		return
 
-	var panel := Rect2(slot(ui.size, 0).position - Vector2(16, 44), Vector2(_span() + 32, 110))
+	var panel := Rect2(slot(ui.size, 0).position - Vector2(16, 44), Vector2(_span() + 32, 162 if kit.name == "Flanker" else 110))
 	ui.draw_rect(panel, Color("101b26f5"))
 	ui.draw_rect(panel, Color("53616e"), false, 1)
 	for i in kit.shortcuts.size():
