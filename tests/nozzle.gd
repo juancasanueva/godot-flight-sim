@@ -56,7 +56,8 @@ func check_jet(jet: Node3D, model: String) -> void:
 				check(material.get_shader_parameter("tint") == source.albedo_color, model + ": original tint")
 				check(material.get_shader_parameter("metallic") == source.metallic, model + ": original metal")
 				check(material.get_shader_parameter("roughness") == source.roughness, model + ": original finish")
-	check(rims.size() == (3 if model == "Pacific" else 1), model + ": all nozzle surfaces bound")
+	var count: int = {"Pacific": 3, "Flagon": 2}.get(model, 1)
+	check(rims.size() == count, model + ": all nozzle surfaces bound")
 	var bounds: Vector3 = effects.glow.get_shader_parameter("bounds")
 	for rim in rims:
 		var outlet: Vector3 = rim.get_shader_parameter("nozzle_outlet")

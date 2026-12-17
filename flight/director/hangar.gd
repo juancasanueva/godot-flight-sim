@@ -59,6 +59,7 @@ const SHOTS := {
 	"Tomcat":[-1.85,.56,1.18],
 	"Flanker":[1.98,-.38,-1.34],
 	"Fulcrum":[-2.15,.52,1.56],
+	"Flagon":[1.76,-.38,-1.92],
 }
 
 func _ready() -> void:
@@ -143,7 +144,7 @@ static func _aircraft_label(airframe: String) -> String:
 func _slot(index: int) -> Rect2:
 	# Reserve the header corners for the hangar title and Return hint.
 	# When that pinches the names, give the selector its own top row.
-	var separate := size.x < 500 + 92 * choices.size()
+	var separate := size.x < 500 + 86 * choices.size()
 	var width := minf(142, floorf((size.x - (0 if separate else 500)) / choices.size()))
 	return Rect2(floor(size.x / 2.0) + (index - choices.size() * .5) * width,
 		0 if separate else 35, width, 42)
@@ -188,9 +189,9 @@ func _select(index: int) -> void:
 	walk.active = false
 	view = index
 	angles = ANGLES[view]
-	if effects.trim.airframe in ["Flanker", "Fulcrum", "Falcon", "Barak", "Hornet", "Eagle"] and view == loadout.VIEW:
+	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle"] and view == loadout.VIEW:
 		angles.x = -3.02
-	if effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum"] and view == 2:
+	if effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon"] and view == 2:
 		# Look back toward the main gear, clear of the ground crew.
 		angles.x = 2.03
 	zoom = 1
@@ -350,7 +351,14 @@ func advance(dt: float) -> void:
 	var distance: float = DISTANCE[view]*zoom
 	var lens := 30.0
 	var canopy: Vector3 = FOCUS[1]
-	if effects.trim.airframe == "Fulcrum":
+	if effects.trim.airframe == "Flagon":
+		canopy = Vector3(0,.88,-4.55)
+		focus = [Vector3(0,.05,-1.35),canopy,Vector3(2.15,-1.16,1.99),Vector3(0,-.5,7.63),Vector3(0,-.88,1.4)][view]
+		if view == 0:
+			distance *= 1.24
+		elif view == loadout.VIEW:
+			distance *= .80
+	elif effects.trim.airframe == "Fulcrum":
 		canopy = Vector3(0,.84,-3.39)
 		focus = [FOCUS[0],canopy,Vector3(1.65,-1.09,2.19),Vector3(0,-.43,7.15),Vector3(0,-.27,2.55)][view]
 		distance *= 1.10 if view == 0 else 1.0

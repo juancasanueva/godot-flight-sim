@@ -16,6 +16,7 @@ const TAILS := {
 	"Tomcat": [Vector4(2.02,5.30,.03,7.75), Vector3(8.15,.22,3.11)],
 	"Flanker": [Vector4(1.8,5.64,.40,7.47), Vector3(6.34,.10,3.92)],
 	"Fulcrum": [Vector4(1.74,5.32,-.15,6.42), Vector3(6.64,.27,1.72)],
+	"Flagon": [Vector4(1.08,6.0,-.75,7.44), Vector3(7.59,1.04,2.38)],
 }
 
 var controls := preload("res://flight/airframe/wing_panels.gd").new()
@@ -76,9 +77,9 @@ func _ready() -> void:
 		if jet.has_node(prefix + "Body"):
 			airframe = prefix
 			break
-	# The Su-35 and MiG-29 have twin engines and fins but only one seat.
+	# Engine count, seats and fins are independent on the Su-15TM.
 	var two_seats := airframe in ["Hornet", "Eagle", "Strike", "Tomcat"]
-	twin = two_seats or airframe in ["Flanker", "Fulcrum"]
+	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon"]
 	if two_seats:
 		var rear := jet.get_node("RearPilot")
 		_fit_seat(rear, jet.get_node("RearHelmet"), crew)
@@ -115,7 +116,11 @@ func _ready() -> void:
 	vapor.shader = preload("res://flight/airframe/mist.gdshader")
 	var tip := Vector3(4.93,0.045,1.82)
 	var tail := Vector3(0,3.37,5.86)
-	if airframe == "Fulcrum":
+	if airframe == "Flagon":
+		tip = Vector3(4.67,-.64,3.67)
+		trail_tip = Vector3(4.67,-.64,4.52)
+		tail = Vector3(0,2.61,8.5)
+	elif airframe == "Fulcrum":
 		tip = Vector3(5.665,-.184,4.32)
 		trail_tip = Vector3(5.62,-.182,5.05)
 		tail = Vector3(1.98,2.72,6.84)
@@ -153,7 +158,7 @@ func _ready() -> void:
 		flash_height = trail_tip.y
 	port = beacon(self, Vector3(-tip.x,tip.y,tip.z), Color("ff2115"), 0.96)
 	starboard = beacon(self, tip, Color("17ff94"), 0.96)
-	if twin:
+	if tail.x != 0:
 		beacon(flash, Vector3(-tail.x,tail.y,tail.z), Color("ff2612"), 1.82)
 	beacon(flash, tail, Color("ff2612"), 1.82)
 	for label in ["Nose", "Port", "Starboard"]:
@@ -174,7 +179,10 @@ func _ready() -> void:
 		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)
 		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
 		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
-		if airframe == "Fulcrum":
+		if airframe == "Flagon":
+			veil.scale = Vector3(.92,1,1.04)
+			veil.position = Vector3(0,-.55,.91)
+		elif airframe == "Fulcrum":
 			veil.scale = Vector3(1.12,1,1.25)
 			veil.position = Vector3(0,-.075,.91)
 		elif airframe == "Flanker":
@@ -201,10 +209,13 @@ func _paint_body(body: MeshInstance3D) -> void:
 			paints.append(ShaderMaterial.new())
 		var material := paints[i]
 		material.shader = preload("res://flight/airframe/falcon.gdshader")
-		# Only the folding Hornet uses the original skin-based flap rig.
+		# Both exports weld the trailing edges to the wing skin.
 		if airframe == "Hornet":
 			material.set_shader_parameter("flap_span", Vector4(1.25,6.38,4.35,.67))
 			material.set_shader_parameter("flap_line", Vector3(2.82,.135,4.48))
+		elif airframe == "Flagon":
+			material.set_shader_parameter("flap_span", Vector4(1.03,4.31,2.70,-.61))
+			material.set_shader_parameter("flap_line", Vector3(4.01,0,4.58))
 		else:
 			material.set_shader_parameter("flap_span", Vector4.ZERO)
 		if airframe == "Flanker":
@@ -216,6 +227,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")
 		material.set_shader_parameter("fulcrum", airframe == "Fulcrum")
+		material.set_shader_parameter("flagon", airframe == "Flagon")
 		material.set_shader_parameter("fold_pivot", FOLD_PIVOT)
 		material.set_shader_parameter("twin", twin)
 		material.set_shader_parameter("livery", paint.albedo_texture)

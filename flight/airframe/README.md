@@ -28,8 +28,9 @@ time and rotates them about measured hinge lines. On the Barak II, the
 stabilators move together for pitch and in opposite directions for roll.
 The rudder pivots about the sloped hinge while the fin and its cap stay fixed.
 The F-14 panels ride on
-the sweep rig. The F/A-18F keeps its folding wing shader, and the bundled
-F-16 keeps its separate wing tabs.
+the sweep rig. The F/A-18F and Su-15TM animate their continuous wing skins
+in the shader. On the Su-15TM, the outboard ailerons hinge farther aft
+than the landing flaps. The bundled F-16 keeps its separate wing tabs.
 
 On the **F-14**, accelerate from cruise toward full thrust. Both wings sweep
 back between 170 and 310 m/s. Slow down to extend them. The wingtip lights,
@@ -42,7 +43,8 @@ The nozzle contracts under dry power and opens again in afterburner.
 At speed, pull the throttle back in an exterior view. Look for split doors
 beside the F-16 exhaust, a dorsal panel behind either F-15 cockpit, or one
 upper and two lower doors between the F-14 engines. The MiG-29 opens one
-upper and one lower door between its engines. The F/A-18F and Su-35
+upper and one lower door between its engines. The Su-15TM opens two pairs
+on the rear fuselage. The F/A-18F and Su-35
 use opposing rudder deflections instead. Advance the throttle to retract
 the brakes. The animation does not change drag.
 

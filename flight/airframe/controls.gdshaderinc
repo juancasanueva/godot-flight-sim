@@ -31,6 +31,10 @@ void controls(inout vec3 p, inout vec3 n, inout vec3 t, inout vec3 b) {
 			&& abs(p.y - flap_span.w) < 0.27) {
 		float station = flap_line.x + flap_line.y * span;
 		float outer = smoothstep(flap_span.z - 0.08, flap_span.z + 0.08, span);
+		// The Su-15TM's aileron hinges sit aft of the inboard flap line.
+		if (flagon) {
+			station += 0.30 * outer;
+		}
 		float droop = landing * mix(0.54, 0.26, outer);
 		angle = (droop + bank * outer) * smoothstep(0.0, 0.09, p.z - station);
 		pivot = vec2(flap_span.w, station);
@@ -42,7 +46,7 @@ void controls(inout vec3 p, inout vec3 n, inout vec3 t, inout vec3 b) {
 		t.yz = turn * t.yz;
 		b.yz = turn * b.yz;
 	}
-	if (twin && p.y > 1.0 && p.y < fin_line.z && span > 0.85) {
+	if (twin && p.y > 1.0 && p.y < fin_line.z && (flagon || span > 0.85)) {
 		float hinge = fin_line.x + fin_line.y * (p.y - 1.0);
 		float yaw = rudder * 0.65 + (toe_brake ? side * braking * 0.48 : 0.0);
 		mat2 turn = hinge_rotation(-yaw * smoothstep(1.0, 1.42, p.y)

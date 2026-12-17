@@ -42,12 +42,21 @@ Press **← / →** or click an aircraft name to switch between the F-16,
 [F/A-18F](models/README.md#local-super-hornet),
 [F-15EX](models/README.md#local-eagle-ii),
 [F-15E](models/README.md#local-strike-eagle),
-[F-14](models/README.md#local-tomcat) and
-[Su-35](models/README.md#local-flanker). The hangar skips models
+[F-14](models/README.md#local-tomcat),
+[Su-35](models/README.md#local-flanker),
+[F-16C Barak II](models/README.md#local-f-16c-barak-ii),
+[MiG-29](models/README.md#local-mig-29) and
+[Su-15TM](models/README.md#local-su-15tm). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
-Press **5** for [Loadout](flight/director/README.md#hangar-07) on the F-14 and F-15E.
-The [US pack](models/README.md#local-us-weapon-pack) adds options for both and
-equips the F-16, F/A-18F and F-15EX. The Su-35 uses its own pack.
+
+Press **5** for [Loadout](flight/director/README.md#hangar-07).
+On the **Su-15TM**, toggle the wing missiles with **Q** and the gun pods
+with **W**. Both pairs come from the aircraft model, so no separate pack
+is needed. Press **0** to remove both.
+
+The [US pack](models/README.md#local-us-weapon-pack) adds options for the
+F-14 and F-15E and equips the F-16, F/A-18F and F-15EX. The Su-35 and
+MiG-29 share the Russian pack.
 On the F-16 with [Block 52 pylons](models/README.md#block-52-pylons-and-fuel-tanks),
 choose one pair per station. **K** replaces the innermost weapons with
 two 370-gallon tanks without changing the other three pairs.

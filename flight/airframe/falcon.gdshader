@@ -11,6 +11,7 @@ uniform int scheme = 0;
 uniform bool twin = false;
 uniform bool rigid_tail = false;
 uniform bool fulcrum = false;
+uniform bool flagon = false;
 uniform bool diffuse_only = false;
 uniform float pitch;
 uniform float flex;
@@ -49,6 +50,8 @@ void fragment() {
 	// The MiG's low wing sits below the other twins' paint mask.
 	if (fulcrum) {
 		local.y = shell.y;
+	} else if (flagon) {
+		local = (shell + vec3(0.0, 0.6, 0.0)) / vec3(1.0, 1.0, 1.58);
 	}
 	if (scheme > 0 && local.y > -0.28 && local.z < 6.1 && local.z > -5.8) {
 		bool fin = local.y > 0.95 && local.z > 2.0;

@@ -22,7 +22,7 @@ func test() -> void:
 	var responses := {}
 	var atlas = cockpit.atlas
 	var voices = load("res://flight/pilot/voices.gd")
-	for aircraft in ["Falcon", "Hornet", "Eagle", "Strike", "Tomcat", "Flanker", "Fulcrum"]:
+	for aircraft in ["Falcon", "Hornet", "Eagle", "Strike", "Tomcat", "Flanker", "Fulcrum", "Flagon"]:
 		cockpit.select_aircraft(aircraft)
 		var dash = cockpit.dashboard
 		cockpit.select_aircraft(aircraft)

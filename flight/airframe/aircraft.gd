@@ -9,12 +9,13 @@ const TOMCAT := "res://models/local/tomcat.glb"
 const FLANKER := "res://models/local/flanker.glb"
 const BARAK := "res://models/local/barak.glb"
 const FULCRUM := "res://models/local/fulcrum.glb"
+const FLAGON := "res://models/local/flagon.glb"
 const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE,
-	"Tomcat": TOMCAT, "Flanker": FLANKER, "Barak": BARAK, "Fulcrum": FULCRUM}
+	"Tomcat": TOMCAT, "Flanker": FLANKER, "Barak": BARAK, "Fulcrum": FULCRUM, "Flagon": FLAGON}
 const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle",
-	"Tomcat": "Tomcat", "Flanker": "Flanker", "Barak": "Barak II", "Fulcrum": "Fulcrum"}
+	"Tomcat": "Tomcat", "Flanker": "Flanker", "Barak": "Barak II", "Fulcrum": "Fulcrum", "Flagon": "Flagon"}
 const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E",
-	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C", "Fulcrum": "MiG-29"}
+	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C", "Fulcrum": "MiG-29", "Flagon": "Su-15TM"}
 const LEGS := ["Nose", "Port", "Starboard"]
 const GEAR_PARTS := ["Gear", "Wheel", "Door"]
 
@@ -103,7 +104,9 @@ static func _compatible(model: Node3D, prefix: String) -> bool:
 		parts.append_array(["BarakDeck", "BarakTip", "BarakOuter", "BarakTanks", "BarakCenter"])
 	if prefix == "Fulcrum":
 		parts.append_array(["FulcrumDeck", "FulcrumRails", "FulcrumHud", "FulcrumLenses"])
-	if prefix in ["Falcon", "Hornet", "Flanker", "Fulcrum"]:
+	if prefix == "Flagon":
+		parts.append_array(["FlagonRadome", "FlagonDeck", "FlagonFrame", "FlagonMissiles", "FlagonGunPods"])
+	if prefix in ["Falcon", "Hornet", "Flanker", "Fulcrum", "Flagon"]:
 		parts.append(prefix + "Closed")
 	if prefix in ["Hornet", "Eagle", "Strike", "Tomcat"]:
 		parts.append_array(["RearPilot", "RearHelmet"])
