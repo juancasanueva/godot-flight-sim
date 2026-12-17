@@ -235,5 +235,11 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += ALBEDO * (0.32 + 0.68 * ATTENUATION);
+	// The shadow floor belongs to sunlight only. Applying it to local lights
+	// reveals Forward+ tile boundaries even where attenuation reaches zero.
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += ALBEDO * (0.32 + 0.68 * ATTENUATION);
+	} else {
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI;
+	}
 }

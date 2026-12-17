@@ -49,6 +49,38 @@ func test() -> void:
 				break
 		if failed:
 			break
+	if DisplayServer.get_name() != "headless":
+		harbor.hide()
+		harbor.set_process(false) # Freeze the wave clock as well as the weather.
+		weather.set_process(false)
+		await check_ocean_light()
 	print("Harbor: ", "FAILED" if failed else "OK")
 	bay.free()
 	quit(1 if failed else 0)
+
+
+func check_ocean_light() -> void:
+	# Look down over open water. Keep distant water and a nearby exhaust
+	# light in the same Forward+ depth slice, as in the chase camera.
+	root.use_taa = false
+	var camera := Camera3D.new()
+	camera.environment = Environment.new()
+	camera.far = 60000
+	camera.position = Vector3(-8000, 220, 0)
+	camera.rotation.x = -PI / 2
+	root.add_child(camera)
+	var spill := OmniLight3D.new()
+	spill.omni_range = 5.2
+	spill.light_energy = 4.2
+	spill.light_color = Color("ff9952")
+	root.add_child(spill)
+	var frames := []
+	for height in [-1.0, 205.0, 2.0]:
+		spill.visible = height > 0
+		spill.position = Vector3(-8000, height, 0)
+		for i in 3:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		frames.append(root.get_texture().get_image().get_data())
+	check(frames[0] == frames[1], "High exhaust light must not brighten distant water")
+	check(frames[0] != frames[2], "A nearby light must still illuminate the water")
