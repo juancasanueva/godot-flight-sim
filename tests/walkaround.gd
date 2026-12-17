@@ -9,6 +9,34 @@ func movement(code: Key, down: bool) -> void:
 	game._unhandled_input(event)
 
 
+func check_loader(room) -> void:
+	var loader: Node3D = room.stage.service.get_node_or_null("WeaponsLoader")
+	if not ResourceLoader.exists("res://models/local/weapons_loader.glb"):
+		check(not loader and OS.get_environment("BAY_REQUIRE_LOADER") != "1", "Optional hangar loader")
+		return
+	check(loader != null, "Park the weapons loader in the hangar")
+	if not loader:
+		return
+	var vehicle := loader.find_child("Cube__0", true, false) as MeshInstance3D
+	check(vehicle != null, "Use the supplied loader mesh")
+	if vehicle:
+		var floor_y := INF
+		for vertex in vehicle.mesh.get_faces():
+			floor_y = minf(floor_y, (vehicle.global_transform * vertex).y)
+		check(absf(floor_y + 2.0) < .002, "Loader tires touch the floor")
+	var phoenix := loader.get_node_or_null("AIM54") as MeshInstance3D
+	if ResourceLoader.exists(preload("res://flight/airframe/us_pack.gd").PATH):
+		check(phoenix != null, "Display the Phoenix from the US pack")
+		if phoenix:
+			var bounds := phoenix.transform * phoenix.get_aabb()
+			check(absf(bounds.size.x - 3.96) < .01 and absf(bounds.get_center().x - 1.785) < .01,
+				"Full-size Phoenix centered on the lifting pad")
+	else:
+		check(not phoenix, "Empty loader without the US pack")
+	var center := Vector2(loader.position.x, loader.position.z)
+	check(not room.walk._clear(center, false, Vector2.ZERO), "Cannot walk through the loader")
+
+
 func test() -> void:
 	screen.size = Vector2i(1600, 900)
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -22,6 +50,7 @@ func test() -> void:
 	var camera: Camera3D = room.camera
 	key(KEY_V)
 	room.advance(.1)
+	check_loader(room)
 	check(is_equal_approx(camera.position.y, -.34), "Walk at 1.66 m above the hangar floor")
 	if failed:
 		quit(1)

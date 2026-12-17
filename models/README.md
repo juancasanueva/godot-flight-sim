@@ -382,3 +382,18 @@ BAY_REQUIRE_US=1 godot --headless -s tests/us_pack.gd
 The game reorients and scales the gallery meshes and attaches their separate
 glass parts without rewriting any source model. The oversized GBU-57 is not
 fitted. These are cosmetic combinations, not a compatibility simulation.
+
+## Hangar weapons loader
+
+The optional [Weapons Loader](https://sketchfab.com/3d-models/weapons-loader-016ca0f9b98b4ffbbe0e55f235bef496)
+by Sengchor ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) parks beside
+the left wing. The hangar levels the wheels and displays the US pack's AIM-54
+Phoenix on the platform without changing the aircraft loadout. Without the pack,
+the platform stays empty. Both source models remain unchanged and local.
+
+```sh
+mkdir -p models/local
+cp -n "$HOME/Downloads/weapons_loader.glb" models/local/
+godot --headless --import
+BAY_REQUIRE_LOADER=1 godot --headless -s tests/walkaround.gd
+```

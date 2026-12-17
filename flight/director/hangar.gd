@@ -264,6 +264,8 @@ func handle(event: InputEvent) -> void:
 					if view == loadout.VIEW:
 						_select(0)
 					walk.enter(effects.trim)
+					if stage.service.loader_bounds.has_area():
+						walk.obstacles.append(stage.service.loader_bounds)
 				return
 			KEY_O:
 				canopy_open = not canopy_open
