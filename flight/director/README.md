@@ -13,7 +13,7 @@ camera and lighting. It shows the selected paint with the gear down and
 pauses the live flight.
 
 - Click a name or press **← / →** to cycle through the F-16 and any installed
-  F/A-18F, F-15EX, F-15E, F-14 or Su-35. Leaving the hangar applies your selection, including on **Esc**.
+  F-16C Barak II, F/A-18F, F-15EX, F-15E, F-14 or Su-35. Leaving the hangar applies your selection, including on **Esc**.
   Switching aircraft keeps your position and starts a fresh replay recording.
   Each aircraft remembers the paint saved in **F2**. Until you save one,
   it uses the current finish. Inspecting the same aircraft keeps the existing replay.
@@ -29,6 +29,10 @@ pauses the live flight.
 - **1** frames the aircraft, **2** the canopy, **3** the gear, **4** the exhaust.
 - Click **Loadout** or press **5** on any aircraft below. Click an item
   or use its shortcut to toggle it. **0** clears the current aircraft.
+  - F-16C Barak II: all four groups start fitted, with no separate weapon pack.
+    Toggle **Q** for the wingtip AIM-9 pair, **W** for the outer AIM-120 pair,
+    **K** for both wing tanks and **C** for the centre tank. Each group is
+    independent, and the Barak remembers its own selection separately from the F-16.
   - F-16 with [Block 52 hardware](../../models/README.md#block-52-pylons-and-fuel-tanks)
     and the US pack: choose one pair in each wing column. Selecting another
     item replaces only that pair. The artwork does not change flight physics.

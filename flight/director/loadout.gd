@@ -39,6 +39,14 @@ const FALCON := {
 	"labels": ["AIM-9X", "AIM-120", "AIM-7", "AGM-88", "AGM-65", "GBU-24", "Tanks ×2", "Clean"],
 	"headings": {0: "WINGTIPS", 2: "OUTER", 4: "MIDDLE", 6: "INNER / RESET"},
 }
+const BARAK := {
+	"name": "Barak",
+	"parts": ["BarakTip", "BarakOuter", "BarakTanks", "BarakCenter"],
+	"shortcuts": [KEY_Q, KEY_W, KEY_K, KEY_C, KEY_0],
+	"labels": ["AIM-9", "AIM-120", "Wings", "Center", "Clean"],
+	"headings": {0: "WINGTIPS", 1: "OUTER", 2: "FUEL TANKS", 4: "RESET"},
+}
+const BARAK_FULL := 0b1111
 const EAGLE := {
 	"name": "EagleEX",
 	"parts": preload("res://flight/airframe/us_wings.gd").EAGLE_PARTS,
@@ -79,6 +87,10 @@ func preview(jet: Node3D) -> void:
 		kit = TOMCAT_US if jet.has_node("Sparrows") else TOMCAT
 	elif jet.has_node("StrikeBody"):
 		kit = STRIKE
+	elif jet.has_node("BarakBody"):
+		kit = BARAK
+		if not masks.has(kit.name):
+			selected = BARAK_FULL
 	elif jet.has_node("FalconBody") and jet.has_node("OuterAim9"):
 		kit = Block52.kit if jet.has_node("ASQ213") and jet.has_node("Sniper") else Block52.wing_kit
 		if not masks.has(kit.name):
