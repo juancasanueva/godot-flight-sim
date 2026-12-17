@@ -1,0 +1,61 @@
+extends SceneTree
+
+const Aircraft := preload("res://flight/airframe/aircraft.gd")
+var failed := false
+
+
+func _initialize() -> void:
+	call_deferred("test")
+
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		failed = true
+		push_error(label)
+
+
+func test() -> void:
+	exercise(preload("res://models/jet.glb").instantiate())
+	for model in Aircraft.PATHS:
+		if ResourceLoader.exists(Aircraft.PATHS[model]):
+			exercise(Aircraft.create(model))
+	quit(1 if failed else 0)
+
+
+func exercise(jet: Node3D) -> void:
+	root.add_child(jet)
+	var fx = preload("res://flight/effects.gd").new()
+	jet.add_child(fx)
+	var trim = fx.trim
+	var plane := preload("res://flight/motion.gd").new()
+	plane.spawn(Vector3.ZERO, 0)
+	var tip: Vector3 = trim.trail_tip
+	plane.speed = 325
+	plane.throttle = 0
+	fx.update(plane, false, null, 0, false)
+	var split: bool = trim.airframe in ["Hornet", "Flanker"]
+	check(trim.brakes.visible != split, "Idle deploys conventional panels unless using rudders")
+	for paint in trim.paints:
+		if trim.local_body:
+			check(paint.get_shader_parameter("braking") == 1.0, "Full braking at speed")
+			check(paint.get_shader_parameter("landing") == 0.0, "Flaps up at speed")
+	plane.speed = 70
+	plane.roll = .45
+	fx.gear_down = true
+	fx.update(plane, false, null, 1, false)
+	check(not trim.brakes.visible, "Panels close on approach")
+	if trim.local_body:
+		for paint in trim.paints:
+			check(paint.get_shader_parameter("landing") == 1.0, "Approach flaps")
+			check(paint.get_shader_parameter("rudder") > 0, "Bank affects every paint surface")
+	else:
+		check(trim.tabs[0].rotation.x > 0 and trim.tabs[1].rotation.x > 0, "Flaperon droop")
+	plane.spawn(Vector3.ZERO, 0)
+	fx.update(plane, false, null, 0, false)
+	check(trim.trail_tip.is_equal_approx(tip), "Seeking back restores wingtip without drift")
+	trim.pedals = 1.0
+	fx.update(plane, false, null, 0, false)
+	check(trim.finish.get_shader_parameter("rudder") > 0, "Pedals move rudder at zero bank")
+	if trim.local_body:
+		check(trim.finish.get_shader_parameter("aileron") == 0.0, "Pedals leave ailerons alone")
+	jet.free()

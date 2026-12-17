@@ -18,9 +18,29 @@ fade over four seconds. Enter photo mode during a turn to freeze the flow.
   Each sample stores the cumulative wind at emission, so only subsequent
   air movement affects its position. Replay restores the sampled ribbon on seeks.
 - **Control surfaces:** banking moves the wing tabs and the trailing edge
-  of the upright fin; pitch moves the two tail planes. The fin shares the
+  of the upright fin; **Q** and **E** turn the rudder independently. Pitch
+  moves both stabilators. Each local model has its own hinge positions.
+  On the bundled F-16 the fin shares the
   body mesh. `surfaces.gdshaderinc` bends both the paint and the trim using
   the fin profile in `models/build.py`. These poses never steer the jet.
+
+On all jets, slow down and lower the gear to see the landing flaps extend.
+The nozzle contracts under dry power and opens again in afterburner.
+
+## Inspect the speed brakes
+
+At speed, pull the throttle back in an exterior view. Look for split doors
+beside the F-16 exhaust, a dorsal panel behind either F-15 cockpit, or one
+upper and two lower doors between the F-14 engines. The F/A-18F and Su-35
+use opposing rudder deflections instead. Advance the throttle to retract
+the brakes. The animation does not change drag.
+
+`airbrakes.gd` hides the doors when closed so the original textures stay
+visible. Its hinges use the fitted body coordinates, including separate
+positions for the bundled and local F-16. Run
+`godot --headless -s tests/airbrakes.gd` to check the doors and actuators.
+
+## Check the exterior in flight
 
 Run `godot --headless -s tests/aircraft_live.gd` and
 `godot --headless -s tests/airflow.gd` after asset import. Repeat without

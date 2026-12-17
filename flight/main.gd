@@ -134,6 +134,7 @@ func start(index: int, mode := READY) -> void:
 	else:
 		plane.spawn(STARTS[index][0], STARTS[index][1])
 	book.begin(plane,index)
+	effects.trim.pedals = 0.0
 	effects.trim.extension = 1.0 if index in [5,6,9] else 0.0
 	effects.vapor.clear()
 	instruments = false
@@ -420,6 +421,7 @@ func _physics_process(dt: float) -> void:
 		if stick[i] == 0:
 			stick[i] = clampf(axes[i]*settings.sensitivity,-1,1)
 	var throttle := held(KEY_W)-held(KEY_S)
+	effects.trim.pedals = move_toward(effects.trim.pedals, stick.z, dt * 5.0)
 	runway.step(plane, dt, stick, throttle if throttle != 0 else pad.power())
 	if not (runway.rolling or runway.assist or runway.hard_contact):
 		plane.position += presentation.wind * dt

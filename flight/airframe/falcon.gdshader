@@ -15,6 +15,7 @@ uniform float flex;
 
 #include "res://sky/cover.gdshaderinc"
 #include "res://flight/airframe/surfaces.gdshaderinc"
+#include "res://flight/airframe/controls.gdshaderinc"
 #include "res://flight/airframe/nozzle.gdshaderinc"
 #include "res://flight/airframe/repaint.gdshaderinc"
 
@@ -28,23 +29,9 @@ void vertex() {
 	if (!twin) {
 		deflect(VERTEX, NORMAL, TANGENT, BINORMAL);
 	}
-	float span = abs(shell.x);
-	if (twin) {
-		VERTEX.y += flex * max(0.0, span - 1.54) * (1.0 - smoothstep(4.2, 5.2, shell.z));
-	} else if (shell.z > 3.9 && span > 0.8) {
-		float angle = 0.55 * clamp(pitch, -0.6, 0.6) * smoothstep(0.8, 1.15, span);
-		mat2 turn = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle)));
-		vec2 pivot = vec2(-0.15, 5.55);
-		VERTEX.yz = turn * (shell.yz - pivot) + pivot;
-		NORMAL.yz = turn * NORMAL.yz;
-		TANGENT.yz = turn * TANGENT.yz;
-		BINORMAL.yz = turn * BINORMAL.yz;
-	} else {
-		VERTEX.y += flex * max(0.0, span - 1.54);
-		VERTEX.y -= rudder * sign(shell.x) * max(0.0, shell.z - 2.64)
-			* smoothstep(1.45, 1.7, span) * (1.0 - smoothstep(4.4, 4.52, span));
-	}
+	controls(VERTEX, NORMAL, TANGENT, BINORMAL);
 	nozzle(VERTEX, NORMAL, TANGENT, BINORMAL);
+	VERTEX.y += flex * max(0.0, abs(shell.x) - 1.54) * (1.0 - smoothstep(4.2, 5.2, shell.z));
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	daylight = 1.0;
 	if (sun.y > 0.0 && world.y < 2900.0) {

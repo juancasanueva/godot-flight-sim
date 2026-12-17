@@ -21,6 +21,7 @@ var airflow: float
 var trim_clock: float
 var pilot_clock: float
 var posture: Vector2
+var pedals: float
 var extension: float
 var compression: float
 var tires := PackedVector2Array()
@@ -52,6 +53,7 @@ func _init(game: Node) -> void:
 	trim_clock = fx.trim.clock
 	pilot_clock = fx.trim.elapsed
 	posture = Vector2(fx.trim.pilot.rotation.z,fx.trim.helmet.rotation.y)
+	pedals = fx.trim.pedals
 	extension = fx.trim.extension
 	compression = fx.trim.squat
 	for leg in fx.trim.gear.get_children():
@@ -90,6 +92,7 @@ func apply(game: Node, resume := false) -> void:
 	fx.trim.elapsed = pilot_clock
 	fx.trim.pilot.rotation.z = posture.x
 	fx.trim.helmet.rotation.y = posture.y
+	fx.trim.pedals = pedals
 	fx.trim.extension = extension
 	if fx.trim.squat != compression:
 		fx.trim.squat = compression

@@ -3,6 +3,20 @@ extends Node3D
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 
+# Each row: flap span and split, flap hinge, stabilator limits and pivot,
+# rudder line. Measured in metres on the fitted skins (+Z aft).
+const HINGES := {
+	"Falcon": [Vector4(1.20,3.49,1.20,-.03), Vector3(2.01,.16,3.1), Vector4(1.04,4.1,-.22,5.55), Vector3.ZERO],
+	"Hornet": [Vector4(1.25,6.38,4.35,.67), Vector3(2.82,.135,4.48), Vector4(1,5.25,.52,7.23), Vector3(5.04,.52,3.26)],
+	"Eagle": [Vector4(2.04,5.64,3.92,.34), Vector3(4.37,0,5.8), Vector4(1.76,6.35,-.02,8.0), Vector3(7.42,.09,3.42)],
+	"Strike": [Vector4(2.10,5.76,4,.58), Vector3(4.33,0,5.8), Vector4(1.79,6.31,.25,8.0), Vector3(7.42,.09,3.83)],
+	"Tomcat": [Vector4(2.42,9.37,10,.58), Vector3(3.12,.05,4.27), Vector4(2.02,5.30,.03,7.75), Vector3(8.15,.22,3.11)],
+	"Flanker": [Vector4(2.17,5.31,3.85,.68), Vector3(3.02,.35,5.63), Vector4(1.8,5.64,.40,7.47), Vector3(6.34,.10,3.92)],
+}
+
+var brakes := preload("res://flight/airframe/airbrakes.gd").new()
+var pedals := 0.0
+var tip_height := 0.045
 var airframe := "Falcon"
 var twin := false
 var aircraft_label: String:
@@ -24,7 +38,6 @@ var glass := ShaderMaterial.new()
 var tabs: Array[MeshInstance3D] = []
 var tails: Array[MeshInstance3D] = []
 var wings: Array[MeshInstance3D] = []
-var tip_height := 0.045
 var flash_height := 0.06
 var trail_tip := Vector3(4.89, 0.045, 3.64)
 var tip_flashes: Array[MeshInstance3D] = []
@@ -81,6 +94,8 @@ func _ready() -> void:
 		jet.get_node(airframe + "Canopy").material_override = glass
 	else:
 		_pacific(jet)
+	add_child(brakes)
+	brakes.setup(airframe, local_body)
 	add_child(gear)
 	gear.visible = false
 	add_child(flash)
@@ -156,6 +171,13 @@ func _paint_body(body: MeshInstance3D) -> void:
 			paints.append(ShaderMaterial.new())
 		var material := paints[i]
 		material.shader = preload("res://flight/airframe/falcon.gdshader")
+		var hinges: Array = HINGES[airframe]
+		material.set_shader_parameter("flap_span", hinges[0])
+		material.set_shader_parameter("flap_line", hinges[1])
+		material.set_shader_parameter("stabilator", hinges[2])
+		material.set_shader_parameter("fin_line", hinges[3])
+		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker"])
+		material.set_shader_parameter("tomcat", airframe == "Tomcat")
 		material.set_shader_parameter("twin", twin)
 		material.set_shader_parameter("livery", paint.albedo_texture)
 		material.set_shader_parameter("wear", paint.roughness_texture)
@@ -235,15 +257,24 @@ func animate(plane: RefCounted, dt: float) -> void:
 		leg.roll(dt, plane.speed, contact, squat)
 
 
-func pose(pitch: float, bank: float) -> void:
+func pose(pitch: float, bank: float, speed := 160.0, power := .5) -> void:
 	# Pose directly from arcade attitude so replays don't need an animation clock.
-	var rudder := 0.46 * clampf(bank, -1.0, 1.0)
-	finish.set_shader_parameter("rudder", rudder)
+	var aileron := 0.46 * clampf(bank, -1.0, 1.0)
+	var rudder := clampf(aileron + pedals * .46, -.46, .46)
+	var landing := (1.0 - smoothstep(90, 157, speed)) * (.35 + .65 * extension)
+	var braking := (1.0 - smoothstep(.04, .25, power)) * smoothstep(80, 145, speed)
+	brakes.pose(braking)
+	if not local_body:
+		finish.set_shader_parameter("rudder", rudder)
 	joints.set_shader_parameter("rudder", rudder)
 	var flex := 0.039 * smoothstep(0.0, 1.36, absf(bank))
 	vapor.set_shader_parameter("flex", flex)
 	if local_body:
 		for material in paints:
+			material.set_shader_parameter("aileron", aileron)
+			material.set_shader_parameter("landing", landing)
+			material.set_shader_parameter("braking", braking)
+			material.set_shader_parameter("rudder", rudder)
 			material.set_shader_parameter("pitch", pitch)
 			material.set_shader_parameter("flex", flex)
 	# Both Su-35 emitters are aft of the paint shader's flex cutoff (z = 5.2).
@@ -257,7 +288,7 @@ func pose(pitch: float, bank: float) -> void:
 	for i in wings.size():
 		var side := signf(wings[i].position.x)
 		wings[i].rotation.z = side * flex
-		tabs[i].rotation = Vector3(side * clampf(bank, -1.0, 1.0) * 0.47, 0, side * flex)
+		tabs[i].rotation = Vector3(landing * .45 + side * clampf(bank, -1.0, 1.0) * 0.47, 0, side * flex)
 	for part in tails:
 		part.rotation.x = clampf(pitch, -0.6, 0.6) * 0.55
 
