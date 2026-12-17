@@ -13,7 +13,7 @@ camera and lighting. It shows the selected paint with the gear down and
 pauses the live flight.
 
 - Click a name or press **← / →** to cycle through the F-16 and any installed
-  F-16C Barak II, F/A-18F, F-15EX, F-15E, F-14, Su-35 or MiG-29.
+  F-16C Barak II, F/A-18F, F-15EX, F-15E, F-14, Su-35, MiG-29 or Su-15TM.
   Leaving the hangar applies your selection, including on **Esc**.
   Switching aircraft keeps your position and starts a fresh replay recording.
   Each aircraft remembers the paint saved in **F2**. Until you save one,
@@ -55,6 +55,9 @@ pauses the live flight.
     - **Middle:** **W** AIM-9X, **S** AIM-120.
     - **Inner:** **E** AGM-65, **D** GBU-24, **C** AIM-7, **R** AGM-88.
     - Older AIM-7 or AGM-88 selections move to Inner if that station was empty.
+  - Su-15TM Flagon: **Q** toggles the two wing missiles and **W** toggles
+    the two gun pods under the fuselage. Both pairs start fitted and use
+    the aircraft's own hardware. No separate weapon pack is needed.
   - [Su-35](../../models/README.md#local-flanker) with the optional pack: each
     column equips a pair. **Q / A** choose R-73 or R-77M at the wingtips,
     **W / S** R-77 or RVV-AE-PD outboard, **E / D** R-27R or R-33 in the

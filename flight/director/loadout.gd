@@ -39,14 +39,26 @@ const FALCON := {
 	"labels": ["AIM-9X", "AIM-120", "AIM-7", "AGM-88", "AGM-65", "GBU-24", "Tanks ×2", "Clean"],
 	"headings": {0: "WINGTIPS", 2: "OUTER", 4: "MIDDLE", 6: "INNER / RESET"},
 }
+const BARAK_FULL := 0b1111
 const BARAK := {
 	"name": "Barak",
+	"full": BARAK_FULL,
 	"parts": ["BarakTip", "BarakOuter", "BarakTanks", "BarakCenter"],
 	"shortcuts": [KEY_Q, KEY_W, KEY_K, KEY_C, KEY_0],
 	"labels": ["AIM-9", "AIM-120", "Wings", "Center", "Clean"],
 	"headings": {0: "WINGTIPS", 1: "OUTER", 2: "FUEL TANKS", 4: "RESET"},
 }
-const BARAK_FULL := 0b1111
+const FLAGON_FULL := 0b11
+const FLAGON := {
+	"name": "Flagon",
+	"full": FLAGON_FULL,
+	"width": 140,
+	"parts": ["FlagonMissiles", "FlagonGunPods"],
+	"shortcuts": [KEY_Q, KEY_W, KEY_0],
+	"labels": ["Missiles", "Gun pods", "Clean"],
+	"headings": {0: "WINGS", 1: "BELLY", 2: "RESET"},
+}
+const NATIVE := [BARAK, FLAGON]
 const EAGLE := {
 	"name": "EagleEX",
 	"parts": preload("res://flight/airframe/us_wings.gd").EAGLE_PARTS,
@@ -100,8 +112,8 @@ func preview(jet: Node3D) -> void:
 		kit = STRIKE
 	elif jet.has_node("BarakBody"):
 		kit = BARAK
-		if not masks.has(kit.name):
-			selected = BARAK_FULL
+	elif jet.has_node("FlagonBody"):
+		kit = FLAGON
 	elif jet.has_node("FalconBody") and jet.has_node("OuterAim9"):
 		kit = Block52.kit if jet.has_node("ASQ213") and jet.has_node("Sniper") else Block52.wing_kit
 		if not masks.has(kit.name):
@@ -122,6 +134,8 @@ func preview(jet: Node3D) -> void:
 		if kit.name == "Hornet":
 			kit.headings = US.headings.duplicate()
 			kit.headings[0] = "WINGTIP"
+	if kit.has("full") and not masks.has(kit.name):
+		selected = kit.full
 	available = _matches(jet) and kit.parts.all(func(part): return jet.has_node(part))
 	if available:
 		apply(jet)
@@ -158,7 +172,7 @@ func button(size: Vector2) -> Rect2:
 func _span() -> int:
 	if _paired() or kit.has("cells"):
 		return kit.headings.size() * 168 - 16
-	return 116 * kit.shortcuts.size() - 6 + 20 * (kit.headings.size() - 1)
+	return (kit.get("width", 110) + 6) * kit.shortcuts.size() - 6 + 20 * (kit.headings.size() - 1)
 
 
 func slot(size: Vector2, index: int) -> Rect2:
@@ -168,11 +182,12 @@ func slot(size: Vector2, index: int) -> Rect2:
 		return Rect2(origin + 168 * cell.x, size.y - 190 + 42 * cell.y, 152, 37)
 	if _paired():
 		return Rect2(origin + 168 * (index >> 1), size.y - 143 + 54 * (index % 2), 152, 48)
-	var x := origin + 116 * index
+	var width: int = kit.get("width", 110)
+	var x := origin + (width + 6) * index
 	for boundary in kit.headings:
 		if boundary > 0 and index >= boundary:
 			x += 20
-	return Rect2(x, size.y - 91, 110, 50)
+	return Rect2(x, size.y - 91, width, 50)
 
 
 func draw(ui: Control, face: Font, open: bool) -> void:

@@ -36,9 +36,11 @@ func restore(game: Node) -> void:
 	var us = data.get("us_artwork")
 	if us is Dictionary:
 		# Only an explicit zero means Clean. Missing or invalid masks keep the native stores.
-		var barak := _read_mask(us.get("Barak"), Loadout.BARAK)
-		if barak or (us.get("Barak") is float and us.Barak == 0):
-			us_artwork.Barak = barak
+		for kit in Loadout.NATIVE:
+			var raw = us.get(kit.name)
+			var mask := _read_mask(raw, kit)
+			if mask or (raw is float and raw == 0):
+				us_artwork[kit.name] = mask
 		for name in Loadout.US_TYPES:
 			var mask := _read_pairs(us.get(name), Loadout.FALCON if name == "Falcon" else Loadout.US)
 			if mask:
@@ -106,8 +108,9 @@ func remember_paint(name: String, paint: int) -> bool:
 
 func remember_artwork(mask: int, tomcat := tomcat_artwork, flanker := flanker_artwork, selections := us_artwork) -> bool:
 	var us := {}
-	if selections.has("Barak") and selections.Barak != Loadout.BARAK_FULL:
-		us.Barak = selections.Barak
+	for kit in Loadout.NATIVE:
+		if selections.get(kit.name, kit.full) != kit.full:
+			us[kit.name] = selections[kit.name]
 	for name in Loadout.US_TYPES:
 		if selections.get(name, 0):
 			us[name] = selections[name]
