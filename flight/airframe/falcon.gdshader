@@ -15,6 +15,7 @@ uniform float flex;
 
 #include "res://sky/cover.gdshaderinc"
 #include "res://flight/airframe/surfaces.gdshaderinc"
+#include "res://flight/airframe/nozzle.gdshaderinc"
 #include "res://flight/airframe/repaint.gdshaderinc"
 
 varying vec3 shell;
@@ -43,6 +44,7 @@ void vertex() {
 		VERTEX.y -= rudder * sign(shell.x) * max(0.0, shell.z - 2.64)
 			* smoothstep(1.45, 1.7, span) * (1.0 - smoothstep(4.4, 4.52, span));
 	}
+	nozzle(VERTEX, NORMAL, TANGENT, BINORMAL);
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	daylight = 1.0;
 	if (sun.y > 0.0 && world.y < 2900.0) {

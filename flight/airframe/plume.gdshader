@@ -4,6 +4,7 @@ render_mode unshaded, blend_add, depth_draw_never, fog_disabled;
 // March just the segment inside a tight, throttle-sized box. The entry
 // point is the front face, so no screen-sized pass or particles are needed.
 uniform vec3 bounds;
+uniform float nozzle_scale = 1.0;
 uniform float heat;
 uniform float flicker = 1.0;
 uniform float airflow_time;
@@ -14,6 +15,7 @@ varying vec3 extent;
 
 void vertex() {
 	extent = bounds;
+	extent.xy *= nozzle_scale;
 	extent.z *= mix(0.13, 0.89 * flicker, heat);
 	entry = VERTEX * extent / bounds;
 	VERTEX = entry + vec3(0.0, 0.0, extent.z - bounds.z);
@@ -25,7 +27,7 @@ void fragment() {
 	vec3 to_exit = (extent - sign(dir) * entry) / max(abs(dir), vec3(0.00001));
 	float step_size = min(to_exit.x, min(to_exit.y, to_exit.z)) / 12.0;
 	// Evaluate the same radial profile across each model's box width.
-	float radial_scale = 0.68 / bounds.x;
+	float radial_scale = 0.68 / extent.x;
 	vec3 light = vec3(0.0);
 	for (int i = 0; i < 12; i++) {
 		vec3 p = entry + dir * (float(i) + 0.5) * step_size;

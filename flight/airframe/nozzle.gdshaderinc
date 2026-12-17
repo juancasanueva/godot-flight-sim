@@ -1,0 +1,28 @@
+uniform vec3 nozzle_outlet;
+uniform vec2 nozzle_sleeve;
+uniform float nozzle_scale = 1.0;
+
+void nozzle(inout vec3 point, inout vec3 n, inout vec3 t, inout vec3 b) {
+	float aft = point.z - nozzle_sleeve.x;
+	if (aft <= 0.0 || point.z > nozzle_outlet.z + 0.05 || nozzle_scale == 1.0) {
+		return;
+	}
+	vec2 center = nozzle_outlet.xy;
+	if (point.x > 0.0) {
+		center.x = -center.x;
+	}
+	vec2 offset = point.xy - center;
+	if (dot(offset, offset) > nozzle_sleeve.y * nozzle_sleeve.y) {
+		return;
+	}
+
+	// Taper about each engine axis. Apply the same shear to tangent
+	// directions and its inverse transpose to the painted normal.
+	float slope = (nozzle_scale - 1.0) / (nozzle_outlet.z - nozzle_sleeve.x);
+	float scale = 1.0 + slope * aft;
+	point.xy += offset * (scale - 1.0);
+	vec2 shear = offset * slope;
+	n = normalize(vec3(n.xy, n.z * scale - dot(n.xy, shear)));
+	t = normalize(vec3(t.xy * scale + t.z * shear, t.z));
+	b = normalize(vec3(b.xy * scale + b.z * shear, b.z));
+}

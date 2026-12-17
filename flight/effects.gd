@@ -5,6 +5,7 @@ const LIVERIES := ["Pacific Haze", "Sunset Relay", "Blue Comet", "Sea Glass"]
 var livery := 0
 var gear_down := false
 var trim := preload("res://flight/airframe/trim.gd").new()
+var nozzles := preload("res://flight/airframe/nozzle.gd").new()
 var plume := MeshInstance3D.new()
 var spill := OmniLight3D.new()
 var sound := AudioStreamPlayer.new()
@@ -54,6 +55,8 @@ func _ready() -> void:
 	shape.size = Vector3(1.36 * width, 1.36 * width, 4)
 	glow.shader = preload("res://flight/airframe/plume.gdshader")
 	glow.set_shader_parameter("bounds", shape.size * 0.5)
+	nozzles.bind(get_parent(), trim, outlet)
+	pose_nozzles(0.0)
 	shape.material = glow
 	plume.mesh = shape
 	plume.position = outlet + Vector3.BACK * shape.size.z * 0.5
@@ -101,8 +104,13 @@ func _ready() -> void:
 	sound.stream = voice.engine
 	sound.volume_db = -50
 
+func pose_nozzles(power: float) -> void:
+	nozzles.pose(power, glow)
+
+
 func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night: bool) -> void:
 	var power: float = plane.throttle
+	pose_nozzles(power)
 	trim.update(dt, gear_down, vapor.condensation(plane), night)
 	trim.pose(plane.pitch, plane.roll)
 	if flying and dt > 0:

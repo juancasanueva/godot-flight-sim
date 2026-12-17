@@ -214,6 +214,9 @@ groups the parts around their Blender origins:
   the strut shortens on pavement; only the visual shell settles.
 - The canopy projects reflected views onto the bay imagery and two moving
   cloud layers. The paint samples the same cloud shadows as the landscape.
+- On every jet, the exhaust petals narrow as throttle rises toward 70%,
+  then open for full thrust. The plume follows the opening. The pose depends
+  only on throttle, so replay seeks need no extra animation state.
 
 The default Pacific Haze finish and three alternate schemes (Sunset Relay,
 Blue Comet and Sea Glass) share one set of maps. `effects.set_livery(index)`
@@ -224,7 +227,8 @@ attitude poses the separate meshes; they do not affect gameplay. See the
 After importing, run `godot --headless -s tests/airframe.gd` for the tanks,
 gear travel and runway contact, `godot --headless -s tests/finish.gd`
 for maps and liveries, and `godot --headless -s tests/rig.gd` for motion
-and weather bindings.
+and weather bindings. Run `godot --headless -s tests/nozzle.gd` to check
+the bundled jet and all installed local exhausts.
 
 Units are metres, Godot +Y up, -Z forward. The jet's aft glow is centered at
 `(0, -0.04, 6.99)`. The bridge origin is at sea level halfway between the two

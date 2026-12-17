@@ -337,6 +337,7 @@ func advance(dt: float) -> void:
 	camera.basis = camera.basis.slerp(Basis.looking_at(focus-position3),blend).orthonormalized()
 	camera.fov = lens / clampf(size.aspect()/1.6,.6,1)
 	effects.trim.update(dt,true,0,false)
+	effects.pose_nozzles(.65 * smoothstep(.35, 2.7, elapsed) if starting else 0.0)
 	effects.trim.animate(idle,dt)
 	ui.queue_redraw()
 
