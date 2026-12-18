@@ -33,7 +33,14 @@ func test() -> void:
 		check(game.presentation.quality == level and game.life.quality == level and game.bay._quality == level, "shared quality")
 	key(KEY_I)
 	await shot("rain_glass")
+	var local_rain: float = game.weather.local_rain_at(game.camera.global_position)
+	var streaks: float = game.weather.drops.get_shader_parameter("intensity")
+	check(streaks > 0.0 and streaks < local_rain * 0.5, "Canopy water dominates airborne streaks inside")
 	key(KEY_I)
+	game.presentation.update(0)
+	local_rain = game.weather.local_rain_at(game.camera.global_position)
+	check(is_equal_approx(game.weather.drops.get_shader_parameter("intensity"), local_rain * 0.88),
+		"Exterior view restores normal rain")
 	var brake := InputEventJoypadMotion.new()
 	brake.device = 26
 	brake.axis = JOY_AXIS_TRIGGER_LEFT

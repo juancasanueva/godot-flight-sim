@@ -25,11 +25,15 @@ func test() -> void:
 	sky.set_weather(1)
 	view.update(0.1)
 	var slow: float = glass.get_shader_parameter("travel")
+	check(glass.get_shader_parameter("airspeed") == game.plane.speed, "Canopy beads at rest")
 	check(view.wetness > 0 and game.airport.lights.visible, "Rain enables runway lights")
 	for mat in game.airport.pavement:
 		check(mat.get_shader_parameter("wetness") == view.wetness, "Wet runway and taxiways")
 	check(not view.spray.visible, "No spray at rest")
 	game.plane.speed = 85
+	view.update(0)
+	check(glass.get_shader_parameter("airspeed") == 85.0 and glass.get_shader_parameter("travel") == slow,
+		"Airflow changes the water shape without jumping the animation clock")
 	view.update(0.1)
 	check(view.spray.visible, "Wet takeoff spray")
 	check(view.optics.get_shader_parameter("rush") > 0, "Motion blur follows speed")

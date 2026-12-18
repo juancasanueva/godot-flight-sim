@@ -80,13 +80,15 @@ func update(dt: float) -> void:
 	sky.visibility_at(game.camera.global_position)
 	var rain: float = sky.local_rain_at(game.camera.global_position)
 	wind = Wind.new(sky,p).velocity
-	sky.drops.set_shader_parameter("intensity", rain*0.88)
+	# In the cockpit the water on the glass is in focus, not the distant streaks.
+	sky.drops.set_shader_parameter("intensity", rain * (0.32 if game.panel.is_visible_in_tree() else 0.88))
 	if rain > 0:
 		var streak: Vector3 = wind + game.jet.global_basis.z * speed
 		sky.drops.set_shader_parameter("streak", streak+Vector3.DOWN*21)
 	# Integrate distance, not speed*TIME: acceleration must never teleport drops.
 	travel += dt*(0.053 + speed*0.0034)
 	game.panel.glass.set_shader_parameter("travel", travel)
+	game.panel.glass.set_shader_parameter("airspeed", speed)
 	game.panel.glass.set_shader_parameter("rain", sky.local_rain_at(p))
 	_reflection(sky.ocean, p)
 	_runway(p,speed)
