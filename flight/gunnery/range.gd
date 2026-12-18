@@ -8,6 +8,7 @@ const DRONE_Z_SPEED := 35.2
 enum { BOARD, SHIP, DRONE, TANK }
 var field: Texture2D
 var targets: Array[Target] = []
+var _standard: Array[Target] = []
 
 
 class Target extends MeshInstance3D:
@@ -65,6 +66,12 @@ func _place(kind: int, offset: Vector3, crossing: float, armor: int, model: Mesh
 	target.crossing = crossing
 	target.armor = armor
 	target.mesh = model
+	_mount(target)
+
+
+func _mount(target: Target) -> void:
+	var model := target.mesh
+	var kind := target.kind
 	target.hull = model.generate_triangle_mesh()
 	target.lock_center = model.get_aabb().get_center()
 	targets.append(target)
@@ -128,6 +135,10 @@ func _build() -> void:
 	batch.instance_count = 64
 	for i in batch.instance_count:
 		batch.set_instance_transform(i, Transform3D.IDENTITY)
+	_equip(paint, batch, flames)
+
+
+func _equip(paint: Material, batch: MultiMesh, flames: Material) -> void:
 	for target in targets:
 		# Procedural geometry uses surface zero; imported surfaces carry their own livery.
 		if not target.mesh.surface_get_material(0):
@@ -136,7 +147,27 @@ func _build() -> void:
 		target.fire.material_override = flames
 
 
+# Locks, missiles and collision all index the same active roster.
+func deploy(group: Array[Target]) -> void:
+	_standard = targets
+	targets = []
+	for target in _standard:
+		target.hide()
+	for target in group:
+		_mount(target)
+	var board := _standard[0]
+	_equip(board.get_surface_override_material(0), board.fire.multimesh, board.fire.material_override)
+	show_time(0)
+
+
 func reset() -> void:
+	if not _standard.is_empty():
+		for target in targets:
+			target.free()
+		targets = _standard
+		_standard = []
+		for target in targets:
+			target.show()
 	if targets.is_empty():
 		_build()
 	for target in targets:
@@ -194,8 +225,8 @@ func trace(a: Vector3, b: Vector3, start: float, end: float = start) -> Dictiona
 		return hit
 	for i in targets.size():
 		var target := targets[i]
-		# Reject distant stations before computing their exact replay poses.
-		var margin := 270.0
+		# Mission flights travel beyond the standard patrol envelope.
+		var margin := 270.0 if _standard.is_empty() else INF
 		if target.kind == DRONE and end > target.destroyed:
 			# A high-altitude wreck can coast well beyond its patrol before splashdown.
 			margin += DRONE_Z_SPEED * sqrt((target.station.y + 10) / 9.81)
