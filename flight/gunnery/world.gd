@@ -82,12 +82,17 @@ static func _crossing(bay: Node3D, a: Vector3, b: Vector3, lo: float, hi: float,
 	# endpoint. Only skip an interval if that exceeds its total change budget.
 	if left + right > change:
 		return INF
-	# Stop at a millimetre of clearance variation or float32 fraction precision.
-	if change <= .001 or hi - lo <= 0.00000006:
-		return hi if right <= 0 else INF
+	# A confirmed hit only needs millimetre localization. Two clear endpoints
+	# are not a miss: refine until the bound proves separation, counting any
+	# unresolved contact within a micron as a graze.
+	if right <= 0 and change <= .001:
+		return hi
+	if change <= .000001:
+		return lo if left < right else hi
 	var mid := (lo + hi) * .5
-	var p := a.lerp(b, mid)
-	var gap: float = p.y - bay.height_at(p.x, p.z)
+	# Keep the fraction and sample coordinates in scalar precision while
+	# subdividing; Vector3.lerp would round nearby points to the same sample.
+	var gap: float = lerpf(a.y, b.y, mid) - bay.height_at(lerpf(a.x, b.x, mid), lerpf(a.z, b.z, mid))
 	var first := _crossing(bay, a, b, lo, mid, left, gap, change * .5)
 	if first != INF:
 		return first

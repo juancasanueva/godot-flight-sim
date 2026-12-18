@@ -48,6 +48,9 @@ func _initialize() -> void:
 	# Both adjacent two-metre samples clear the peak. Also graze it off-centre in reverse.
 	expect(game, Vector3(391,9.5,0), Vector3(409,9.5,0), "ground", Vector3(399.5,9.5,0), Vector3(-.5,1,0))
 	expect(game, Vector3(409.4,9.95,0), Vector3(391.4,9.95,0), "ground", Vector3(400.05,9.95,0), Vector3(.05,1,0))
+	# Sub-millimetre grazing contact between subdivisions, and a near miss above it.
+	expect(game, Vector3(394,9.99999,0), Vector3(408,9.99999,0), "ground", Vector3(400,9.99999,0), Vector3.UP)
+	check(World.trace(game, Vector3(394,10.00001,0), Vector3(408,10.00001,0)).is_empty(), "Barely cleared summit")
 	check(World.trace(game, Vector3(391,10.01,0), Vector3(409,10.01,0)).is_empty(), "Cleared summit")
 	var strip := Field.world(Field.STRIPS[0][0].lerp(Field.STRIPS[0][1], .1), Field.PAVEMENT)
 	expect(game, strip + Vector3.UP*16, strip + Vector3.DOWN*8, "concrete", strip, Vector3.UP)

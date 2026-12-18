@@ -12,7 +12,8 @@ T1 S2/S3 delegated: swept scenery queries, independent of presentation. Done 3d1
 T2 S3/S4 delegated: range geometry, motion, damage and wrecks. Done a1bcdba.
 T3 S3/S6 delegated: deterministic batched impact particles and decals. Done e8aa012.
 T4 S1/S2/S5/S6 inline: projectile pool, gun profiles, tracers, sound, muzzle and recoil. Done c384677.
-T5 S1–S6 inline: input, route, HUD, replay camera, guide and integrated checks. Verified. Independent verification for item 3 shared game controls and replay.
+T5 S1–S6 inline: input, route, HUD, replay camera, guide and integrated checks. Done 61976cd. Independent verification for item 3 shared game controls and replay.
+T6 S2 inline: isolated terrain crossing regression, RED missed graze on 662df4c, GREEN gun_world and integration suite.
 ## Log
 L1 I want to implement gun firing from the aircraft. With very nice effects and it shout hit things. How can we do that?
 L2 Go ahead and implement all of them
@@ -20,3 +21,6 @@ L3 Base 4d9efca. Parallel disjoint simulation queries, range and particle units;
 L4 T1–T4: tests failed before implementation (missing scripts or missed contacts); fixed submerged flames and end-of-path clipping. All five focused tests passed including parent reruns, plus isolated range and impact Vulkan renders. Four units medium under_budget, 1365 authored lines. Risk: none in isolated components.
 L5 T5: RED no map start or gun; GREEN range launch, input, HUD, cockpit, persistent wrecks, replay, pod removal, reset. Inspected nine Vulkan views including the night rotary burst, retuned the flare and impact framing. Chart and replay_resume stdout/stderr/exit matched baseline.
 L6 110/110 headless scripts passed, excluding the two GPU benchmarks; showflight had the existing two-ObjectDB shutdown warning. Independent verification passed S1–S6 (risk item 3, shared controls and replay). Folded its viewport, prior routes and full A-10 belt rollover probes into gunnery.gd; reran successfully with and without local models. The integration unit exceeds the line guideline to keep end-to-end regression coverage alongside the feature.
+L7 2026-12-18 "1" — review granted. R3-001: 662df4c corrected two ridge misses; all six gunnery tests passed but targeted validation found a shallower crossing still missed.
+L8 2026-12-18 "yes" — authorized release of that rejection for a new fix and review. Release committed; original rejection unchanged.
+L9 T6: the 9.99999 m crossing now registers and the 10.00001 m shot clears the 10 m summit. All six headless gun tests passed. Risk: none for the isolated sweep fix.
