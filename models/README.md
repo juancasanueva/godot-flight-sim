@@ -415,6 +415,42 @@ This creates only `models/local/hornet_pylons.glb`. The middle and inner
 mounts reuse the Hornet's paint maps. The source includes just the left
 inner pylon, so the converter mirrors it for the right wing.
 
+## Local Kurnass
+
+Press **Tab**, select **F-4E**, then open **5 · Loadout** in the hangar.
+The bundled F-4E includes the original GBU-15 pair, a GBU-24 pair and
+AGM-62A Walleye I pairs on the inner and outer pylons. These are visual
+options. No additional downloads are needed to play.
+
+To rebuild `models/local/kurnass.glb`, run from the project root with the
+four original files in this order. The converter leaves them unchanged.
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_kurnass.py -- \
+  "$HOME/Downloads/f-4e_kurnass_with_gbu-15.glb" \
+  "$HOME/Downloads/gbu-24_paveway_iii_lgb.glb" \
+  "$HOME/Downloads/f-4_phantom_ii_-_fighter_jet_-_free.glb" \
+  "$HOME/Downloads/f-4e_kurnass_with_agm-62a_walleye_i.glb"
+godot --headless --import
+BAY_REQUIRE_KURNASS=1 godot --headless -s tests/kurnass_model.gd
+```
+
+Sources credited in the GLBs:
+
+- [Jeyhun1985](https://sketchfab.com/Jeyhun1985), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+  [F-4E Kurnass with GBU-15](https://sketchfab.com/3d-models/f-4e-kurnass-with-gbu-15-f083cf5f4d7b434c90f36d3ea9ae8bb9)
+  supplies the airframe, closed gear covers and original stores. The converter
+  separates both canopies and adds the bundled crew. It pairs the
+  [GBU-24 Paveway III LGB](https://sketchfab.com/3d-models/gbu-24-paveway-iii-lgb-37a8bfd4ac6346ecb54690c6cabbcdc9)
+  and takes only the outer pylons and four stores from
+  [F-4E Kurnass with AGM-62A Walleye I](https://sketchfab.com/3d-models/f-4e-kurnass-with-agm-62a-walleye-i-1d523217d9a94884a1bab4d50995f361).
+- [bohmerang](https://sketchfab.com/bohmerang), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  (**noncommercial, share alike**): neither Kurnass includes deployed wheels.
+  The converter fits the struts, wheels, doors and lamps from
+  [F-4 Phantom II - Fighter Jet - Free](https://sketchfab.com/3d-models/f-4-phantom-ii-fighter-jet-free-f0b9ac8bdab149f3b75352a9f4f4e1c8).
+  The adapted landing gear retains this license.
+
 ## Local F-16C Barak II
 
 Install the Barak II alongside the Fighting Falcon. From the project root,
