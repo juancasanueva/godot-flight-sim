@@ -20,6 +20,14 @@ func test() -> void:
 	for id in Aircraft.LABELS:
 		cockpit.select_aircraft(id)
 		var dash = cockpit.dashboard
+		if id == "Falcon":
+			var consoles: MeshInstance3D = dash.get_node("Consoles")
+			var span := consoles.get_aabb()
+			check(span.position.x < -.45 and span.end.x > .45 and span.end.z > .25,
+				"Falcon has full-depth Blender consoles on both sides")
+			check(dash.has_node("Seat") and dash.has_node("Panel"), "Falcon cockpit assembly")
+			previous = consoles
+			continue
 		var kit := dash.get_node_or_null("TrimKit") as MeshInstance3D
 		check(is_instance_valid(kit), id + ": cockpit fittings installed")
 		if not kit:

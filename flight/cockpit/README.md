@@ -3,14 +3,18 @@
 Press **I** in flight to enter the cockpit. Look around to see the side panels
 and lower console. **H** hides the entire interior, including the canopy.
 
-Switch aircraft in the hangar to change the 3D dashboard. The Falcon keeps
-three exposed round instruments. The Hornet puts the radar and map
+Switch aircraft in the hangar to change the 3D dashboard. The F-16C has its
+own Blender cockpit. Hold the right mouse button and look down to see the
+compass and pedals, left for the throttle, right for the side stick, or up
+for the mirrors. The Barak II keeps its separate dashboard.
+
+The Hornet puts the radar and map
 screens in raised pods, the Eagle II uses digital tapes across a glass strip,
 and the Strike Eagle has stepped shades and brass-rimmed instruments.
 The Tomcat uses a sea-gray panel with large ivory-rimmed dials.
 The Su-35 pairs four digital displays with a teal instrument panel.
 All 15 jets share the same controls, with their own instrument mounts,
-console hardware and finishes. These are stylized game interiors, not replicas.
+console hardware and finishes. These are game interiors, not full systems simulations.
 
 ## Guided start
 
@@ -44,7 +48,13 @@ are range targets. A ring marks your lock. The right display is north-up
 and shows your position, landmarks and course guidance. The mirrors on
 the canopy bow show the view behind the aircraft, even when you look around.
 
-The center instrument shows the horizon behind fixed wings as the aircraft
+In the F-16C the green HUD shows speed, altitude, heading and pitch. The
+airspeed indicator and altimeter sit below the keypad, with the attitude
+indicator and compass underneath. The data display shows heading, guidance,
+range and arm status. Radio frequencies, auxiliary gauges and most switches
+are decoration. Use **Shift+I** for the interactive controls.
+
+On the other dashboards, the center instrument shows the horizon behind fixed wings as the aircraft
 banks and pitches. The heading strip above it wraps at north. The two main
 readouts show speed in knots and altitude above sea level in feet. The small
 arrow inside the altitude dial moves above center on climbs and below it on
@@ -56,6 +66,22 @@ or water clearance. **SINK** warns when descending faster than 20 m/s
 with less than three seconds of clearance at the current descent rate.
 
 ## Artwork
+
+The F-16C uses three self-contained GLBs aligned to the pilot's eye.
+`viper.gd` mounts the radar and map from the shared instrument atlas and
+`viper_faces.gd` draws the other live faces. To rebuild the meshes from
+the project root, run the following, then reimport in Godot:
+
+```sh
+for part in front sides seat; do
+  blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/viper_$part.py"
+done
+godot --headless --import
+godot --headless -s tests/viper.gd
+```
+
+For rendered checks, set `BAY_CAPTURE` to an existing output directory and run
+`godot -s tests/viper.gd` with a graphics device. No scan or Downloads folder is needed.
 
 `interior.gd` mounts the original Blender mesh on the aircraft frame. The camera
 can rotate independently. `panel.gd` draws a single offscreen instrument atlas

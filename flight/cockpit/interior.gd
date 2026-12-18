@@ -11,7 +11,9 @@ var finishes: Array[ShaderMaterial] = []
 var lights := Node3D.new()
 var boost := Node3D.new()
 const Dashboard := preload("res://flight/cockpit/dashboard.gd")
-var dashboard: Dashboard
+const Viper := preload("res://flight/cockpit/viper.gd")
+var dashboard: Node3D
+var standard := Node3D.new()
 var optics := preload("res://flight/cockpit/optics.gd").new()
 var switches := preload("res://flight/cockpit/switches.gd").new()
 
@@ -23,7 +25,8 @@ func _ready() -> void:
 	add_child(atlas)
 	atlas.add_child(panel)
 	var interior := preload("res://models/interior/binnacle.glb").instantiate()
-	add_child(interior)
+	add_child(standard)
+	standard.add_child(interior)
 	var binnacle: MeshInstance3D = interior.get_node("Binnacle")
 	binnacle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var displays := ShaderMaterial.new()
@@ -72,9 +75,13 @@ func suspend() -> void:
 	optics.suspend()
 	switches.suspend()
 
+func view_depression(aircraft: String) -> float:
+	return Viper.LOOK_DOWN if visible and not switches.active and aircraft == "Falcon" else 0.0
+
 func fly(game: Node, dt: float) -> void:
 	var night: bool = game.weather.night_amount > .5
 	switches.advance(dt)
+	switches.visible = standard.visible or switches.active
 	panel.deck_status = game.deck.status()
 	panel.sync_systems(game, switches.powered, switches.radar, switches.km)
 	update_flight(game.plane, game.clearance, night, game.camera, dt, game.weather.direction)
@@ -87,8 +94,16 @@ func select_aircraft(aircraft: String) -> void:
 		if dashboard.name == aircraft:
 			return
 		dashboard.free()
-	dashboard = Dashboard.new()
-	dashboard.fit(aircraft, finishes[0])
+	standard.visible = aircraft != "Falcon"
+	lights.visible = standard.visible
+	boost.visible = standard.visible
+	glass.set_shader_parameter("falcon", not standard.visible)
+	switches.visible = standard.visible or switches.active
+	if standard.visible:
+		dashboard = Dashboard.new()
+		dashboard.fit(aircraft, finishes[0])
+	else:
+		dashboard = Viper.new(panel, atlas)
 	add_child(dashboard)
 	optics.fit(self)
 	panel.digital = aircraft in ["Eagle", "Flanker", "Raptor", "Felon", "Lightning", "Widow"]
@@ -96,7 +111,7 @@ func select_aircraft(aircraft: String) -> void:
 func _toggle(lever: Node3D, x: float, tint: Color) -> void:
 	var mount := Node3D.new()
 	mount.position = Vector3(x, -0.30, -0.636)
-	add_child(mount)
+	standard.add_child(mount)
 	lever.position = mount.position
 	add_child(lever)
 	_cylinder(mount, 0.009, 0.015, 0.0, Color("bc8e52"), 0.76)
@@ -132,6 +147,8 @@ func update_flight(plane: RefCounted, clearance: float, night: bool, camera: Cam
 	lights.rotation.x = -0.68 if night else 0.68
 	boost.rotation.x = -0.68 if plane.throttle >= 0.8 else 0.68
 	var local_sun := Vector3.ZERO if night else global_basis.inverse() * sun_dir
+	if dashboard is Viper:
+		dashboard.refresh(local_sun)
 	for finish in finishes:
 		finish.set_shader_parameter("sun_local", local_sun)
 	clock += dt

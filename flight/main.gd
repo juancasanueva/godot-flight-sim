@@ -730,9 +730,13 @@ func move_camera(dt: float) -> void:
 	camera.near = 0.045 if inside else 0.25
 	if inside:
 		lens = 66.0
+		var depression := panel.view_depression(effects.trim.airframe)
 		if panel.switches.active:
 			lens = 58.0
 			offset = Basis(Vector3.RIGHT, -.39)
+		elif depression > 0.0:
+			lens = 51.0
+			offset *= Basis(Vector3.RIGHT, -depression)
 	camera.fov = clampf(lens / minf(aspect / 1.45, 1.0), lens, 94)
 	jet.visible = not inside and (view != 2 or showcase or profile_view)
 	if not jet.visible:

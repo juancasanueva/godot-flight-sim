@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_front, unshaded, fog_disabled, depth_draw_never, blend_add;
 
 uniform sampler2D instruments : source_color, filter_linear, repeat_disable;
+uniform bool falcon = false;
 uniform vec3 sun;
 uniform vec3 eye;
 uniform sampler2D outside : hint_screen_texture, filter_linear, repeat_disable;
@@ -12,6 +13,11 @@ uniform float dust;
 varying vec3 local;
 void vertex() {
 	local = VERTEX;
+	// Keep the glass outside the deeper F-16C tub so the pedals and
+	// consoles occlude its reflections, grit and rain.
+	if (falcon) {
+		VERTEX *= 2.0;
+	}
 }
 
 // Bin drops on the bubble rather than the viewport, so a head turn reveals
@@ -64,12 +70,19 @@ void fragment() {
 		* (1.0 - 0.9 * rain);
 	// Reflect the local eye ray in the curved glass and intersect the
 	// dashboard plane. A head shift slides the reflected instruments.
-	vec3 radii = vec3(1.46, 1.49, 2.45);
+	vec3 radii = vec3(1.46, 1.49, 2.45) * (falcon ? 2.0 : 1.0);
 	vec3 bubble = local * radii;
 	vec3 bounce = reflect(normalize(bubble-eye),normalize(local/radii));
-	float travel_to_dash = (-0.63-bubble.z)/max(0.001,bounce.z);
+	float travel_to_dash = ((falcon ? -0.738 : -0.63)-bubble.z)/max(0.001,bounce.z);
 	vec2 hit = bubble.xy + bounce.xy * travel_to_dash;
 	vec2 uv = vec2(0.5+hit.x/0.86, (-hit.y-0.14)/0.28);
+	if (falcon) {
+		// Only the two live MFDs share the fleet atlas in the F-16C.
+		float side = sign(hit.x);
+		vec2 screen = (hit - vec2(side * 0.235, -0.396)) / vec2(0.143,-0.143);
+		uv = (vec2(512.0 + 430.0 * side, 196.0) + screen * vec2(134.0,108.0)) / vec2(1024.0,268.0);
+		uv *= step(max(abs(screen.x), abs(screen.y)), 0.5);
+	}
 	vec4 dials = texture(instruments, uv);
 	float fade = smoothstep(0.0,0.2,uv.y)*(1.0-smoothstep(0.77,1.0,uv.y));
 	fade *= step(0.0,travel_to_dash)*step(0.01,bounce.z)*(1.0-smoothstep(0.4,0.43,abs(hit.x)));

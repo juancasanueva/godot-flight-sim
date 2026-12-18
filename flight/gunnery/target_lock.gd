@@ -63,9 +63,12 @@ func _inside(contact: Contact) -> bool:
 	return ring_center.distance_to(contact.box.get_center()) <= radius
 
 func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
-		size: Vector2, scale_ui: float, missile: Missiles.Profile = null, chase := false) -> void:
+		size: Vector2, scale_ui: float, missile: Missiles.Profile = null, chase := false,
+		depression := 0.0) -> void:
 	# The chase camera looks down at the jet; keep the ring near the forward horizon.
 	ring_center = size * Vector2(.5, .36 if chase else .5)
+	if depression != 0.0:
+		ring_center.y -= .5 * size.y * tan(depression) / tan(deg_to_rad(camera.fov) * .5)
 	radius = minf(size.x, size.y) * missile.ring_scale if missile else 0.0
 	acquired = false
 	shoot = false

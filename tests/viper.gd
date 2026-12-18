@@ -1,0 +1,74 @@
+extends "res://tests/cockpit_systems.gd"
+
+func test() -> void:
+	screen.size = Vector2i(1600, 900)
+	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(screen)
+	game = load("res://flight.tscn").instantiate()
+	screen.add_child(game)
+	game.set_physics_process(false)
+	key(KEY_6)
+	key(KEY_ENTER)
+	key(KEY_I)
+	game.move_camera(0)
+	var pit = game.panel
+	var dash = pit.dashboard
+	if not dash.has_node("CombinerHUD"):
+		push_error("Falcon needs its Blender cockpit with live HUD")
+		quit(1)
+		return
+	check(not pit.switches.visible and not pit.lights.is_visible_in_tree(), "No arcade overlays")
+	for part in ["Panel", "Consoles", "Seat", "Radar", "Map", "Airspeed", "Altitude",
+			"Attitude", "Compass", "Data", "CombinerHUD"]:
+		check(dash.get_node(part).is_visible_in_tree(), "Mounted " + part)
+	var camera = game.camera
+	for part in ["CombinerHUD", "Radar", "Map", "Airspeed", "Altitude"]:
+		check(camera.is_position_in_frustum(dash.get_node(part).global_position), "Framing: " + part)
+	check(dash.get_node("Radar").material_override.albedo_texture == pit.atlas.get_texture(),
+		"Radar uses live flight avionics")
+	await shot("forward")
+	if DisplayServer.get_name() != "headless":
+		game.plane.roll = PI/6
+		game.plane.pitch = 0.0
+		game.move_camera(0)
+		await shot("bank")
+		# Positive bank projects the level horizon down to the right.
+		var image: Image = dash.faces.get_viewport().get_texture().get_image()
+		var left := image.get_pixel(624 - 45, 336 + 10)
+		var right := image.get_pixel(624 + 45, 336 + 10)
+		check(left.r > left.b and right.b > right.r, "ADI shows earth left and sky right")
+		check(image.get_pixel(256 + 69, 256 + 40).g > .5, "HUD horizon slopes down to the right")
+		game.plane.roll = 0.0
+		game.move_camera(0)
+	key(KEY_Z)
+	key(KEY_Z)
+	game._process(0)
+	var bore: Vector2 = camera.unproject_position(camera.global_position - pit.global_basis.z * 1000)
+	check(game.cannon.sight.targets.ring_center.distance_to(bore) < 3, "Ring follows the forward sightline")
+	key(KEY_Z)
+	key(KEY_Z)
+	key(KEY_Z)
+	game.dragging = true
+	for view in [["center",0,.45], ["left",1.20,.83], ["right",-1.2,.83], ["down",0,1.10]]:
+		game.orbit = Vector2(view[1],view[2])
+		game.move_camera(0)
+		await shot(view[0])
+	game.dragging = false
+	game.orbit = Vector2.ZERO
+	shift(KEY_I)
+	game.move_camera(0)
+	check(pit.switches.is_visible_in_tree(), "Shift+I exposes interactive rail")
+	await shot("controls")
+	key(KEY_ESCAPE)
+	for i in 3:
+		key(KEY_U)
+	game.move_camera(0)
+	check(not pit.switches.visible and pit.panel.night, "Unobstructed night panel")
+	await shot("night")
+	pit.select_aircraft("Barak")
+	check(not is_instance_valid(dash) and pit.lights.is_visible_in_tree() and pit.switches.visible,
+		"Barak keeps its own cockpit and controls")
+	pit.select_aircraft("Falcon")
+	check(pit.dashboard.has_node("CombinerHUD") and not pit.switches.visible, "Remount Falcon")
+	print("F-16C cockpit: ", "FAILED" if failed else "OK")
+	quit(1 if failed else 0)
