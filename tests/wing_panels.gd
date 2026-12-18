@@ -4,11 +4,11 @@ extends SceneTree
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const ROLL := {"Falcon":"Flaperon", "Barak":"Flaperon", "Flanker":"Flaperon", "Eagle":"Aileron",
 	"Fulcrum":"Aileron", "Strike":"Aileron", "Tomcat":"Spoilers", "Warthog":"Aileron", "Raptor":"Aileron", "Felon":"Aileron",
-	"Lightning":"Aileron"}
+	"Lightning":"Aileron", "Widow":"Aileron"}
 # Include all sections, even where an artist split a panel across materials.
 const FACES := {"Falcon":[46,44], "Barak":[226,226], "Flanker":[22,22], "Eagle":[239,239],
 	"Fulcrum":[74,62], "Strike":[165,165], "Tomcat":[294,294], "Warthog":[1100,1100], "Raptor":[310,310], "Felon":[255,255],
-	"Lightning":[226,226]}
+	"Lightning":[226,226], "Widow":[36,36]}
 var failed := false
 
 
@@ -59,6 +59,28 @@ func exercise(model: String) -> void:
 		check(trim.finish.get_shader_parameter("tail_span") == 4.9, "Su-35: wingtip clear of stabilator mask")
 	if model == "Barak":
 		barak_tail(body, trim, original_spars)
+	elif model == "Widow":
+		check(trim.finish.get_shader_parameter("rigid_tail") == true, "No shader deflection of the V-tail")
+		for side in ["Port", "Starboard"]:
+			var tail := body.get_node_or_null(side + "Ruddervator") as MeshInstance3D
+			var flap := body.get_node_or_null(side + "Flap") as MeshInstance3D
+			check(flap and triangles(flap.mesh) == 68, side + ": complete YF-23 flap")
+			check(tail and triangles(tail.mesh) == 130, side + ": complete YF-23 ruddervator")
+			if not tail:
+				continue
+			var sign_x := -1 if side == "Port" else 1
+			trim.pose(.35, 0)
+			check(tail.rotation.x < -.12, side + ": V-tail pitches together")
+			var light := trim.flash.get_child(int(sign_x > 0)) as Node3D
+			var pin := Vector3(sign_x * 5.04, 2.51, 8.65)
+			check(light.position.is_equal_approx(tail.transform * pin), side + ": beacon rides the tail")
+			trim.pedals = 1.0
+			trim.pose(0, 0)
+			check(tail.rotation.y > .15 and tail.rotation.x * sign_x > .15,
+				side + ": opposite travel produces coordinated pedal yaw")
+			trim.pedals = 0.0
+			trim.pose(0, 0, 220, 0)
+			check(tail.rotation.y * sign_x > .15, side + ": V-tail spreads for braking")
 	elif model in ["Felon", "Lightning"]:
 		var lightning := model == "Lightning"
 		check(trim.finish.get_shader_parameter("rigid_tail") == true, model + ": no second tail deflection")

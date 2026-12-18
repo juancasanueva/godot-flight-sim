@@ -10,6 +10,10 @@ const HINGES := {
 		"Stabilator": [Vector3(1.066,-.0974,5.2681), Vector3(1.0918,-.102,5.2681)],
 		"Rudder": [Vector3(0,1.1809,5.2726), Vector3(0,2.9173,6.4491)]},
 	"Flanker": {"Flaperon": [Vector3(2.234,.827,3.783), Vector3(5.297,.771,4.882)]},
+	"Widow": {
+		"Flap": [Vector3(2.4,.29,4.545), Vector3(4.03,.29,3.254)],
+		"Aileron": [Vector3(4.292,.285,3.639), Vector3(5.935,.28,2.281)],
+		"Ruddervator": [Vector3(2.4,.33,7.78), Vector3(5.04,2.51,7.78)]},
 	"Lightning": {
 		"Flap": [Vector3(1.75,.363,4.055), Vector3(4.509,.487,3.358)],
 		"Aileron": [Vector3(4.525,.473,3.783), Vector3(6.58,.556,3.276)],
@@ -46,7 +50,8 @@ const HINGES := {
 # Visual travel limits in degrees: differential roll, landing droop.
 const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": Vector2(15,24),
 	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32),
-	"Warthog": Vector2(19,30), "Raptor": Vector2(21,27), "Felon": Vector2(20,25), "Lightning": Vector2(20,28)}
+	"Warthog": Vector2(19,30), "Raptor": Vector2(21,27), "Felon": Vector2(20,25), "Lightning": Vector2(20,28),
+	"Widow": Vector2(20,28)}
 
 class WingPanel extends MeshInstance3D:
 	var pivot: Vector3
@@ -96,6 +101,10 @@ func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0
 		match panel.kind:
 			"Stabilator": panel.hinge(-.55 * clampf(pitch, -.6, .6) + .22 * .46 * differential)
 			"Elevator": panel.hinge(-.55 * clampf(pitch, -.6, .6))
+			"Ruddervator":
+				# Both axes point right: common travel pitches, differential travel yaws.
+				var angle := -.65 * clampf(pitch, -.6, .6) + panel.side * .75 * rudder
+				panel.hinge(clampf(angle + .34 * braking, -.48, .48))
 			"Rudder", "FinRudder":
 				if model in ["Felon", "Lightning"]:
 					panel.hinge(.65 * rudder + panel.side * braking * .48)
@@ -198,6 +207,7 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 	var raptor := model == "Raptor"
 	var felon := model == "Felon"
 	var lightning := model == "Lightning"
+	var widow := model == "Widow"
 	for j in range(0, indices.size(), 3):
 		var a := points[indices[j]]
 		# Discard the fuselage and forward wing before building adjacency.
@@ -217,6 +227,9 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 		elif raptor:
 			var region := _raptor(a)
 			if not region or _raptor(points[indices[j+1]]) != region or _raptor(points[indices[j+2]]) != region:
+				continue
+		elif widow:
+			if absf(a.x) < 2.3 or a.z < 2.2:
 				continue
 		elif lightning:
 			var region := _lightning(a)
@@ -334,6 +347,15 @@ func _classify(graph: Dictionary) -> Dictionary:
 func _identify(box: AABB) -> String:
 	var inner := minf(absf(box.position.x), absf(box.end.x))
 	var outer := inner + box.size.x
+	if model == "Widow":
+		# Each moving panel is a separate island. Exclude the fixed wing and fairings.
+		if box.position.z > 5.9 and box.size.y > 2.3:
+			return "Ruddervator"
+		if inner > 4.28 and outer < 6.04 and box.size.z > 2:
+			return "Aileron"
+		if inner > 2.39 and outer < 4.18 and box.size.z > 2.6:
+			return "Flap"
+		return ""
 	if model == "Lightning":
 		if inner > 4.52:
 			return "Aileron"

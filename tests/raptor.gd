@@ -101,8 +101,10 @@ func check_transitions(choices: Array[String]) -> void:
 		check(live.plume.mesh.size == preview.plume.mesh.size, expected + ": matching exhaust dimensions")
 		check(live.plume.visible and not preview.plume.visible, expected + ": only live plume visible")
 		for rim in live.nozzles.rims:
-			check(rim.get_shader_parameter("flat_nozzle") == (expected == "Raptor"),
-				expected + ": flat nozzles isolated to the Raptor")
+			check(rim.get_shader_parameter("flat_nozzle") == (expected in ["Raptor", "Widow"]),
+				expected + ": flat nozzles only on the F-22 and YF-23")
+			check((rim.get_shader_parameter("recessed_nozzle") == true) == (expected == "Widow"),
+				expected + ": recessed exhausts only on the YF-23")
 		var start: Vector3 = game.plane.position
 		for step in 10:
 			game._physics_process(.016)

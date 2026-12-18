@@ -14,6 +14,7 @@ const PROFILES := {
 	"Raptor": [Vector3(1.48,.67,-2.95), 26, 480, 1.02],
 	"Felon": [Vector3(1.69,.75,-2.82), 16, 260, .78],
 	"Lightning": [Vector3(-1.12,1.02,-2.5), 19, 300, 1.21],
+	"Widow": [Vector3(1.15,.84,-3.84), 25, 480, .99],
 }
 const BELTS_PER_SORTIE := 10
 const MUZZLE_SPEED := 870.0

@@ -45,6 +45,8 @@ On all jets, slow down and lower the gear to see the landing flaps extend.
 On afterburning jets the nozzle contracts under dry power and opens again in reheat.
 On the **F-22**, the upper and lower jaws move while the sidewalls stay
 fixed. The two exhaust plumes follow the height of the openings.
+On the **YF-23**, the two flat plumes start inside the recessed exhausts.
+The troughs below them stay fixed as the upper lips move.
 
 ## Inspect the speed brakes
 
@@ -54,8 +56,9 @@ upper and two lower doors between the F-14 engines. The MiG-29 opens one
 upper and one lower door between its engines. The Su-15TM opens two pairs
 on the rear fuselage. The A-10 opens split panels on the outer wings.
 The F/A-18F, Su-35 and F-22 use opposing rudder deflections instead.
-On the **Su-57**, the two tilted fins turn together for yaw and spread
-apart for braking. Advance the throttle to retract
+On the **Su-57** and **YF-23**, the two tilted fins turn together for yaw
+and spread apart for braking. The YF-23 also uses both fins for pitch.
+Advance the throttle to retract
 the brakes. The animation does not change drag.
 
 `airbrakes.gd` hides the doors when closed so the original textures stay
@@ -85,6 +88,11 @@ With the [local F-35](../../models/README.md#local-f-35-lightning-ii) installed:
 - Run `BAY_REQUIRE_LIGHTNING=1 godot --headless -s tests/lightning.gd`
   to check tire contact with the hangar floor, the forward-opening canopy,
   single-engine startup and the digital cockpit in flight.
+
+With the [local YF-23](../../models/README.md#local-yf-23-black-widow-ii) installed,
+run `BAY_REQUIRE_WIDOW=1 godot --headless -s tests/widow.gd` to check the
+rear canopy, engine startup, twin plumes and digital cockpit. Run
+`godot --headless -s tests/wing_panels.gd` to check the V-tail and wing hinges.
 
 With the [local A-10](../../models/README.md) installed, run
 `BAY_REQUIRE_WARTHOG=1 godot --headless -s tests/warthog.gd` for the

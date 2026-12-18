@@ -24,6 +24,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Raptor": _raptor(s)
 			"Felon": _felon(s)
 			"Lightning": _lightning(s)
+			"Widow": _widow(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 
@@ -190,6 +191,18 @@ func _lightning(s: int) -> void:
 		_box(x, -.337, -.588, .029, .025, .004, BODY)
 		_box(x, -.337, -.585, .012, .003, .002, Color("82dacf"))
 	_knob(s*.41, -.37, .012, STEEL)
+
+func _widow(s: int) -> void:
+	# Stepped display banks with a narrow annunciator strip above each outer screen.
+	_box(s*.271, -.297, -.638, .34, .246, .06, BODY)
+	_box(s*.195, -.253, -.606, .181, .197, .028, SEAL)
+	_box(s*.363, -.303, -.606, .147, .136, .028, SEAL)
+	_face(s, false, .195, -.253, .159)
+	_face(s, true, .363, -.303, .129)
+	for i in 5:
+		_box(s*(.313+i*.025), -.214, -.602, .019, .008, .015, Color("f5bd74") if i == 0 else STEEL)
+		_box(s*(.131+i*.032), -.37, -.599, .023, .017, .024, SEAL)
+	_knob(s*.364, -.394, .014, STEEL)
 
 func _round(s: int, x: float, y: float, size: float, rim: Color) -> void:
 	_knob(x*s, y, size*.54, rim)

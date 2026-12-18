@@ -64,6 +64,7 @@ const SHOTS := {
 	"Raptor":[1.92,.56,-1.62],
 	"Felon":[-1.94,.39,1.52],
 	"Lightning":[2.16,-.37,-1.58],
+	"Widow":[-2.12,.44,1.66],
 }
 
 func _ready() -> void:
@@ -198,13 +199,15 @@ func _select(index: int) -> void:
 	angles = ANGLES[view]
 	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle", "Warthog"] and view == loadout.VIEW:
 		angles.x = -3.02
-	if effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning"] and view == 2:
+	if effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow"] and view == 2:
 		# Look back toward the main gear, clear of the ground crew.
 		angles.x = 2.03
 	if effects.trim.airframe == "Warthog" and view == 3:
 		angles = Vector2(.12, .23) # Between the twin fins.
 	elif effects.trim.airframe == "Lightning" and view == 3:
 		angles = Vector2(.065, .095)
+	elif effects.trim.airframe == "Widow" and view == 3:
+		angles = Vector2(.085, .18) # Look down into the recessed exhausts.
 	elif effects.trim.airframe == "Felon" and view == 3:
 		angles = Vector2(.09, .11)
 	elif effects.trim.airframe == "Raptor" and view == 3:
@@ -368,7 +371,12 @@ func advance(dt: float) -> void:
 	var distance: float = DISTANCE[view]*zoom
 	var lens := 30.0
 	var canopy: Vector3 = FOCUS[1]
-	if effects.trim.airframe == "Lightning":
+	if effects.trim.airframe == "Widow":
+		canopy = Vector3(0,1.30,-6.06)
+		focus = [FOCUS[0],canopy,Vector3(1.99,-1.05,1.70),Vector3(0,.48,7.55),FOCUS[4]][view]
+		if view == 0:
+			distance *= 1.24
+	elif effects.trim.airframe == "Lightning":
 		canopy = Vector3(0,1.13,-4.47)
 		focus = [FOCUS[0],canopy,Vector3(2.17,-1.05,2.07),Vector3(0,.398,6.21),FOCUS[4]][view]
 	elif effects.trim.airframe == "Felon":

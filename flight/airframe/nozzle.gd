@@ -16,6 +16,7 @@ const SLEEVES := {
 	"Warthog": Vector2(4.4, .48),
 	"Raptor": Vector2(6.47, .45),
 	"Lightning": Vector2(5.63, .66),
+	"Widow": Vector2(6.75, .42),
 	"Felon": Vector2(7.81, .55),
 }
 
@@ -33,7 +34,9 @@ func bind(jet: Node3D, trim: Node3D, outlet: Vector3) -> void:
 	else:
 		rims.append_array(trim.paints)
 	for rim in rims:
-		rim.set_shader_parameter("flat_nozzle", model == "Raptor")
+		rim.set_shader_parameter("flat_nozzle", model in ["Raptor", "Widow"])
+		if model == "Widow":
+			rim.set_shader_parameter("recessed_nozzle", true)
 		rim.set_shader_parameter("nozzle_outlet", outlet)
 		rim.set_shader_parameter("nozzle_sleeve", SLEEVES[model])
 

@@ -42,6 +42,9 @@ func _ready() -> void:
 	elif trim.airframe == "Lightning":
 		outlet = Vector3(0, .398, 6.21)
 		width = .84
+	elif trim.airframe == "Widow":
+		outlet = Vector3(-1.208, .48, 7.55)
+		width = .81
 	elif trim.airframe == "Felon":
 		outlet = Vector3(-1.473, .338, 8.446)
 		width = .84
@@ -76,6 +79,8 @@ func _ready() -> void:
 	shape.size = Vector3(1.36 * width, 1.36 * width, 4)
 	if trim.airframe == "Raptor":
 		shape.size.y = .43
+	elif trim.airframe == "Widow":
+		shape.size.y = .34
 	glow.shader = preload("res://flight/airframe/plume.gdshader")
 	glow.set_shader_parameter("bounds", shape.size * 0.5)
 	nozzles.bind(get_parent(), trim, outlet)

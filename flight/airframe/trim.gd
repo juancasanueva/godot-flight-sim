@@ -6,6 +6,7 @@ const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Wings := preload("res://flight/airframe/us_wings.gd")
 const Sweep := preload("res://flight/airframe/sweep.gd")
 const FOLD_PIVOT := Vector2(4.35, .675)
+const WIDOW_BEACON := Vector3(5.04,2.51,8.65)
 # Tail limits and pivot, then rudder line, in local metres (+Z aft).
 const TAILS := {
 	"Falcon": [Vector4(1.04,4.1,-.22,5.55), Vector3.ZERO],
@@ -19,6 +20,7 @@ const TAILS := {
 	"Flagon": [Vector4(1.08,6.0,-.75,7.44), Vector3(7.59,1.04,2.38)],
 	"Warthog": [Vector4.ZERO, Vector3.ZERO], # Rigid elevators and rudders.
 	"Lightning": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and rudders.
+	"Widow": [Vector4.ZERO, Vector3.ZERO], # All-moving V-tail.
 	"Felon": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and fins.
 	"Raptor": [Vector4(0,10,0,0), Vector3(6.31,-.44,3.2)], # Rigid stabilators; canted rudders.
 }
@@ -83,7 +85,7 @@ func _ready() -> void:
 			break
 	# Engine count, seats and fins are independent on the Su-15TM and F-35.
 	var two_seats := airframe in ["Hornet", "Eagle", "Strike", "Tomcat"]
-	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon"]
+	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Widow"]
 	if two_seats:
 		var rear := jet.get_node("RearPilot")
 		_fit_seat(rear, jet.get_node("RearHelmet"), crew)
@@ -108,8 +110,9 @@ func _ready() -> void:
 			sweep.fit(jet)
 		controls.fit(jet.get_node(airframe + "Body"), airframe)
 		jet.get_node(airframe + "Canopy").material_override = glass
+		if airframe in ["Felon", "Widow"]:
+			jet.get_node(airframe + "Windscreen").material_override = glass
 		if airframe == "Felon":
-			jet.get_node("FelonWindscreen").material_override = glass
 			jet.get_node("FelonTailLens").reparent(jet.get_node("FelonBody/PortFinRudder"))
 	else:
 		_pacific(jet)
@@ -123,7 +126,11 @@ func _ready() -> void:
 	vapor.shader = preload("res://flight/airframe/mist.gdshader")
 	var tip := Vector3(4.93,0.045,1.82)
 	var tail := Vector3(0,3.37,5.86)
-	if airframe == "Lightning":
+	if airframe == "Widow":
+		tip = Vector3(6.634,.269,1.90)
+		trail_tip = Vector3(6.634,.277,2.40)
+		tail = WIDOW_BEACON
+	elif airframe == "Lightning":
 		tip = Vector3(6.54,.56,3.124)
 		trail_tip = Vector3(6.58,.521,3.97)
 		tail = Vector3(2.36,3.23,6.43)
@@ -204,7 +211,11 @@ func _ready() -> void:
 		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)
 		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
 		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
-		if airframe == "Lightning":
+		if airframe == "Widow":
+			# The diamond wing narrows toward the tip on both edges.
+			veil.basis = Basis(Vector3(.94,0,-.32*side), Vector3.UP, Vector3.BACK*1.44)
+			veil.position = Vector3(1.86*side,.27,.8)
+		elif airframe == "Lightning":
 			veil.scale = Vector3(1.31,1,1.20)
 			veil.position = Vector3(0,.55,.42)
 		elif airframe == "Felon":
@@ -260,7 +271,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 			# The tip rail extends aft of the stabilator's leading edge.
 			material.set_shader_parameter("tail_span", 4.9)
 		material.set_shader_parameter("stabilator", TAILS[airframe][0])
-		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning"])
+		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning", "Widow"])
 		material.set_shader_parameter("fin_line", TAILS[airframe][1])
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker", "Raptor"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")
@@ -388,6 +399,12 @@ func pose(pitch: float, bank: float, speed := 160.0, power := .5, fold := 0.0) -
 			var veil := mist.get_child(i) as MeshInstance3D
 			veil.transform = Sweep.hinge(2*i-1, angle) * Transform3D(
 				Basis.from_scale(Vector3(2.04,1,1.15)), Vector3(0,.56,.61))
+	elif airframe == "Widow":
+		# The port and starboard fin lights precede the wingtip strobes.
+		for panel in controls.panels:
+			if panel.kind == "Ruddervator":
+				var pin := WIDOW_BEACON * Vector3(panel.side,1,1)
+				flash.get_child(int(panel.side > 0)).position = panel.transform * pin
 	elif lift > 0:
 		var pivot := Vector3(FOLD_PIVOT.x, FOLD_PIVOT.y, 0)
 		var turn := Basis(Vector3.BACK, lift)

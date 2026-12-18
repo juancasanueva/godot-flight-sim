@@ -62,6 +62,11 @@ func check_jet(jet: Node3D, model: String) -> void:
 	for rim in rims:
 		var outlet: Vector3 = rim.get_shader_parameter("nozzle_outlet")
 		check(outlet.is_equal_approx(effects.plume.position - Vector3.BACK * bounds.z), model + ": outlet")
+		if model in ["Raptor", "Widow"]:
+			check(rim.get_shader_parameter("flat_nozzle") and bounds.y < bounds.x,
+				model + ": only the height of the flat plume varies")
+			check((rim.get_shader_parameter("recessed_nozzle") == true) == (model == "Widow"),
+				model + ": only the YF-23 has fixed exhaust troughs")
 	var plane := preload("res://flight/motion.gd").new()
 	plane.spawn(Vector3(0, 900, 0), 0)
 	var idle: float = effects.glow.get_shader_parameter("nozzle_scale")
