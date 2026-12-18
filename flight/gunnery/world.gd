@@ -6,6 +6,10 @@ const Deck := preload("res://flight/deck.gd")
 const Field := preload("res://scenery/airport/field.gd")
 const Obstacles := preload("res://flight/obstacles.gd")
 const CARRIER := AABB(Vector3(-46,0,-165), Vector3(92,72,330))
+# Bilinear slopes on the fine grid are bounded by hypot(22.69, 17.94) / 3.77
+# (the coarse maps and south seam are gentler). The 150 m smoothstep adds
+# at most 1.5 * (787 + 16) / 150 to that gradient in the blend strip.
+const MAX_SLOPE := 16.0
 static var _gate: TriangleMesh
 static var _gate_bounds: AABB
 static var _gate_to_bridge: Transform3D
@@ -54,31 +58,40 @@ static func _record(hit: Dictionary, t: float, normal: Vector3, surface: String)
 
 
 static func _terrain(hit: Dictionary, bay: Node3D, a: Vector3, b: Vector3) -> void:
-	# Sample across the segment (not just at the ends), then bisect the first
-	# bracket. The finest relief grid has a horizontal pitch of 3.77 m.
-	var steps := maxi(1, ceili(Vector2(b.x - a.x, b.z - a.z).length() / 2.0))
-	var lo := 0.0
-	for i in steps + 1:
-		var hi := float(i) / steps
-		var p := a.lerp(b, hi)
-		if p.y > bay.height_at(p.x, p.z):
-			lo = hi
-			continue
-		for j in 14:
-			var mid := (lo + hi) * .5
-			p = a.lerp(b, mid)
-			if p.y > bay.height_at(p.x, p.z):
-				lo = mid
-			else:
-				hi = mid
-		p = a.lerp(b, hi)
-		if bay.height_at(p.x, p.z) <= 0:
-			_record(hit, hi, Vector3.UP, "water")
-		else:
-			var dx: float = bay.height_at(p.x - 1, p.z) - bay.height_at(p.x + 1, p.z)
-			var dz: float = bay.height_at(p.x, p.z - 1) - bay.height_at(p.x, p.z + 1)
-			_record(hit, hi, Vector3(dx,2,dz).normalized(), "ground")
+	var start: float = a.y - bay.height_at(a.x, a.z)
+	var end: float = b.y - bay.height_at(b.x, b.z)
+	var span := Vector2(b.x - a.x, b.z - a.z).length()
+	var change := absf(b.y - a.y) + MAX_SLOPE * span
+	var t := _crossing(bay, a, b, 0, 1, start, end, change)
+	if t == INF:
 		return
+	var p := a.lerp(b, t)
+	if bay.height_at(p.x, p.z) <= 0:
+		_record(hit, t, Vector3.UP, "water")
+	else:
+		var dx: float = bay.height_at(p.x - 1, p.z) - bay.height_at(p.x + 1, p.z)
+		var dz: float = bay.height_at(p.x, p.z - 1) - bay.height_at(p.x, p.z + 1)
+		_record(hit, t, Vector3(dx,2,dz).normalized(), "ground")
+
+
+static func _crossing(bay: Node3D, a: Vector3, b: Vector3, lo: float, hi: float,
+		left: float, right: float, change: float) -> float:
+	if left <= 0:
+		return lo
+	# To touch terrain, clearance must drop to zero and recover by the other
+	# endpoint. Only skip an interval if that exceeds its total change budget.
+	if left + right > change:
+		return INF
+	# Stop at a millimetre of clearance variation or float32 fraction precision.
+	if change <= .001 or hi - lo <= 0.00000006:
+		return hi if right <= 0 else INF
+	var mid := (lo + hi) * .5
+	var p := a.lerp(b, mid)
+	var gap: float = p.y - bay.height_at(p.x, p.z)
+	var first := _crossing(bay, a, b, lo, mid, left, gap, change * .5)
+	if first != INF:
+		return first
+	return _crossing(bay, a, b, mid, hi, gap, right, change * .5)
 
 
 static func _buildings(hit: Dictionary, index: Obstacles, a: Vector3, b: Vector3, bounds: AABB) -> void:

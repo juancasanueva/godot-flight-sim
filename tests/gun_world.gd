@@ -45,6 +45,10 @@ func _initialize() -> void:
 	expect(game, sea + Vector3.UP*9, sea + Vector3.DOWN*21, "water", sea, Vector3.UP)
 	# Both endpoints clear the ridge; the first of two crossings wins.
 	expect(game, Vector3(350,5,0), Vector3(460,5,0), "ground", Vector3(395,5,0), Vector3(-1,1,0))
+	# Both adjacent two-metre samples clear the peak. Also graze it off-centre in reverse.
+	expect(game, Vector3(391,9.5,0), Vector3(409,9.5,0), "ground", Vector3(399.5,9.5,0), Vector3(-.5,1,0))
+	expect(game, Vector3(409.4,9.95,0), Vector3(391.4,9.95,0), "ground", Vector3(400.05,9.95,0), Vector3(.05,1,0))
+	check(World.trace(game, Vector3(391,10.01,0), Vector3(409,10.01,0)).is_empty(), "Cleared summit")
 	var strip := Field.world(Field.STRIPS[0][0].lerp(Field.STRIPS[0][1], .1), Field.PAVEMENT)
 	expect(game, strip + Vector3.UP*16, strip + Vector3.DOWN*8, "concrete", strip, Vector3.UP)
 	var deck := Deck.CENTER + Vector3.UP*Deck.DECK
