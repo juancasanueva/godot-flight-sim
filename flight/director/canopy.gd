@@ -12,6 +12,7 @@ const PIVOTS := {
 	"Raptor": Vector2(1.27, -3.906),
 	"Lightning": Vector2(.808, -6.073),
 	"Widow": Vector2(1.34, -4.57),
+	"Kurnass": Vector2(1.66, -4.56),
 	"Felon": Vector2(1.35, -4.85),
 	"Hornet": Vector2(1.424, -1.426), "Eagle": Vector2(1.248, -2.171),
 	"Strike": Vector2(1.572, -2.196), "Tomcat": Vector2(1.043, -1.932),
@@ -24,6 +25,7 @@ const SEAMS := {
 }
 
 var model: String
+var rear: Node3D
 
 
 func fit(jet: Node3D, trim: Node3D) -> void:
@@ -34,20 +36,36 @@ func fit(jet: Node3D, trim: Node3D) -> void:
 	jet.add_child(self)
 	if model == "Bundled":
 		_split(jet.get_node("jet"), [1, 4, 5])
-	elif model in ["Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow"]:
-		# The export separates both moving pieces from the fixed cockpit.
-		# Ground compression now acts on the hinge, not each child.
-		trim.rest_height[self] = position.y
-		for part in [model + "Canopy", model + "Frame"]:
-			var piece := jet.get_node(part)
-			trim.rest_height.erase(piece)
-			piece.reparent(self)
+	elif model in ["Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass"]:
+		_mount(jet, trim, self, model)
+		if model == "Kurnass":
+			rear = Node3D.new()
+			rear.name = "RearCanopyHinge"
+			rear.position = Vector3(0, 1.68, -3.10)
+			jet.add_child(rear)
+			_mount(jet, trim, rear, "KurnassRear")
 	else:
 		_split(jet.get_node(model + "Canopy"), [], true)
 		_split(jet.get_node(model + "Body"), [6 if model == "Strike" else 0])
 		var deck := jet.get_node_or_null(model + "Deck")
 		if deck:
 			_split(deck, [{"Eagle":1, "Strike":6, "Tomcat":19}.get(model, 0)])
+
+
+# Ground compression acts on each hinge, not its glass and frame individually.
+func _mount(jet: Node3D, trim: Node3D, hinge: Node3D, prefix: String) -> void:
+	trim.rest_height[hinge] = hinge.position.y
+	for part in [prefix + "Canopy", prefix + "Frame"]:
+		var piece := jet.get_node(part)
+		trim.rest_height.erase(piece)
+		piece.reparent(hinge)
+
+
+func pose(travel: float) -> void:
+	# The Lightning opens from the forward sill, lifting its trailing edge.
+	rotation.x = (-.51 if model == "Lightning" else .51) * travel
+	if rear:
+		rear.rotation.x = rotation.x
 
 
 func _pane(p: Vector3) -> bool:

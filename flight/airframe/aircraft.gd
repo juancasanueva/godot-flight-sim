@@ -15,16 +15,19 @@ const RAPTOR := "res://models/local/raptor.glb"
 const FELON := "res://models/local/felon.glb"
 const LIGHTNING := "res://models/local/lightning.glb"
 const WIDOW := "res://models/local/widow.glb"
+const KURNASS := "res://models/local/kurnass.glb"
 const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE,
 	"Tomcat": TOMCAT, "Flanker": FLANKER, "Barak": BARAK, "Fulcrum": FULCRUM, "Flagon": FLAGON,
-	"Warthog": WARTHOG, "Raptor": RAPTOR, "Felon": FELON, "Lightning": LIGHTNING, "Widow": WIDOW}
+	"Warthog": WARTHOG, "Raptor": RAPTOR, "Felon": FELON, "Lightning": LIGHTNING, "Widow": WIDOW,
+	"Kurnass": KURNASS}
 const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle",
 	"Tomcat": "Tomcat", "Flanker": "Flanker", "Barak": "Barak II", "Fulcrum": "Fulcrum", "Flagon": "Flagon",
 	"Warthog": "Thunderbolt II", "Raptor": "Raptor", "Felon": "Felon", "Lightning": "Lightning II",
-	"Widow": "Black Widow II"}
+	"Widow": "Black Widow II", "Kurnass": "Kurnass"}
 const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E",
 	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C", "Fulcrum": "MiG-29", "Flagon": "Su-15TM",
-	"Warthog": "A-10", "Raptor": "F-22", "Felon": "Su-57", "Lightning": "F-35", "Widow": "YF-23"}
+	"Warthog": "A-10", "Raptor": "F-22", "Felon": "Su-57", "Lightning": "F-35", "Widow": "YF-23",
+	"Kurnass": "F-4E"}
 const LEGS := ["Nose", "Port", "Starboard"]
 const GEAR_PARTS := ["Gear", "Wheel", "Door"]
 
@@ -119,13 +122,16 @@ static func _compatible(model: Node3D, prefix: String) -> bool:
 		parts.append_array(["FlagonRadome", "FlagonDeck", "FlagonFrame", "FlagonMissiles", "FlagonGunPods"])
 	if prefix == "Felon":
 		parts.append_array(["FelonWindscreen", "FelonTailLens"])
+	if prefix == "Kurnass":
+		parts.append_array(["KurnassWindscreen", "KurnassRearCanopy", "KurnassRearFrame",
+			"KurnassGBU15", "KurnassGBU24", "KurnassWalleye", "KurnassOuterWalleye", "KurnassOuterPylons"])
 	if prefix == "Widow":
 		parts.append("WidowWindscreen")
-	if prefix in ["Warthog", "Raptor", "Felon", "Lightning", "Widow"]:
+	if prefix in ["Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass"]:
 		parts.append_array([prefix + "Deck", prefix + "Frame", prefix + "Closed"])
 	if prefix in ["Falcon", "Hornet", "Flanker", "Fulcrum", "Flagon"]:
 		parts.append(prefix + "Closed")
-	if prefix in ["Hornet", "Eagle", "Strike", "Tomcat"]:
+	if prefix in ["Hornet", "Eagle", "Strike", "Tomcat", "Kurnass"]:
 		parts.append_array(["RearPilot", "RearHelmet"])
 	for part in parts:
 		if not model.get_node_or_null(part) is MeshInstance3D:

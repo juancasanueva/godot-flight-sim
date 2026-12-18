@@ -45,6 +45,8 @@ func restore(game: Node) -> void:
 		for kit in Loadout.NATIVE:
 			var raw = us.get(kit.name)
 			var mask := _read_mask(raw, kit)
+			if kit.has("groups") and not _valid_stations(mask, kit):
+				continue
 			if mask or (raw is float and raw == 0):
 				us_artwork[kit.name] = mask
 		for name in Loadout.US_TYPES:

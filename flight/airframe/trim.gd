@@ -21,6 +21,7 @@ const TAILS := {
 	"Warthog": [Vector4.ZERO, Vector3.ZERO], # Rigid elevators and rudders.
 	"Lightning": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and rudders.
 	"Widow": [Vector4.ZERO, Vector3.ZERO], # All-moving V-tail.
+	"Kurnass": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and rudder.
 	"Felon": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and fins.
 	"Raptor": [Vector4(0,10,0,0), Vector3(6.31,-.44,3.2)], # Rigid stabilators; canted rudders.
 }
@@ -84,7 +85,7 @@ func _ready() -> void:
 			airframe = prefix
 			break
 	# Engine count, seats and fins are independent on the Su-15TM and F-35.
-	var two_seats := airframe in ["Hornet", "Eagle", "Strike", "Tomcat"]
+	var two_seats := airframe in ["Hornet", "Eagle", "Strike", "Tomcat", "Kurnass"]
 	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Widow"]
 	if two_seats:
 		var rear := jet.get_node("RearPilot")
@@ -110,7 +111,9 @@ func _ready() -> void:
 			sweep.fit(jet)
 		controls.fit(jet.get_node(airframe + "Body"), airframe)
 		jet.get_node(airframe + "Canopy").material_override = glass
-		if airframe in ["Felon", "Widow"]:
+		if airframe == "Kurnass":
+			jet.get_node("KurnassRearCanopy").material_override = glass
+		if airframe in ["Felon", "Widow", "Kurnass"]:
 			jet.get_node(airframe + "Windscreen").material_override = glass
 		if airframe == "Felon":
 			jet.get_node("FelonTailLens").reparent(jet.get_node("FelonBody/PortFinRudder"))
@@ -146,6 +149,10 @@ func _ready() -> void:
 		tip = Vector3(8.59,.78,-.35)
 		trail_tip = Vector3(8.68,.83,1.48)
 		tail = Vector3(2.89,2.84,6.8)
+	elif airframe == "Kurnass":
+		tip = Vector3(5.90,.40,2.50)
+		trail_tip = Vector3(5.90,.40,3.83)
+		tail = Vector3(0,3.49,8.35)
 	elif airframe == "Flagon":
 		tip = Vector3(4.67,-.64,3.67)
 		trail_tip = Vector3(4.67,-.64,4.52)
@@ -228,6 +235,9 @@ func _ready() -> void:
 			# Flatten the fighter's swept leading edge and follow the rising outer wing.
 			veil.basis = Basis(Vector3(1.71, .15 * side, -.39 * side), Vector3.UP, Vector3.BACK * .69)
 			veil.position = Vector3(0,.15,.25)
+		elif airframe == "Kurnass":
+			veil.basis = Basis(Vector3(1.18,.08*side,0), Vector3.UP, Vector3.BACK*1.07)
+			veil.position.y = -.03
 		elif airframe == "Flagon":
 			veil.scale = Vector3(.92,1,1.04)
 			veil.position = Vector3(0,-.55,.91)
@@ -271,7 +281,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 			# The tip rail extends aft of the stabilator's leading edge.
 			material.set_shader_parameter("tail_span", 4.9)
 		material.set_shader_parameter("stabilator", TAILS[airframe][0])
-		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning", "Widow"])
+		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning", "Widow", "Kurnass"])
 		material.set_shader_parameter("fin_line", TAILS[airframe][1])
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker", "Raptor"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")

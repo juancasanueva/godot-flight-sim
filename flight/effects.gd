@@ -54,6 +54,9 @@ func _ready() -> void:
 	elif trim.airframe == "Warthog":
 		outlet = Vector3(-1.446, 1.31, 4.82)
 		width = 1.0
+	elif trim.airframe == "Kurnass":
+		outlet = Vector3(-.634, .18, 4.92)
+		width = .84
 	elif trim.airframe == "Flagon":
 		outlet = Vector3(-.536, -.497, 7.69)
 		width = .82

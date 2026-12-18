@@ -25,6 +25,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Felon": _felon(s)
 			"Lightning": _lightning(s)
 			"Widow": _widow(s)
+			"Kurnass": _kurnass(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 
@@ -136,6 +137,18 @@ func _flagon(s: int) -> void:
 	for i in 4:
 		_box(s*(.299+i*.039), -.2, -.60, .027, .011, .012, Color("fab75f") if i == 0 else SEAL)
 		_knob(s*(.146+i*.045), -.367, .012, STEEL)
+
+func _kurnass(s: int) -> void:
+	# Round instruments under a deep glare shield, with amber caution lights.
+	var graphite := Color("394244")
+	_box(s*.271, -.294, -.638, .34, .235, .06, graphite)
+	_box(s*.264, -.174, -.623, .325, .018, .096, SEAL)
+	_round(s, .198, -.266, .158, STEEL)
+	_box(s*.361, -.297, -.609, .146, .129, .023, SEAL)
+	_face(s, true, .361, -.297, .131)
+	for i in 4:
+		_box(s*(.313+i*.032), -.207, -.603, .024, .012, .012, Color("ffa846") if i < 2 else SEAL)
+		_knob(s*(.146+i*.039), -.371, .012, STEEL)
 
 func _warthog(s: int) -> void:
 	# Square displays beside the center instruments, analog gauges outboard.

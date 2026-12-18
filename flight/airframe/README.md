@@ -23,6 +23,9 @@ fade over four seconds. Enter photo mode during a turn to freeze the flow.
   and both F-15s move in opposite directions. On the **A-10**, look for
   opposing ailerons, two flap sections per wing and paired rudders. Pitch
   moves the elevators without rotating the fixed tailplane.
+  The **F-4E** raises a spoiler above the descending wing. Its original
+  model is banked, so the port spoiler and starboard aileron have nonzero
+  neutral angles. Both stabilators pivot along their downward slope.
   The local F-16 and Su-35 use flaperons
   that also droop for landing. The F-14 raises spoilers on the descending
   wing and stows them as sweep increases. **Q** and **E** turn the rudder
@@ -55,6 +58,7 @@ beside the F-16 exhaust, a dorsal panel behind either F-15 cockpit, or one
 upper and two lower doors between the F-14 engines. The MiG-29 opens one
 upper and one lower door between its engines. The Su-15TM opens two pairs
 on the rear fuselage. The A-10 opens split panels on the outer wings.
+The F-4E lowers the original painted panels beneath the inner wings.
 The F/A-18F, Su-35 and F-22 use opposing rudder deflections instead.
 On the **Su-57** and **YF-23**, the two tilted fins turn together for yaw
 and spread apart for braking. The YF-23 also uses both fins for pitch.
@@ -93,6 +97,12 @@ With the [local YF-23](../../models/README.md#local-yf-23-black-widow-ii) instal
 run `BAY_REQUIRE_WIDOW=1 godot --headless -s tests/widow.gd` to check the
 rear canopy, engine startup, twin plumes and digital cockpit. Run
 `godot --headless -s tests/wing_panels.gd` to check the V-tail and wing hinges.
+
+With the [local F-4E](../../models/README.md#local-kurnass) installed, run
+`BAY_REQUIRE_KURNASS=1 godot --headless -s tests/kurnass.gd` to check
+the donor landing gear, separate canopy hinges, both crew, twin exhausts
+and analog cockpit. In the hangar, press **2** then **O** to lift both
+canopies behind the fixed windscreen.
 
 With the [local A-10](../../models/README.md) installed, run
 `BAY_REQUIRE_WARTHOG=1 godot --headless -s tests/warthog.gd` for the

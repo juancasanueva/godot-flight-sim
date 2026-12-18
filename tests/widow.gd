@@ -93,7 +93,8 @@ func test() -> void:
 	await shot("widow-cockpit")
 	key(KEY_I)
 	key(KEY_TAB)
-	key(KEY_RIGHT)
+	for i in choices.size() - choices.find("Widow"):
+		key(KEY_RIGHT)
 	key(KEY_ENTER)
 	check(game.effects.trim.airframe == "Falcon" and not game.jet.has_node("WidowBody"),
 		"Wrap back to the default jet")

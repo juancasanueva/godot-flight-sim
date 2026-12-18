@@ -16,7 +16,7 @@ godot --headless --import
 godot
 ```
 
-Use a desktop GPU with Forward+ support. The repository includes all 13
+Use a desktop GPU with Forward+ support. The repository includes all 15
 aircraft, the carrier, weapons, range targets and scenery. Godot extracts
 the textures from the models on first import. You do not need Blender,
 the original downloads, a map account or a network connection to play.
@@ -54,8 +54,9 @@ Press **← / →** or click an aircraft name to switch between the F-16,
 [A-10 Thunderbolt II](models/README.md#local-a-10-thunderbolt-ii),
 [F-22 Raptor](models/README.md#local-f-22-raptor),
 [Su-57 Felon](models/README.md#local-su-57-felon),
-[F-35 Lightning II](models/README.md#local-f-35-lightning-ii) and
-[YF-23 Black Widow II](models/README.md#local-yf-23-black-widow-ii). The hangar skips models
+[F-35 Lightning II](models/README.md#local-f-35-lightning-ii),
+[YF-23 Black Widow II](models/README.md#local-yf-23-black-widow-ii) and
+[F-4E Kurnass](models/README.md#local-kurnass). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
 
 Press **5** for [Loadout](flight/director/README.md#hangar-07) on equipped aircraft.
@@ -63,6 +64,11 @@ The **F-22**, **Su-57**, **F-35** and **YF-23** fly clean, without external stor
 On the **Su-15TM**, toggle the wing missiles with **Q** and the gun pods
 with **W**. Both pairs come from the aircraft model, so no separate pack
 is needed. Press **0** to remove both.
+
+On the Israeli **F-4E Kurnass**, choose one inner pair: **Q** GBU-15
+(default), **W** GBU-24 or **E** AGM-62A Walleye I. **R** toggles a
+second Walleye pair on the outer pylons independently. **0** clears
+all stores but leaves the pylons in place. These choices are visual only.
 
 With the [A-10 collection](models/README.md#a-10-weapon-collection) installed,
 press **5** in the **A-10** hangar. Click any of the 11 pylons or use **[**

@@ -22,7 +22,10 @@ func test() -> void:
 	var room = game.hangar
 	var present := ResourceLoader.exists("res://models/local/widow.glb")
 	check(room.choices.count("Widow") == int(present), "Only offer the installed Widow once")
-	key(KEY_LEFT)
+	var target := "Widow" if present else "Lightning"
+	if room.choices.has(target):
+		for i in room.choices.size() - room.choices.find(target):
+			key(KEY_LEFT)
 	if present:
 		check(room.effects.trim.airframe == "Widow", "Select the YF-23 from the Falcon")
 		key(KEY_O)
@@ -53,7 +56,8 @@ func test() -> void:
 		if present:
 			key(KEY_RIGHT)
 			check(room.effects.trim.airframe == "Widow" and room.effects.livery == 0, "Preview the saved YF-23")
-		key(KEY_RIGHT)
+		for i in room.choices.size() - room.choices.find(target):
+			key(KEY_RIGHT)
 		key(KEY_ENTER)
 		check(game.effects.trim.airframe == "Falcon" and game.effects.livery == 1, "Restore Falcon paint")
 	check(FileAccess.get_sha256(path) == before, "Previewing leaves the saved fleet byte-identical")

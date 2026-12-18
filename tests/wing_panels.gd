@@ -4,11 +4,11 @@ extends SceneTree
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const ROLL := {"Falcon":"Flaperon", "Barak":"Flaperon", "Flanker":"Flaperon", "Eagle":"Aileron",
 	"Fulcrum":"Aileron", "Strike":"Aileron", "Tomcat":"Spoilers", "Warthog":"Aileron", "Raptor":"Aileron", "Felon":"Aileron",
-	"Lightning":"Aileron", "Widow":"Aileron"}
+	"Lightning":"Aileron", "Widow":"Aileron", "Kurnass":"Aileron"}
 # Include all sections, even where an artist split a panel across materials.
 const FACES := {"Falcon":[46,44], "Barak":[226,226], "Flanker":[22,22], "Eagle":[239,239],
 	"Fulcrum":[74,62], "Strike":[165,165], "Tomcat":[294,294], "Warthog":[1100,1100], "Raptor":[310,310], "Felon":[255,255],
-	"Lightning":[226,226], "Widow":[36,36]}
+	"Lightning":[226,226], "Widow":[36,36], "Kurnass":[285,285]}
 var failed := false
 
 
@@ -59,6 +59,18 @@ func exercise(model: String) -> void:
 		check(trim.finish.get_shader_parameter("tail_span") == 4.9, "Su-35: wingtip clear of stabilator mask")
 	if model == "Barak":
 		barak_tail(body, trim, original_spars)
+	elif model == "Kurnass":
+		check(trim.finish.get_shader_parameter("rigid_tail") == true, "No shader deflection of F-4E panels")
+		trim.pose(.35, 1)
+		var rudder := body.get_node_or_null("Rudder") as MeshInstance3D
+		check(rudder and triangles(rudder.mesh) == 420 and rudder.rotation.y > .2, "Single F-4E rudder")
+		for side in ["Port", "Starboard"]:
+			var tail := body.get_node_or_null(side + "Stabilator") as MeshInstance3D
+			var flap := body.get_node_or_null(side + "Flap") as MeshInstance3D
+			var spoiler := body.get_node_or_null(side + "Spoiler") as MeshInstance3D
+			check(tail and triangles(tail.mesh) == 1010 and tail.rotation.x < -.07, side + ": anhedral stabilator")
+			check(flap and triangles(flap.mesh) == 258, side + ": complete F-4E flap")
+			check(spoiler and triangles(spoiler.mesh) == 840, side + ": spoiler moves without fixed brackets")
 	elif model == "Widow":
 		check(trim.finish.get_shader_parameter("rigid_tail") == true, "No shader deflection of the V-tail")
 		for side in ["Port", "Starboard"]:
@@ -138,12 +150,25 @@ func exercise(model: String) -> void:
 			model + ": complete " + side + " roll surface")
 		var edge := panel.get_aabb().get_center()
 		edge.z = panel.get_aabb().end.z
+		trim.pose(0, 0)
+		var neutral := panel.transform
+		if model == "Kurnass":
+			# The exported starboard aileron is already lowered. Use the actual
+			# trailing vertex rather than a corner of its tilted bounding box.
+			edge = panel.get_aabb().position
+			for point in panel.mesh.get_faces():
+				if point.z > edge.z:
+					edge = point
+			check(absf((neutral * edge).y) < .09, side + ": level both ailerons despite the banked source pose")
+		else:
+			check(neutral.is_equal_approx(Transform3D.IDENTITY), model + ": level at the original pose")
+		var level := neutral * edge
 		trim.pose(0, -sign_x)
 		var raised := panel.transform
 		for bearing in trim.controls.HINGES[model][ROLL[model]]:
 			var point: Vector3 = bearing * Vector3(sign_x, 1, 1)
 			check((raised * point).is_equal_approx(point), model + ": hinge stays fixed")
-		check((raised * edge).y > edge.y + .05 and is_equal_approx(raised.basis.determinant(), 1),
+		check((raised * edge).y > level.y + .05 and is_equal_approx(raised.basis.determinant(), 1),
 			model + ": rigid upward deflection on dropping wing")
 		trim.pose(0, sign_x)
 		if model == "Tomcat":
@@ -155,9 +180,9 @@ func exercise(model: String) -> void:
 			check(wing.transform != Transform3D.IDENTITY and panel.transform.is_equal_approx(Transform3D.IDENTITY),
 				"Swept spoilers stowed")
 		else:
-			check((panel.transform * edge).y < edge.y - .05, model + ": opposing deflection")
+			check((panel.transform * edge).y < level.y - .05, model + ": opposing deflection")
 		trim.pose(0, 0)
-		check(panel.transform.is_equal_approx(Transform3D.IDENTITY), model + ": no drift when level")
+		check(panel.transform.is_equal_approx(neutral), model + ": no drift when level")
 		var flap := panel if ROLL[model] == "Flaperon" else wing.get_node(side + "Flap") as MeshInstance3D
 		trim.extension = 1
 		trim.pose(0, 0, 70)
@@ -166,7 +191,7 @@ func exercise(model: String) -> void:
 			var outer := wing.get_node_or_null(side + "OuterFlap") as MeshInstance3D
 			check(outer and outer.rotation.x > .25, "Separate droop beyond the wheel fairing")
 		if flap != panel:
-			check(panel.transform.is_equal_approx(Transform3D.IDENTITY), model + ": roll and flap panels independent")
+			check(panel.transform.is_equal_approx(neutral), model + ": roll and flap panels independent")
 		trim.pose(0, 0)
 	jet.free()
 

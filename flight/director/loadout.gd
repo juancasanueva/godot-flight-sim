@@ -58,9 +58,19 @@ const FLAGON := {
 	"labels": ["Missiles", "Gun pods", "Clean"],
 	"headings": {0: "WINGS", 1: "BELLY", 2: "RESET"},
 }
+const KURNASS := {
+	"name": "Kurnass",
+	"full": 1, # Original GBU-15 pair; the outer pylons start empty.
+	"width": 144,
+	"parts": ["KurnassGBU15", "KurnassGBU24", "KurnassWalleye", "KurnassOuterWalleye"],
+	"shortcuts": [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_0],
+	"labels": ["GBU-15", "GBU-24", "AGM-62A", "AGM-62A", "Clean"],
+	"headings": {0: "INNER PAIR", 3: "OUTER PAIR", 4: "RESET"},
+	"groups": [7, 7, 7, 8],
+}
 const Warthog := preload("res://flight/airframe/warthog_stores.gd")
 const Pylons := preload("res://flight/director/warthog_panel.gd")
-const NATIVE := [BARAK, FLAGON]
+const NATIVE := [BARAK, FLAGON, KURNASS]
 var station := 0
 const EAGLE := {
 	"name": "EagleEX",
@@ -119,6 +129,8 @@ func preview(jet: Node3D) -> void:
 		kit = BARAK
 	elif jet.has_node("FlagonBody"):
 		kit = FLAGON
+	elif jet.has_node("KurnassBody"):
+		kit = KURNASS
 	elif jet.has_node("WarthogBody"):
 		kit = Warthog.KIT
 		if masks.has(kit.name):

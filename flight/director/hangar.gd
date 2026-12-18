@@ -65,6 +65,7 @@ const SHOTS := {
 	"Felon":[-1.94,.39,1.52],
 	"Lightning":[2.16,-.37,-1.58],
 	"Widow":[-2.12,.44,1.66],
+	"Kurnass":[-2.09,.36,1.52],
 }
 
 func _ready() -> void:
@@ -197,12 +198,16 @@ func _select(index: int) -> void:
 	walk.active = false
 	view = index
 	angles = ANGLES[view]
-	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle", "Warthog"] and view == loadout.VIEW:
+	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle", "Warthog", "Kurnass"] and view == loadout.VIEW:
 		angles.x = -3.02
-	if effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow"] and view == 2:
+	if effects.trim.airframe == "Kurnass" and view == 2:
+		angles.x = -1.0 # See the strut from inboard, clear of the mechanic and pylons.
+	elif effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow"] and view == 2:
 		# Look back toward the main gear, clear of the ground crew.
 		angles.x = 2.03
-	if effects.trim.airframe == "Warthog" and view == 3:
+	if effects.trim.airframe == "Kurnass" and view == 3:
+		angles = Vector2(.33, -.16) # Below the raised center fuselage.
+	elif effects.trim.airframe == "Warthog" and view == 3:
 		angles = Vector2(.12, .23) # Between the twin fins.
 	elif effects.trim.airframe == "Lightning" and view == 3:
 		angles = Vector2(.065, .095)
@@ -364,8 +369,7 @@ func advance(dt: float) -> void:
 	effects.pose_nozzles(.65 * smoothstep(0, 2.5, spool))
 	lift = move_toward(lift, float(canopy_open), dt)
 	var travel := smoothstep(0.0, 1.0, lift)
-	# The Lightning opens from the forward sill, lifting its trailing edge.
-	hinge.rotation.x = (-.51 if hinge.model == "Lightning" else .51) * travel
+	hinge.pose(travel)
 	var focus: Vector3 = FOCUS[view]
 	var arm := angles
 	var distance: float = DISTANCE[view]*zoom
@@ -396,6 +400,13 @@ func advance(dt: float) -> void:
 			distance *= 1.12
 		elif view == loadout.VIEW:
 			distance *= 1.15
+	elif effects.trim.airframe == "Kurnass":
+		canopy = Vector3(0,1.25,-4.65)
+		focus = [Vector3(0,.12,-.89),canopy,Vector3(2.53,-1.03,.86),Vector3(0,.18,4.92),Vector3(0,-.74,-1.4)][view]
+		if view == 0:
+			distance *= 1.15
+		elif view == loadout.VIEW:
+			distance *= .82
 	elif effects.trim.airframe == "Flagon":
 		canopy = Vector3(0,.88,-4.55)
 		focus = [Vector3(0,.05,-1.35),canopy,Vector3(2.15,-1.16,1.99),Vector3(0,-.5,7.63),Vector3(0,-.88,1.4)][view]

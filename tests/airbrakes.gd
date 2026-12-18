@@ -29,6 +29,7 @@ func test() -> void:
 	inspect("Felon", 0, 0)
 	inspect("Lightning", 0, 0)
 	inspect("Widow", 0, 0)
+	inspect("Kurnass", 0, 0) # Native wing panels, not overlays.
 	print("Airbrake panels: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 

@@ -15,7 +15,7 @@ pauses the live flight.
 - Click a name in either row or press **← / →** to move across the top row
   and then the bottom row. The selector lists the F-16 and any installed
   F-16C Barak II, F/A-18F, F-15EX, F-15E, F-14, A-10, Su-35, MiG-29, Su-15TM,
-  F-22 Raptor, Su-57 Felon, F-35 Lightning II or YF-23 Black Widow II.
+  F-22 Raptor, Su-57 Felon, F-35 Lightning II, YF-23 Black Widow II or F-4E Kurnass.
   Leaving the hangar applies your selection, including on **Esc**.
   Switching aircraft keeps your position and starts a fresh replay recording.
   Each aircraft remembers the paint saved in **F2**. Until you save one,
@@ -68,6 +68,10 @@ pauses the live flight.
   - Su-15TM Flagon: **Q** toggles the two wing missiles and **W** toggles
     the two gun pods under the fuselage. Both pairs start fitted and use
     the aircraft's own hardware. No separate weapon pack is needed.
+  - F-4E Kurnass: choose one inner pair with **Q** GBU-15 (default),
+    **W** GBU-24 or **E** AGM-62A Walleye I. **R** toggles a separate
+    outer Walleye pair. Press **E** then **R** from the default to fit
+    all four Walleyes. **0** removes the weapons but leaves the pylons.
   - [Su-35](../../models/README.md#local-flanker) with the optional pack: each
     column equips a pair. **Q / A** choose R-73 or R-77M at the wingtips,
     **W / S** R-77 or RVV-AE-PD outboard, **E / D** R-27R or R-33 in the

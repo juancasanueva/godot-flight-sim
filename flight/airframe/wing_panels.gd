@@ -10,6 +10,13 @@ const HINGES := {
 		"Stabilator": [Vector3(1.066,-.0974,5.2681), Vector3(1.0918,-.102,5.2681)],
 		"Rudder": [Vector3(0,1.1809,5.2726), Vector3(0,2.9173,6.4491)]},
 	"Flanker": {"Flaperon": [Vector3(2.234,.827,3.783), Vector3(5.297,.771,4.882)]},
+	"Kurnass": {
+		"Flap": [Vector3(1.386,.003,1.516), Vector3(2.638,.006,1.93)],
+		"Aileron": [Vector3(2.62,-.06,2.043), Vector3(3.90,-.06,2.447)],
+		"Spoiler": [Vector3(2.62,.101,1.558), Vector3(3.90,.081,2.154)],
+		"Airbrake": [Vector3(1.32,-.13,.77), Vector3(2.69,-.12,1.06)],
+		"Stabilator": [Vector3(.34,1.19,6.93), Vector3(2.59,.20,6.93)],
+		"Rudder": [Vector3(0,1.63,7.197), Vector3(0,3.256,8.017)]},
 	"Widow": {
 		"Flap": [Vector3(2.4,.29,4.545), Vector3(4.03,.29,3.254)],
 		"Aileron": [Vector3(4.292,.285,3.639), Vector3(5.935,.28,2.281)],
@@ -51,16 +58,17 @@ const HINGES := {
 const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": Vector2(15,24),
 	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32),
 	"Warthog": Vector2(19,30), "Raptor": Vector2(21,27), "Felon": Vector2(20,25), "Lightning": Vector2(20,28),
-	"Widow": Vector2(20,28)}
+	"Widow": Vector2(20,28), "Kurnass": Vector2(21,30)}
 
 class WingPanel extends MeshInstance3D:
 	var pivot: Vector3
 	var axis: Vector3
 	var kind: String
 	var side: int
+	var neutral := 0.0
 
 	func hinge(angle: float) -> void:
-		var turn := Basis(axis, angle)
+		var turn := Basis(axis, neutral + angle)
 		transform = Transform3D(turn, pivot - turn * pivot)
 
 
@@ -113,6 +121,8 @@ func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0
 			"Flaperon": panel.hinge(deg_to_rad(drop + roll * (1 - .5 * landing)))
 			"Aileron": panel.hinge(deg_to_rad(roll))
 			"Flap", "OuterFlap": panel.hinge(deg_to_rad(drop))
+			"Airbrake": panel.hinge(.95 * braking)
+			"Spoiler": panel.hinge(.87 * minf(0, differential))
 			"Spoilers":
 				# Spoilers rise on the descending side. Hand roll authority
 				# to the differential tails as the wings sweep back.
@@ -191,6 +201,13 @@ func _panel(key: String, kind: String, side: int) -> WingPanel:
 	panel.axis = panel.pivot.direction_to(ends[1] * mirror)
 	if kind != "FinRudder":
 		panel.axis *= side
+	if model == "Kurnass":
+		# Undo the source model's bank about its original hinge lines.
+		if key == "PortSpoiler":
+			panel.neutral = deg_to_rad(49.92)
+		elif key == "StarboardAileron":
+			panel.neutral = deg_to_rad(-31)
+		panel.hinge(0)
 	return panel
 
 
@@ -208,6 +225,7 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 	var felon := model == "Felon"
 	var lightning := model == "Lightning"
 	var widow := model == "Widow"
+	var kurnass := model == "Kurnass"
 	for j in range(0, indices.size(), 3):
 		var a := points[indices[j]]
 		# Discard the fuselage and forward wing before building adjacency.
@@ -227,6 +245,9 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 		elif raptor:
 			var region := _raptor(a)
 			if not region or _raptor(points[indices[j+1]]) != region or _raptor(points[indices[j+2]]) != region:
+				continue
+		elif kurnass:
+			if a.z < .7 or (a.z < 5 and absf(a.x) < 1.2):
 				continue
 		elif widow:
 			if absf(a.x) < 2.3 or a.z < 2.2:
@@ -347,6 +368,21 @@ func _classify(graph: Dictionary) -> Dictionary:
 func _identify(box: AABB) -> String:
 	var inner := minf(absf(box.position.x), absf(box.end.x))
 	var outer := inner + box.size.x
+	if model == "Kurnass":
+		if box.position.z > 7.1 and box.size.y > 1.5:
+			return "Rudder"
+		if box.position.z > 5.5 and inner > .22 and outer < 2.61 and box.size.x > 2:
+			return "Stabilator"
+		if box.position.z > 1.5 and box.end.z > 3 and box.size.x > 1.3 and outer < 4:
+			return "Aileron" if inner > 2.5 else "Flap"
+		# Include the separate rivets below the wing and the spoiler's linkages.
+		if inner > 1.29 and outer < 2.72 and box.end.y < -.029 and box.end.z > 1.58:
+			return "Airbrake"
+		if inner > 2.55 and outer < 4 and box.position.z > 1.54 and box.position.z < 2.1 and box.end.z < 2.46:
+			# Exclude the long, low brackets that remain attached to the fixed skin.
+			if box.end.y > .05 and (box.position.y > .035 or box.size.z < .22 or box.size.y > .14):
+				return "Spoiler"
+		return ""
 	if model == "Widow":
 		# Each moving panel is a separate island. Exclude the fixed wing and fairings.
 		if box.position.z > 5.9 and box.size.y > 2.3:

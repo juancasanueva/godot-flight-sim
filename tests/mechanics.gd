@@ -48,7 +48,12 @@ func exercise(jet: Node3D) -> void:
 		fx.update(plane, false, null, 0, false)
 		check(trim.trail_tip.x > 7 and trim.trail_tip.x < 10, "Intermediate sweep")
 	var split: bool = trim.airframe in ["Hornet", "Flanker", "Raptor", "Felon", "Lightning", "Widow"]
-	check(trim.brakes.visible != split, "Idle deploys conventional panels unless using rudders")
+	if trim.airframe == "Kurnass":
+		for side in ["Port", "Starboard"]:
+			var brake := jet.get_node_or_null("KurnassBody/" + side + "Airbrake") as Node3D
+			check(brake and brake.rotation.x > .7, side + ": underwing brake deploys at idle")
+	else:
+		check(trim.brakes.visible != split, "Idle deploys conventional panels unless using rudders")
 	for paint in trim.paints:
 		if trim.local_body:
 			check(paint.get_shader_parameter("braking") == 1.0, "Full braking at speed")
