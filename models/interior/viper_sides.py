@@ -243,21 +243,14 @@ for s in (-1,1):
             rod((a[0],a[1],-265),(a[0],a[1],-249),11,rail,20)
     for y in (150,677):
         rod((s*473,y,-257),(s*457,y,-257),17,plate)
-    # Scan sections show a nearly level sill, 400 mm below the eye
-    # where it meets the bow. Only the instrument trays incline sharply.
+    # Scan sections show a nearly level sill about 400 mm below the eye.
+    # Only the instrument trays incline sharply.
     for p in vertices[wall_start:]:
         p.z -= 195 + (p.y+500)*.026
         p.y = -500+(p.y+500)*.887
     box(s*233,-33,-677,10,826,9,rim,3)
     for i in range(10):
         screw(s*233,-395+i*80,-677)
-
-    # The upper seal carries the two in-game rear-view mirror brackets.
-    for r, radius, mat in [(0,13,rubber),(12,5,rail),(-11,5,rim)]:
-        arc = [(s*(490+r)*cos(a), 360+290*sin(a), -181+(630+r)*sin(a)-218*cos(a)**6)
-               for a in [i*tau/144 for i in range(37)]]
-        for a,b in zip(arc,arc[1:]):
-            rod(a,b,radius,mat)
 
 # Sloping auxiliary instrument bays. Local longitudinal range: 0 to 364.
 # Preserve round gauges on the upper right ledge. The lower warning

@@ -65,9 +65,12 @@ func test() -> void:
 	game.move_camera(0)
 	check(not pit.switches.visible and pit.panel.night, "Unobstructed night panel")
 	await shot("night")
+	var depression: float = pit.view_depression("Falcon")
+	var panel_mesh: Mesh = dash.get_node("Panel").mesh
 	pit.select_aircraft("Barak")
-	check(not is_instance_valid(dash) and pit.lights.is_visible_in_tree() and pit.switches.visible,
-		"Barak keeps its own cockpit and controls")
+	check(pit.dashboard.has_node("Panel") and pit.dashboard.get_node("Panel").mesh == panel_mesh
+		and not pit.switches.visible and not pit.lights.visible, "Barak shares the Falcon cockpit")
+	check(depression > 0 and pit.view_depression("Barak") == depression, "Same F-16 pilot framing")
 	pit.select_aircraft("Falcon")
 	check(pit.dashboard.has_node("CombinerHUD") and not pit.switches.visible, "Remount Falcon")
 	print("F-16C cockpit: ", "FAILED" if failed else "OK")

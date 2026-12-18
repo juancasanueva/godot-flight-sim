@@ -20,12 +20,19 @@ func test() -> void:
 	for id in Aircraft.LABELS:
 		cockpit.select_aircraft(id)
 		var dash = cockpit.dashboard
-		if id == "Falcon":
+		if id in ["Falcon", "Barak"]:
+			check(dash.name == id and dash.has_node("CombinerHUD"), id + ": live F-16 HUD")
+			if not dash.has_node("Consoles"):
+				check(false, id + ": missing F-16 consoles")
+				continue
 			var consoles: MeshInstance3D = dash.get_node("Consoles")
 			var span := consoles.get_aabb()
 			check(span.position.x < -.45 and span.end.x > .45 and span.end.z > .25,
-				"Falcon has full-depth Blender consoles on both sides")
-			check(dash.has_node("Seat") and dash.has_node("Panel"), "Falcon cockpit assembly")
+				id + ": full-depth Blender consoles on both sides")
+			check(span.end.y < 0, id + ": no canopy bow above the eye")
+			check(dash.has_node("Seat") and dash.has_node("Panel"), id + ": cockpit assembly")
+			cockpit.select_aircraft(id)
+			check(cockpit.dashboard == dash and cockpit.atlas == atlas, id + ": reuse cockpit")
 			previous = consoles
 			continue
 		var kit := dash.get_node_or_null("TrimKit") as MeshInstance3D

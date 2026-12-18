@@ -16,7 +16,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 		kit = TrimKit.new(aircraft)
 	for s in [-1, 1]:
 		match aircraft:
-			"Barak": _falcon(s)
 			"Hornet": _hornet(s)
 			"Eagle": _eagle(s)
 			"Strike": _strike(s)
@@ -44,16 +43,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 		alloy.emission_energy_multiplier = .27
 		_part(kit.build(), Vector3.ZERO, alloy).name = "TrimKit"
 		kit = null
-
-func _falcon(s: int) -> void:
-	# Leave the open, stitched brow and three original round dials intact.
-	var accent := Color("91dfff")
-	_box(s*.121, -.158, -.658, .013, .081, .028, BODY, s*.24)
-	_box(s*.121, -.158, -.642, .003, .079, .004, STEEL, s*.24)
-	_box(s*.338, -.232, -.661, .104, .028, .038, SEAL, -s*.12)
-	for i in 6:
-		_box(s*(.299+i*.015), -.227-i*.0018, -.640, .008, .01, .005,
-			accent if i == 0 else STEEL, -s*.12)
 
 func _hornet(s: int) -> void:
 	# Raised green display pods with a recessed button bank and outboard clocks.

@@ -8,6 +8,7 @@ var rear := SubViewport.new()
 var lens := Camera3D.new()
 var goggles := ColorRect.new()
 var lamps: Array[OmniLight3D] = []
+var mirrors_enabled := true
 var until_refresh := 0.0
 
 func _ready() -> void:
@@ -43,7 +44,12 @@ func _ready() -> void:
 	goggles.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	suspend()
 
-func fit(interior: Node3D) -> void:
+func fit(interior: Node3D, mirrors: bool = true) -> void:
+	mirrors_enabled = mirrors
+	$Left.visible = mirrors
+	$Right.visible = mirrors
+	rear.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	until_refresh = 0.0
 	# The rear camera shares the world but must never see its own display.
 	for part in interior.find_children("*", "VisualInstance3D", true, false):
 		if not part is Light3D:
@@ -54,6 +60,8 @@ func sync(camera: Camera3D, dt: float, night: bool, illumination: float, night_v
 	for lamp in lamps:
 		lamp.visible = night and illumination > 0
 		lamp.light_energy = illumination * .26
+	if not mirrors_enabled:
+		return
 	until_refresh -= dt
 	if until_refresh > 0:
 		return

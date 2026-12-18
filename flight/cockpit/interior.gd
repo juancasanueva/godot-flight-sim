@@ -76,7 +76,7 @@ func suspend() -> void:
 	switches.suspend()
 
 func view_depression(aircraft: String) -> float:
-	return Viper.LOOK_DOWN if visible and not switches.active and aircraft == "Falcon" else 0.0
+	return Viper.LOOK_DOWN if visible and not switches.active and aircraft in Viper.AIRCRAFT else 0.0
 
 func fly(game: Node, dt: float) -> void:
 	var night: bool = game.weather.night_amount > .5
@@ -94,7 +94,7 @@ func select_aircraft(aircraft: String) -> void:
 		if dashboard.name == aircraft:
 			return
 		dashboard.free()
-	standard.visible = aircraft != "Falcon"
+	standard.visible = aircraft not in Viper.AIRCRAFT
 	lights.visible = standard.visible
 	boost.visible = standard.visible
 	glass.set_shader_parameter("falcon", not standard.visible)
@@ -103,9 +103,9 @@ func select_aircraft(aircraft: String) -> void:
 		dashboard = Dashboard.new()
 		dashboard.fit(aircraft, finishes[0])
 	else:
-		dashboard = Viper.new(panel, atlas)
+		dashboard = Viper.new(aircraft, panel, atlas)
 	add_child(dashboard)
-	optics.fit(self)
+	optics.fit(self, standard.visible)
 	panel.digital = aircraft in ["Eagle", "Flanker", "Raptor", "Felon", "Lightning", "Widow"]
 
 func _toggle(lever: Node3D, x: float, tint: Color) -> void:

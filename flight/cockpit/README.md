@@ -3,10 +3,10 @@
 Press **I** in flight to enter the cockpit. Look around to see the side panels
 and lower console. **H** hides the entire interior, including the canopy.
 
-Switch aircraft in the hangar to change the 3D dashboard. The F-16C has its
-own Blender cockpit. Hold the right mouse button and look down to see the
-compass and pedals, left for the throttle, right for the side stick, or up
-for the mirrors. The Barak II keeps its separate dashboard.
+The F-16C and Barak II share a Blender cockpit with an unobstructed bubble
+canopy, without a front frame or rear-view mirrors. Hold the right mouse
+button and look down to see the compass and pedals, left for the throttle
+or right for the side stick.
 
 The Hornet puts the radar and map
 screens in raised pods, the Eagle II uses digital tapes across a glass strip,
@@ -45,8 +45,8 @@ and firing are disabled while you click. **Esc** returns to the pilot view.
 The left display is heading-up: straight ahead is always at the top.
 Mint contacts are traffic, cyan contacts are wingmen, and amber contacts
 are range targets. A ring marks your lock. The right display is north-up
-and shows your position, landmarks and course guidance. The mirrors on
-the canopy bow show the view behind the aircraft, even when you look around.
+and shows your position, landmarks and course guidance. On jets with a
+canopy bow, the mirrors show the view behind you even when you look around.
 
 In the F-16C the green HUD shows speed, altitude, heading and pitch. The
 airspeed indicator and altimeter sit below the keypad, with the attitude
@@ -67,7 +67,7 @@ with less than three seconds of clearance at the current descent rate.
 
 ## Artwork
 
-The F-16C uses three self-contained GLBs aligned to the pilot's eye.
+Both F-16 variants use three self-contained GLBs aligned to the pilot's eye.
 `viper.gd` mounts the radar and map from the shared instrument atlas and
 `viper_faces.gd` draws the other live faces. To rebuild the meshes from
 the project root, run the following, then reimport in Godot:

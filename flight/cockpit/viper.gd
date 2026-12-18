@@ -1,5 +1,6 @@
 extends Node3D
 ## F-16C pilot stations. Authoring origin is the eye, not the aircraft pivot.
+const AIRCRAFT := ["Falcon", "Barak"]
 const LOOK_DOWN := .26
 const Instruments := preload("res://flight/cockpit/viper_faces.gd")
 var faces := Instruments.new()
@@ -7,8 +8,8 @@ var caution: StandardMaterial3D
 var indicators: StandardMaterial3D
 var coatings: Array[ShaderMaterial] = []
 
-func _init(panel: Control, avionics: SubViewport) -> void:
-	name = "Falcon"
+func _init(aircraft: String, panel: Control, avionics: SubViewport) -> void:
+	name = aircraft
 	var front := _mount(preload("res://models/interior/viper_front.glb"), "Panel")
 	_mount(preload("res://models/interior/viper_sides.glb"), "Consoles")
 	_mount(preload("res://models/interior/viper_seat.glb"), "Seat")
