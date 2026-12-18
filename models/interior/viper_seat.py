@@ -25,9 +25,10 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
     return len(palette) - 1
 
 
-leather = paint('Chestnut upholstery', 'a4715b', .02, .76)
-piping = paint('Rolled leather edge', 'bd8770', .02, .65)
-seam = paint('Leather crease', '643f31', .02, .8)
+leather = paint('Sage cushion', '89918a', .02, .89)
+piping = paint('Rolled cushion edge', 'a6afa2', .02, .81)
+seam = paint('Cushion crease', '484c45', .02, .84)
+webbing = paint('Harness webbing', '75969a', .06, .82)
 alloy = paint('Seat castings', '9499a7', .33)
 rim = paint('Machined edges', 'b9bfcc', .48, .34)
 slate = paint('Seat frame', '616876', .31)
@@ -127,6 +128,22 @@ for inset, z, color in [(11,-686,seam),(3,-683,seam),(0,-674,leather),
         face(path, color)
     last = path
 face(last, leather)
+
+for s in (-1, 1):
+    # Webbing folds over the front bolster and returns through a steel keeper.
+    last = None
+    for y,z,x in [(-42,-637,172),(110,-633,158),(269,-633,141),
+                  (305,-628,137),(324,-637,136),(329,-656,136),(327,-680,136)]:
+        path = ring((s*x+u,y,z+v) for u,v in [(-19,-2),(19,-2),(19,2),(-19,2)])
+        if last:
+            bridge(last,path,webbing,True)
+        else:
+            face(path,webbing)
+        last = path
+    face(last,webbing)
+    plate(rect(0,0,54,24,5),lambda u,v,d:(s*137+u,306+v,-626+d),5,rim,
+          [rect(0,0,42,13,3)])
+    rod((s*137-23,306,-625),(s*137+23,306,-625),3,alloy)
 
 
 def rail(z):
@@ -275,7 +292,7 @@ for s in (-1,1):
 box(0,252,-922,1020,1450,24,dark,0)
 box(0,972,-625,1020,24,578,dark,0)
 box(0,865,-350,1020,212,24,dark,0)
-box(0,724,-845,141,136,127,slate)
+box(0,825,-845,141,136,127,slate)
 for s in (-1,1):
     box(s*502,244,-623,20,1440,580,dark,0)
     x = s*140
@@ -288,7 +305,7 @@ for s in (-1,1):
         rod((x+u*44,834,-812),(x+u*44,917,-886),8,slate)
     holes = [rect(u,v,w,h,4) for u in (-30,30) for v,w,h in [(57,49,28),(14,49,33)]]
     holes.extend(rect(s*u,-36,25,30,4) for u in (11,43))
-    plate(rect(0,0,127,157,14),lambda u,v,d:(x+u,860+.37*v+d,-742+v),19,rim,holes)
+    plate(rect(0,0,127,157,14),lambda u,v,d:(x+u,860+.37*v+d,-742+v),19,slate,holes)
     rod((x-62,834,-810),(x+62,834,-810),11,alloy,24)
 
 bpy.ops.object.select_all(action='DESELECT')

@@ -33,7 +33,7 @@ hood = paint('Glare shield', '222327', .10, .08, .63)
 black = paint('Bakelite', '111415')
 face = paint('Instrument dial', '151d1d', .11, .0, .74)
 crt = paint('Phosphor', '071315', .12, .0, .29)
-key = paint('Opal', 'b1b8b7', .24, .04)
+key = paint('Opal', '78828c', .28, .04)
 white = paint('Stencil', 'f5f6e8', .49, .0)
 ivory = paint('Scale', 'd4d8c6', .32)
 yellow = paint('Cadmium', 'efbc32', .4)
@@ -350,7 +350,12 @@ for i,word in enumerate(['F-ACK','IFF IDENT']):
     annunciator(-434,346+i*26,739,-86,25,25,word,ivory)
 plate([(-340,295),(-340,560),(-362,573),(-453,573),(-430,351),(-385,295)],753,135,frame)
 plate([(-345,301),(-345,550),(-365,570),(-448,570),(-425,355),(-383,301)],747,8,boot)
-for x,y,t,u,v in [(-383,338,'RF NORM','SILENT',-7),(-410,401,'LASER ARM','OFF',-6),
+box(-388,345,745,34,52,10,black,4,bevel=2)
+box(-388,345,738,27,41,16,red,4,bevel=3)
+rod((-405,326,735),(-371,326,735),4,rim)
+label(-388,311,747,'RF NORM',6)
+label(-388,372,747,'SILENT',5.5)
+for x,y,t,u,v in [(-410,401,'LASER ARM','OFF',-6),
                   (-395,472,'MASTER ARM','SIMULATE',0),(-427,550,'ROLL','STRG SEL',7),
                   (-383,550,'PITCH','ATT HOLD',7)]:
     label(x,y-14,747,t,5.3)

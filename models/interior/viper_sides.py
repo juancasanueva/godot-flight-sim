@@ -200,10 +200,21 @@ def gauge(x,y,r,name,step,angle):
 
 # Sidewall skins, structural channel, weatherstrips, bolted sills and grab bars.
 for s in (-1,1):
-    tray = [(-460,-924),(950,-924),(950,-362),(380,-580),(-460,-580)]
-    loft([[(s*362.5+u,y,z) for y,z in tray] for u in (-137.5,137.5)], shell, False)
-    # Close the outboard ends of the footwell below the sloping front coaming.
-    box(s*451,868,-280,116,162,100,plate,5)
+    # Taper around the pilot's knees, not across the whole MFD. Both
+    # consoles terminate under the outer instrument posts, at unequal heights.
+    rise = 98 if s < 0 else 49
+    deck = -684 + rise
+    stations = [(-460,225,-684),(380,225,-684),(740,332,deck),(967,332,deck)]
+    sections = []
+    for y,x,z in stations:
+        sections.append([(s*u,y,v) for u,v in [(x,-921),(x,z),(501,z),(501,-921)][::s]])
+    loft(sections,plate,False)
+    rod((s*225,380,-684),(s*332,740,deck),4,rim)
+    # Molded shoulders fill the corners behind the glareshield.
+    box(s*455,870,-370,110,188,270,rubber,8)
+    box(s*478,722,-512,42,115,10,rim,8)
+    box(s*478,722,-510,39,111,5,shell,7)
+    wall_start = len(vertices)
     box(s*511,225,-189,35,1450,735,shell)
     box(s*492,225,-181,47,1450,102,rail)
     box(s*488,225,-278,44,1450,8,rubber)
@@ -232,36 +243,64 @@ for s in (-1,1):
             rod((a[0],a[1],-265),(a[0],a[1],-249),11,rail,20)
     for y in (150,677):
         rod((s*473,y,-257),(s*457,y,-257),17,plate)
-    box(s*233,-33,-573,10,826,9,rim,3)
+    # Scan sections show a nearly level sill, 400 mm below the eye
+    # where it meets the bow. Only the instrument trays incline sharply.
+    for p in vertices[wall_start:]:
+        p.z -= 195 + (p.y+500)*.026
+        p.y = -500+(p.y+500)*.887
+    box(s*233,-33,-677,10,826,9,rim,3)
     for i in range(10):
-        screw(s*233,-395+i*80,-573)
+        screw(s*233,-395+i*80,-677)
+
+    # The upper seal carries the two in-game rear-view mirror brackets.
+    for r, radius, mat in [(0,13,rubber),(12,5,rail),(-11,5,rim)]:
+        arc = [(s*(490+r)*cos(a), 360+290*sin(a), -181+(630+r)*sin(a)-218*cos(a)**6)
+               for a in [i*tau/144 for i in range(37)]]
+        for a,b in zip(arc,arc[1:]):
+            rod(a,b,radius,mat)
 
 # Sloping auxiliary instrument bays. Local longitudinal range: 0 to 364.
-with local(0,380,-580,atan(130/340),'X'):
-    gauge(391,311,40,'FUEL',5,.66)
-    panel(286,311,86,86)
-    box(286,311,14,72,72,9,rubber,8)
-    box(286,311,15,62,43,2,glass,8)
-    text(286,314,15.4,'33   N   3',6)
-    for i in range(-9,10):
-        stroke(286+i*3,300,286+i*3,304 if i%3 else 307,15.5,.9,ink)
-    stroke(286,299,286,328,16,1.3,ink)
+# Preserve round gauges on the upper right ledge. The lower warning
+# matrix sits on a narrower face than the rectangular aft switch banks.
+@contextmanager
+def inclined_bay(rise):
+    start = len(vertices)
+    yield
+    for point in vertices[start:]:
+        x, y, z = point
+        inset = 107*min(1, max(0,y/360))
+        point.x = (1 if x>0 else -1)*(abs(x)+(500-abs(x))*inset/275)
+        point.y = 380+y
+        point.z = -684+rise*y/360+z
+
+with local(0,380,-684,atan(49/360),'X'):
+    gauge(449,311,35,'FUEL',5,.66)
+    with local(83,0,0):
+        panel(286,311,78,84)
+        box(286,311,14,72,72,9,rubber,8)
+        box(286,311,15,62,43,2,glass,8)
+        text(286,314,15.4,'33   N   3',6)
+        for i in range(-9,10):
+            stroke(286+i*3,300,286+i*3,304 if i%3 else 307,15.5,.9,ink)
+        stroke(286,299,286,328,16,1.3,ink)
+    gauge(445,218,19,'A',1,-1.7)
+    gauge(462,174,19,'B',1,-1.7)
+    gauge(443,115,31,'OXYGEN',2,.91)
+    gauge(447,43,30,'EPU FUEL',10,-1.82)
+    panel(368,47,73,73)
+    with local(368,47,6):
+        gauge(0,0,32,'CABIN',5,1.74)
+    panel(287,47,73,73)
+    with local(287,47,6):
+        gauge(0,0,32,'CLOCK',1,-.76)
+        stroke(0,0,5,23,7.6,2,ink)
+
+with inclined_bay(49):
     panel(310,238,140,45)
     box(310,238,9,131,36,4,rubber,3)
     box(310,238,10,125,30,1,glass,2)
     box(425,248,5,71,22,6,plate,3)
     text(425,248,5.4,'HYD PRESS',5)
-    for x,y,label in ((406,218,'A'),(441,184,'B')):
-        gauge(x,y,21,label,1,-1.7)
-    gauge(409,132,34,'OXYGEN',2,.91)
-    gauge(447,70,30,'EPU FUEL',10,-1.82)
-    panel(362,47,77,77)
-    with local(362,47,6):
-        gauge(0,0,33,'CABIN',5,1.74)
-    panel(276,47,77,77)
-    with local(276,47,6):
-        gauge(0,0,33,'CLOCK',1,-.76)
-        stroke(0,0,5,23,7.6,2,ink)
     panel(306,151,134,116)
     for j,row in enumerate([
         'FLCS|ENGINE|AVIONICS|SEAT','ELEC SYS|SEC|EQUIP|NWS','PROBE|FUEL|RADAR|SKID',
@@ -272,6 +311,7 @@ with local(0,380,-580,atan(130/340),'X'):
             box(x,y,8,29,12,2,rubber,1)
             text(x,y,8.35,title,3.8,amber)
 
+with inclined_bay(98):
     panel(-354,264,238,182)
     caution(-404,299,46)
     text(-404,335,6.45,'EMER STORES',5)
@@ -342,8 +382,9 @@ with local(0,380,-580,atan(130/340),'X'):
     for i in range(9):
         disk(-453+i%3*7,143+i//3*7,9.5,1.4,1,nickel,8)
 
+
 # Equipment on the horizontal trays.
-with local(0,0,-580):
+with local(0,0,-684):
     panel(-307,284,136,182,'UHF')
     box(-331,332,7,74,40,2,ink,1)
     for j in range(6):
@@ -439,9 +480,9 @@ with local(0,0,-580):
                     toggle(x,y-8,name,(-1)**j,name=='MASTER')
 
 # Side stick pedestal, rubber gaiter, palm shelf and continuously molded grip.
-with local(284,164,-580):
+with local(340,215,-631):
     loft([oval(0,dy,z,w,h,24,.65) for z,dy,w,h in [
-        (-2,61,37,106),(6,61,37,106),(72,61,36,105),(80,61,32,101)]],shell)
+        (-76,61,37,106),(6,61,37,106),(72,61,36,105),(80,61,32,101)]],shell)
     disk(0,0,85,36,7,rim,32)
     for i in range(8):
         disk(31*cos(i*tau/8),31*sin(i*tau/8),88,2.8,3,nickel,6)
@@ -478,7 +519,7 @@ with local(284,164,-580):
         text(14,28,.5,'NOSE DN',2.4)
 
 # Port throttle travels in its own outboard quadrant. The buttons face the pilot.
-with local(-465,137,-580):
+with local(-465,137,-684):
     box(0,0,10,34,223,13,rail,5)
     box(0,0,12,24,200,2,rubber,4)
     rod((-22,0,-12),(13,0,-12),76,rim,32)
@@ -510,7 +551,7 @@ with local(-465,137,-580):
         box(7,50,24,32,24,21,rubber,3)
         box(7,51,27,25,22,6,shell,3)
 
-with local(-456,-131,-580,tau/4):
+with local(-456,-131,-684,tau/4):
     box(0,0,50,20,19,50,rim)
     rod((-63,0,50),(63,0,50),6,nickel)
     box(0,0,62,107,21,23,safety,4)
