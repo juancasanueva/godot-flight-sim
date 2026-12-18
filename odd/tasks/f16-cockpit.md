@@ -10,7 +10,7 @@ S4 "this should give you the frame layout so that your model fits" — use the i
 - T1 S1 Front panel and HUD frame · delegated parallel Blender art · verified · 0777ab1 · medium (under_budget)
 - T2 S1 S3 S4 Consoles, rails and hands-on controls · delegated parallel Blender art, inline photo and scan refit verified · 6129af6, ecd3be6 · medium (under_budget)
 - T3 S1 Seat, rear bulkhead and pedals · delegated parallel Blender art · verified · 251c7d6 · medium (under_budget)
-- T4 S1 S2 S3 S4 Pilot view, instruments and Godot checks · inline after art · verified, review pending
+- T4 S1 S2 S3 S4 Pilot view, instruments and Godot checks · inline after art · verified · ad41a2f · review granted, approved and acknowledged
 ## Log
 L1 lets do a new cockpit for the F16... use blender to create the cockpit that is exactly the same as these images:
 L2 2026-12-18 I have this file in Downloads folder f-16c_cockpit_photogrammetry.glb  maybe it helps
@@ -22,3 +22,4 @@ L7 2026-12-18 "open this model f-16c_cockpit_photogrammetry.glb in blander so I 
 L8 Measured scan sections: nearly level sills (5.8–6.0 scan units high), outboard stick and two open knee wells. Use MFD spacing as a relative scale, not a claim of survey accuracy.
 L9 Blender comparison and Godot renders confirm narrower forward trays, visible engine dials and open knee wells. Focused test: RED on baseline ("Falcon needs its Blender cockpit with live HUD"), GREEN on Vulkan, including gunsight alignment and switching to the Barak and back.
 L10 Ten headless regression scripts and Vulkan cockpit optics passed. Intermittent audio cleanup warning in showflight also seen on baseline. Independent verification found reversed bank on both displays; +30° regression failed then passed after matching the bank sign to the projected horizon. Independent Vulkan recheck passed. Photo and scan establish relative proportions, not exact dimensions or material matches. T4 keeps the instruments, integration and test together (~428 lines changed). Risk: item 3 (shared camera, cockpit selection, sight alignment).
+L11 Review granted for the local changes through ad41a2f. Readability and reliability approved with three non-blocking follow-ups: calibrate HUD ladder displacement against nonzero pitch, keep reflection geometry in sync with the displays, and rename the Barak-only dashboard helper. Acknowledged review-cabdba83700980e5. No publication requested.
