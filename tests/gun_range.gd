@@ -18,12 +18,26 @@ func run() -> void:
 	var course := RangeScene.new()
 	root.add_child(course)
 	course.reset()
-	var start := Vector3(-7800, 26, 10600)
+	var entry := RangeScene.ORIGIN
+	var deck := preload("res://flight/deck.gd").new(true)
+	var clear := true
+	for distance in range(0, 9001, 50):
+		var point := entry + Vector3.UP * 30 + Vector3.FORWARD * distance
+		if deck.nearby(point) or point.z > 19000:
+			clear = false
+	check(clear and entry.x > 0, "Bay range and runout stay clear of both gear zones")
+	for i in [2, 6]:
+		var drone := course.targets[i]
+		var altitude := 900 if i == 2 else 1500
+		for second in 30:
+			check(absf(drone.pose(second).origin.y - altitude) <= 10,
+				"Drone maintains its air-to-air altitude band")
+	var start := entry + Vector3.UP * 26
 	var end := start + Vector3.FORWARD * 4000
 	var hit := course.trace(start, end, 0)
 	check(hit.get("surface") == "metal", "Opening strafe must hit the nearest board")
 	if not hit.is_empty():
-		check(absf(hit.position.z - 9600) < 2 and hit.normal.z > .99
+		check(absf(hit.position.z - (entry.z - 1000)) < 2 and hit.normal.z > .99
 			and start.lerp(end, hit.fraction).is_equal_approx(hit.position), "Entry point and face")
 		check(not course.strike(hit.target_id, 1) and not course.strike(hit.target_id, 1.1)
 			and course.strike(hit.target_id, 1.2) and not course.strike(hit.target_id, 1.3),
@@ -41,7 +55,7 @@ func run() -> void:
 		check(course.score(60) == 1 and flame.is_visible_in_tree(), "Scrubbing cannot consume live damage")
 		course.reset()
 		check(course.score(60) == 0 and course.trace(start, end, 60) == hit, "Fresh sortie")
-	var crossing := Vector3(-7800, 38, 8400)
+	var crossing := entry + Vector3(0, 900, -4140)
 	var a := crossing + Vector3.BACK * 20
 	var b := crossing + Vector3.FORWARD * 20
 	check(not course.trace(a, b, 9).is_empty() and course.trace(a, b, 10).is_empty(),
@@ -49,7 +63,7 @@ func run() -> void:
 	# The tail moves out of the way, and the nose moves into the lane, after
 	# these rounds have already passed. An end-of-tick snapshot reverses both.
 	var tick := 9.0 - 1.0/60
-	var tail := Vector3(-7811.3, 38, 8402)
+	var tail := crossing + Vector3(-11.3, 0, 2)
 	var travel := Vector3.FORWARD * 17
 	var early := course.trace(tail, tail + travel, tick, 9.0)
 	check(early.get("target_id") == 2 and early.fraction > 0 and early.fraction < .04
@@ -57,12 +71,21 @@ func run() -> void:
 		and early.normal.z > .99, "Moving tail contact in world space")
 	var near := tail + Vector3.LEFT * .7
 	check(course.trace(near, near + travel, tick, 9.0).is_empty(), "Clear of the moving tail")
-	var nose := Vector3(-7788, 38, 8402)
+	var nose := crossing + Vector3(12, 0, 2)
 	check(not course.trace(nose, nose + travel, 9.0).is_empty()
 		and course.trace(nose, nose + travel, tick, 9.0).is_empty(), "No premature nose hit")
-	check(not course.trace(Vector3(-7800, 5, 7250), Vector3(-7800, 5, 7150), 0).is_empty(),
+	var high := entry + Vector3(0, 1500, -6740)
+	check(course.trace(high + Vector3.BACK * 20, high + Vector3.FORWARD * 20, 16).get("target_id") == 6,
+		"Second drone crosses at the higher altitude")
+	var turn := 16.0 + PI / (.22 * 2)
+	course.strike(6, turn)
+	course.strike(6, turn)
+	var falling := course.targets[6].pose(turn + 10).origin
+	check(course.trace(falling + Vector3.UP * 30, falling + Vector3.DOWN * 30, turn + 10).get("target_id") == 6,
+		"Falling drone remains hittable beyond the live orbit")
+	check(not course.trace(entry + Vector3(0, 5, -3350), entry + Vector3(0, 5, -3450), 0).is_empty(),
 		"Vehicle silhouette takes rounds")
-	check(not course.trace(Vector3(-7800, 7, 8750), Vector3(-7800, 7, 8650), 5.5).is_empty(),
+	check(not course.trace(entry + Vector3(0, 7, -1850), entry + Vector3(0, 7, -1950), 5.5).is_empty(),
 		"Crossing vessel takes rounds")
 	course.free()
 	quit(1 if failed else 0)

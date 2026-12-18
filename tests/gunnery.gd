@@ -112,9 +112,21 @@ func targeting() -> void:
 	var display = sight.targets
 	game._process(0)
 	check(display.locked == 0 and display.contacts.size() == 9, "Acquire nearest board on arm")
+	for contact in display.contacts:
+		check(contact.box.size.x == contact.box.size.y, "HUD lock frame is square for every target")
 	var board = display.contacts.front()
 	check(absf(board.distance - 997) < 2 and board.bearing == 0 and board.heading == -1,
 		"Stationary target shows aircraft range and north bearing, not a heading")
+	var target = game.cannon.training.targets[0]
+	var center: Vector3 = target.global_transform * target.get_aabb().get_center()
+	var camera_start: Vector3 = game.camera.global_position
+	game.camera.global_position = camera_start.lerp(center, .9)
+	sight.update_sight(game, game.cannon)
+	check(display.locked == 0 and display.contacts.front().box.size == board.box.size
+		and display.contacts.front().box.get_center().is_equal_approx(game.camera.unproject_position(center)),
+		"Lock square stays centered and the same size ten times closer")
+	game.camera.global_position = camera_start
+	sight.update_sight(game, game.cannon)
 	var light: int = game.sun_preset
 	key(KEY_T)
 	game._process(0)
@@ -168,7 +180,7 @@ func test() -> void:
 	gun_controls()
 	key(KEY_M)
 	if game.chart.starts.size() != 15 or game.get("cannon") == null:
-		push_error("Missing offshore cannon range and gun")
+		push_error("Missing SF Bay cannon range and gun")
 		quit(1)
 		return
 	var gun = game.cannon.rounds
@@ -178,6 +190,13 @@ func test() -> void:
 	click(game.chart.LAUNCH.get_center())
 	ticks(1)
 	check(game.route == 14 and gun.count == 0, "Launch without accidental fire")
+	var entry: Vector3 = game.chart.starts[game.RANGE]
+	check(entry == Vector3(13000, 30, 16600) and game.plane.position.distance_to(entry) < 4,
+		"Map pin and departure agree on the SF Bay range")
+	for target in range_set.targets:
+		for second in 106:
+			var p: Vector3 = target.pose(second).origin
+			check(game.bay.height_at(p.x, p.z) <= 0, "Target course stays over water")
 	var safe_light: int = game.sun_preset
 	key(KEY_T)
 	game._process(0)
@@ -242,7 +261,7 @@ func test() -> void:
 	check(gun.count == 0 and range_set.score(0) == 0 and gun.ammo > ammo, "Restart resets ammunition and targets")
 	key(KEY_1)
 	check(not range_set.visible, "Range hidden on ordinary routes")
-	game.plane.position = Vector3(-7800, 115, 10600)
+	game.plane.position = entry + Vector3.UP * 85
 	game.plane.pitch = -.25
 	key(KEY_Z)
 	trigger(true)

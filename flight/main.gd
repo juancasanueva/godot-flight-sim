@@ -2,6 +2,7 @@ extends Node3D
 
 enum { READY, FLYING, PAUSED, CRASH, LIMIT }
 const Deck := preload("res://flight/deck.gd")
+const GunRange := preload("res://flight/gunnery/range.gd")
 const Wind := preload("res://flight/wind.gd")
 const LAUNCH := 12
 const RECOVERY := 13
@@ -21,7 +22,7 @@ const STARTS := [
 	[Vector3(11100,370,23800),346.4,"Peninsula run"],
 	[Deck.CENTER,0.0,"Carrier launch"],
 	[Deck.CENTER,0.0,"Carrier approach"],
-	[Vector3(-7800,30,10600),0.0,"Offshore range"],
+	[GunRange.START, 0.0, "SF Bay range"],
 	[Vector3.ZERO,0.0,"Custom start"],
 ]
 const CUSTOM := RANGE + 1

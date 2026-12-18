@@ -206,7 +206,7 @@ click **Close**, to return to the previous view.
 | C | Cycle close chase, distant chase and unobstructed forward view |
 | V | Toggle a side tracking shot; press again to return to the previous view |
 | Z | Arm or disarm the guns and show or hide the sight |
-| T | Cycle visible targets with guns armed on the Offshore range |
+| T | Cycle visible targets with guns armed on the SF Bay range |
 | Hold Space or left mouse | Fire in flight while armed |
 | Right mouse drag | Look around; release to recenter |
 | U | Jump to 07:00, noon, 17:30 or 23:00 PST |
@@ -241,7 +241,7 @@ undimmed map to place an airborne start. Adjust the heading with the wheel
 or left/right. Esc returns without restarting. The [activity guide](flight/activity/README.md)
 explains checkpoint tours, scoring and local records.
 
-**Cannon practice:** Press **M** and double-click **15 · Offshore range**.
+**Cannon practice:** Press **M** and double-click **15 · SF Bay range**.
 Every flight starts with guns safe and the sight hidden. Press **Z** to arm,
 then hold **Space** or the **left mouse button** to fire. Press **Z** again
 to disarm. You can rebind **Arm / disarm guns** in **F2 → Keyboard**.
@@ -250,9 +250,9 @@ round fired half a second ago would be now, without random spread. As you
 turn, the gun cross marks the barrel direction and the tapered funnel shows
 the tracer path. The sight works before you fire.
 
-On the range, a single green box marks the closest live target in view
+On the range, a fixed-size green square marks the closest live target in view
 and shows its range and bearing. Moving targets also show their heading.
-Press **T** to move the box to the next target or **U** to change lighting. A manual lock stays
+Press **T** to select the next target or **U** to change lighting. A manual lock stays
 until the target leaves view or is destroyed. The lock does not aim the gun.
 
 The upper left shows remaining rounds and targets destroyed. Each aircraft
@@ -261,7 +261,7 @@ the green sight stays visible while armed. **R** restarts the route and
 refills the gun. The Su-15TM needs its gun pods fitted.
 
 Fire on other routes for water, terrain, building and metal impact effects.
-Only [range targets](flight/activity/README.md#offshore-range) take damage.
+Only [range targets](flight/activity/README.md#sf-bay-range) take damage.
 Press **L**, then **G** to follow a recorded round at quarter speed; press
 **G** again for an impact, then again to return to the replay director.
 

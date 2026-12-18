@@ -1,6 +1,10 @@
 extends Node3D
 ## Targets live on the sortie clock, never wall time. Only strike() writes hit history.
 const Models := preload("res://flight/gunnery/range_models.gd")
+# Northbound through the Bay. Stations are offsets from the water below the jet.
+const ORIGIN := Vector3(13000, 0, 16600)
+const START := ORIGIN + Vector3.UP * 30
+const DRONE_Z_SPEED := 35.2
 enum { BOARD, SHIP, DRONE, TANK }
 var field: Texture2D
 var targets: Array[Target] = []
@@ -29,7 +33,7 @@ class Target extends MeshInstance3D:
 			frame = Basis(Vector3.UP, atan2(-320*cos(a), 160*sin(a)))
 			frame *= Basis(Vector3.BACK, -.42*sin(a) - 2*drop)
 			var fall := minf(age, sqrt((p.y - .4) / 9.81))
-			p += Vector3(70.4*cos(a), -9.81*fall, -35.2*sin(a)) * fall
+			p += Vector3(70.4*cos(a), -9.81*fall, -DRONE_Z_SPEED*sin(a)) * fall
 			frame *= Basis(Vector3.RIGHT, -.54*drop)
 		elif kind == SHIP:
 			var a := .06*clock
@@ -53,9 +57,9 @@ class Target extends MeshInstance3D:
 			glow.light_energy = 42 + 9*sin(17*age) + 5*sin(29*age)
 
 
-func _place(kind: int, x: float, z: float, crossing: float, armor: int, model: Mesh) -> void:
+func _place(kind: int, offset: Vector3, crossing: float, armor: int, model: Mesh) -> void:
 	var target := Target.new()
-	target.station = Vector3(x, 38 if kind == DRONE else 0, z)
+	target.station = ORIGIN + offset
 	target.kind = kind
 	target.crossing = crossing
 	target.armor = armor
@@ -78,15 +82,15 @@ func _build() -> void:
 	var drone := Models.new().drone()
 	var ship := Models.new().vessel()
 	var tank := Models.new().tank()
-	_place(BOARD, -7800, 9600, 0, 3, board)
-	_place(SHIP, -7800, 8560, 5.5, 8, ship)
-	_place(DRONE, -7800, 8240, 9, 2, drone)
-	_place(BOARD, -7800, 7800, 0, 3, board)
-	_place(TANK, -7800, 7200, 0, 3, tank)
-	_place(TANK, -7860, 7140, 0, 3, tank)
-	_place(DRONE, -7800, 6440, 16, 2, drone)
-	_place(SHIP, -7810, 5970, 20, 8, ship)
-	_place(BOARD, -7800, 5500, 0, 3, board)
+	_place(BOARD, Vector3(0, 0, -1000), 0, 3, board)
+	_place(SHIP, Vector3(0, 0, -2040), 5.5, 8, ship)
+	_place(DRONE, Vector3(0, 900, -4300), 9, 2, drone)
+	_place(BOARD, Vector3(0, 0, -2800), 0, 3, board)
+	_place(TANK, Vector3(0, 0, -3400), 0, 3, tank)
+	_place(TANK, Vector3(-60, 0, -3460), 0, 3, tank)
+	_place(DRONE, Vector3(0, 1500, -6900), 16, 2, drone)
+	_place(SHIP, Vector3(-10, 0, -4630), 20, 8, ship)
+	_place(BOARD, Vector3(0, 0, -5100), 0, 3, board)
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://flight/gunnery/range_paint.gdshader")
 	var flames := ShaderMaterial.new()
@@ -148,7 +152,11 @@ func trace(a: Vector3, b: Vector3, start: float, end: float = start) -> Dictiona
 	for i in targets.size():
 		var target := targets[i]
 		# Reject distant stations before computing their exact replay poses.
-		if target.station.z < minf(a.z,b.z)-270 or target.station.z > maxf(a.z,b.z)+270:
+		var margin := 270.0
+		if target.kind == DRONE and end > target.destroyed:
+			# A high-altitude wreck can coast well beyond its patrol before splashdown.
+			margin += DRONE_Z_SPEED * sqrt((target.station.y + 10) / 9.81)
+		if target.station.z < minf(a.z,b.z) - margin or target.station.z > maxf(a.z,b.z) + margin:
 			continue
 		# Sweep in target space, pairing each endpoint with its own pose.
 		# Short chords follow turns and falling wrecks even on a long tick.

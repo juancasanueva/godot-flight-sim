@@ -132,7 +132,7 @@ func _draw() -> void:
 				label_at(Vector2(x,y-84),cue,15,CLOUD,true,true)
 		elif game.route == game.RANGE:
 			var guns := "Space / left mouse   Fire    •    T   Next target" if game.cannon.armed else "Z   Arm guns"
-			label_at(Vector2(x,y-112),"OFFSHORE RANGE    /    %s    •    R   Reset" % guns,17,GOLD,true,true)
+			label_at(Vector2(x,y-112),"SF BAY RANGE    /    %s    •    R   Reset" % guns,17,GOLD,true,true)
 		elif game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
 		if game.clock < 10:

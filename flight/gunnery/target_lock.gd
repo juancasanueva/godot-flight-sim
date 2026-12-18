@@ -3,6 +3,7 @@ extends RefCounted
 const RangeField := preload("res://flight/gunnery/range.gd")
 const NAMES := ["BOARD", "SHIP", "DRONE", "TANK"]
 const SHADOW := Color(.012, .045, .032, .9)
+const LOCK_SIZE := 32.0
 
 class Contact:
 	var id: int
@@ -38,17 +39,17 @@ func _project(target: RangeField.Target, camera: Camera3D, screen: Rect2, scale_
 	var bounds := target.get_aabb()
 	var pose := target.global_transform
 	var center := pose * bounds.get_center()
-	if camera.is_position_behind(center) or not screen.has_point(camera.unproject_position(center)):
+	if camera.is_position_behind(center):
 		return Rect2()
-	var box := Rect2(camera.unproject_position(center), Vector2.ZERO)
+	var point := camera.unproject_position(center)
+	if not screen.has_point(point):
+		return Rect2()
 	for i in 8:
 		var corner := pose * bounds.get_endpoint(i)
 		if camera.is_position_behind(corner):
 			return Rect2()
-		box = box.expand(camera.unproject_position(corner))
-	# Keep distant contacts legible, with a little room around the mesh.
-	var extent := (box.size + Vector2.ONE * 8 * scale_ui).max(Vector2.ONE * 16 * scale_ui)
-	return Rect2(box.get_center() - extent * .5, extent)
+	var extent := Vector2.ONE * LOCK_SIZE * scale_ui
+	return Rect2(point - extent * .5, extent)
 
 func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float, size: Vector2, scale_ui: float) -> void:
 	contacts.clear()
@@ -88,7 +89,7 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 	if not _selection:
 		return
-	var frame := _selection.box.grow(5 * scale_ui)
+	var frame := _selection.box
 	hud.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 	var center := frame.get_center()
@@ -109,9 +110,6 @@ func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 		var width := (4.0 if outline else 2.0) * scale_ui
 		hud.draw_rect(frame, pen, false, width, true)
 		hud.draw_line(edge, joint, pen, width * .75, true)
-		var top := Vector2(center.x, frame.position.y)
-		hud.draw_polyline(PackedVector2Array([top + Vector2(-6,-9)*scale_ui, top,
-			top + Vector2(6,-9)*scale_ui]), pen, width, true)
 	hud.draw_set_transform(label, 0, Vector2.ONE * scale_ui)
 	hud.draw_rect(Rect2(Vector2.ZERO, label_size / scale_ui), Color(SHADOW, .72))
 	hud.draw_rect(Rect2(0, 0, 2, label_size.y / scale_ui), ink)

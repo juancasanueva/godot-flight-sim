@@ -28,17 +28,22 @@ The map uses the bundled aerial imagery and relief, north up. Marker leader
 lines end at the actual starts. The chart and score readouts are tested by
 `godot --headless -s tests/chart.gd` and `godot --headless -s tests/activity.gd`.
 
-## Offshore range
+## SF Bay range
 
-Select **15** on the map for a low pass over three floating boards, two
-decommissioned vehicles on pontoons, two crossing vessels and two drones.
+Select **15** on the map for a northbound pass over San Francisco Bay,
+clear of the carrier approach. Stay low for three floating boards, two vehicles
+on pontoons and two crossing vessels. For air-to-air practice, climb toward
+the drones circling **4.3 km** and **6.9 km** downrange at about **900 m**
+and **1,500 m** above the water, respectively.
+
 Press **Z** to arm the guns and show the sight. Hold **Space** or **left mouse**
 to fire. Press **Z** again to disarm. Amber ticks flash around the green sight on contact. It can
 take several hits to destroy a target. A wreck counts once, even if you
 shoot it again. The tally lasts for the sortie, not the logbook.
 
 Press **T** to cycle targets from nearest to farthest. Only the locked target
-has a green box. It shows distance (**RNG**), direction from your aircraft (**BRG**) and,
+has a green square. Its size stays constant as you close in. The label shows
+distance (**RNG**), direction from your aircraft (**BRG**) and,
 for ships and drones, direction of travel (**HDG**). If it leaves the screen
 or is destroyed, the nearest visible target is selected again. Rebind
 **Cycle range target** in **F2 → Keyboard**. **U** changes lighting even while armed.
