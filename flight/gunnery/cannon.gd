@@ -26,6 +26,7 @@ func reset(model: String, on_range: bool) -> void:
 	release()
 	lens.clear()
 	rounds.reset(model)
+	sight.reset()
 	flash.fit(rounds)
 	impacts.draw_hits(rounds.hits,0)
 	training.visible = on_range
@@ -58,6 +59,7 @@ func _trace(a: Vector3, b: Vector3, start: float, end: float) -> Dictionary:
 	return hit
 
 func advance(dt: float, pose: Transform3D, speed: Vector3) -> void:
+	sight.record(rounds, dt, pose, speed)
 	rounds.step(dt, pose, speed, (held or tapped) and fitted(), _trace, training.strike)
 	tapped = false
 

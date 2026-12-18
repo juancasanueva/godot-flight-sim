@@ -130,6 +130,7 @@ func test() -> void:
 		trigger(false)
 		_rollover()
 	_prior_routes()
+	_deflection()
 	game.cannon.release()
 	await create_timer(.14).timeout
 	print("Gun integration: ", "FAILED" if failed else "OK")
@@ -189,3 +190,34 @@ func _prior_routes() -> void:
 			ticks(1)
 		check(route == game.route and not game.cinema.replay and game.cannon.rounds.count == 0,
 			"Previous route and camera controls do not fire")
+
+func _turn(turn: float, fire: bool) -> Vector2:
+	var cannon = game.cannon
+	var jet: Node3D = game.jet
+	cannon.reset("Falcon", false)
+	jet.transform = Transform3D(Basis.IDENTITY, Vector3(0,2000,0))
+	for i in 36:
+		jet.basis = Basis(Vector3.UP, turn * maxf(0, i - 6) / 30)
+		var speed := -jet.basis.z * 150
+		jet.position += speed / 60
+		cannon.trigger(fire and i == 6)
+		cannon.advance(1.0/60, jet.transform, speed)
+	game.camera.transform = jet.transform
+	cannon.sight.update_sight(game, cannon)
+	return cannon.sight.aim
+
+func _deflection() -> void:
+	var cannon = game.cannon
+	var gun = cannon.rounds
+	for turn in [0.0, .18, -.18]:
+		var cue := _turn(turn, false)
+		check(gun.count == 0, "Sight works before firing")
+		var fired := _turn(turn, true)
+		var expected: Vector2 = game.camera.unproject_position(gun.at_index(0).point(gun.elapsed))
+		check(gun.count == 1 and fired.distance_to(expected) < 1 and cue.distance_to(expected) < 1,
+			"Green pipper tracks the half-second round through turn %s" % turn)
+		cannon.reset("Falcon", false)
+		cannon.sight.update_sight(game, cannon)
+		check(absf(cannon.sight.aim.x - screen.size.x * .5) < 5, "Sortie reset clears prior turn")
+	var ink: Color = cannon.sight.color
+	check(ink.g > .9 and ink.r < .4 and ink.b < .5, "Bright HUD green")

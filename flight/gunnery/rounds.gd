@@ -15,6 +15,7 @@ const PROFILES := {
 	"Felon": [Vector3(1.69,.75,-2.82), 16, 260, .78],
 	"Lightning": [Vector3(-1.12,1.02,-2.5), 19, 300, 1.21],
 }
+const MUZZLE_SPEED := 870.0
 const LIFE := 2.8
 const RETAIN := 27.0 # 20s replay plus the longest impact mark.
 const POOL := 1024 # Greater than peak cadence * RETAIN.
@@ -81,7 +82,7 @@ func _emit(pose: Transform3D, speed: Vector3) -> void:
 	var angle := count * 2.39996
 	var spread := .002 * sqrt(fposmod(count * .754877, 1.0))
 	var direction := Vector3(cos(angle)*spread, sin(angle)*spread, -1).normalized()
-	shot.velocity = speed + pose.basis * direction * 870
+	shot.velocity = speed + pose.basis * direction * MUZZLE_SPEED
 	count += 1
 	ammo -= 1
 	next += 1.0 / rate

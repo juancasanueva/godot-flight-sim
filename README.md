@@ -231,8 +231,10 @@ explains checkpoint tours, scoring and local records.
 
 **Cannon practice:** Press **M** and double-click **15 · Offshore range**.
 Hold the left mouse button as soon as the flight starts to hit the first
-bullseye. Steer the aircraft, not the mouse. The sight is a forward reference,
-not a hit prediction: rounds inherit motion, spread, slow down and drop.
+bullseye. Steer the aircraft, not the mouse. The green circle shows where a
+round fired half a second ago would be now, without random spread. As you
+turn, the gun cross marks the barrel direction and the tapered funnel shows
+the tracer path. The sight works before you fire and does not lock onto targets.
 The upper left shows remaining rounds and targets destroyed. **R** restarts
 the route and refills the gun. The Su-15TM needs its gun pods fitted.
 
