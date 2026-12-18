@@ -12,6 +12,8 @@ var lights := Node3D.new()
 var boost := Node3D.new()
 const Dashboard := preload("res://flight/cockpit/dashboard.gd")
 var dashboard: Dashboard
+var optics := preload("res://flight/cockpit/optics.gd").new()
+var switches := preload("res://flight/cockpit/switches.gd").new()
 
 func _ready() -> void:
 	atlas.size = Vector2i(1024, 268)
@@ -56,7 +58,29 @@ func _ready() -> void:
 	canopy.material_override = glass
 	canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(canopy)
+	add_child(switches)
+	add_child(optics)
 	select_aircraft("Falcon")
+	visibility_changed.connect(_visibility_changed)
+
+func _visibility_changed() -> void:
+	if not is_visible_in_tree():
+		suspend()
+		switches.active = false
+
+func suspend() -> void:
+	optics.suspend()
+	switches.suspend()
+
+func fly(game: Node, dt: float) -> void:
+	var night: bool = game.weather.night_amount > .5
+	switches.advance(dt)
+	panel.deck_status = game.deck.status()
+	panel.sync_systems(game, switches.powered, switches.radar, switches.km)
+	update_flight(game.plane, game.clearance, night, game.camera, dt, game.weather.direction)
+	var brightness := switches.illumination if switches.battery else 0.0
+	lights.rotation.x = -.68 if night and brightness > 0 else .68
+	optics.sync(game.camera, dt, night, brightness, switches.goggles)
 
 func select_aircraft(aircraft: String) -> void:
 	if dashboard:
@@ -66,6 +90,7 @@ func select_aircraft(aircraft: String) -> void:
 	dashboard = Dashboard.new()
 	dashboard.fit(aircraft, finishes[0])
 	add_child(dashboard)
+	optics.fit(self)
 	panel.digital = aircraft in ["Eagle", "Flanker", "Raptor", "Felon", "Lightning", "Widow"]
 
 func _toggle(lever: Node3D, x: float, tint: Color) -> void:

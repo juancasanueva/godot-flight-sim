@@ -22,6 +22,11 @@ the textures from the models on first import. You do not need Blender,
 the original downloads, a map account or a network connection to play.
 See the [model credits and rebuild instructions](models/README.md).
 
+Press **I** in flight for the [3D cockpit](flight/cockpit/README.md).
+For a guided start at SFO, press **Shift+6** and click **BATT**, **AVIO**,
+then **START**. Wait for **IDLE**, then click **BRAKE** to release it.
+Press **6** instead to skip the checklist.
+
 ## Graphics benchmark
 
 Press **Shift+F2** on the start screen. The benchmark flies the Golden Gate,
@@ -215,6 +220,7 @@ click **Close**, to return to the previous view.
 | Space outside flight | Start, resume or retry |
 | 1 / 2 / 3 / 4 / 5 | Golden Gate, Downtown, Pacific approach, Above the clouds or Bridge pass |
 | 6 / 7 | SFO departure / approach |
+| Shift + 6 | Start cold at SFO, including from the hangar |
 | 8 / 9 | Alcatraz / Bay Bridge |
 | 0 | Start Rain at dusk, the SFO landing challenge |
 | O | Start a sightseeing circuit or switch between the two tours |
@@ -237,6 +243,8 @@ click **Close**, to return to the previous view.
 | B | Switch between fair skies, rain and thunderstorms (flashing lightning) |
 | F | Toggle the moving fog bank in the Golden Gate |
 | I | Toggle the 3D cockpit; drag the right mouse button to look around |
+| Shift + I | Open cockpit switches in flight; click or press 5–8, then Esc to return |
+| Shift + N | Toggle night vision in the cockpit |
 | G / Shift+G | Toggle the automatic flyby reel / cut to the next shot |
 | Comma (,) | Call two AI wingmen and frame the group, or dismiss them |
 | Shift + Comma | Switch between delta, line abreast and open wedge |

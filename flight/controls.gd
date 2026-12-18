@@ -22,14 +22,14 @@ const FLIGHT := [
 ]
 const VIEWS := [
 	["C", "Cycle chase and forward views"],
-	["I", "Toggle cockpit"],
+	["I / Shift + I", "Cockpit / switch panel (1–8)"],
 	["V", "Side view • Hangar: walk (WASD)"],
 	["Right drag", "Look around or orbit in photo"],
 	["G / Shift + G", "Flyby / next • Hangar: service gear"],
 	["X", "Cycle ground spotting cameras"],
 	["Comma / Shift + ,", "Wingmen on or off / change formation"],
 	["Period", "Next formation shot / return"],
-	["H", "Show or hide instruments"],
+	["H / Shift + N", "Instruments / cockpit night vision"],
 ]
 const CINEMA := [
 	["P / Esc", "Toggle photo mode / exit photo"],
@@ -99,6 +99,7 @@ func _ready() -> void:
 		["3 / 4", starts[2][2] + " / " + starts[3][2]],
 		["5", starts[4][2]],
 		["6 / 7", starts[5][2] + " / " + starts[6][2]],
+		["Shift + 6", "SFO cold start • click or use 1–4"],
 		["8 / 9", starts[7][2] + " / " + starts[8][2]],
 		["0  (zero)", starts[9][2]],
 		["O", "Start or switch sightseeing tour"],
@@ -139,7 +140,7 @@ func group(x: float, y: float, title: String, rows: Array) -> void:
 		draw_rect(cap, KEY_BG)
 		label(Vector2(cap.get_center().x-width*0.5,y+54), cap_text, 16, TEAL, true)
 		label(Vector2(x+174,y+54), row[1], 17, Hud.CLOUD)
-		y += 22 if title == "FLIGHT" else 30
+		y += 22 if title == "FLIGHT" else (26 if title == "STARTING LOCATIONS" else 30)
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size), Color("0d1925"))

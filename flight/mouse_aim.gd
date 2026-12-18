@@ -29,7 +29,7 @@ func reset() -> void:
 
 func accepts(game: Node) -> bool:
 	return focused and game.settings.mouse_controls and game.state == game.FLYING \
-		and not (game.dragging or game.profile_view or game.benchmark or game.cinema.tracking \
+		and not (game.dragging or game.profile_view or game.benchmark or game.cinema.tracking or game.panel.switches.active \
 		or game.cinema.photo or game.cinema.replay or game.chart.visible or game.controls.visible \
 		or game.settings.visible or (game.hangar and game.hangar.visible))
 

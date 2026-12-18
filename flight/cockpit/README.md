@@ -4,12 +4,45 @@ Press **I** in flight to enter the cockpit. Look around to see the side panels
 and lower console. **H** hides the entire interior, including the canopy.
 
 Switch aircraft in the hangar to change the 3D dashboard. The Falcon keeps
-three exposed round instruments. The Hornet puts the throttle and clearance
+three exposed round instruments. The Hornet puts the radar and map
 screens in raised pods, the Eagle II uses digital tapes across a glass strip,
 and the Strike Eagle has stepped shades and brass-rimmed instruments.
 The Tomcat uses a sea-gray panel with large ivory-rimmed dials.
 The Su-35 pairs four digital displays with a teal instrument panel.
-These are stylized game interiors, not replicas.
+All 15 jets share the same controls, with their own instrument mounts,
+console hardware and finishes. These are stylized game interiors, not replicas.
+
+## Guided start
+
+Press **Shift+6** in the hangar or during normal play to start parked at SFO.
+Click the highlighted switch or use its number:
+
+1. **BATT** connects the battery.
+2. **AVIO** powers up the displays.
+3. **START** spins up the engine. Wait for **IDLE**.
+4. **BRAKE** releases the parking brake and returns you to the pilot view.
+
+Hold **W** to accelerate and pull back with **↓** to take off.
+**Esc** cancels the checklist and returns to a normal SFO departure.
+The usual **6** shortcut skips the procedure.
+
+## In flight
+
+**Shift+I** opens the switch panel. The jet keeps flying. Mouse steering
+and firing are disabled while you click. **Esc** returns to the pilot view.
+
+| Switch | Action |
+| --- | --- |
+| 5 RADAR | Switch between the live sweep and standby |
+| 6 RANGE | Cycle radar and map scale through 5, 10, 20 and 40 km |
+| 7 FLOOD | Cycle night lighting through high, dim and off |
+| 8 NVG | Toggle night vision, also available with **Shift+N** in pilot view |
+
+The left display is heading-up: straight ahead is always at the top.
+Mint contacts are traffic, cyan contacts are wingmen, and amber contacts
+are range targets. A ring marks your lock. The right display is north-up
+and shows your position, landmarks and course guidance. The mirrors on
+the canopy bow show the view behind the aircraft, even when you look around.
 
 The center instrument shows the horizon behind fixed wings as the aircraft
 banks and pitches. The heading strip above it wraps at north. The two main
@@ -18,10 +51,9 @@ arrow inside the altitude dial moves above center on climbs and below it on
 descents. The blue toggle rises at night; the amber toggle rises at 80%
 throttle. Both are status indicators rather than clickable controls.
 
-The left auxiliary display shows throttle, not speed: the setting changes before the
-aircraft catches up. The right auxiliary display shows clearance above terrain or water.
-It turns amber below 65 meters of clearance, even at high altitude over hills.
-Night lighting changes the instrument colors without changing the readings.
+**ARM** indicates armed weapons. **LOW** lights below 65 meters of terrain
+or water clearance. **SINK** warns when descending faster than 20 m/s
+with less than three seconds of clearance at the current descent rate.
 
 ## Artwork
 
@@ -46,5 +78,6 @@ wear, moving control surfaces, position lights, strobes, animated wheels and
 a veil of condensation over each wing. Wheels are decorative: their deployed
 lower edges sit two game meters below the aircraft origin.
 
-After importing in Godot, run `godot --headless -s tests/cockpit.gd` and
-`godot --headless -s tests/airframe.gd` to check both views.
+After importing in Godot, run `godot --headless -s tests/cockpit_systems.gd`
+for the checklist and live instruments. Run `godot -s tests/cockpit_optics.gd`
+with a graphics device to check the reflected image.

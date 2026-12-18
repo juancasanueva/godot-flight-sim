@@ -137,6 +137,7 @@ func _ready() -> void:
 		benchmark.begin(self,true)
 
 func start(index: int, mode := READY) -> void:
+	panel.switches.reset(index == RANGE)
 	if cinema.replay:
 		cinema.leave(self)
 	route = index
@@ -195,6 +196,7 @@ func _exit_tree() -> void:
 	Input.joy_connection_changed.disconnect(pad.connection)
 
 func prepare_overlay() -> void:
+	panel.suspend()
 	cannon.release()
 	cinema.cancel_capture()
 	cinema.scrubbing = false
@@ -252,6 +254,17 @@ func _leave_hangar(launch: bool) -> void:
 		toggle()
 	move_camera(0)
 
+func _switch_view(cold: bool) -> void:
+	if cold:
+		start(5, FLYING)
+	formation.leave_shot(self)
+	cinema.tracking = false
+	profile_view = false
+	show_hud = true
+	instruments = true
+	panel.switches.enter(self, cold)
+	move_camera(0)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if cinema.movie:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -270,7 +283,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		button.keycode = action
 		button.pressed = true
 		event = button
+	var cold_start: bool = event is InputEventKey and event.pressed and not event.echo and event.shift_pressed and event.keycode == KEY_6
 	if hangar and hangar.visible:
+		if cold_start and not hangar.starting:
+			hangar._close(false)
+			_switch_view(true)
+			return
 		hangar.handle(event)
 		return
 	if settings.visible:
@@ -302,6 +320,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	if chart.visible:
 		chart.handle(event)
 		return
+	if panel.switches.active:
+		panel.switches.handle(self, event)
+		return
+	if not cinema.photo and not cinema.replay and event is InputEventKey and event.pressed and not event.echo and event.shift_pressed:
+		if cold_start:
+			_switch_view(true)
+			return
+		if event.keycode == KEY_I and state == FLYING:
+			_switch_view(false)
+			return
+		if event.keycode == KEY_N and panel.visible:
+			panel.switches.toggle_nv()
+			move_camera(0)
+			return
 	if cinema.replay and show_hud and cinema.scrub(event,hud.size):
 		return
 	if cinema.photo and event is InputEventMouseButton and event.pressed:
@@ -487,6 +519,8 @@ func held(key: Key) -> float:
 	return float(Input.is_physical_key_pressed(settings.bound(key)))
 
 func _physics_process(dt: float) -> void:
+	if panel.switches.cold:
+		return
 	if benchmark or state != FLYING or (hangar and hangar.visible) or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
 		return
 	var stick := Vector3(
@@ -500,7 +534,7 @@ func _physics_process(dt: float) -> void:
 	var throttle := held(KEY_W)-held(KEY_S)
 	if throttle == 0:
 		throttle = pad.power()
-	if settings.mouse_controls:
+	if settings.mouse_controls and not panel.switches.active:
 		stick = mouse_aim.steer(self, stick, throttle)
 	effects.trim.pedals = move_toward(effects.trim.pedals, stick.z, dt * 5.0)
 	var previous := plane.position
@@ -582,7 +616,7 @@ func _process(dt: float) -> void:
 		if not cinema.photo and not cinema.replay:
 			impact.advance(dt)
 	move_camera(dt)
-	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo)
+	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo and not panel.switches.cold)
 	var inbound := subject.position.z > Deck.CENTER.z - 165 or subject.position.y < 40
 	effects.gear_down = (subject.position.z > 19000 and subject.position.y < 190) or (inbound and deck.nearby(subject.position))
 	effects.trim.on_deck = deck.on_deck(subject.position)
@@ -675,6 +709,9 @@ func move_camera(dt: float) -> void:
 	camera.near = 0.045 if inside else 0.25
 	if inside:
 		lens = 66.0
+		if panel.switches.active:
+			lens = 58.0
+			offset = Basis(Vector3.RIGHT, -.39)
 	camera.fov = clampf(lens / minf(aspect / 1.45, 1.0), lens, 94)
 	jet.visible = not inside and (view != 2 or showcase or profile_view)
 	if not jet.visible:
@@ -682,8 +719,7 @@ func move_camera(dt: float) -> void:
 		camera.translate_object_local(Vector3(vibration.x*.08,vibration.y*.08,camera_surge*.028))
 		if panel.visible:
 			panel.select_aircraft(effects.trim.airframe)
-			panel.panel.deck_status = deck.status()
-			panel.update_flight(plane, clearance, weather.night_amount > 0.5, camera, dt, weather.direction)
+			panel.fly(self, dt)
 		return
 	if not profile_view:
 		behind += Vector3(sway.x + vibration.x, sway.y + vibration.y, 1.3*lens_speed+camera_surge)
