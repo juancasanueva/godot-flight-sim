@@ -123,6 +123,29 @@ The converter rescales and aligns the model, rigs the landing gear and
 lights, adjusts HUD transparency and adds the bundled pilot. It writes
 `models/local/fulcrum.glb` and leaves the download unchanged.
 
+## Local YF-23 Black Widow II
+
+Press **Tab** and select **YF-23**. The bundled Black Widow II flies clean
+and requires no external weapon pack.
+
+To rebuild `models/local/widow.glb` from the original seven-part GLB, run
+from the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_widow.py -- \
+  "$HOME/Downloads/yf-23_black_widow_ii_-_fighter_jet_-_free.glb"
+godot --headless --import
+BAY_REQUIRE_WIDOW=1 godot --headless -s tests/widow_model.gd
+```
+
+Source: [YF-23 Black Widow II - Fighter Jet - FREE](https://sketchfab.com/3d-models/yf-23-black-widow-ii-fighter-jet-free-f61b51dbfb684db6acf14435bac8cd3c)
+by [bohmerang](https://sketchfab.com/bohmerang),
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+The converter rescales and aligns the aircraft, separates the canopy
+and frame from the windscreen, rigs the landing gear, extends the nose
+strut and adds the bundled pilot. It leaves the download unchanged.
+
 ## Local Su-57 Felon
 
 Install the single-seat Su-57 from the original eight-part GLB. From the
