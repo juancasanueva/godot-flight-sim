@@ -21,12 +21,13 @@ func run() -> void:
 	var entry := RangeScene.ORIGIN
 	var deck := preload("res://flight/deck.gd").new(true)
 	var clear := true
-	for distance in range(0, 9001, 50):
+	for distance in range(0, 19001, 50):
 		var point := entry + Vector3.UP * 30 + Vector3.FORWARD * distance
 		if deck.nearby(point) or point.z > 19000:
 			clear = false
 	check(clear and entry.x > 0, "Bay range and runout stay clear of both gear zones")
 	var drones := 0
+	var distant := 0
 	var banshee := ResourceLoader.exists("res://models/range/banshee.glb")
 	check(banshee and ResourceLoader.exists("res://models/range/tanks.glb")
 		and ResourceLoader.exists("res://models/range/t-22.glb"),
@@ -53,6 +54,8 @@ func run() -> void:
 		if drone.kind != RangeScene.DRONE:
 			continue
 		drones += 1
+		if entry.z - drone.station.z > 8100:
+			distant += 1
 		var altitude := drone.station.y
 		check(altitude >= 850, "Air targets patrol well above the water")
 		if banshee:
@@ -65,7 +68,8 @@ func run() -> void:
 		for second in 30:
 			check(absf(drone.pose(second).origin.y - altitude) <= 10,
 				"Drone maintains its air-to-air altitude band")
-	check(drones == 5 and course.total() == 12, "Five air and seven surface targets")
+	check(drones == 15 and course.total() == 22, "Fifteen air and seven surface targets")
+	check(distant == 10, "Ten new drone patrols beyond the original 8.1 km group")
 	if ResourceLoader.exists("res://models/range/tanks.glb"):
 		for i in [4, 5]:
 			var tank := course.targets[i]

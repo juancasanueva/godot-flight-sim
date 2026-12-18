@@ -33,8 +33,9 @@ lines end at the actual starts. The chart and score readouts are tested by
 Select **15** on the map for a northbound pass over San Francisco Bay,
 clear of the carrier approach. Stay low for three floating boards, two tanks
 on pontoons and two crossing T-22 ships. For air-to-air practice, climb toward
-five drones circling **4.3–8.1 km** downrange at about **850–1,500 m**.
-Two Banshees cross the centerline and three patrol to either side. The
+**15 Banshee drones**. Five patrol **4.3–8.1 km** downrange at about
+**850–1,500 m**. Ten more patrol **9.5–18.5 km** downrange at about
+**1,150–2,450 m**, mostly west of the centerline. The
 [bundled range models](../../models/README.md#bundled-range-models) also
 include a T-62 and a T-72 on the pontoons.
 
