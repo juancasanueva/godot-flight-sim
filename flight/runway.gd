@@ -51,6 +51,7 @@ func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := V
 		elif not assist and thrust < 0 and absf(offset) < 22 and distance > 0 and distance < 2600:
 			assist = -Vector2(sin(plane.yaw),cos(plane.yaw)).dot(axis) > 0.999
 		if assist:
+			plane.auto_level()
 			# Cancel cross-track velocity, then bleed off the crab just before touchdown.
 			var speed := maxf(1,plane.speed)
 			var crab := asin(clampf((crosswind(wind) + offset*0.5)/speed, -0.35, 0.35))

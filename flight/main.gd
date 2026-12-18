@@ -477,6 +477,7 @@ func _physics_process(dt: float) -> void:
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
 		held(KEY_DOWN) - held(KEY_UP), held(KEY_E) - held(KEY_Q))
 	var axes := pad.stick()
+	plane.select_controls(stick, axes, settings.rate_based)
 	for i in 3:
 		if stick[i] == 0:
 			stick[i] = clampf(axes[i]*settings.sensitivity,-1,1)

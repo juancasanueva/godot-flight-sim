@@ -11,8 +11,10 @@ const ACTIONS := {
 }
 const QUALITY := ["Performance","Balanced","Ultra"]
 const TARGETS := [0,60,90,120,45,30]
-const DEFAULTS := [1,10,1,0,10,1,264,0,0,1]
-const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365],[0,3],[0,2],[1,2]]
+# Append options so older saves keep their indexes and inherit new defaults.
+const FLIGHT_CONTROLS := 10
+const DEFAULTS := [1,10,1,0,10,1,264,0,0,1,0]
+const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365],[0,3],[0,2],[1,2],[0,1]]
 var path := "user://bay-settings.json"
 var values := DEFAULTS.duplicate()
 var keys := ACTIONS.keys()
@@ -22,6 +24,8 @@ var metrics: bool:
 	get: return values[3] == 1
 var sensitivity: float:
 	get: return values[4]*0.1
+var rate_based: bool:
+	get: return values[FLIGHT_CONTROLS] == 0
 var ceiling: float:
 	get: return values[1]*0.1
 

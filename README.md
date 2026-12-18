@@ -157,6 +157,13 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
 - **Performance overlay** shows FPS, measured viewport GPU time and current
   render scale. A dash means timing is unavailable. Stick sensitivity
   adjusts bank, pitch and yaw without changing keyboard response.
+- **Flight controls** defaults to **Rate-based**. Hold the arrow keys or
+  A/D to change pitch or bank. Release to hold that angle; a banked plane
+  keeps turning. Pitch follows the aircraft: in a right bank, **↓** pulls
+  up and tightens the right turn, while **↑** pushes the nose down and
+  counters the turn. Hold the opposite key until level. Choose **Auto-level**
+  to return to level flight on release. This setting affects the keyboard,
+  not the analog stick or landing assists.
 - **Sun date** changes seasonal lighting in fixed Pacific Standard Time.
   Hold Shift while adjusting to skip 30 days at a time.
 - **Aircraft paint** switches between the selected aircraft's original finish,
@@ -189,7 +196,7 @@ click **Close**, to return to the previous view.
 | M | Flight map, carrier launches and approaches, records or custom starts |
 | K | Cycle graphics presets |
 | N | Toggle synthetic airport radio near SFO |
-| Left / Right or A / D | Bank and turn; release to level out |
+| Left / Right or A / D | Bank and turn; F2 changes how release works |
 | Down / Up | Pull up / dive |
 | Q / E | Turn left / right without banking |
 | W / S | Increase / decrease throttle; the bar below speed shows the setting |

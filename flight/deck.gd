@@ -116,6 +116,7 @@ func drive(plane: RefCounted, dt: float, stick: Vector3, thrust: float) -> bool:
 		assist = true
 	if not assist:
 		return false
+	plane.auto_level()
 	var target := Vector3(lane(AIM), FLOOR - 0.1, AIM)
 	plane.yaw = atan2(p.x - target.x, p.z - target.z)
 	plane.pitch = clampf(atan2(target.y - p.y, p.z - target.z), -0.16, 0)
