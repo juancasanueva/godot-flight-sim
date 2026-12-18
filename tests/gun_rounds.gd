@@ -1,0 +1,59 @@
+extends "res://tests/lighting.gd"
+
+const Rounds := preload("res://flight/gunnery/rounds.gd")
+const Aircraft := preload("res://flight/airframe/aircraft.gd")
+var wall := -INF
+var damage := 0
+
+func trace(a: Vector3, b: Vector3, _time: float) -> Dictionary:
+	if a.z < wall or b.z > wall:
+		return {}
+	var fraction := inverse_lerp(a.z, b.z, wall)
+	return {"position":a.lerp(b, fraction), "fraction":fraction, "normal":Vector3.BACK,
+		"target_id":0, "surface":"metal"}
+
+func strike(id: int, _time: float) -> bool:
+	check(id == 0, "Strike the traced target")
+	damage += 1
+	return damage == 1
+
+func test() -> void:
+	root.add_child(screen)
+	var gun := Rounds.new()
+	var pose := Transform3D.IDENTITY
+	for model in Aircraft.PATHS:
+		gun.reset(model)
+		check(gun.ammo > 0 and gun.muzzle.z < 0 and gun.rate > 0, "Gun profile: " + model)
+		var count := gun.ammo
+		for i in 60:
+			gun.step(1.0/60, pose, Vector3.ZERO, true, trace, strike)
+		check(count - gun.ammo == gun.rate, "One second cadence: " + model)
+		check(gun.latest().velocity != gun.at_index(0).velocity, "Spread varies per round")
+	gun.reset("Warthog")
+	var speed := Vector3(5, 0, -180)
+	gun.step(.016, pose, speed, true, trace, strike)
+	var round_one := gun.latest()
+	check(round_one.origin.is_equal_approx(gun.muzzle - speed*.016), "Fire from the moving barrel")
+	check((round_one.velocity-speed).length() > 700 and absf(round_one.velocity.x-5) < 3, "Velocity and bounded spread")
+	check(round_one.point(1).y < round_one.origin.y-2 and round_one.point(1).z > round_one.origin.z+round_one.velocity.z, "Drop and drag")
+	wall = -30
+	gun.step(.05, pose, speed, false, trace, strike)
+	check(gun.hits.size() == 1 and damage == 1 and gun.hits[0].surface == "explosion", "Thin wall stops a round between ticks")
+	check(absf(round_one.point(round_one.stop).z-wall)<.01, "Clip tracer at contact")
+	check(gun.hits[0].time < gun.elapsed and gun.hits[0].time > .016, "Sub-tick collision time")
+	gun.ammo = 2
+	for i in 30:
+		gun.step(.016, pose, speed, true, trace, strike)
+	check(gun.ammo == 0 and damage == 3 and gun.hits[1].surface == "metal", "No repeating damage after empty")
+	gun.reset("Flagon")
+	check(gun.hits.is_empty() and not gun.latest(), "Reset history on swap")
+	wall = -INF
+	gun.step(.1, pose, speed, true, trace, strike)
+	check(gun.at_index(0).origin.x * gun.at_index(1).origin.x < 0, "Alternate between fitted pods")
+	gun.reset("Warthog")
+	var capacity := gun.ammo
+	for i in 60*38:
+		gun.step(1.0/60, pose, Vector3.ZERO, true, trace, strike)
+	check(gun.ammo == 0 and gun.first > 0 and gun.count == capacity, "Reuse pool while preserving the replay window")
+	print("Cannon rounds: ", "FAILED" if failed else "OK")
+	quit(1 if failed else 0)
