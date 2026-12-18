@@ -11,8 +11,8 @@ S5 "Mission briefings, objectives, medals and debriefings." Test launch, progres
 T1 S1/S2 delegated, done (bf2d387): combat missions and range integration. Risk: item 3 (shared target poses and collision).
 T2 S3/S4 delegated, done (2281874): escort and canyon scene logic, guidance and checks.
 T3 S5 delegated, done (c9f0457): interactive mission board, briefings, HUD and results UI.
-T4 S1–S5 inline, verified: lifecycle, persistence, shortcuts, integration tests and player guide. Risk: item 3 (shared flight and input).
-T5 S1–S5 delegated, passed: independent verification and related suite, parent checks visuals.
+T4 S1–S5 inline, done (eccf6e3): lifecycle, persistence, shortcuts, integration tests and player guide. Risk: item 3 (shared flight and input).
+T5 S1–S5 delegated, passed (eccf6e3): independent verification and related suite, parent checks visuals.
 ## Log
 L1 lets now do this one:
 ## Missions and progression
@@ -30,3 +30,5 @@ L6 T4 RED F3 failed before implementation; GREEN missions headless and Vulkan. I
 L7 T5: 28/28 headless scripts passed. Independent checks confirmed S1–4, medal reload in a fresh process, free range and replay. S5 flyby crash debrief failed: persistent camera tracking hid the results. Moved crash before tracking, added G crash regression (RED to GREEN, headless and Vulkan); independent recheck passed for both camera modes.
 L8 T1 bf2d387: 259 lines; T2 261 and T3 350 under_budget. High-risk review requested for shared range and scenarios. T4 383 lines staged for separate shared flight review.
 L9 First review granted for 2281874 through bf2d387. Readability and reliability approved; acknowledgement consumed. Advisory follow-ups only: distinguish required formation seconds from flight duration, handle fractional final ticks, and guard against deployment without reset.
+L10 T4 eccf6e3: 385 changed lines; running total 1,255. Assessment high_risk (item 3); flight integration reviewed separately.
+L11 Final review granted for eccf6e3, approved and acknowledged. All five specs passed. Advisory follow-ups only: verify medal writes after close and test save failures, retain a hangar-swap regression, consolidate combat classification and document the delayed crash debrief.
