@@ -40,16 +40,19 @@ on pontoons and two crossing T-22 ships. For air-to-air practice, climb toward
 include a T-62 and a T-72 on the pontoons.
 
 The range controls appear for the first four seconds of each pass.
-Press **Z** to cycle guns → short-range missiles → long-range missiles → safe.
+Press **Z** to cycle guns → short-range missiles → long-range missiles → Maverick → safe.
 Hold **Space** or **left mouse** for gunfire. Amber ticks flash on contact. It can
 take several hits to destroy a target. A wreck counts once, even if you
 shoot it again. The tally lasts for the sortie, not the logbook.
 
-In missile modes, only drones are selectable. Bring the selected drone inside
-the circle and within range (3 km short, 9 km long). A green diamond inside
+Short-range (3 km) and long-range (9 km) missiles select drones only.
+The **AGM-65 Maverick** (6 km) selects tanks and ships only. Practice
+boards fade if they block the Maverick sight’s view of the selected target.
+
+Bring the target inside the circle and within range. A green diamond inside
 the square and **SHOOT** above it appear together. Press **Space** or **left mouse**
-once to launch. Both cues disappear while the missile tracks its drone.
-You can select another drone with **T**. Only one missile can be in flight per drone.
+once to launch. Both cues disappear while the missile tracks its target.
+You can select another target with **T**. Only one missile can be in flight per target.
 
 Press **T** to cycle targets from nearest to farthest. Only the locked target
 has a green square. Its size stays constant as you close in. The label shows

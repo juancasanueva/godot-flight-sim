@@ -1,21 +1,30 @@
 extends Node3D
 
-enum Weapon { SAFE, GUN, SHORT, LONG }
+enum Weapon { SAFE, GUN, SHORT, LONG, MAVERICK }
 enum Trigger { MOUSE, SPACE }
 
+const Missiles := preload("res://flight/gunnery/missiles.gd")
+const Field := preload("res://flight/gunnery/range.gd")
 const World := preload("res://flight/gunnery/world.gd")
 var rounds := preload("res://flight/gunnery/rounds.gd").new()
 var flash := preload("res://flight/gunnery/flash.gd").new()
 var impacts := preload("res://flight/gunnery/impacts.gd").new()
-var training := preload("res://flight/gunnery/range.gd").new()
+var training := Field.new()
 var lens := preload("res://flight/gunnery/shot_camera.gd").new()
 var sight := preload("res://flight/gunnery/sight.gd").new()
-var missiles := preload("res://flight/gunnery/missiles.gd").new()
+var missiles := Missiles.new()
+var _profiles := {
+	Weapon.SHORT: Missiles.Profile.new("AIM9X", "AA-S", 3, .15, [Field.DRONE]),
+	Weapon.LONG: Missiles.Profile.new("AIM120", "AA-L", 9, .18, [Field.DRONE]),
+	Weapon.MAVERICK: Missiles.Profile.new("AGM65", "AGM-65", 6, .15, [Field.TANK, Field.SHIP]),
+}
 var mode := Weapon.SAFE
 var armed: bool:
 	get: return mode != Weapon.SAFE
+var missile: Missiles.Profile:
+	get: return _profiles.get(mode)
 var missile_range: float:
-	get: return [0.0, 0.0, 3000.0, 9000.0][mode]
+	get: return missile.reach if missile else 0.0
 var _held := [false, false]
 var tapped := false
 
@@ -53,7 +62,7 @@ func cycle_weapon() -> String:
 	mode = (mode + 1) % Weapon.size()
 	if mode != Weapon.LONG:
 		sight.targets.clear()
-	return ["Weapons safe", "Guns armed", "Short-range missiles", "Long-range missiles"][mode]
+	return ["Weapons safe", "Guns armed", "Short-range missiles", "Long-range missiles", "AGM-65 Maverick"][mode]
 
 func cycle_target() -> void:
 	if armed and training.visible and (missile_range > 0 or fitted()):
@@ -68,7 +77,7 @@ func trigger(pressed: bool, source := Trigger.MOUSE) -> void:
 		tapped = tapped or pressed
 	elif fresh and sight.visible and training.visible and sight.targets.shoot:
 		var id := sight.targets.locked
-		if missiles.launch(training.targets[id], rounds.elapsed, get_parent().jet.transform, mode == Weapon.LONG):
+		if missiles.launch(training.targets[id], rounds.elapsed, get_parent().jet.transform, missile):
 			sight.targets.shoot = false
 			sight.queue_redraw()
 
@@ -113,6 +122,9 @@ func present(game: Node, moving: bool) -> void:
 	sight.visible = armed and live and game.show_hud and not reel.tracking
 	if sight.visible:
 		sight.update_sight(game,self)
+	if training.visible:
+		var reveal := mode == Weapon.MAVERICK and sight.visible
+		training.reveal_surface(game.camera.global_position, sight.targets.locked if reveal else -1)
 	if live and flash.kick > 0 and not reel.tracking:
 		var shake := Vector3(sin(211*t),cos(149*t),.55)
 		game.camera.translate_object_local(shake*flash.kick*(.009 if inside else .054))

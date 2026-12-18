@@ -78,9 +78,7 @@ func _project(camera: Camera3D, now: float) -> void:
 func update_sight(game: Node, cannon: Node) -> void:
 	var gun = cannon.rounds
 	ammo = gun.ammo
-	missile_label = ""
-	if cannon.missile_range > 0:
-		missile_label = "AA-L   9 KM" if cannon.mode == cannon.Weapon.LONG else "AA-S   3 KM"
+	missile_label = cannon.missile.label if cannon.missile else ""
 	available = not missile_label.is_empty() or cannon.fitted()
 	tally = ""
 	if cannon.training.visible:
@@ -89,7 +87,7 @@ func update_sight(game: Node, cannon: Node) -> void:
 	var camera: Camera3D = game.camera
 	if available and (cannon.training.visible or cannon.missile_range > 0):
 		targets.update(cannon.training, camera, game.jet.global_position, gun.elapsed, size, _scale_ui(),
-			cannon.missile_range, game.jet.visible, .18 if cannon.mode == cannon.Weapon.LONG else .15)
+			cannon.missile, game.jet.visible)
 		if targets.shoot and cannon.missiles.pending(cannon.training.targets[targets.locked]):
 			targets.shoot = false
 	else:

@@ -1,12 +1,26 @@
 extends Node3D
-## Range-only arcade shots. Both live and replay sample the same drone animation.
+## Range-only arcade shots. Both live and replay sample the same target animation.
 const Field := preload("res://flight/gunnery/range.gd")
 const Rounds := preload("res://flight/gunnery/rounds.gd")
 const Pack := preload("res://flight/airframe/us_pack.gd")
 const SMOKE_LIFE := 1.65
 
+class Profile:
+	var code: String
+	var label: String
+	var reach: float
+	var ring_scale: float
+	var kinds: Array
+
+	func _init(model: String, name: String, km: int, scale: float, targets: Array) -> void:
+		code = model
+		label = "%s   %d KM" % [name, km]
+		reach = km * 1000.0
+		ring_scale = scale
+		kinds = targets
+
 class Shot:
-	var drone: Field.Target
+	var target: Field.Target
 	var start: float
 	var end: float
 	var origin: Vector3
@@ -15,10 +29,15 @@ class Shot:
 	var resolved := false
 	var burst := INF
 
+	func destination(t: float) -> Vector3:
+		var pose := target.pose(t)
+		# Ship and pontoon origins are at water level, below the marked hull.
+		return pose.origin if target.kind == Field.DRONE else pose * target.lock_center
+
 	func point(t: float) -> Vector3:
-		# Ease off the wing, then bend toward the drone's moving position.
+		# Ease off the wing, then bend toward the selected target.
 		var u := clampf(inverse_lerp(start, end, t), 0, 1)
-		var goal := drone.pose(t).origin
+		var goal := destination(t)
 		return origin.lerp(bend, u).lerp(bend.lerp(goal, u), u)
 
 var shots: Array[Shot] = []
@@ -45,23 +64,26 @@ func reset() -> void:
 
 func pending(target: Field.Target) -> bool:
 	for shot in shots:
-		if shot.drone == target and not shot.resolved:
+		if shot.target == target and not shot.resolved:
 			return true
 	return false
 
-func launch(target: Field.Target, t: float, jet: Transform3D, long_range: bool) -> bool:
-	if target.kind != Field.DRONE or target.destroyed <= t or pending(target):
+func launch(target: Field.Target, t: float, jet: Transform3D, profile: Profile) -> bool:
+	if target.kind not in profile.kinds or target.destroyed <= t or pending(target):
 		return false
 	var shot := Shot.new()
-	shot.drone = target
+	shot.target = target
 	shot.start = t
 	var side := -1 if shots.size() % 2 == 0 else 1
 	shot.origin = jet * Vector3(3.2 * side, -.95, -.8)
-	var distance := shot.origin.distance_to(target.pose(t).origin)
+	var distance := shot.origin.distance_to(shot.destination(t))
 	shot.end = t + 1.1 + distance / 3000.0
 	shot.bend = shot.origin + jet.basis * Vector3(side * 20, -6, -minf(distance * .4, 540))
+	if target.kind != Field.DRONE:
+		# Keep the arcade arc and exhaust visible above the water on a low pass.
+		shot.bend.y = maxf(shot.bend.y, shot.origin.y + 45)
 	if Pack.available():
-		shot.model.add_child(Pack.item("AIM120" if long_range else "AIM9X"))
+		shot.model.add_child(Pack.item(profile.code))
 	shot.model.hide()
 	add_child(shot.model)
 	shots.append(shot)
@@ -75,16 +97,16 @@ func advance(rounds: Rounds, field: Field) -> void:
 		if shot.resolved or rounds.elapsed < shot.end:
 			continue
 		shot.resolved = true
-		if shot.drone.destroyed < INF:
+		if shot.target.destroyed < INF:
 			continue
-		var id := field.targets.find(shot.drone)
+		var id := field.targets.find(shot.target)
 		var now := rounds.elapsed
 		shot.burst = now
-		for i in shot.drone.armor:
+		for i in shot.target.armor:
 			if field.strike(id, now):
 				break
 		rounds.hits.append({"surface": "explosion", "time": now, "target_id": id,
-			"position": shot.drone.pose(now).origin, "normal": Vector3.UP,
+			"position": shot.destination(now), "normal": Vector3.UP,
 			"velocity": shot.point(shot.end) - shot.point(shot.end - .01)})
 	while not shots.is_empty() and rounds.elapsed - shots[0].end > Rounds.RETAIN:
 		shots.pop_front().model.queue_free()
@@ -99,7 +121,7 @@ func present(t: float, camera: Camera3D) -> void:
 			continue
 		var age := t - shot.burst
 		if age >= 0 and age < .85:
-			var p := shot.drone.pose(shot.burst).origin
+			var p := shot.destination(shot.burst)
 			var radius := maxf(38, camera.position.distance_to(p) * .027)
 			_billboard(p, camera, radius, age, 3)
 		var head := minf(t, shot.end)

@@ -220,8 +220,8 @@ click **Close**, to return to the previous view.
 | W / S | Increase / decrease throttle; the bar below speed shows the setting |
 | C | Cycle close chase, distant chase and unobstructed forward view |
 | V | Toggle a side tracking shot; press again to return to the previous view |
-| Z | Cycle guns → short-range missiles → long-range missiles → safe |
-| T | Cycle visible range targets (drones only in missile modes) |
+| Z | Cycle guns → short-range missiles → long-range missiles → Maverick → safe |
+| T | Cycle visible range targets for the selected weapon |
 | Space or left mouse | Hold for gunfire or press once per missile when SHOOT appears |
 | Right mouse drag | Look around; release to recenter |
 | U | Jump to 07:00, noon, 17:30 or 23:00 PST |
@@ -258,7 +258,7 @@ explains checkpoint tours, scoring and local records.
 
 **Weapons practice:** Press **M** and double-click **15 · SF Bay range**.
 Every flight starts safe with the sight hidden. Press **Z** to cycle through
-guns, short-range missiles, long-range missiles and back to safe. Rebind
+guns, short-range missiles, long-range missiles, Maverick and back to safe. Rebind
 **Cycle weapons** in **F2 → Keyboard**.
 
 **Air-to-air missiles:** Press **Z** twice from safe for short range (3 km)
@@ -267,6 +267,11 @@ inside the green circle. When the drone is in range, a diamond appears
 inside its square and **SHOOT** appears above it. Tap **Space** or **left mouse** once.
 The missile follows that drone even if you select another one with **T**.
 All aircraft can use practice missiles without changing their hangar loadout.
+
+**Air-to-ground missiles:** Press **Z** four times from safe for the AGM-65
+Maverick. Press **T** to cycle between the two tanks and two ships. Bring
+the selected target inside the circle and within 6 km. Tap **Space** or
+**left mouse** when the diamond and **SHOOT** appear. Press **Z** again for safe.
 
 **Guns:** Hold **Space** or **left mouse** to fire.
 The white mouse circle steers the aircraft, not the gun. The green circle shows where a

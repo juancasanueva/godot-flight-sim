@@ -6,7 +6,7 @@ func check_diamond() -> void:
 	var lock = game.cannon.sight.targets
 	var image := screen.get_texture().get_image()
 	var center: Vector2i = Vector2i(lock.contacts.filter(func(c): return c.id == lock.locked)[0].box.get_center())
-	# Sample the diamond diagonals, not the surrounding square or the drone itself.
+	# Sample the diamond diagonals, not the surrounding square or the target itself.
 	var green := 0
 	for x in range(-10, 11):
 		for y in range(-10, 11):
@@ -14,7 +14,7 @@ func check_diamond() -> void:
 				var pixel := image.get_pixelv(center + Vector2i(x, y))
 				if pixel.g > .75 and pixel.r < .55 and pixel.b < .65:
 					green += 1
-	check((green > 30) == lock.shoot, "Rendered diamond matches SHOOT for the selected drone")
+	check((green > 30) == lock.shoot, "Rendered diamond matches SHOOT for the selected target")
 
 func test() -> void:
 	screen.size = Vector2i(1600, 900)
@@ -24,6 +24,8 @@ func test() -> void:
 	screen.add_child(game)
 	game.set_process(false)
 	game.set_physics_process(false)
+	# Refresh the sight after window focus changes without advancing the simulation.
+	process_frame.connect(game._process.bind(0.0))
 	game.start(game.RANGE, game.FLYING)
 	var cannon = game.cannon
 	var field = cannon.training
@@ -81,7 +83,10 @@ func test() -> void:
 	space(false)
 	key(KEY_Z)
 	ticks(1)
-	check(not cannon.armed and not cannon.sight.visible and lock.locked == -1, "Long to safe")
+	check(cannon.armed and lock.contacts.size() == 4, "Long to Maverick replaces the drone lock")
+	key(KEY_Z)
+	ticks(1)
+	check(not cannon.armed and not cannon.sight.visible and lock.locked == -1, "Maverick to safe")
 	ticks(ceili((missile.end - cannon.rounds.elapsed) * 60) + 8)
 	await shot("burst")
 	check(field.score(cannon.rounds.elapsed) == 1 and field.targets[selected].fire.visible and
@@ -130,6 +135,8 @@ func test() -> void:
 	check(field.score(cannon.rounds.elapsed) == 1 and drone.fire.visible, "Left click launches short missile")
 	drone.station = station
 	_salvo()
+	await _mavericks()
+	_mixed()
 	quit(int(failed))
 
 func _salvo() -> void:
@@ -169,8 +176,8 @@ func _salvo() -> void:
 	trigger(false)
 	ticks(15)
 	check(c.missiles.shots.size() == 2 and c.missiles.plume.get_surface_count() == 6, "two burning missiles with trails")
-	key(KEY_Z)
-	key(KEY_Z)
+	for i in 3:
+		key(KEY_Z)
 	ticks(1)
 	check(lock.radius == 0 and lock.locked == 0 and c.rounds.count == before, "back to guns")
 	space(true)
@@ -188,3 +195,111 @@ func _salvo() -> void:
 	space(false)
 	ticks(1)
 	check(lock.radius > 0 and lock.locked == -1 and not lock.shoot and c.missiles.shots.is_empty(), "no stale locks outside range")
+
+func _mavericks() -> void:
+	game.start(game.RANGE, game.FLYING)
+	var c = game.cannon
+	var field = c.training
+	var lock = c.sight.targets
+	for i in 4:
+		key(KEY_Z)
+		ticks(1)
+	if not c.armed:
+		check(false, "Fourth Z selects Mavericks")
+		return
+	check(c.sight.missile_label == "AGM-65   6 KM" and lock.contacts.size() == 4,
+		"Maverick HUD selects four surface contacts")
+	for contact in lock.contacts:
+		check(contact.kind in [field.TANK, field.SHIP], "No drones or boards in Maverick mode")
+	var ship: int = lock.locked
+	check(ship == 1 and lock.shoot, "Nearest moving ship is ready")
+	check(field.targets[0].transparency == 0, "Board beside the ship stays opaque")
+	await shot("maverick")
+	check_diamond()
+	space(true)
+	ticks(10)
+	space(false)
+	check(not lock.shoot and c.missiles.shots.size() == 1 and field.score(c.rounds.elapsed) == 0,
+		"One Maverick in flight, no instant damage")
+	if c.missiles.shots.is_empty():
+		return
+	var first = c.missiles.shots[0]
+	check(first.model.has_node("AGM65") and first.model.visible, "Uses the bundled Maverick model")
+	key(KEY_T)
+	ticks(1)
+	var tank: int = lock.locked
+	check(field.targets[tank].kind == field.TANK and lock.shoot, "T selects a tank")
+	check(field.targets[0].transparency > .8, "Obstructing foreground board fades for a tank lock")
+	key(KEY_H)
+	ticks(1)
+	check(field.targets[0].transparency == 0, "Hiding the sight restores the board")
+	key(KEY_H)
+	ticks(1)
+	trigger(true)
+	trigger(false)
+	ticks(24)
+	await shot("maverick-trail")
+	check(c.missiles.shots.size() == 2 and c.rounds.count == 0, "Mouse launches at the tank without firing guns")
+	ticks(140)
+	check(field.score(c.rounds.elapsed) == 2 and field.targets[ship].fire.visible and field.targets[tank].fire.visible,
+		"Ship and tank each count once")
+	check(lock.contacts.size() == 2 and lock.locked not in [ship, tank], "Only surviving surface targets remain")
+	for id in [ship, tank]:
+		var target = field.targets[id]
+		var hit = c.rounds.hits.filter(func(event): return event.target_id == id)
+		check(hit.size() == 1 and hit[0].surface == "explosion" and
+			hit[0].position.distance_to(target.pose(hit[0].time) * target.lock_center) < .1,
+			"Blast coincides with the marked surface target")
+	key(KEY_L)
+	game.cinema.seek(.8)
+	game._process(0)
+	check(first.model.visible and not field.targets[ship].fire.visible and not field.targets[tank].fire.visible,
+		"Seeking before surface impacts restores both targets")
+	key(KEY_L)
+	key(KEY_Z)
+	ticks(1)
+	check(not c.armed and lock.locked == -1 and field.targets[0].transparency == 0, "Maverick cycles back to safe")
+
+func _mixed() -> void:
+	game.start(game.RANGE, game.FLYING)
+	var c = game.cannon
+	var field = c.training
+	var lock = c.sight.targets
+	for i in 3:
+		if i == 1:
+			game.orbit.y = -.14
+		key(KEY_Z)
+		ticks(1)
+		check(c.sight.missile_label == ["", "AA-S   3 KM", "AA-L   9 KM"][i], "Original gun and air-to-air labels")
+	var drone: int = lock.locked
+	space(true)
+	space(false)
+	ticks(1)
+	game.orbit.y = 0
+	key(KEY_Z)
+	ticks(1)
+	for i in 4:
+		check(lock.shoot, "Fresh surface lock %d" % i)
+		for j in 2:
+			space(true)
+			space(false)
+			ticks(1)
+		check(c.missiles.shots.size() == i + 2, "Duplicate launch prevented")
+		key(KEY_T)
+		ticks(1)
+	check(not lock.shoot, "Wrapped target already has a pending shot")
+	key(KEY_Z)
+	key(KEY_Z)
+	ticks(1)
+	check(lock.locked == 0 and lock.radius == 0 and field.targets[0].transparency == 0, "Gun lock restored")
+	ticks(210)
+	check(field.score(c.rounds.elapsed) == 5 and field.targets[drone].fire.visible, "Mixed salvo scores five")
+	for target in field.targets:
+		if target.kind in [field.TANK, field.SHIP]:
+			check(target.fire.visible, "All four surface targets destroyed")
+	for i in 3:
+		key(KEY_Z)
+		ticks(1)
+	space(true)
+	space(false)
+	check(lock.contacts.is_empty() and not lock.shoot and c.missiles.shots.size() == 5, "No launches after surface targets exhausted")

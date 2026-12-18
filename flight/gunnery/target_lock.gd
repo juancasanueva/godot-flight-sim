@@ -1,5 +1,6 @@
 extends RefCounted
-## One designation shared by the gun sight and the drone acquisition ring.
+## One designation shared by the gun sight and the missile acquisition ring.
+const Missiles := preload("res://flight/gunnery/missiles.gd")
 const RangeField := preload("res://flight/gunnery/range.gd")
 const NAMES := ["BOARD", "SHIP", "DRONE", "TANK"]
 const SHADOW := Color(.012, .045, .032, .9)
@@ -62,10 +63,10 @@ func _inside(contact: Contact) -> bool:
 	return ring_center.distance_to(contact.box.get_center()) <= radius
 
 func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
-		size: Vector2, scale_ui: float, reach := 0.0, chase := false, ring_scale := .15) -> void:
+		size: Vector2, scale_ui: float, missile: Missiles.Profile = null, chase := false) -> void:
 	# The chase camera looks down at the jet; keep the ring near the forward horizon.
 	ring_center = size * Vector2(.5, .36 if chase else .5)
-	radius = minf(size.x, size.y) * ring_scale if reach > 0 else 0.0
+	radius = minf(size.x, size.y) * missile.ring_scale if missile else 0.0
 	acquired = false
 	shoot = false
 	contacts.clear()
@@ -73,7 +74,7 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 		var target := field.targets[i]
 		if not field.visible or target.destroyed <= time or not target.visible:
 			continue
-		if reach > 0 and target.kind != RangeField.DRONE:
+		if missile and target.kind not in missile.kinds:
 			continue
 		var box := _project(target, camera, Rect2(Vector2.ZERO, size), scale_ui)
 		if not box.has_area():
@@ -100,15 +101,15 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 		if index == -1:
 			index = 0
 			_manual = false
-	if not _manual and reach > 0:
+	if not _manual and missile:
 		index = maxi(0, contacts.find_custom(_inside))
 	if _steps:
 		index = (index + _steps) % contacts.size()
 		_manual = true
 		_steps = 0
 	_selection = contacts[index]
-	acquired = reach > 0 and _inside(_selection)
-	shoot = acquired and _selection.distance <= reach
+	acquired = missile != null and _inside(_selection)
+	shoot = acquired and _selection.distance <= missile.reach
 
 func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 	hud.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

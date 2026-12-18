@@ -150,6 +150,21 @@ func show_time(t: float) -> void:
 		target.seek(t)
 
 
+# The floating boards can mask the pontoons from the low range start.
+# Only change their appearance, never the cannon collision or replay history.
+func reveal_surface(camera: Vector3, locked: int) -> void:
+	var point := camera
+	if locked >= 0:
+		var selected := targets[locked]
+		point = selected.global_transform * selected.lock_center
+	for board in targets:
+		if board.kind != BOARD:
+			continue
+		var pose := board.global_transform
+		var blocks := locked >= 0 and board.get_aabb().intersects_segment(camera * pose, point * pose) != null
+		board.transparency = .96 if blocks else 0.0
+
+
 func total() -> int:
 	return targets.size()
 
