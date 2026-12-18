@@ -16,6 +16,9 @@ var pitch: float
 var bank: float
 var climb: float
 var low: bool
+var sink_warning := false
+var powered := true
+var avionics := preload("res://flight/cockpit/avionics.gd").new()
 var night: bool
 var digital := false
 var light: Color
@@ -30,6 +33,17 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face.base_font = ThemeDB.fallback_font
 	face.variation_embolden = 0.8
+	add_child(avionics)
+	resized.connect(layout_map)
+	layout_map()
+
+func layout_map() -> void:
+	avionics.scale = Vector2.ONE * (size.x / 1024.0)
+	avionics.position = Vector2(size.x * .5, size.y) + Vector2(363, -126) * avionics.scale
+
+func sync_systems(game: Node, has_power: bool, radar_on: bool, range_km: int) -> void:
+	powered = has_power
+	avionics.sync(game, powered, radar_on, range_km)
 
 func update_flight(plane: RefCounted, clearance: float, after_dark: bool) -> void:
 	speed_kt = roundi(plane.speed * 1.94384)
@@ -41,10 +55,14 @@ func update_flight(plane: RefCounted, clearance: float, after_dark: bool) -> voi
 	bank = plane.roll
 	climb = plane.speed * sin(pitch)
 	low = clearance < 65
+	sink_warning = climb < -20 and clearance < -3 * climb
 	night = after_dark
 	queue_redraw()
 
 func _draw() -> void:
+	if not powered:
+		draw_rect(Rect2(Vector2.ZERO, size), INK)
+		return
 	light = MINT if night else Color("e6f5f7")
 	rim = Color("416477") if night else Color("a99f89")
 	origin = Vector2(size.x * 0.5, size.y)
@@ -190,21 +208,59 @@ func display_at(x: float) -> void:
 
 func auxiliary() -> void:
 	display_at(-430)
-	label(Vector2(0,-25), "THROTTLE", 15, light)
-	label(Vector2(0,12), "%d%%" % power, 30, MINT)
-	for i in 14:
-		draw_rect(Rect2(-55+i*8,24,6,16), MINT if i < roundi(power*0.14) else LIP)
+	if avionics.radar:
+		radar_scope()
+	else:
+		label(Vector2(-20,-10), "RADAR", 15, light)
+		label(Vector2(-20,10), "STBY", 15, AMBER)
+	local_frame(Vector2(-430, -74))
+	label(Vector2(43, -36), "%d km" % avionics.km, 12, light)
+	lamp(-24, "ARM", avionics.armed, AMBER)
+	lamp(-5, "LOW", low, AMBER)
+	lamp(14, "SINK", sink_warning, Color("ff665a"))
+	label(Vector2(-28, 50), "THR %d%%" % power, 14, MINT)
+	draw_rect(Rect2(15, 39, 47, 10), LIP)
+	draw_rect(Rect2(15, 39, .47 * power, 10), MINT)
 	display_at(430)
 	if deck_status:
-		label(Vector2(0,-25), "CARRIER", 15, light)
-		label(Vector2(0,14), deck_status, 17, MINT)
-		return
-	label(Vector2(0,-25), "CLEARANCE", 15, light)
-	label(Vector2(0,11), "%d FT" % clearance_ft, 24, AMBER if low else MINT)
-	if low:
-		draw_rect(Rect2(-61,20,122,28), AMBER)
-		label(Vector2(0,39), "LOW ALTITUDE", 14, INK)
+		label(Vector2(0, 50), deck_status, 16, MINT)
 	else:
-		for i in 3:
-			var p := Vector2(-13 + i*11, 42)
-			draw_line(p, p + Vector2(10,-17), AMBER, 6, true)
+		label(Vector2(0, 50), "AGL %d FT" % clearance_ft, 15, AMBER if low else MINT)
+
+func lamp(y: int, title: String, on: bool, tint: Color) -> void:
+	var window := Rect2(22, y - 6, 42, 16)
+	if on:
+		draw_rect(window.grow(3), Color(tint, .22))
+	draw_rect(window, tint if on else Color("1c3038"))
+	label(Vector2(43, y + 6), title, 12, INK if on else Color("71929b"))
+
+func radar_scope() -> void:
+	local_frame(Vector2(-451, -83))
+	var radius := avionics.RADIUS
+	const LINE := Color("329678")
+	draw_circle(Vector2.ZERO, radius + 2, Color("05291f"))
+	for i in 8:
+		var ray := Vector2.from_angle(i * PI / 4)
+		draw_line(ray * (0 if i % 2 == 0 else radius - 4), ray * radius, LINE, 1, true)
+	for ring in [radius * .5, radius]:
+		draw_arc(Vector2.ZERO, ring, 0, TAU, 48, LINE, 1.4, true)
+	var beam := Vector2.UP.rotated(avionics.sweep) * radius
+	for i in 10:
+		draw_colored_polygon([Vector2.ZERO, beam.rotated(-i * .08), beam.rotated(-(i + 1) * .08)],
+			Color(MINT, .33 - .032 * i))
+	draw_line(Vector2.ZERO, beam, MINT, 1.5, true)
+	draw_colored_polygon([Vector2(0, -4), Vector2(3, 3), Vector2(-3, 3)], Color.WHITE)
+	for point in avionics.traffic:
+		draw_circle(point, 5, Color(MINT, .23))
+		draw_circle(point, 2.8, MINT)
+	for point in avionics.escorts:
+		# Formation spacing is subpixel at this scale. Separate symbols
+		# along their true bearings so neither hides behind ownship.
+		var p := point.normalized() * maxf(9, point.length())
+		draw_colored_polygon([p + Vector2.UP * 4, p + Vector2(4, 3), p + Vector2(-4, 3)],
+			avionics.CYAN)
+	for point: Vector2 in avionics.targets.values():
+		draw_colored_polygon([point + Vector2.UP * 3, point + Vector2.RIGHT * 3,
+			point + Vector2.DOWN * 3, point + Vector2.LEFT * 3], AMBER)
+	if avionics.selected >= 0:
+		draw_arc(avionics.targets[avionics.selected], 6, 0, TAU, 20, Color.WHITE, 2, true)
