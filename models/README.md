@@ -93,6 +93,30 @@ The converter rescales and aligns the model, rigs the landing gear and
 lights, adjusts HUD transparency and adds the bundled pilot. It writes
 `models/local/fulcrum.glb` outside Git and leaves the download unchanged.
 
+## Local Su-57 Felon
+
+Install the single-seat Su-57 from the original eight-part GLB. From the
+project root, run:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_felon.py -- \
+  "$HOME/Downloads/sukhoi_su-57_felon_-_fighter_jet_-_free.glb"
+godot --headless --import
+BAY_REQUIRE_FELON=1 godot --headless -s tests/felon_model.gd
+```
+
+Press **Tab** and select **Su-57**. The Felon flies clean, with no
+external stores or weapon pack required.
+
+Source: [Sukhoi Su-57 Felon - Fighter Jet - Free](https://sketchfab.com/3d-models/sukhoi-su-57-felon-fighter-jet-free-59995d6f34ba4bb7990195be3a745fc5)
+by [bohmerang](https://sketchfab.com/bohmerang),
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+The converter rescales and aligns the airframe, separates the moving
+canopy from the fixed windscreen, rigs the landing gear and lights,
+extends the nose strut and adds the bundled pilot. It writes
+`models/local/felon.glb` outside Git and leaves the download unchanged.
+
 ## Local F-22 Raptor
 
 Install the single-seat F-22 from the original eight-part GLB. From the
