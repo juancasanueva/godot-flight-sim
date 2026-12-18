@@ -93,6 +93,30 @@ The converter rescales and aligns the model, rigs the landing gear and
 lights, adjusts HUD transparency and adds the bundled pilot. It writes
 `models/local/fulcrum.glb` outside Git and leaves the download unchanged.
 
+## Local F-22 Raptor
+
+Install the single-seat F-22 from the original eight-part GLB. From the
+project root, run:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_raptor.py -- \
+  "$HOME/Downloads/f-22_raptor_-_fighter_jet_-_free.glb"
+godot --headless --import
+BAY_REQUIRE_RAPTOR=1 godot --headless -s tests/raptor_model.gd
+```
+
+Press **Tab** and select **F-22**. The Raptor flies clean, with no
+external stores or weapon pack required.
+
+Source: [F-22 Raptor - Fighter Jet - Free](https://sketchfab.com/3d-models/f-22-raptor-fighter-jet-free-508de5c48845456bb033fb267ebe1d1e)
+by [bohmerang](https://sketchfab.com/bohmerang),
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+The converter rescales and aligns the airframe, separates the canopy
+and its frame, rigs the landing gear and lights, and adds the bundled
+pilot. It writes `models/local/raptor.glb` outside Git and leaves the
+download unchanged.
+
 ## Local A-10 Thunderbolt II
 
 Install the single-seat A-10 from the original eight-part GLB. From the
