@@ -7,16 +7,20 @@ The starting view is live, not a prerender.
 
 ## Run
 
-Open `project.godot` in Godot 4.8 and press **F5**, or run from the project root:
+After cloning, import `project.godot` in Godot 4.8, wait for the first asset
+import to finish, then press **F5**. This works from the project manager
+without a command-line setup. Alternatively, run from the project root:
 
 ```sh
 godot --headless --import
 godot
 ```
 
-Use a desktop GPU with Forward+ support. The first import processes the bundled
-meshes and imagery. Blender, a map account and a network connection are not
-needed to play.
+Use a desktop GPU with Forward+ support. The repository includes all 13
+aircraft, the carrier, weapons, range targets and scenery. Godot extracts
+the textures from the models on first import. You do not need Blender,
+the original downloads, a map account or a network connection to play.
+See the [model credits and rebuild instructions](models/README.md).
 
 ## Graphics benchmark
 
@@ -279,8 +283,7 @@ work with any aircraft. Select a Hornet or Tomcat in the hangar for a naval flig
 - **Watch the deck:** The crew signal, elevators carry parked jets and
   cables stretch on capture. Use **L** after a landing to replay the catch.
 
-The ship stays on station. See the [carrier model instructions](models/README.md#carrier-and-deck-kit)
-to use the local USS Enterprise in place of the bundled carrier.
+The [USS Enterprise](models/README.md#carrier-and-deck-kit) stays on station.
 
 **Controller:** Left stick steers, right stick X adjusts yaw and triggers
 or shoulders adjust power. A starts or pauses, Back opens the map, the

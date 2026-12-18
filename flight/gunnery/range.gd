@@ -81,16 +81,25 @@ func _build() -> void:
 	var board := Models.new().board()
 	var drone := Models.new().drone()
 	var ship := Models.new().vessel()
-	var tank := Models.new().tank()
+	var pack: Node
+	if ResourceLoader.exists(Models.TANKS):
+		pack = (load(Models.TANKS) as PackedScene).instantiate()
+	var first := Models.new().tank(pack.find_child("T-62") if pack else null)
+	var second := Models.new().tank(pack.find_child("T-72")) if pack else first
+	if pack:
+		pack.free()
 	_place(BOARD, Vector3(0, 0, -1000), 0, 3, board)
 	_place(SHIP, Vector3(0, 0, -2040), 5.5, 8, ship)
 	_place(DRONE, Vector3(0, 900, -4300), 9, 2, drone)
 	_place(BOARD, Vector3(0, 0, -2800), 0, 3, board)
-	_place(TANK, Vector3(0, 0, -3400), 0, 3, tank)
-	_place(TANK, Vector3(-60, 0, -3460), 0, 3, tank)
+	_place(TANK, Vector3(0, 0, -3400), 0, 3, first)
+	_place(TANK, Vector3(-60, 0, -3460), 0, 3, second)
 	_place(DRONE, Vector3(0, 1500, -6900), 16, 2, drone)
 	_place(SHIP, Vector3(-10, 0, -4630), 20, 8, ship)
 	_place(BOARD, Vector3(0, 0, -5100), 0, 3, board)
+	_place(DRONE, Vector3(-620, 850, -5150), 21, 2, drone)
+	_place(DRONE, Vector3(675, 1140, -5800), 12, 2, drone)
+	_place(DRONE, Vector3(-450, 1380, -8100), 26, 2, drone)
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://flight/gunnery/range_paint.gdshader")
 	var flames := ShaderMaterial.new()
@@ -103,7 +112,9 @@ func _build() -> void:
 	for i in batch.instance_count:
 		batch.set_instance_transform(i, Transform3D.IDENTITY)
 	for target in targets:
-		target.material_override = paint
+		# Procedural geometry uses surface zero; imported surfaces carry their own livery.
+		if not target.mesh.surface_get_material(0):
+			target.set_surface_override_material(0, paint)
 		target.fire.multimesh = batch
 		target.fire.material_override = flames
 

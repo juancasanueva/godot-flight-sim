@@ -5,6 +5,22 @@ const YELLOW := Color(1.0, .56, .023)
 const GREY := Color(.23, .29, .32)
 const SAND := Color(.46, .36, .21)
 const BLACK := Color(.009, .014, .021)
+const BANSHEE := "res://models/range/banshee.glb"
+const TANKS := "res://models/range/tanks.glb"
+
+
+func _append_textured(model: ArrayMesh, part: MeshInstance3D, pose: Transform3D) -> bool:
+	var paint := part.get_active_material(0) as StandardMaterial3D
+	if not paint or not paint.albedo_texture:
+		return false
+	var skin := ShaderMaterial.new()
+	skin.shader = preload("res://flight/gunnery/range_livery.gdshader")
+	skin.set_shader_parameter("livery", paint.albedo_texture)
+	var surface := SurfaceTool.new()
+	surface.append_from(part.mesh, 0, pose)
+	surface.set_material(skin)
+	surface.commit(model)
+	return true
 
 
 func pontoon() -> void:
@@ -32,8 +48,41 @@ func board() -> ArrayMesh:
 	return finish()
 
 
-func tank() -> ArrayMesh:
+func _mounted_tank(vehicle: Node3D) -> ArrayMesh:
+	# Keep the nested turret and barrel transforms, not the pack's display grid.
+	var parts := vehicle.find_children("*", "MeshInstance3D", true, false)
+	var poses: Array[Transform3D] = []
+	var bounds := AABB()
+	for part: MeshInstance3D in parts:
+		var pose := part.transform
+		var parent := part.get_parent() as Node3D
+		while parent != vehicle:
+			pose = parent.transform * pose
+			parent = parent.get_parent() as Node3D
+		pose = Transform3D(vehicle.basis.orthonormalized(), Vector3.ZERO) * pose
+		var box := pose * part.get_aabb()
+		bounds = box if poses.is_empty() else bounds.merge(box)
+		poses.append(pose)
+	if bounds.size.z <= 0:
+		return null
+	var pivot := bounds.get_center()
+	pivot.y = bounds.position.y
+	var axes := Basis(Vector3.UP, -PI / 2).scaled(Vector3.ONE * (21.5 / bounds.size.z))
+	var mount := Transform3D(axes, Vector3.UP * 2.0 - axes * pivot)
+	var model := finish()
+	model.resource_name = vehicle.name
+	for i in parts.size():
+		if not _append_textured(model, parts[i], mount * poses[i]):
+			return null
+	return model
+
+
+func tank(vehicle: Node3D = null) -> ArrayMesh:
 	pontoon()
+	if vehicle:
+		var model := _mounted_tank(vehicle)
+		if model:
+			return model
 	for side in [-1, 1]:
 		box(0, 3.7, side*3, 15, 2.9, 2, BLACK, 1, .86)
 		for x in range(-6, 7, 2):
@@ -76,7 +125,31 @@ func vessel() -> ArrayMesh:
 	return finish()
 
 
+func _banshee() -> ArrayMesh:
+	var scene := (load(BANSHEE) as PackedScene).instantiate()
+	var parts := scene.find_children("*", "MeshInstance3D", true, false)
+	var part := parts.front() as MeshInstance3D if parts.size() == 1 else null
+	if not part:
+		scene.free()
+		return null
+	# The OBJ inside this GLB is Z-up, nose along -X. Bake the conversion
+	# into the triangles so the visible airframe and shot surface coincide.
+	var bounds := part.get_aabb()
+	var center := bounds.get_center()
+	center.z = 0.0  # Keep the flight path through the fuselage, not the fin.
+	var axes := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
+	axes = axes.scaled(Vector3.ONE * (24.0 / bounds.size.x))
+	var model := ArrayMesh.new()
+	var loaded := _append_textured(model, part, Transform3D(axes, -(axes * center)))
+	scene.free()
+	return model if loaded else null
+
+
 func drone() -> ArrayMesh:
+	if ResourceLoader.exists(BANSHEE):
+		var model := _banshee()
+		if model:
+			return model
 	# Twin fins, swept outer wings, dark intake and orange tracking bands.
 	box(0, 0, 1, 4.6, 3.8, 17, SIGNAL, .93, .69)
 	box(0, 0, -8.6, 4.25, 3.8, 8.6, WHITE, .08, .68)

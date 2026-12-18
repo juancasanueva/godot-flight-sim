@@ -3,5 +3,7 @@
 *.blend1
 __pycache__/
 
-# Local artwork and its Godot-extracted maps (not distributed).
-/models/local/
+# Track the game-ready models and import settings, not the textures Godot extracts.
+/models/local/*
+!/models/local/*.glb
+!/models/local/*.glb.import

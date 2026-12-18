@@ -1,9 +1,20 @@
 # Bay Flight models
 
-The bundled GLBs are original, visual-only artwork. The jet is an unarmed interpretation
+The original Bay Flight models are visual-only artwork. The jet is an unarmed interpretation
 with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.
+
+## Playing from a clone
+
+Open the project in Godot 4.8 and let it finish importing. The game-ready
+GLBs under `models/local/` are tracked in Git, despite the directory name.
+They contain the aircraft, equipment and carrier textures. Godot extracts
+the images on each machine; those generated copies are not tracked.
+
+The download and Blender steps below are **only for rebuilding or replacing
+artwork**, not for playing. Some third-party assets are marked noncommercial
+or share-alike. Check the source credits and terms before redistributing.
 
 ## Flight crew
 
@@ -34,6 +45,21 @@ blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/servi
 godot --headless --import
 ```
 
+## Bundled range models
+
+The two GLBs in `models/range/` include their textures and import with the
+game. No separate downloads are needed for **15 · SF Bay range**.
+
+- [QinetiQ Banshee Flight Military Drone](https://sketchfab.com/3d-models/qinetiq-banshee-flight-military-drone-af7b7cdb9f524420a0e4f533388c8360)
+  by Muhamad Mirza Arrafi ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+  The game reorients the model and scales it to the practice target's 24 m length.
+- [Strike Fighters tanks pack](https://sketchfab.com/3d-models/strike-fighters-tanks-pack-09d9e877167d4124adff9eb7b0410956)
+  by 42manako ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/),
+  **noncommercial**). The game selects the T-62 and T-72 and fits each to a pontoon.
+
+Both files are unchanged from the supplied downloads. The game adds damage
+shading at runtime and uses the transformed meshes for hit detection.
+
 ## Local Flanker
 
 Install the single-seat Su-35 from the project root using the original
@@ -49,7 +75,7 @@ BAY_REQUIRE_FLANKER=1 godot --headless -s tests/flanker.gd
 
 Press **Tab**, then select **Su-35**. The importer keeps the original
 paint, separates the landing gear and adds the bundled pilot. It writes
-`models/local/flanker.glb` outside Git without saving the source scene.
+`models/local/flanker.glb` without saving the source scene.
 
 For the optional Su-35 loadout, copy the original pack into the same local
 directory. No changes to the aircraft or the downloaded GLB are needed.
@@ -91,7 +117,7 @@ by [bohmerang](https://sketchfab.com/bohmerang),
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 The converter rescales and aligns the model, rigs the landing gear and
 lights, adjusts HUD transparency and adds the bundled pilot. It writes
-`models/local/fulcrum.glb` outside Git and leaves the download unchanged.
+`models/local/fulcrum.glb` and leaves the download unchanged.
 
 ## Local Su-57 Felon
 
@@ -115,7 +141,7 @@ by [bohmerang](https://sketchfab.com/bohmerang),
 The converter rescales and aligns the airframe, separates the moving
 canopy from the fixed windscreen, rigs the landing gear and lights,
 extends the nose strut and adds the bundled pilot. It writes
-`models/local/felon.glb` outside Git and leaves the download unchanged.
+`models/local/felon.glb` and leaves the download unchanged.
 
 ## Local F-35 Lightning II
 
@@ -131,7 +157,7 @@ BAY_REQUIRE_LIGHTNING=1 godot --headless -s tests/lightning_model.gd
 ```
 
 Press **Tab** and select **F-35**. The aircraft flies clean as supplied.
-The converter writes `models/local/lightning.glb` outside Git and leaves
+The converter writes `models/local/lightning.glb` and leaves
 the download untouched.
 
 Source: [F-35 Lightning II - Fighter Jet - Free](https://sketchfab.com/3d-models/f-35-lightning-ii-fighter-jet-free-b1ab1c0090e34b0fbfe667e706023e6d)
@@ -161,7 +187,7 @@ by [bohmerang](https://sketchfab.com/bohmerang),
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 The converter rescales and aligns the airframe, separates the canopy
 and its frame, rigs the landing gear and lights, and adds the bundled
-pilot. It writes `models/local/raptor.glb` outside Git and leaves the
+pilot. It writes `models/local/raptor.glb` and leaves the
 download unchanged.
 
 ## Local A-10 Thunderbolt II
@@ -185,12 +211,12 @@ by [bohmerang](https://sketchfab.com/bohmerang),
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 The converter rescales and aligns the airframe, separates the hinged
 canopy and landing gear, and adds the bundled pilot. It writes
-`models/local/warthog.glb` outside Git and leaves the download unchanged.
+`models/local/warthog.glb` and leaves the download unchanged.
 
 ### A-10 weapon collection
 
 The A-10 uses its own collection, not the US pack. Copy the original GLB
-into the ignored local model directory, then import it from the project root:
+into the model directory, then import it from the project root:
 
 ```sh
 cp -n "$HOME/Downloads/missile__bomb_collection_-_fighter_jets_-_free.glb" models/local/warthog_collection.glb
@@ -230,7 +256,7 @@ by [Tim Samedov](https://sketchfab.com/citizensnip),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The converter rescales and aligns the original, separates the two store
 pairs, rigs the canopy and gear, and adds closed bay covers and the
-bundled pilot. It writes `models/local/flagon.glb` outside Git and leaves
+bundled pilot. It writes `models/local/flagon.glb` and leaves
 the download unchanged.
 
 ## Local Tomcat
@@ -254,7 +280,7 @@ by [Muhamad Mirza Arrafi](https://sketchfab.com/MirzaArrafiERV_45),
 credited in the GLB under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The importer centres and rotates the model, separates the canopy, landing
 gear and equipment, and adds the bundled crew. It leaves the original
-untouched and writes `models/local/tomcat.glb` outside Git.
+untouched and writes `models/local/tomcat.glb`.
 
 ## Local Strike Eagle
 
@@ -280,7 +306,7 @@ by [Muhamad Mirza Arrafi](https://sketchfab.com/MirzaArrafiERV_45),
 credited in the GLB under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The converter centres and scales the model, separates the optional artwork
 and animated gear, and adds the bundled crew. It leaves the
-source untouched and writes `models/local/strike.glb` outside Git.
+source untouched and writes `models/local/strike.glb`.
 
 ## Local Eagle II
 
@@ -307,7 +333,7 @@ by [Jeyhun1985](https://sketchfab.com/Jeyhun1985), credited in the GLB
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The converter aligns and batches the clean exterior, retains the cockpit and
 textures, and adds the bundled animated crew and landing gear. It writes
-`models/local/eagle.glb` outside Git and leaves the original unchanged.
+`models/local/eagle.glb` and leaves the original unchanged.
 
 ### Original Eagle II pylons
 
@@ -343,7 +369,7 @@ Press **Tab**, then **← / →** or click the aircraft name. The converters
 apply the same scale: the imported F/A-18F is about 18.3 game metres long
 and the imported F-16 about 15.1. The flight model and first-person view
 are shared. The downloaded originals are not modified. Converted files
-stay under `models/local/`, outside Git.
+stay under `models/local/`.
 
 ### Original Hornet pylons
 
@@ -385,7 +411,7 @@ Source: [F-16C Barak II](https://sketchfab.com/3d-models/f-16c-barak-ii-254d7187
 by [Jeyhun1985](https://sketchfab.com/Jeyhun1985), credited in the GLB under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The converter
 aligns the aircraft, separates the canopy and stores, and adds the bundled
-crew and landing gear. It writes `models/local/barak.glb` outside Git and
+crew and landing gear. It writes `models/local/barak.glb` and
 leaves the original unchanged.
 
 ## Local Fighting Falcon
@@ -410,7 +436,7 @@ the bundled pilot and helmet, separates the animated landing gear and
 leaves the downloaded file untouched. To restore Pacific Haze, move
 `models/local/` outside the project and restart Godot.
 
-The converted model and extracted textures are ignored by Git. Check the
+Only extracted texture copies are ignored by Git. Check the
 source asset's distribution terms before shipping a game export containing it.
 
 ### Block 52 pylons and fuel tanks
@@ -557,7 +583,7 @@ godot --headless --import
 The importer checks the exact source before splitting its material batches.
 It scales and orients the ship, separates the two starboard lifts and launch
 deflector, and clears equipment from the moving platforms. The original
-download stays untouched. The result is local only, in `models/local/enterprise.glb`.
+download stays untouched. The result is saved in `models/local/enterprise.glb`.
 Source: [USS Enterprise CVN-65 Aircraft Carrier](https://sketchfab.com/3d-models/uss-enterprise-cvn-65-aircraft-carrier-f1b46fa2de8f409cbbe693f7f10dc3b8)
 by Muhamad Mirza Arrafi, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -574,8 +600,7 @@ godot --headless --import
 
 Install the optional [US Weapon Pack](https://sketchfab.com/3d-models/us-weapon-pack-c0783151b0024554a97d8ed6e5082745)
 by Rhine_Lab_Muelsyse ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
-from the project root. As with the aircraft, keep the GLB and extracted maps
-in the ignored local directory.
+from the project root if you need to restore the original file.
 
 ```sh
 mkdir -p models/local
@@ -594,7 +619,7 @@ The optional [Weapons Loader](https://sketchfab.com/3d-models/weapons-loader-016
 by Sengchor ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) parks beside
 the left wing. The hangar levels the wheels and displays the US pack's AIM-54
 Phoenix on the platform without changing the aircraft loadout. Without the pack,
-the platform stays empty. Both source models remain unchanged and local.
+the platform stays empty. Both source models remain unchanged.
 
 ```sh
 mkdir -p models/local

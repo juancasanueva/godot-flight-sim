@@ -26,12 +26,39 @@ func run() -> void:
 		if deck.nearby(point) or point.z > 19000:
 			clear = false
 	check(clear and entry.x > 0, "Bay range and runout stay clear of both gear zones")
-	for i in [2, 6]:
-		var drone := course.targets[i]
-		var altitude := 900 if i == 2 else 1500
+	var drones := 0
+	var banshee := ResourceLoader.exists("res://models/range/banshee.glb")
+	check(banshee and ResourceLoader.exists("res://models/range/tanks.glb"),
+		"A clean checkout includes both range models")
+	for drone in course.targets:
+		if drone.kind != RangeScene.DRONE:
+			continue
+		drones += 1
+		var altitude := drone.station.y
+		check(altitude >= 850, "Air targets patrol well above the water")
+		if banshee:
+			check(drone.mesh.surface_get_array_len(0) > 5000 and drone.mesh == course.targets[2].mesh
+				and drone.get_active_material(0).get_shader_parameter("livery") is Texture2D,
+				"All drones share the textured Banshee mesh")
+		var pass_point := drone.pose(drone.crossing).origin
+		check(course.trace(pass_point + Vector3.BACK * 20, pass_point + Vector3.FORWARD * 20,
+			drone.crossing).get("target_id") == drone.get_index(), "Each airborne target takes hits")
 		for second in 30:
 			check(absf(drone.pose(second).origin.y - altitude) <= 10,
 				"Drone maintains its air-to-air altitude band")
+	check(drones == 5 and course.total() == 12, "Five air and seven surface targets")
+	if ResourceLoader.exists("res://models/range/tanks.glb"):
+		for i in [4, 5]:
+			var tank := course.targets[i]
+			var variant := "T-62" if i == 4 else "T-72"
+			check(tank.mesh.resource_name == variant and tank.mesh.get_surface_count() >= 5,
+				variant + " has separate pontoon, hull, tracks, turret and cannon surfaces")
+			for surface in range(1, tank.mesh.get_surface_count()):
+				check(tank.get_active_material(surface).get_shader_parameter("livery") is Texture2D,
+					variant + " retains its original textures")
+			var hull := tank.station + Vector3.UP * 5
+			check(course.trace(hull + Vector3.BACK * 20, hull + Vector3.FORWARD * 20, 0).get("target_id") == i,
+				variant + " hull takes hits above the deck")
 	var start := entry + Vector3.UP * 26
 	var end := start + Vector3.FORWARD * 4000
 	var hit := course.trace(start, end, 0)
@@ -63,15 +90,16 @@ func run() -> void:
 	# The tail moves out of the way, and the nose moves into the lane, after
 	# these rounds have already passed. An end-of-tick snapshot reverses both.
 	var tick := 9.0 - 1.0/60
-	var tail := crossing + Vector3(-11.3, 0, 2)
+	# The Banshee has a rounded tail and a shorter, pointed nose.
+	var tail := crossing + Vector3(-11.0 if banshee else -11.3, 0, 2)
 	var travel := Vector3.FORWARD * 17
 	var early := course.trace(tail, tail + travel, tick, 9.0)
 	check(early.get("target_id") == 2 and early.fraction > 0 and early.fraction < .04
 		and early.position.distance_to(tail + travel * early.fraction) < .002
-		and early.normal.z > .99, "Moving tail contact in world space")
+		and early.normal.z > (.85 if banshee else .99), "Moving tail contact in world space")
 	var near := tail + Vector3.LEFT * .7
 	check(course.trace(near, near + travel, tick, 9.0).is_empty(), "Clear of the moving tail")
-	var nose := crossing + Vector3(12, 0, 2)
+	var nose := crossing + Vector3(11.5 if banshee else 12, 0, 2)
 	check(not course.trace(nose, nose + travel, 9.0).is_empty()
 		and course.trace(nose, nose + travel, tick, 9.0).is_empty(), "No premature nose hit")
 	var high := entry + Vector3(0, 1500, -6740)

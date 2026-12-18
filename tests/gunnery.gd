@@ -111,7 +111,8 @@ func targeting() -> void:
 	var sight = game.cannon.sight
 	var display = sight.targets
 	game._process(0)
-	check(display.locked == 0 and display.contacts.size() == 9, "Acquire nearest board on arm")
+	var count: int = game.cannon.training.total()
+	check(display.locked == 0 and display.contacts.size() == count, "Acquire nearest board with all targets in view")
 	for contact in display.contacts:
 		check(contact.box.size.x == contact.box.size.y, "HUD lock frame is square for every target")
 	var board = display.contacts.front()
@@ -136,10 +137,10 @@ func targeting() -> void:
 	key(KEY_U)
 	game._process(0)
 	check(game.sun_preset != light and display.locked == 1, "U changes lighting and retains manual lock")
-	for i in 8:
+	for i in count - 1:
 		key(KEY_T)
 		game._process(0)
-		check(display.locked == display.contacts[(i+2)%9].id, "T advances exactly one target")
+		check(display.locked == display.contacts[(i+2)%count].id, "T advances exactly one target")
 	check(display.locked == 0, "Cycle wraps to the nearest")
 	key(KEY_T)
 	game._process(0)
@@ -222,7 +223,7 @@ func test() -> void:
 	var ammo: int = gun.ammo
 	ticks(64)
 	check(ammo == gun.ammo and range_set.score(gun.elapsed) == 1, "Release stops firing; rounds destroy the board")
-	check(game.cannon.sight.targets.locked == 1 and game.cannon.sight.targets.contacts.size() == 8,
+	check(game.cannon.sight.targets.locked == 1 and game.cannon.sight.targets.contacts.size() == range_set.total() - 1,
 		"Destroyed target drops out and the nearest survivor locks")
 	check(game.cannon.impacts.visible, "Explosion and impacts")
 	check(first.hit.surface == "metal" and first.hit.target_id == 0 and gun.hits[2].surface == "explosion",
