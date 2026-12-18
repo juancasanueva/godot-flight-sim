@@ -13,7 +13,8 @@ T2 S3/S4 delegated: range geometry, motion, damage and wrecks. Done a1bcdba.
 T3 S3/S6 delegated: deterministic batched impact particles and decals. Done e8aa012.
 T4 S1/S2/S5/S6 inline: projectile pool, gun profiles, tracers, sound, muzzle and recoil. Done c384677.
 T5 S1–S6 inline: input, route, HUD, replay camera, guide and integrated checks. Done 61976cd. Independent verification for item 3 shared game controls and replay.
-T6 S2 inline: isolated terrain crossing regression, RED missed graze on 662df4c, GREEN gun_world and integration suite.
+T6 S2 inline: isolated terrain crossing regression, RED missed graze on 662df4c, GREEN 1fbbd90.
+T7 S2/S4 inline: moving target sweep and timing regression. Done a72f736.
 ## Log
 L1 I want to implement gun firing from the aircraft. With very nice effects and it shout hit things. How can we do that?
 L2 Go ahead and implement all of them
@@ -24,3 +25,5 @@ L6 110/110 headless scripts passed, excluding the two GPU benchmarks; showflight
 L7 2026-12-18 "1" — review granted. R3-001: 662df4c corrected two ridge misses; all six gunnery tests passed but targeted validation found a shallower crossing still missed.
 L8 2026-12-18 "yes" — authorized release of that rejection for a new fix and review. Release committed; original rejection unchanged.
 L9 T6: the 9.99999 m crossing now registers and the 10.00001 m shot clears the 10 m summit. All six headless gun tests passed. Risk: none for the isolated sweep fix.
+L10 2026-12-18 "1" — fresh review granted. R3-001: reproduced a moving tail miss and a premature nose hit when freezing a drone at the end of the tick. Sweeping relative to its timed poses fixed both; added near-miss and partial-tick checks. All six headless gunnery tests passed. Risk: none for the private gun sweep callback.
+L11 Review approved through a72f736 after targeted validation; acknowledgement consumed. 1,926 net-diff authored additions/deletions excluding UIDs before closeout. Non-blocking follow-ups: hide the replay hint when footage expires and consolidate trajectory constants. Local only.
