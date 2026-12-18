@@ -23,6 +23,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Warthog": _warthog(s)
 			"Raptor": _raptor(s)
 			"Felon": _felon(s)
+			"Lightning": _lightning(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 
@@ -176,6 +177,19 @@ func _felon(s: int) -> void:
 		_box(x, -.369, -.589, .015, .003, .003, Color("7de2cd") if i%3 == 0 else STEEL)
 	for x in [.13, .412]:
 		_knob(s*x, -.371, .014, STEEL)
+
+func _lightning(s: int) -> void:
+	# Two flush display strips with touch targets below the shared brow.
+	_box(s*.271, -.289, -.636, .344, .244, .06, BODY)
+	_box(s*.271, -.277, -.603, .338, .214, .028, SEAL)
+	_box(s*.271, -.165, -.622, .348, .012, .094, BODY)
+	_face(s, false, .195, -.268, .166)
+	_face(s, true, .355, -.253, .146)
+	for i in 4:
+		var x := s*(.302+i*.035)
+		_box(x, -.337, -.588, .029, .025, .004, BODY)
+		_box(x, -.337, -.585, .012, .003, .002, Color("82dacf"))
+	_knob(s*.41, -.37, .012, STEEL)
 
 func _round(s: int, x: float, y: float, size: float, rim: Color) -> void:
 	_knob(x*s, y, size*.54, rim)

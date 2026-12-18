@@ -14,6 +14,7 @@ const VOICES := {
 	"Warthog": Vector4(34, 965, 2, 2.2),
 	"Raptor": Vector4(40, 632, 4, 4.4),
 	"Felon": Vector4(36, 694, 5, 4.1),
+	"Lightning": Vector4(43, 737, 3, 4.7),
 }
 const RATE := 16000
 const FRAMES := RATE * 3

@@ -10,6 +10,11 @@ const HINGES := {
 		"Stabilator": [Vector3(1.066,-.0974,5.2681), Vector3(1.0918,-.102,5.2681)],
 		"Rudder": [Vector3(0,1.1809,5.2726), Vector3(0,2.9173,6.4491)]},
 	"Flanker": {"Flaperon": [Vector3(2.234,.827,3.783), Vector3(5.297,.771,4.882)]},
+	"Lightning": {
+		"Flap": [Vector3(1.75,.363,4.055), Vector3(4.509,.487,3.358)],
+		"Aileron": [Vector3(4.525,.473,3.783), Vector3(6.58,.556,3.276)],
+		"Stabilator": [Vector3(1.62,.50,6.25), Vector3(4.008,.626,6.25)],
+		"FinRudder": [Vector3(1.48,.84,5.51), Vector3(2.36,3.23,6.82)]},
 	"Felon": {
 		"Flap": [Vector3(3.2,.312,5.489), Vector3(4.986,.396,5.117)],
 		"Aileron": [Vector3(4.993,.396,5.117), Vector3(6.385,.365,5.385)],
@@ -41,7 +46,7 @@ const HINGES := {
 # Visual travel limits in degrees: differential roll, landing droop.
 const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": Vector2(15,24),
 	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32),
-	"Warthog": Vector2(19,30), "Raptor": Vector2(21,27), "Felon": Vector2(20,25)}
+	"Warthog": Vector2(19,30), "Raptor": Vector2(21,27), "Felon": Vector2(20,25), "Lightning": Vector2(20,28)}
 
 class WingPanel extends MeshInstance3D:
 	var pivot: Vector3
@@ -92,7 +97,7 @@ func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0
 			"Stabilator": panel.hinge(-.55 * clampf(pitch, -.6, .6) + .22 * .46 * differential)
 			"Elevator": panel.hinge(-.55 * clampf(pitch, -.6, .6))
 			"Rudder", "FinRudder":
-				if model == "Felon":
+				if model in ["Felon", "Lightning"]:
 					panel.hinge(.65 * rudder + panel.side * braking * .48)
 				else:
 					panel.hinge(rudder)
@@ -192,6 +197,7 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 	var warthog := model == "Warthog"
 	var raptor := model == "Raptor"
 	var felon := model == "Felon"
+	var lightning := model == "Lightning"
 	for j in range(0, indices.size(), 3):
 		var a := points[indices[j]]
 		# Discard the fuselage and forward wing before building adjacency.
@@ -211,6 +217,10 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 		elif raptor:
 			var region := _raptor(a)
 			if not region or _raptor(points[indices[j+1]]) != region or _raptor(points[indices[j+2]]) != region:
+				continue
+		elif lightning:
+			var region := _lightning(a)
+			if not region or _lightning(points[indices[j+1]]) != region or _lightning(points[indices[j+2]]) != region:
 				continue
 		elif felon:
 			if not _felon(a, points[indices[j+1]], points[indices[j+2]]):
@@ -273,6 +283,21 @@ func _raptor(p: Vector3) -> int:
 	return 3 if x > 2.036 and p.z > 5.65 - .225*x else 0
 
 
+# The F-35 skin is welded at the hinge lines. Follow the swept seams,
+# separating the stabilator root from both the inner flap and the nozzle.
+func _lightning(p: Vector3) -> int:
+	var x := absf(p.x)
+	if p.z < 3.26 or x < .74:
+		return 0
+	if x > 4.52:
+		return 1 if p.z + .245*x > 4.873 else 0
+	if p.y > .745:
+		return 2 if x > 1.35 and p.z - .55*p.y > 5.005 else 0
+	if p.z > minf(6.1, 3.535 + .68*x):
+		return 3 if x < 4.02 and p.y < .65 and (x + .087*p.z > 2.173 or p.z + .199*x > 6.536) else 0
+	return 4 if x > 1.741 and x < 4.515 and p.y < .56 and p.z + .253*x > 4.494 else 0
+
+
 # Only the tall fin faces reach above the root fairing. Keep the low
 # panels separate so the fin bearing stays on the fixed skin.
 func _felon(a: Vector3, b: Vector3, c: Vector3) -> bool:
@@ -309,6 +334,12 @@ func _classify(graph: Dictionary) -> Dictionary:
 func _identify(box: AABB) -> String:
 	var inner := minf(absf(box.position.x), absf(box.end.x))
 	var outer := inner + box.size.x
+	if model == "Lightning":
+		if inner > 4.52:
+			return "Aileron"
+		if box.position.y > .745:
+			return "FinRudder"
+		return "Stabilator" if box.end.z > 6 else "Flap"
 	if model == "Felon":
 		# Include the separate hinge fairings and static discharge wicks.
 		if box.end.y > 1:

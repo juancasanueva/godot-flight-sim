@@ -63,6 +63,7 @@ const SHOTS := {
 	"Warthog":[-2.38,.42,1.68],
 	"Raptor":[1.92,.56,-1.62],
 	"Felon":[-1.94,.39,1.52],
+	"Lightning":[2.16,-.37,-1.58],
 }
 
 func _ready() -> void:
@@ -197,11 +198,13 @@ func _select(index: int) -> void:
 	angles = ANGLES[view]
 	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle", "Warthog"] and view == loadout.VIEW:
 		angles.x = -3.02
-	if effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon"] and view == 2:
+	if effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning"] and view == 2:
 		# Look back toward the main gear, clear of the ground crew.
 		angles.x = 2.03
 	if effects.trim.airframe == "Warthog" and view == 3:
 		angles = Vector2(.12, .23) # Between the twin fins.
+	elif effects.trim.airframe == "Lightning" and view == 3:
+		angles = Vector2(.065, .095)
 	elif effects.trim.airframe == "Felon" and view == 3:
 		angles = Vector2(.09, .11)
 	elif effects.trim.airframe == "Raptor" and view == 3:
@@ -358,13 +361,17 @@ func advance(dt: float) -> void:
 	effects.pose_nozzles(.65 * smoothstep(0, 2.5, spool))
 	lift = move_toward(lift, float(canopy_open), dt)
 	var travel := smoothstep(0.0, 1.0, lift)
-	hinge.rotation.x = .51 * travel
+	# The Lightning opens from the forward sill, lifting its trailing edge.
+	hinge.rotation.x = (-.51 if hinge.model == "Lightning" else .51) * travel
 	var focus: Vector3 = FOCUS[view]
 	var arm := angles
 	var distance: float = DISTANCE[view]*zoom
 	var lens := 30.0
 	var canopy: Vector3 = FOCUS[1]
-	if effects.trim.airframe == "Felon":
+	if effects.trim.airframe == "Lightning":
+		canopy = Vector3(0,1.13,-4.47)
+		focus = [FOCUS[0],canopy,Vector3(2.17,-1.05,2.07),Vector3(0,.398,6.21),FOCUS[4]][view]
+	elif effects.trim.airframe == "Felon":
 		canopy = Vector3(0,1.32,-5.78)
 		focus = [FOCUS[0],canopy,Vector3(2.53,-1.05,2.57),Vector3(0,.34,8.45),FOCUS[4]][view]
 		if view == 0:

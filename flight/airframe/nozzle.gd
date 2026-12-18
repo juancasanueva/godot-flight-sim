@@ -15,6 +15,7 @@ const SLEEVES := {
 	"Flagon": Vector2(7.36, .445),
 	"Warthog": Vector2(4.4, .48),
 	"Raptor": Vector2(6.47, .45),
+	"Lightning": Vector2(5.63, .66),
 	"Felon": Vector2(7.81, .55),
 }
 

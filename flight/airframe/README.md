@@ -78,6 +78,11 @@ run `BAY_REQUIRE_FELON=1 godot --headless -s tests/felon.gd` for the
 hangar-to-flight check. In the hangar, press **2** then **O** to see
 the rear canopy and its frame lift while the windscreen stays fixed.
 
+With the [local F-35](../../models/README.md#local-f-35-lightning-ii) installed,
+run `BAY_REQUIRE_LIGHTNING=1 godot --headless -s tests/lightning.gd` to check
+the forward-opening canopy, twin nose wheels, single engine and digital
+cockpit from hangar inspection through launch.
+
 With the [local A-10](../../models/README.md) installed, run
 `BAY_REQUIRE_WARTHOG=1 godot --headless -s tests/warthog.gd` for the
 hangar-to-flight check. Install the US pack to include the three store pairs.

@@ -8,7 +8,7 @@ const MOVING := {
 	"Tomcat": Vector2i(1820, 4745), "Flanker": Vector2i(188, 691),
 	"Barak": Vector2i(2800, 3750), "Fulcrum": Vector2i(272, 762),
 	"Flagon": Vector2i(224, 739), "Warthog": Vector2i(312, 662), "Raptor": Vector2i(136, 58),
-	"Felon": Vector2i(326, 965)
+	"Felon": Vector2i(326, 965), "Lightning": Vector2i(622, 985)
 }
 
 
@@ -35,12 +35,13 @@ func test() -> void:
 		if not hinge:
 			check(false, source + ": no hinged assembly")
 		else:
-			var first := hinge.rotation.x
+			var direction := -1 if source == "Lightning" else 1
+			var first := direction * hinge.rotation.x
 			var pivot := hinge.position
 			room.advance(.25)
-			check(first > 0 and hinge.rotation.x > 2.25 * first, source + ": ease into lift")
+			check(first > 0 and direction * hinge.rotation.x > 2.25 * first, source + ": ease into lift")
 			room.advance(.55)
-			check(hinge.rotation.x > .4 and hinge.position == pivot, source + ": pivot stays fixed")
+			check(direction * hinge.rotation.x > .4 and hinge.position == pivot, source + ": pivot stays fixed")
 			var glass := 0
 			var frame := 0
 			for piece in hinge.get_children():

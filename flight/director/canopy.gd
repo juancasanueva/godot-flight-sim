@@ -2,7 +2,7 @@ extends Node3D
 ## Separate the studio model at its existing triangle seams. Never edit the
 ## shared GLB meshes: the flying aircraft may be using them at the same time.
 
-# Rear frame pivot (Y, Z) and the raked windshield seam z + slope*y = offset.
+# Frame pivot (Y, Z) and the raked windshield seam z + slope*y = offset.
 # The F-16 exports have a continuous bubble, with no fixed front pane.
 const PIVOTS := {
 	"Falcon": Vector2(.776, -1.894), "Bundled": Vector2(.763, -1.610),
@@ -10,6 +10,7 @@ const PIVOTS := {
 	"Flagon": Vector2(.79, -3.84),
 	"Warthog": Vector2(1.76, -3.39),
 	"Raptor": Vector2(1.27, -3.906),
+	"Lightning": Vector2(.808, -6.073),
 	"Felon": Vector2(1.35, -4.85),
 	"Hornet": Vector2(1.424, -1.426), "Eagle": Vector2(1.248, -2.171),
 	"Strike": Vector2(1.572, -2.196), "Tomcat": Vector2(1.043, -1.932),
@@ -32,7 +33,7 @@ func fit(jet: Node3D, trim: Node3D) -> void:
 	jet.add_child(self)
 	if model == "Bundled":
 		_split(jet.get_node("jet"), [1, 4, 5])
-	elif model in ["Flagon", "Warthog", "Raptor", "Felon"]:
+	elif model in ["Flagon", "Warthog", "Raptor", "Felon", "Lightning"]:
 		# The export separates both moving pieces from the fixed cockpit.
 		# Ground compression now acts on the hinge, not each child.
 		trim.rest_height[self] = position.y

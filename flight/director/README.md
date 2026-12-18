@@ -15,7 +15,7 @@ pauses the live flight.
 - Click a name in either row or press **← / →** to move across the top row
   and then the bottom row. The selector lists the F-16 and any installed
   F-16C Barak II, F/A-18F, F-15EX, F-15E, F-14, A-10, Su-35, MiG-29, Su-15TM
-  F-22 Raptor or Su-57 Felon.
+  F-22 Raptor, Su-57 Felon or F-35 Lightning II.
   Leaving the hangar applies your selection, including on **Esc**.
   Switching aircraft keeps your position and starts a fresh replay recording.
   Each aircraft remembers the paint saved in **F2**. Until you save one,
@@ -89,9 +89,9 @@ pauses the live flight.
 
   Equipment is cosmetic. You can orbit and zoom to inspect it. Leaving the hangar
   saves each selection independently in `user://bay-fleet.json` alongside aircraft paints.
-- **O** lifts or lowers the glass and frame together. The front windshield
-  stays fixed except on the F-16, whose bubble lifts as one piece. The canopy
-  closes for departure.
+- **O** lifts or lowers the glass and frame together. On the F-35 the
+  canopy tips forward, lifting at the rear. The F-16 bubble lifts as one
+  piece on a rear hinge. The canopy closes for departure.
 - **Y** folds or unfolds the F/A-18F wings, including in photo mode. They extend automatically for departure.
 - **U** shows or hides all pilots while parked. The setting follows aircraft
   changes. Each visit starts with empty seats.

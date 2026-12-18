@@ -18,6 +18,7 @@ const TAILS := {
 	"Fulcrum": [Vector4(1.74,5.32,-.15,6.42), Vector3(6.64,.27,1.72)],
 	"Flagon": [Vector4(1.08,6.0,-.75,7.44), Vector3(7.59,1.04,2.38)],
 	"Warthog": [Vector4.ZERO, Vector3.ZERO], # Rigid elevators and rudders.
+	"Lightning": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and rudders.
 	"Felon": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and fins.
 	"Raptor": [Vector4(0,10,0,0), Vector3(6.31,-.44,3.2)], # Rigid stabilators; canted rudders.
 }
@@ -80,7 +81,7 @@ func _ready() -> void:
 		if jet.has_node(prefix + "Body"):
 			airframe = prefix
 			break
-	# Engine count, seats and fins are independent on the Su-15TM.
+	# Engine count, seats and fins are independent on the Su-15TM and F-35.
 	var two_seats := airframe in ["Hornet", "Eagle", "Strike", "Tomcat"]
 	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon"]
 	if two_seats:
@@ -122,7 +123,11 @@ func _ready() -> void:
 	vapor.shader = preload("res://flight/airframe/mist.gdshader")
 	var tip := Vector3(4.93,0.045,1.82)
 	var tail := Vector3(0,3.37,5.86)
-	if airframe == "Felon":
+	if airframe == "Lightning":
+		tip = Vector3(6.54,.56,3.124)
+		trail_tip = Vector3(6.58,.521,3.97)
+		tail = Vector3(2.36,3.23,6.43)
+	elif airframe == "Felon":
 		tip = Vector3(7.085,.325,4.466)
 		trail_tip = Vector3(7.085,.335,5.021)
 		tail = Vector3(3.37,2.567,6.51)
@@ -199,7 +204,10 @@ func _ready() -> void:
 		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)
 		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
 		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
-		if airframe == "Felon":
+		if airframe == "Lightning":
+			veil.scale = Vector3(1.31,1,1.20)
+			veil.position = Vector3(0,.55,.42)
+		elif airframe == "Felon":
 			veil.scale = Vector3(1.4,1,1.52)
 			veil.position = Vector3(0,.41,.83)
 		elif airframe == "Raptor":
@@ -252,7 +260,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 			# The tip rail extends aft of the stabilator's leading edge.
 			material.set_shader_parameter("tail_span", 4.9)
 		material.set_shader_parameter("stabilator", TAILS[airframe][0])
-		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon"])
+		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning"])
 		material.set_shader_parameter("fin_line", TAILS[airframe][1])
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker", "Raptor"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")

@@ -16,6 +16,7 @@ const LINERS := {
 	"Flagon": Vector2(.34, .42),
 	"Warthog": Vector2(.42, .22),
 	"Raptor": Vector2(.18, .49),
+	"Lightning": Vector2(.36, .41),
 	"Felon": Vector2(.34, .42),
 }
 const BLADES := 18
