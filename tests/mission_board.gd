@@ -1,0 +1,65 @@
+extends "res://tests/lighting.gd"
+
+var board := preload("res://flight/missions/board.gd").new()
+var actions := []
+
+func press(code: int) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	board.handle(event)
+
+func select_at(offset: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = board.size * 0.5 + offset
+	event.pressed = true
+	board.handle(event)
+
+func test() -> void:
+	screen.size = Vector2i(1600,900)
+	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(screen)
+	screen.add_child(board)
+	board.launch.connect(func(id): actions.append(id))
+	board.leave.connect(func(): actions.append("exit"))
+	var bests := [3,0,2,1]
+	board.show_board(3,bests)
+	check(board.modal and board.visible, "Briefing holds flight")
+	press(KEY_DOWN)
+	await shot("briefing")
+	press(KEY_ENTER)
+	check(actions == [0], "Selection wraps to Breakaway")
+	select_at(Vector2(-300,56))
+	await shot("escort")
+	select_at(Vector2(400,260))
+	check(actions == [0,2], "Launch selected escort with mouse")
+	var camera := Camera3D.new()
+	screen.add_child(camera)
+	board.live(2,35,42.4,Vector3(120,12,-347),camera,Vector3(0,0,-12))
+	check(board.visible and not board.modal, "Live objective releases flight")
+	await shot("objective")
+	board.live(3,5,21.2,Vector3(-420,80,540),camera)
+	await shot("behind")
+	board.debrief(3,5,24.4,0,"Missed gate 6",bests,true)
+	check(board.modal and board.visible, "Failure holds flight")
+	await shot("missed")
+	press(KEY_ENTER)
+	check(actions == [0,2,3], "Retry same mission by default")
+	board.debrief(2,55,60,3,"",[3,0,3,1],false)
+	await shot("gold")
+	press(KEY_LEFT)
+	press(KEY_ENTER)
+	screen.size = Vector2i(960,540)
+	press(KEY_UP)
+	await shot("attack")
+	press(KEY_ENTER)
+	check(actions == [0,2,3,1], "Missions restores previous selection")
+	press(KEY_ESCAPE)
+	board.debrief(0,3,45,3,"",bests,true)
+	press(KEY_RIGHT)
+	press(KEY_ENTER)
+	check(actions == [0,2,3,1,"exit","exit"], "Esc and Free flight leave modal")
+	board.close()
+	check(not board.modal and not board.visible, "Closed board is inactive")
+	quit(1 if failed else 0)
