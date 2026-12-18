@@ -115,6 +115,10 @@ func targeting() -> void:
 	check(display.locked == 0 and display.contacts.size() == count, "Acquire nearest board with all targets in view")
 	for contact in display.contacts:
 		check(contact.box.size.x == contact.box.size.y, "HUD lock frame is square for every target")
+		var item = game.cannon.training.targets[contact.id]
+		var point: Vector3 = Vector3(0, 2, 0) if contact.kind == game.cannon.training.SHIP else item.get_aabb().get_center()
+		check(contact.box.get_center().is_equal_approx(game.camera.unproject_position(item.global_transform * point)),
+			"Lock sits on ship hulls and preserves all other mesh centers")
 	var board = display.contacts.front()
 	check(absf(board.distance - 997) < 2 and board.bearing == 0 and board.heading == -1,
 		"Stationary target shows aircraft range and north bearing, not a heading")

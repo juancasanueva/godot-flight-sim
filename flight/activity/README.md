@@ -32,7 +32,7 @@ lines end at the actual starts. The chart and score readouts are tested by
 
 Select **15** on the map for a northbound pass over San Francisco Bay,
 clear of the carrier approach. Stay low for three floating boards, two tanks
-on pontoons and two crossing vessels. For air-to-air practice, climb toward
+on pontoons and two crossing T-22 ships. For air-to-air practice, climb toward
 five drones circling **4.3–8.1 km** downrange at about **850–1,500 m**.
 Two Banshees cross the centerline and three patrol to either side. The
 [bundled range models](../../models/README.md#bundled-range-models) also

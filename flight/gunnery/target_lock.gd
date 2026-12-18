@@ -38,7 +38,7 @@ func _degrees(direction: Vector3) -> int:
 func _project(target: RangeField.Target, camera: Camera3D, screen: Rect2, scale_ui: float) -> Rect2:
 	var bounds := target.get_aabb()
 	var pose := target.global_transform
-	var center := pose * bounds.get_center()
+	var center := pose * target.lock_center
 	if camera.is_position_behind(center):
 		return Rect2()
 	var point := camera.unproject_position(center)
@@ -64,7 +64,7 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 		contact.id = i
 		contact.kind = target.kind
 		contact.box = box
-		var offset := target.global_transform * target.get_aabb().get_center() - aircraft
+		var offset := target.global_transform * target.lock_center - aircraft
 		contact.distance = offset.length()
 		contact.bearing = _degrees(offset)
 		if target.kind in [RangeField.DRONE, RangeField.SHIP]:

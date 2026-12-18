@@ -47,7 +47,7 @@ godot --headless --import
 
 ## Bundled range models
 
-The two GLBs in `models/range/` include their textures and import with the
+The three GLBs in `models/range/` include their textures and import with the
 game. No separate downloads are needed for **15 · SF Bay range**.
 
 - [QinetiQ Banshee Flight Military Drone](https://sketchfab.com/3d-models/qinetiq-banshee-flight-military-drone-af7b7cdb9f524420a0e4f533388c8360)
@@ -56,8 +56,12 @@ game. No separate downloads are needed for **15 · SF Bay range**.
 - [Strike Fighters tanks pack](https://sketchfab.com/3d-models/strike-fighters-tanks-pack-09d9e877167d4124adff9eb7b0410956)
   by 42manako ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/),
   **noncommercial**). The game selects the T-62 and T-72 and fits each to a pontoon.
+- [T-22](https://sketchfab.com/3d-models/t-22-3e6572a1dcee4ab3b252a67a60d5d6f7)
+  by ThomasBeerens ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/),
+  **noncommercial**). Both crossing ships use the same hull and fittings,
+  reoriented to face forward without the source scene's studio lights.
 
-Both files are unchanged from the supplied downloads. The game adds damage
+All three files are unchanged from the supplied downloads. The game adds damage
 shading at runtime and uses the transformed meshes for hit detection.
 
 ## Local Flanker

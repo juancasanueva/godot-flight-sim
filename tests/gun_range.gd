@@ -28,8 +28,27 @@ func run() -> void:
 	check(clear and entry.x > 0, "Bay range and runout stay clear of both gear zones")
 	var drones := 0
 	var banshee := ResourceLoader.exists("res://models/range/banshee.glb")
-	check(banshee and ResourceLoader.exists("res://models/range/tanks.glb"),
-		"A clean checkout includes both range models")
+	check(banshee and ResourceLoader.exists("res://models/range/tanks.glb")
+		and ResourceLoader.exists("res://models/range/t-22.glb"),
+		"A clean checkout includes all three range models")
+	for i in [1, 7]:
+		var ship := course.targets[i]
+		var bounds := ship.mesh.get_aabb()
+		check(ship.kind == RangeScene.SHIP and ship.mesh == course.targets[1].mesh
+			and ship.mesh.resource_name == "T-22", "Both patrols share the T-22")
+		check(bounds.size.z > 96 and bounds.size.z < 99 and bounds.size.x < 12
+			and bounds.position.y < -3 and bounds.end.y > 25, "T-22 sits at its model waterline")
+		check(ship.fire.position.y >= 3 and ship.fire.position.y <= 5, "T-22 fire starts at deck height")
+		for surface in ship.mesh.get_surface_count():
+			check(ship.get_active_material(surface).get_shader_parameter("livery") is Texture2D,
+				"T-22 parts retain their textures")
+		var frame := ship.pose(ship.crossing)
+		var bow := frame * Vector3(0, 2, -46)
+		check(course.trace(bow + Vector3.BACK * 12, bow + Vector3.FORWARD * 12,
+			ship.crossing).get("target_id") == i, "Moving T-22 bow takes hits")
+		var clear_water := frame * Vector3(0, 2, -52)
+		check(course.trace(clear_water + Vector3.BACK * 12, clear_water + Vector3.FORWARD * 12,
+			ship.crossing).is_empty(), "Beyond the bow is clear")
 	for drone in course.targets:
 		if drone.kind != RangeScene.DRONE:
 			continue
@@ -113,7 +132,9 @@ func run() -> void:
 		"Falling drone remains hittable beyond the live orbit")
 	check(not course.trace(entry + Vector3(0, 5, -3350), entry + Vector3(0, 5, -3450), 0).is_empty(),
 		"Vehicle silhouette takes rounds")
-	check(not course.trace(entry + Vector3(0, 7, -1850), entry + Vector3(0, 7, -1950), 5.5).is_empty(),
-		"Crossing vessel takes rounds")
+	check(course.trace(entry + Vector3(0, 2, -1850), entry + Vector3(0, 2, -1950), 5.5).get("target_id") == 1,
+		"Crossing vessel takes rounds through the hull")
+	check(course.trace(entry + Vector3(0, 7, -1850), entry + Vector3(0, 7, -1950), 5.5).is_empty(),
+		"Rounds between the funnels pass over the deck")
 	course.free()
 	quit(1 if failed else 0)

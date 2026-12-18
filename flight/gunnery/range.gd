@@ -18,6 +18,7 @@ class Target extends MeshInstance3D:
 	var hits: Array[float] = []
 	var destroyed := INF
 	var hull: TriangleMesh
+	var lock_center: Vector3
 	var fire := MultiMeshInstance3D.new()
 	var glow := OmniLight3D.new()
 
@@ -65,10 +66,15 @@ func _place(kind: int, offset: Vector3, crossing: float, armor: int, model: Mesh
 	target.armor = armor
 	target.mesh = model
 	target.hull = model.generate_triangle_mesh()
+	target.lock_center = model.get_aabb().get_center()
 	targets.append(target)
 	add_child(target)
 	target.add_child(target.fire)
 	target.fire.position.y = [26, 12, 0, 7][kind]
+	if kind == SHIP and model.resource_name == "T-22":
+		# The tall mast puts the bounding-box center in open air between funnels.
+		target.lock_center = Vector3(0, 2, 0)
+		target.fire.position.y = 4
 	target.fire.extra_cull_margin = 125
 	target.fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	target.fire.add_child(target.glow)

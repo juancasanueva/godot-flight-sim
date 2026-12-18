@@ -7,6 +7,7 @@ const SAND := Color(.46, .36, .21)
 const BLACK := Color(.009, .014, .021)
 const BANSHEE := "res://models/range/banshee.glb"
 const TANKS := "res://models/range/tanks.glb"
+const T22 := "res://models/range/t-22.glb"
 
 
 func _append_textured(model: ArrayMesh, part: MeshInstance3D, pose: Transform3D) -> bool:
@@ -100,7 +101,31 @@ func tank(vehicle: Node3D = null) -> ArrayMesh:
 	return finish()
 
 
+func _t22() -> ArrayMesh:
+	var scene := (load(T22) as PackedScene).instantiate()
+	var model := ArrayMesh.new()
+	model.resource_name = "T-22"
+	# The export is in metres with the waterline at zero and the bow along +X.
+	# Bake the full hierarchy into range space (-Z forward), excluding studio lights.
+	var forward := Transform3D(Basis(Vector3.UP, PI / 2), Vector3.ZERO)
+	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var pose := part.transform
+		var parent := part.get_parent() as Node3D
+		while parent:
+			pose = parent.transform * pose
+			parent = parent.get_parent() as Node3D
+		if not _append_textured(model, part, forward * pose):
+			scene.free()
+			return null
+	scene.free()
+	return model if model.get_surface_count() else null
+
+
 func vessel() -> ArrayMesh:
+	if ResourceLoader.exists(T22):
+		var model := _t22()
+		if model:
+			return model
 	# Two-tone decommissioned patrol ship, raked prow, open stern landing deck.
 	for section in [[-.65, 3, SIGNAL], [2.8, 4, STEEL], [4.9, .3, WHITE]]:
 		box(0, section[0], 5, 18, section[1], 69, section[2])
