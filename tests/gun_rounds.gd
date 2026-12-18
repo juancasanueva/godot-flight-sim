@@ -5,7 +5,7 @@ const Aircraft := preload("res://flight/airframe/aircraft.gd")
 var wall := -INF
 var damage := 0
 
-func trace(a: Vector3, b: Vector3, _time: float) -> Dictionary:
+func trace(a: Vector3, b: Vector3, _start: float, _end: float) -> Dictionary:
 	if a.z < wall or b.z > wall:
 		return {}
 	var fraction := inverse_lerp(a.z, b.z, wall)
@@ -48,7 +48,13 @@ func test() -> void:
 	gun.reset("Flagon")
 	check(gun.hits.is_empty() and not gun.latest(), "Reset history on swap")
 	wall = -INF
-	gun.step(.1, pose, speed, true, trace, strike)
+	var intervals := []
+	var record := func(_a, _b, start, end):
+		intervals.append(Vector2(start, end))
+		return {}
+	gun.step(.1, pose, speed, true, record, strike)
+	check(intervals.has(Vector2(0, .1)) and intervals.has(Vector2(1.0/gun.rate, .1)),
+		"Each sweep starts at its own emission time within the tick")
 	check(gun.at_index(0).origin.x * gun.at_index(1).origin.x < 0, "Alternate between fitted pods")
 	gun.reset("Warthog")
 	var capacity := gun.ammo

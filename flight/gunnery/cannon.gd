@@ -49,10 +49,10 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		release()
 
-func _trace(a: Vector3, b: Vector3, time: float) -> Dictionary:
+func _trace(a: Vector3, b: Vector3, start: float, end: float) -> Dictionary:
 	var hit := World.trace(get_parent(),a,b)
 	if training.visible:
-		var target := training.trace(a,b,time)
+		var target := training.trace(a, b, start, end)
 		if not target.is_empty() and target.fraction < hit.get("fraction",INF):
 			return target
 	return hit

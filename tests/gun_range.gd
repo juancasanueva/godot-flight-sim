@@ -46,6 +46,20 @@ func run() -> void:
 	var b := crossing + Vector3.FORWARD * 20
 	check(not course.trace(a, b, 9).is_empty() and course.trace(a, b, 10).is_empty(),
 		"Drone crosses the lane at its recorded time")
+	# The tail moves out of the way, and the nose moves into the lane, after
+	# these rounds have already passed. An end-of-tick snapshot reverses both.
+	var tick := 9.0 - 1.0/60
+	var tail := Vector3(-7811.3, 38, 8402)
+	var travel := Vector3.FORWARD * 17
+	var early := course.trace(tail, tail + travel, tick, 9.0)
+	check(early.get("target_id") == 2 and early.fraction > 0 and early.fraction < .04
+		and early.position.distance_to(tail + travel * early.fraction) < .002
+		and early.normal.z > .99, "Moving tail contact in world space")
+	var near := tail + Vector3.LEFT * .7
+	check(course.trace(near, near + travel, tick, 9.0).is_empty(), "Clear of the moving tail")
+	var nose := Vector3(-7788, 38, 8402)
+	check(not course.trace(nose, nose + travel, 9.0).is_empty()
+		and course.trace(nose, nose + travel, tick, 9.0).is_empty(), "No premature nose hit")
 	check(not course.trace(Vector3(-7800, 5, 7250), Vector3(-7800, 5, 7150), 0).is_empty(),
 		"Vehicle silhouette takes rounds")
 	check(not course.trace(Vector3(-7800, 7, 8750), Vector3(-7800, 7, 8650), 5.5).is_empty(),

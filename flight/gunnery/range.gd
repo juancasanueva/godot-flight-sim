@@ -141,23 +141,38 @@ func strike(id: int, t: float) -> bool:
 	return true
 
 
-func trace(a: Vector3, b: Vector3, t: float) -> Dictionary:
+func trace(a: Vector3, b: Vector3, start: float, end: float = start) -> Dictionary:
 	var hit := {}
-	var length := a.distance_to(b)
-	if length == 0:
+	if a == b and start == end:
 		return hit
 	for i in targets.size():
 		var target := targets[i]
 		# Reject distant stations before computing their exact replay poses.
 		if target.station.z < minf(a.z,b.z)-270 or target.station.z > maxf(a.z,b.z)+270:
 			continue
-		var frame := target.pose(t)
-		var ray := target.hull.intersect_segment(a * frame, b * frame)
-		if ray.is_empty():
-			continue
-		var point: Vector3 = frame * ray.position
-		var fraction := clampf(a.distance_to(point) / length, 0, 1)
-		if fraction < hit.get("fraction", INF):
-			hit = {"fraction": fraction, "position": point, "normal": frame.basis * ray.normal,
-				"surface": "metal", "target_id": i}
+		# Sweep in target space, pairing each endpoint with its own pose.
+		# Short chords follow turns and falling wrecks even on a long tick.
+		var moving := target.kind == DRONE or target.kind == SHIP or end > target.destroyed
+		var steps := maxi(1, ceili((end - start) * 240)) if moving else 1
+		var local_b := a * target.pose(start)
+		for j in steps:
+			var lo := float(j) / steps
+			if lo >= hit.get("fraction", INF):
+				break
+			var hi := float(j + 1) / steps
+			var local_a := local_b
+			local_b = a.lerp(b, hi) * target.pose(lerpf(start, end, hi))
+			var delta := local_b - local_a
+			if delta == Vector3.ZERO:
+				continue
+			var ray := target.hull.intersect_segment(local_a, local_b)
+			if ray.is_empty():
+				continue
+			var along := delta.dot(ray.position - local_a) / delta.length_squared()
+			var fraction := lerpf(lo, hi, clampf(along, 0, 1))
+			if fraction < hit.get("fraction", INF):
+				var frame := target.pose(lerpf(start, end, fraction))
+				hit = {"fraction": fraction, "position": a.lerp(b, fraction),
+					"normal": frame.basis * ray.normal, "surface": "metal", "target_id": i}
+			break
 	return hit

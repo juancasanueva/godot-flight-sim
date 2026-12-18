@@ -104,7 +104,7 @@ func step(dt: float, pose: Transform3D, speed: Vector3, trigger: bool, trace: Ca
 			continue
 		var start := maxf(previous, shot.time)
 		var end := minf(elapsed, shot.stop)
-		var hit: Dictionary = trace.call(shot.point(start), shot.point(end), end)
+		var hit: Dictionary = trace.call(shot.point(start), shot.point(end), start, end)
 		if hit.is_empty():
 			continue
 		shot.stop = lerpf(start, end, hit.fraction)

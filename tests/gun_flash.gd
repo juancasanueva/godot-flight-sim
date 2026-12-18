@@ -12,7 +12,7 @@ func test() -> void:
 	var gun := Rounds.new()
 	gun.reset("Warthog")
 	fx.fit(gun)
-	var trace := func(_a, _b, _t): return {}
+	var trace := func(_a, _b, _start, _end): return {}
 	var pose := Transform3D.IDENTITY
 	for i in 12:
 		gun.step(1.0/60, pose, Vector3.ZERO, true, trace, Callable())
