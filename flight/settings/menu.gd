@@ -11,7 +11,7 @@ const RESET := Rect2(50,782,184,60)
 const CANCEL := Rect2(246,782,206,60)
 const PANEL := Rect2(0,0,770,900)
 const TITLES := ["Graphics preset","3D resolution","Adaptive target","Performance overlay","Stick sensitivity","Airport radio","Sun date  /  PST",
-	"Aircraft paint","Cinematic focus","Photo resolution","Flight controls"]
+	"Aircraft paint","Cinematic focus","Photo resolution","Flight controls","Mouse sensitivity"]
 var strong := FontVariation.new()
 var was_hud := false
 var original := []
@@ -59,6 +59,8 @@ func done(keep: bool) -> void:
 		if not save():
 			message = "Could not save preferences. Try again or cancel."
 			return
+		if values[FLIGHT_CONTROLS] != original[FLIGHT_CONTROLS]:
+			game.mouse_aim.reset()
 		if values[7] != original[7] and not game.fleet.remember_paint(game.effects.trim.airframe, values[7]):
 			message = "Settings saved, but aircraft paint could not be saved. Try again."
 			return
@@ -84,7 +86,7 @@ func apply_rect() -> Rect2:
 func row(i: int) -> Rect2:
 	if keyboard:
 		return Rect2(50+int(i/10)*507,189+53*(i%10),478,47)
-	return Rect2(50,185+49*i,671,45)
+	return Rect2(50,181+45*i,671,43)
 
 func binding_rect(i: int) -> Rect2:
 	return screen(row(i))
@@ -184,7 +186,8 @@ func _draw() -> void:
 	var names := [QUALITY[values[0]], "%d%%" % (10*values[1]), "%d FPS" % target if target else "Off",
 		"On" if metrics else "Off", "%d%%" % (10*values[4]), "On" if values[5] else "Off", date_label(),
 		get_parent().effects.livery_name(values[7]), ["Off","Soft","Shallow"][values[8]],
-		"Native" if values[9] == 1 else "2× dimensions", "Rate-based" if rate_based else "Auto-level"]
+		"Native" if values[9] == 1 else "2× dimensions", CONTROL_MODES[values[FLIGHT_CONTROLS]],
+		"%d%%" % (10 * values[MOUSE_SENSITIVITY])]
 	for i in (keys.size() if keyboard else values.size()):
 		var box := row(i)
 		var selected := focus == i
@@ -210,7 +213,12 @@ func _draw() -> void:
 	if not keyboard and focus == 9:
 		hint = "2× renders four times the pixels. Use J in photo mode."
 	if not keyboard and focus == FLIGHT_CONTROLS:
-		hint = "Hold arrows for full rolls and loops. Release to hold your attitude." if rate_based else "Release keys to return to level flight automatically."
+		hint = ["Hold arrows for full rolls and loops. Release to hold your attitude.",
+			"Release keys to return to level flight automatically.",
+			"Leave the circle off-center to keep turning. Center it to fly straight.",
+			"Point the circle where you want to fly. The turn stops automatically."][values[FLIGHT_CONTROLS]]
+	if not keyboard and focus == MOUSE_SENSITIVITY:
+		hint = "Adjust pointer speed for Mouse Stick and Mouse Aim."
 	if keyboard:
 		hint = "Click an action or press Enter to rebind.   Tab   Flight & graphics      Home   Reset all"
 	label(Vector2(50,750),hint if message.is_empty() else message,17,INFO if message.is_empty() else GOLD)

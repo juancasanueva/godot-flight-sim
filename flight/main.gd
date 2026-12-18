@@ -58,6 +58,7 @@ var controls := preload("res://flight/controls.gd").new()
 var hud := preload("res://flight/hud.gd").new()
 var effects := preload("res://flight/effects.gd").new()
 var cannon := preload("res://flight/gunnery/cannon.gd").new()
+var mouse_aim := preload("res://flight/mouse_aim.gd").new()
 var impact := preload("res://flight/impact.gd").new()
 const Hangar := preload("res://flight/director/hangar.gd")
 var hangar: Hangar
@@ -113,6 +114,7 @@ func _ready() -> void:
 	add_child(panel)
 	add_child(hud)
 	add_child(cannon)
+	add_child(mouse_aim)
 	add_child(chart)
 	add_child(controls)
 	add_child(presentation)
@@ -140,6 +142,7 @@ func start(index: int, mode := READY) -> void:
 	route = index
 	state = mode
 	impact.clear()
+	mouse_aim.reset()
 	cannon.reset(effects.trim.airframe, route == RANGE)
 	formation.clear(self)
 	cinema.reset()
@@ -311,7 +314,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			dragging = event.pressed
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if dragging else Input.MOUSE_MODE_VISIBLE
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if dragging or mouse_aim.accepts(self) else Input.MOUSE_MODE_VISIBLE
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and state != FLYING and not cinema.photo and not cinema.replay:
 			if hud.visible and hud.hangar_rect.has_point(event.position):
 				_open_hangar()
@@ -323,6 +326,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				controls.show()
 			elif hud.fly_rect.has_point(hud.get_local_mouse_position()):
 				toggle()
+	if event is InputEventMouseMotion and mouse_aim.accepts(self):
+		mouse_aim.move_pointer(self, event.relative)
+		return
 	if event is InputEventMouseMotion and dragging:
 		if cinema.photo:
 			cinema.drag(camera,event.relative)
@@ -495,6 +501,8 @@ func _physics_process(dt: float) -> void:
 	var throttle := held(KEY_W)-held(KEY_S)
 	if throttle == 0:
 		throttle = pad.power()
+	if settings.mouse_controls:
+		stick = mouse_aim.steer(self, stick, throttle)
 	effects.trim.pedals = move_toward(effects.trim.pedals, stick.z, dt * 5.0)
 	var previous := plane.position
 	var wind := Wind.new(weather, previous)

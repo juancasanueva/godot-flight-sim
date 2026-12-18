@@ -9,6 +9,7 @@ const LINE := Color("324859")
 const FLIGHT := [
 	["Enter / Esc", "Start, pause, resume or retry"],
 	["R", "Restart current route"],
+	["Mouse", "Mouse Stick or Mouse Aim (F2)"],
 	["A / D   or   ← / →", "Bank left / right"],
 	["↓ / ↑", "Pull up / dive"],
 	["Q / E", "Yaw left / right"],
@@ -134,11 +135,11 @@ func group(x: float, y: float, title: String, rows: Array) -> void:
 	for row in rows:
 		var cap_text: String = row[0] if title == "GAMEPAD & JOYSTICK" else get_parent().settings.hints(row[0])
 		var width := bold.get_string_size(cap_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		var cap := Rect2(x, y+36, maxf(34,width+18), 24)
+		var cap := Rect2(x, y+36, maxf(34,width+18), 22 if title == "FLIGHT" else 24)
 		draw_rect(cap, KEY_BG)
 		label(Vector2(cap.get_center().x-width*0.5,y+54), cap_text, 16, TEAL, true)
 		label(Vector2(x+174,y+54), row[1], 17, Hud.CLOUD)
-		y += 24 if title == "FLIGHT" else 30
+		y += 22 if title == "FLIGHT" else 30
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size), Color("0d1925"))

@@ -168,8 +168,19 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
   above the clouds. Release to hold your attitude, even inverted.
   A held bank keeps turning. Pitch follows the wings, so in a right bank
   **↓** tightens the turn. Hold the opposite key to level out. Choose **Auto-level**
-  to return to level flight on release. This setting affects the keyboard,
-  not the analog stick or landing assists.
+  to return to level flight on release.
+- **Mouse Stick** in **F2 → Flight controls** turns the white circle into a
+  virtual joystick. Leave it to the right or left to keep turning. Move it
+  farther out for a steeper bank, up to climb or down to descend. Bring it
+  back to the center of the screen to level out and fly straight. A small dead zone
+  makes centering easier.
+- **Mouse Aim** points the aircraft toward the white circle. Stop moving
+  the mouse and the aircraft finishes the turn, levels its wings and holds
+  the selected direction.
+- **Mouse sensitivity** adjusts pointer speed for both mouse modes. Hold the
+  right mouse button to look around without steering. The arrow keys or
+  stick take over temporarily. Hold **S** on approach to engage landing
+  assist; move the mouse to steer again.
 - **Sun date** changes seasonal lighting in fixed Pacific Standard Time.
   Hold Shift while adjusting to skip 30 days at a time.
 - **Aircraft paint** switches between the selected aircraft's original finish,
@@ -249,7 +260,7 @@ explains checkpoint tours, scoring and local records.
 Every flight starts with guns safe and the sight hidden. Press **Z** to arm,
 then hold **Space** or the **left mouse button** to fire. Press **Z** again
 to disarm. You can rebind **Arm / disarm guns** in **F2 → Keyboard**.
-Steer the aircraft, not the mouse. The green circle shows where a
+The white mouse circle steers the aircraft, not the gun. The green circle shows where a
 round fired half a second ago would be now, without random spread. As you
 turn, the gun cross marks the barrel direction and the tapered funnel shows
 the tracer path. The sight works before you fire.

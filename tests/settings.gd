@@ -186,7 +186,8 @@ func flight_controls(menu: Control) -> void:
 	if index < 0:
 		check(false, "Missing Flight controls selector")
 		return
-	key(KEY_UP)
+	for i in menu.TITLES.size() - index:
+		key(KEY_UP)
 	check(menu.focus == index and menu.rate_based, "Old settings default to rate-based")
 	key(KEY_RIGHT)
 	await shot("flight-controls")
@@ -194,11 +195,11 @@ func flight_controls(menu: Control) -> void:
 	fly(10)
 	check(menu.rate_based and held == angles(), "Cancel preserves rate-based flight and attitude")
 	key(KEY_F2)
-	click(menu.binding_rect(index).get_center())
+	click(menu.binding_rect(index).end - Vector2(10,10))
 	key(KEY_ENTER)
 	menu.defaults()
 	menu.restore()
-	check(not menu.rate_based and game.cinema.capture_scale == 2, "Auto-level survives save and reload")
+	check(not menu.rate_based and not menu.mouse_controls and game.cinema.capture_scale == 2, "Auto-level survives save and reload")
 	fly(120)
 	check(angles().length() < .01, "Reloaded auto-level releases held attitude")
 	game.start(3, game.FLYING)

@@ -14,8 +14,12 @@ const QUALITY := ["Performance","Balanced","Ultra"]
 const TARGETS := [0,60,90,120,45,30]
 # Append options so older saves keep their indexes and inherit new defaults.
 const FLIGHT_CONTROLS := 10
-const DEFAULTS := [1,10,1,0,10,1,264,0,0,1,0]
-const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365],[0,3],[0,2],[1,2],[0,1]]
+const MOUSE_SENSITIVITY := 11
+enum FlightMode { RATE, LEVEL, MOUSE_STICK, MOUSE_AIM }
+const CONTROL_MODES := ["Rate-based", "Auto-level", "Mouse Stick", "Mouse Aim"]
+const DEFAULTS := [1,10,1,0,10,1,264,0,0,1,0,10]
+const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365],[0,3],[0,2],[1,2],
+	[FlightMode.RATE, FlightMode.MOUSE_AIM],[3,20]]
 var path := "user://bay-settings.json"
 var values := DEFAULTS.duplicate()
 var keys := ACTIONS.keys()
@@ -26,7 +30,13 @@ var metrics: bool:
 var sensitivity: float:
 	get: return values[4]*0.1
 var rate_based: bool:
-	get: return values[FLIGHT_CONTROLS] == 0
+	get: return values[FLIGHT_CONTROLS] == FlightMode.RATE
+var mouse_controls: bool:
+	get: return values[FLIGHT_CONTROLS] in [FlightMode.MOUSE_STICK, FlightMode.MOUSE_AIM]
+var mouse_aim: bool:
+	get: return values[FLIGHT_CONTROLS] == FlightMode.MOUSE_AIM
+var mouse_sensitivity: float:
+	get: return values[MOUSE_SENSITIVITY] * .1
 var ceiling: float:
 	get: return values[1]*0.1
 
