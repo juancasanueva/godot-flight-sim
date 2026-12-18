@@ -39,6 +39,10 @@ func exercise(model: String) -> void:
 	root.add_child(jet)
 	var body := jet.get_node(model + "Body") as MeshInstance3D
 	var total := triangles(body.mesh)
+	var original_spars := {}
+	if model == "Barak":
+		total += triangles(jet.get_node("BarakDetails").mesh)
+		original_spars = surface_faces(jet.get_node("BarakDetails").mesh, 7)
 	var fx := preload("res://flight/effects.gd").new()
 	jet.add_child(fx)
 	var trim := fx.trim
@@ -50,7 +54,7 @@ func exercise(model: String) -> void:
 	if model == "Flanker":
 		check(trim.finish.get_shader_parameter("tail_span") == 4.9, "Su-35: wingtip clear of stabilator mask")
 	if model == "Barak":
-		barak_tail(body, trim)
+		barak_tail(body, trim, original_spars)
 	elif model == "Warthog":
 		check(trim.finish.get_shader_parameter("rigid_tail") == true, "No second A-10 tail deflection")
 		trim.pose(.35, 1)
@@ -62,6 +66,8 @@ func exercise(model: String) -> void:
 	else:
 		check(trim.finish.get_shader_parameter("rigid_tail") != true, model + ": keep original tail animation")
 	var count := triangles(body.mesh)
+	if model == "Barak":
+		count += triangles(jet.get_node("BarakDetails").mesh)
 	for child in body.find_children("*", "MeshInstance3D", true, false):
 		count += triangles(child.mesh)
 	check(count == total, model + ": every original triangle drawn once")
@@ -122,7 +128,17 @@ func drawn_points(mesh: Mesh) -> Dictionary:
 	return points
 
 
-func barak_tail(body: MeshInstance3D, trim: Node3D) -> void:
+func surface_faces(mesh: Mesh, surface: int) -> Dictionary:
+	var arrays := mesh.surface_get_arrays(surface)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var faces := {}
+	for i in range(0, indices.size(), 3):
+		faces[[points[indices[i]], points[indices[i+1]], points[indices[i+2]]]] = true
+	return faces
+
+
+func barak_tail(body: MeshInstance3D, trim: Node3D, original: Dictionary) -> void:
 	var left := body.get_node_or_null("PortStabilator") as MeshInstance3D
 	var right := body.get_node_or_null("StarboardStabilator") as MeshInstance3D
 	var rudder := body.get_node_or_null("Rudder") as MeshInstance3D
@@ -131,9 +147,20 @@ func barak_tail(body: MeshInstance3D, trim: Node3D) -> void:
 	if not left or not right or not rudder:
 		return
 	check(trim.finish.get_shader_parameter("rigid_tail") == true, "Barak: no second shader deflection")
+	var details := body.get_node("../BarakDetails") as MeshInstance3D
+	check(details.mesh.surface_get_array_index_len(7) == 3472 * 3, "Barak: neither spar stays in the fixed details")
+	var remaining := surface_faces(details.mesh, 7)
+	for tail in [left, right]:
+		var spar: int = tail.mesh.get_surface_count() - 1
+		var faces := surface_faces(tail.mesh, spar)
+		check(tail.get_active_material(spar) == details.get_active_material(7) and faces.size() == 28,
+			"Barak: original internal spar follows " + tail.name)
+		for face in faces:
+			check(original.has(face) and not remaining.has(face) and (face[0].x < 0) == (tail == left),
+				"Barak: spar transfers once to the correct hinge")
 	var fixed := drawn_points(body.mesh)
 	for panel in [left,right,rudder]:
-		check(triangles(panel.mesh) == (1281 if panel == rudder else 974), "Barak: keep trailing wicks on " + panel.name)
+		check(triangles(panel.mesh) == (1281 if panel == rudder else 974 + 28), "Barak: complete " + panel.name)
 		check(panel.get_active_material(0) == trim.finish, "Barak: retain original tail paint")
 		check(not drawn_points(panel.mesh).keys().any(func(point): return fixed.has(point)), "Barak: moving surfaces do not tear welded faces")
 	for bank in [-1,1]:
@@ -149,8 +176,10 @@ func barak_tail(body: MeshInstance3D, trim: Node3D) -> void:
 			var edge := Vector3(2.5*side,-.33,6.7)
 			check(pin.distance_to(tail.transform * pin) < .001, "Barak: stabilator pivot fixed")
 			check((edge.y - (tail.transform * edge).y)*bank*side > .1, "Barak: opposing stabilator travel")
-	trim.pose(.3,0)
-	check(left.rotation.x < -.1 and right.rotation.x < -.1, "Barak: both tails pitch together")
+	for pitch in [-.6, .6]:
+		trim.pose(pitch, 0)
+		for tail in [left, right]:
+			check(tail.rotation.x * pitch < -.1, "Barak: both tails pitch together")
 	trim.pedals = 1.0
 	trim.pose(.32,-1.36)
 	check(rudder.transform.is_equal_approx(Transform3D.IDENTITY), "Barak: opposite pedal cancels bank yaw")

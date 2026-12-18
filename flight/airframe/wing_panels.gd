@@ -59,6 +59,16 @@ func fit(body: MeshInstance3D, airframe: String) -> void:
 				_split(wing)
 	elif model in HINGES:
 		_split(body)
+		if model == "Barak":
+			# The internal spars are exported in a separate mesh in body space.
+			# Attach only those islands, not the nearby fixed fin hardware.
+			var details := body.get_node_or_null("../BarakDetails") as MeshInstance3D
+			var stabilators := {}
+			for panel in panels:
+				if panel.kind == "Stabilator":
+					stabilators[panel.name] = panel
+			if details and not stabilators.is_empty():
+				_split(details, stabilators)
 
 
 func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0) -> void:
@@ -82,7 +92,8 @@ func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0
 				panel.hinge(deg_to_rad(minf(0, roll) * (1 - smoothstep(170, 265, speed))))
 
 
-func _split(source: MeshInstance3D) -> void:
+# With existing hinges, only transfer matching faces to those panels.
+func _split(source: MeshInstance3D, hinges: Dictionary = {}) -> void:
 	var surfaces: Array[Array] = []
 	var candidates: Array[PackedInt32Array] = []
 	var graph := {}
@@ -95,7 +106,7 @@ func _split(source: MeshInstance3D) -> void:
 		return
 	var fixed := ArrayMesh.new()
 	var overrides: Array[Material] = []
-	var parts := {}
+	var parts := hinges.duplicate()
 	for i in surfaces.size():
 		var arrays := surfaces[i]
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -112,6 +123,8 @@ func _split(source: MeshInstance3D) -> void:
 			var side := -1 if p.x < 0 and kind != "Rudder" else 1
 			var key := kind if kind == "Rudder" else ("Port" if side < 0 else "Starboard") + kind
 			if not parts.has(key):
+				if not hinges.is_empty():
+					continue
 				parts[key] = _panel(key, kind, side)
 			var group: Array = groups.get_or_add(key, [])
 			group.append(j)
@@ -131,6 +144,8 @@ func _split(source: MeshInstance3D) -> void:
 	source.mesh = fixed
 	for i in overrides.size():
 		source.set_surface_override_material(i, overrides[i])
+	if not hinges.is_empty():
+		return
 	for panel in parts.values():
 		source.add_child(panel)
 		panels.append(panel)

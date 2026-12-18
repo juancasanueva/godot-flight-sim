@@ -31,6 +31,7 @@ fade over four seconds. Enter photo mode during a turn to freeze the flow.
 `wing_panels.gd` separates the painted faces on these aircraft at load
 time and rotates them about measured hinge lines. On the Barak II, the
 stabilators move together for pitch and in opposite directions for roll.
+Each stabilator carries its internal spar from the separate detail mesh.
 The rudder pivots about the sloped hinge while the fin and its cap stay fixed.
 The F-14 panels ride on
 the sweep rig. The F/A-18F and Su-15TM animate their continuous wing skins
