@@ -117,6 +117,29 @@ canopy from the fixed windscreen, rigs the landing gear and lights,
 extends the nose strut and adds the bundled pilot. It writes
 `models/local/felon.glb` outside Git and leaves the download unchanged.
 
+## Local F-35 Lightning II
+
+Install the single-seat F-35 from the original eight-part GLB. From the
+project root, run:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_lightning.py -- \
+  "$HOME/Downloads/f-35_lightning_ii_-_fighter_jet_-_free.glb"
+godot --headless --import
+BAY_REQUIRE_LIGHTNING=1 godot --headless -s tests/lightning_model.gd
+```
+
+Press **Tab** and select **F-35**. The aircraft flies clean as supplied.
+The converter writes `models/local/lightning.glb` outside Git and leaves
+the download untouched.
+
+Source: [F-35 Lightning II - Fighter Jet - Free](https://sketchfab.com/3d-models/f-35-lightning-ii-fighter-jet-free-b1ab1c0090e34b0fbfe667e706023e6d)
+by [bohmerang](https://sketchfab.com/bohmerang),
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+The converter aligns and rescales the model, rigs the forward-opening
+canopy, landing light and gear, levels the tires and adds the bundled pilot.
+
 ## Local F-22 Raptor
 
 Install the single-seat F-22 from the original eight-part GLB. From the
