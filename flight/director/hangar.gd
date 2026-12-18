@@ -210,6 +210,7 @@ func _start() -> void:
 	folded = false
 	walk.active = false
 	servicing = false
+	effects.trim.pilot.show()
 	starting = true
 	elapsed = 0
 	if not effects.sound.stream:

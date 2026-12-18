@@ -81,8 +81,9 @@ Press **V** to walk around the jet at eye level. Move with **WASD**, hold
 Watch the mechanic work on the right main wheel. **G** clears or returns
 the service crew, boarding ladder and wheel chocks.
 
-From the start screen hangar, **Space** clears the aircraft and cuts to
-the turbines as they spin up. Press again to skip. **Esc** cancels. For an immediate flight, use **Space** on the normal start screen.
+From the start screen hangar, **Space** shows the pilots immediately, then
+clears the ground crew and cuts to the turbines as they spin up. Press again
+to skip. **Esc** cancels. For an immediate flight, use **Space** on the normal start screen.
 
 In flight, **G** starts the [flyby reel](flight/director/README.md).
 **Shift+G** cuts to the next shot. **Tab** lets you inspect the aircraft

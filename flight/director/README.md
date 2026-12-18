@@ -92,15 +92,16 @@ pauses the live flight.
   stays fixed except on the F-16, whose bubble lifts as one piece. The canopy
   closes for departure.
 - **Y** folds or unfolds the F/A-18F wings, including in photo mode. They extend automatically for departure.
-- **U** shows or hides all pilots. The setting follows aircraft changes until
-  you leave the hangar. Each visit starts with empty seats; flight is unaffected.
+- **U** shows or hides all pilots while parked. The setting follows aircraft
+  changes. Each visit starts with empty seats.
 - **T** cycles Studio, Sunset and Blue hour, independently of flight weather.
 - **F** hides the interface for framing. Orbit, zoom, **1–4**, **O**, **U** and **T**
   still work. **J** saves the hangar viewport without labels as
   `user://Hangar-*.png` at its native resolution, even outside photo mode.
   **F**, **Esc** or **Tab** returns to the hangar controls.
 - **Space** or **Enter** runs the departure sequence from the start screen.
-  The crew clears the jet before the camera moves to the engine for spool-up.
+  Pilots appear immediately. The ground crew clears the jet before the camera
+  moves to the engine for spool-up.
   Press again to skip, or **Esc** to cancel. An existing flight resumes directly.
 - **Esc** or **Tab** returns to the previous screen without launching.
 
