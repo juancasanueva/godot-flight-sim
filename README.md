@@ -159,7 +159,8 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
   adjusts bank, pitch and yaw without changing keyboard response.
 - **Flight controls** defaults to **Rate-based**. Hold **← / →** or **A / D**
   for a full roll. From level flight, hold **↓** to pull through a loop
-  or **↑** to push through an outside loop. Start high: **4** puts you
+  or **↑** to push through an outside loop. Tap **↑ / ↓** for fine pitch
+  corrections; hold to smoothly reach full pitch rate. Start high: **4** puts you
   above the clouds. Release to hold your attitude, even inverted.
   A held bank keeps turning. Pitch follows the wings, so in a right bank
   **↓** tightens the turn. Hold the opposite key to level out. Choose **Auto-level**

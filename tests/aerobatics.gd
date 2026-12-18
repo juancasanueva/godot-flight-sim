@@ -16,14 +16,33 @@ func fly(keys: Vector3, rate := true, pad := IDLE) -> void:
 	plane.select_controls(keys, pad, rate)
 	plane.step(DT, keys + pad, 0)
 
+func fine_pitch() -> void:
+	for key in [Vector3.UP, Vector3.DOWN]:
+		plane.spawn(Vector3.ZERO, 0)
+		for tick in 6:
+			fly(key)
+		var tap := plane.pitch
+		check(rad_to_deg(tap) * key.y > 0 and absf(rad_to_deg(tap)) < .6,
+			"100 ms pitch tap makes a fine correction: %f degrees" % rad_to_deg(tap))
+		fly(IDLE)
+		check(plane.pitch == tap, "Pitch stops on release")
+		for tick in 6:
+			fly(-key)
+		check(absf(plane.pitch) < .00001, "An opposite tap cancels the correction")
+	plane.spawn(Vector3.ZERO, 0)
+	for tick in 6:
+		fly(Vector3.RIGHT)
+	check(absf(rad_to_deg(plane.roll) + 3.75) < .02, "Same 100 ms roll response")
+
 func maneuver(axis: Vector3, rate: float) -> void:
+	var delay := Motion.PITCH_RAMP * .5 if axis.x == 0 else Motion.BANK_RESPONSE
 	plane.spawn(Vector3(0, 2500, 0), 137)
 	var start := plane.attitude()
 	var previous := start
 	var camera := start
 	var worst := 0.0
 	var worst_camera := 0.0
-	for tick in range(1, roundi((TAU / rate + .09) / DT) + 1):
+	for tick in range(1, roundi((TAU / rate + delay) / DT) + 1):
 		fly(axis)
 		var orientation := plane.attitude()
 		var view := plane.attitude(.65)
@@ -31,17 +50,17 @@ func maneuver(axis: Vector3, rate: float) -> void:
 		worst_camera = maxf(worst_camera, camera.y.angle_to(view.y))
 		previous = orientation
 		camera = view
-		if tick == roundi((PI * .5 / rate + .09) / DT):
+		if tick == roundi((PI * .5 / rate + delay) / DT):
 			if axis.x == 0:
 				check(-orientation.z.y * axis.y > .999, "first vertical " + str(axis))
 			else:
 				check(orientation.y.dot(start.x) * axis.x > .999, "first knife edge " + str(axis))
-		if tick == roundi((PI / rate + .09) / DT):
+		if tick == roundi((PI / rate + delay) / DT):
 			check(orientation.y.y < -.999, "inverted " + str(axis))
 	check(previous.y.y > .999 and previous.z.dot(start.z) > .999, "full circle " + str(axis))
 	check(worst < .04 and worst_camera < .06, "continuous orientation " + str(axis))
 	plane.spawn(Vector3(0, 2500, 0), 137)
-	for tick in roundi((PI / rate + .09) / DT):
+	for tick in roundi((PI / rate + delay) / DT):
 		fly(axis)
 	var held := plane.attitude()
 	for tick in 120:
@@ -89,6 +108,7 @@ func legacy() -> void:
 	check(deck.landed, "deck assist")
 
 func _init() -> void:
+	fine_pitch()
 	for key in [Vector3.LEFT, Vector3.RIGHT]:
 		maneuver(key, Motion.BANK_RATE)
 	for key in [Vector3.UP, Vector3.DOWN]:

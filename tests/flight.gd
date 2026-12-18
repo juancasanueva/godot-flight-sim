@@ -30,7 +30,7 @@ func _init() -> void:
 	# Even slight turbulence must not let horizon leveling fight a loop.
 	plane.roll = .002
 	var initial: Basis = plane.attitude()
-	for tick in 489:
+	for tick in roundi((TAU / model.PITCH_RATE + model.PITCH_RAMP * .5) * 60):
 		plane.select_controls(Vector3.UP, Vector3.ZERO, true)
 		plane.roll += .00004
 		plane.step(1.0/60, Vector3.UP, 0)

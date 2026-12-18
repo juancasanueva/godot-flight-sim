@@ -264,7 +264,7 @@ func aerobatics() -> void:
 	for code in [KEY_LEFT, KEY_RIGHT, KEY_DOWN, KEY_UP]:
 		game.start(3, game.FLYING)
 		var rolling: bool = code in [KEY_LEFT, KEY_RIGHT]
-		var half := 120 if rolling else 247 # Half-turn plus input easing at 60 Hz.
+		var half := 120 if rolling else 250 # Half-turn plus input easing at 60 Hz.
 		var start: Basis = game.plane.attitude()
 		var height: float = game.plane.position.y
 		game.move_camera(0)
