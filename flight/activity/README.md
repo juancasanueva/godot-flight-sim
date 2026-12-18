@@ -40,10 +40,16 @@ on pontoons and two crossing T-22 ships. For air-to-air practice, climb toward
 include a T-62 and a T-72 on the pontoons.
 
 The range controls appear for the first four seconds of each pass.
-Press **Z** to arm the guns and show the sight. Hold **Space** or **left mouse**
-to fire. Press **Z** again to disarm. Amber ticks flash around the green sight on contact. It can
+Press **Z** to cycle guns → short-range missiles → long-range missiles → safe.
+Hold **Space** or **left mouse** for gunfire. Amber ticks flash on contact. It can
 take several hits to destroy a target. A wreck counts once, even if you
 shoot it again. The tally lasts for the sortie, not the logbook.
+
+In missile modes, only drones are selectable. Bring the selected drone inside
+the circle and within range (3 km short, 9 km long). A green diamond inside
+the square and **SHOOT** above it appear together. Press **Space** or **left mouse**
+once to launch. Both cues disappear while the missile tracks its drone.
+You can select another drone with **T**. Only one missile can be in flight per drone.
 
 Press **T** to cycle targets from nearest to farthest. Only the locked target
 has a green square. Its size stays constant as you close in. The label shows
@@ -57,4 +63,5 @@ Rewinding a replay restores the appearance of the targets at that instant
 without changing your live tally or ammunition.
 
 Run `godot --headless -s tests/gunnery.gd` for the map-to-replay check.
-The focused checks are `tests/gun_*.gd`.
+Run `godot --headless -s tests/missiles.gd` for missile tracking and replay.
+The focused gun checks are `tests/gun_*.gd`.

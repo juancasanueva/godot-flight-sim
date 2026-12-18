@@ -234,7 +234,7 @@ func _draw() -> void:
 		label(baseline+Vector2(52,0),game.STARTS[i][2],19,GOLD if chosen else WHITE,chosen)
 		var kind := "TOUR" if i >= 10 else ("LANDING" if i in [6,9] else "FREE FLIGHT")
 		if i == game.RANGE:
-			kind = "GUN TRAINING"
+			kind = "WEAPONS TRAINING"
 		elif i >= game.LAUNCH:
 			kind = "CATAPULT" if i == game.LAUNCH else "ARRESTED"
 		var tag: String = {6:"Arrival",9:"Dusk",10:"Strait",11:"Peninsula"}.get(i,"")

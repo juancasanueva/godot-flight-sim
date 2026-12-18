@@ -53,7 +53,8 @@ func gun_controls() -> void:
 	trigger(false)
 	shots = gun.count
 	space(true)
-	key(KEY_Z)
+	for i in 3:
+		key(KEY_Z)
 	ticks(4)
 	check(not sight.visible and gun.count == shots, "Disarm cancels held and queued shots")
 	key(KEY_Z)
@@ -157,7 +158,8 @@ func targeting() -> void:
 	check(display.locked == 0, "Reacquire nearest after losing sight")
 	key(KEY_T)
 	game._process(0)
-	key(KEY_Z)
+	for i in 3:
+		key(KEY_Z)
 	check(display.locked == -1 and not sight.visible, "Disarm clears target data")
 	light = game.sun_preset
 	key(KEY_U)

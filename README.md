@@ -220,9 +220,9 @@ click **Close**, to return to the previous view.
 | W / S | Increase / decrease throttle; the bar below speed shows the setting |
 | C | Cycle close chase, distant chase and unobstructed forward view |
 | V | Toggle a side tracking shot; press again to return to the previous view |
-| Z | Arm or disarm the guns and show or hide the sight |
-| T | Cycle visible targets with guns armed on the SF Bay range |
-| Hold Space or left mouse | Fire in flight while armed |
+| Z | Cycle guns → short-range missiles → long-range missiles → safe |
+| T | Cycle visible range targets (drones only in missile modes) |
+| Space or left mouse | Hold for gunfire or press once per missile when SHOOT appears |
 | Right mouse drag | Look around; release to recenter |
 | U | Jump to 07:00, noon, 17:30 or 23:00 PST |
 | Y | Start or stop the continuous four-minute day/night cycle |
@@ -256,10 +256,19 @@ undimmed map to place an airborne start. Adjust the heading with the wheel
 or left/right. Esc returns without restarting. The [activity guide](flight/activity/README.md)
 explains checkpoint tours, scoring and local records.
 
-**Cannon practice:** Press **M** and double-click **15 · SF Bay range**.
-Every flight starts with guns safe and the sight hidden. Press **Z** to arm,
-then hold **Space** or the **left mouse button** to fire. Press **Z** again
-to disarm. You can rebind **Arm / disarm guns** in **F2 → Keyboard**.
+**Weapons practice:** Press **M** and double-click **15 · SF Bay range**.
+Every flight starts safe with the sight hidden. Press **Z** to cycle through
+guns, short-range missiles, long-range missiles and back to safe. Rebind
+**Cycle weapons** in **F2 → Keyboard**.
+
+**Air-to-air missiles:** Press **Z** twice from safe for short range (3 km)
+or three times for long range (9 km). Steer until the selected drone is
+inside the green circle. When the drone is in range, a diamond appears
+inside its square and **SHOOT** appears above it. Tap **Space** or **left mouse** once.
+The missile follows that drone even if you select another one with **T**.
+All aircraft can use practice missiles without changing their hangar loadout.
+
+**Guns:** Hold **Space** or **left mouse** to fire.
 The white mouse circle steers the aircraft, not the gun. The green circle shows where a
 round fired half a second ago would be now, without random spread. As you
 turn, the gun cross marks the barrel direction and the tapered funnel shows
@@ -275,7 +284,7 @@ starts with ten belts of ammunition. At zero, the counter turns amber and
 the green sight stays visible while armed. **R** restarts the route and
 refills the gun. The Su-15TM needs its gun pods fitted.
 
-Fire on other routes for water, terrain, building and metal impact effects.
+Use guns on other routes for water, terrain, building and metal impact effects.
 Only [range targets](flight/activity/README.md#sf-bay-range) take damage.
 Press **L**, then **G** to follow a recorded round at quarter speed; press
 **G** again for an impact, then again to return to the replay director.

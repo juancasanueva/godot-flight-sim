@@ -1,5 +1,6 @@
 extends Node3D
 
+enum Weapon { SAFE, GUN, SHORT, LONG }
 enum Trigger { MOUSE, SPACE }
 
 const World := preload("res://flight/gunnery/world.gd")
@@ -9,7 +10,12 @@ var impacts := preload("res://flight/gunnery/impacts.gd").new()
 var training := preload("res://flight/gunnery/range.gd").new()
 var lens := preload("res://flight/gunnery/shot_camera.gd").new()
 var sight := preload("res://flight/gunnery/sight.gd").new()
-var armed := false
+var missiles := preload("res://flight/gunnery/missiles.gd").new()
+var mode := Weapon.SAFE
+var armed: bool:
+	get: return mode != Weapon.SAFE
+var missile_range: float:
+	get: return [0.0, 0.0, 3000.0, 9000.0][mode]
 var _held := [false, false]
 var tapped := false
 
@@ -19,6 +25,7 @@ func _ready() -> void:
 	training.field = game.weather.ocean.get_shader_parameter("field")
 	impacts.ocean = game.weather.ocean
 	add_child(training)
+	add_child(missiles)
 	add_child(impacts)
 	add_child(flash)
 	flash.material.set_shader_parameter("field", training.field)
@@ -26,7 +33,8 @@ func _ready() -> void:
 	sight.hide()
 
 func reset(model: String, on_range: bool) -> void:
-	armed = false
+	mode = Weapon.SAFE
+	missiles.reset()
 	release()
 	lens.clear()
 	rounds.reset(model)
@@ -40,21 +48,29 @@ func reset(model: String, on_range: bool) -> void:
 func fitted() -> bool:
 	return rounds.model != "Flagon" or get_parent().jet.get_node("FlagonGunPods").visible
 
-func toggle_arm() -> void:
-	armed = not armed
-	if not armed:
+func cycle_weapon() -> String:
+	release()
+	mode = (mode + 1) % Weapon.size()
+	if mode != Weapon.LONG:
 		sight.targets.clear()
-		release()
+	return ["Weapons safe", "Guns armed", "Short-range missiles", "Long-range missiles"][mode]
 
 func cycle_target() -> void:
-	if armed and training.visible and fitted():
+	if armed and training.visible and (missile_range > 0 or fitted()):
 		sight.targets.cycle()
 
 func trigger(pressed: bool, source := Trigger.MOUSE) -> void:
 	if not armed:
 		return
+	var fresh: bool = pressed and not _held[source]
 	_held[source] = pressed
-	tapped = tapped or pressed
+	if mode == Weapon.GUN:
+		tapped = tapped or pressed
+	elif fresh and sight.visible and training.visible and sight.targets.shoot:
+		var id := sight.targets.locked
+		if missiles.launch(training.targets[id], rounds.elapsed, get_parent().jet.transform, mode == Weapon.LONG):
+			sight.targets.shoot = false
+			sight.queue_redraw()
 
 func release() -> void:
 	_held.fill(false)
@@ -76,8 +92,9 @@ func _trace(a: Vector3, b: Vector3, start: float, end: float) -> Dictionary:
 
 func advance(dt: float, pose: Transform3D, speed: Vector3) -> void:
 	sight.record(rounds, dt, pose, speed)
-	var firing := armed and (tapped or _held.has(true)) and fitted()
+	var firing := mode == Weapon.GUN and (tapped or _held.has(true)) and fitted()
 	rounds.step(dt, pose, speed, firing, _trace, training.strike)
+	missiles.advance(rounds, training)
 	tapped = false
 
 func present(game: Node, moving: bool) -> void:
@@ -86,6 +103,7 @@ func present(game: Node, moving: bool) -> void:
 	var t: float = reel.gun_time if reel.replay else rounds.elapsed
 	if training.visible:
 		training.show_time(t)
+		missiles.present(t, game.camera)
 	impacts.draw_hits(rounds.hits,t)
 	var inside: bool = live and game.instruments and not game.profile_view and not reel.tracking
 	flash.visible = game.state != game.CRASH or reel.replay

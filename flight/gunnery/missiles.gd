@@ -1,0 +1,166 @@
+extends Node3D
+## Range-only arcade shots. Both live and replay sample the same drone animation.
+const Field := preload("res://flight/gunnery/range.gd")
+const Rounds := preload("res://flight/gunnery/rounds.gd")
+const Pack := preload("res://flight/airframe/us_pack.gd")
+const SMOKE_LIFE := 1.65
+
+class Shot:
+	var drone: Field.Target
+	var start: float
+	var end: float
+	var origin: Vector3
+	var bend: Vector3
+	var model := Node3D.new()
+	var resolved := false
+	var burst := INF
+
+	func point(t: float) -> Vector3:
+		# Ease off the wing, then bend toward the drone's moving position.
+		var u := clampf(inverse_lerp(start, end, t), 0, 1)
+		var goal := drone.pose(t).origin
+		return origin.lerp(bend, u).lerp(bend.lerp(goal, u), u)
+
+var shots: Array[Shot] = []
+var plume := ImmediateMesh.new()
+var sound := AudioStreamPlayer.new()
+
+func _ready() -> void:
+	var trail := MeshInstance3D.new()
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://flight/gunnery/plume.gdshader")
+	trail.mesh = plume
+	trail.material_override = material
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(trail)
+	add_child(sound)
+
+func reset() -> void:
+	for shot in shots:
+		shot.model.hide()
+		shot.model.queue_free()
+	shots.clear()
+	plume.clear_surfaces()
+	sound.stop()
+
+func pending(target: Field.Target) -> bool:
+	for shot in shots:
+		if shot.drone == target and not shot.resolved:
+			return true
+	return false
+
+func launch(target: Field.Target, t: float, jet: Transform3D, long_range: bool) -> bool:
+	if target.kind != Field.DRONE or target.destroyed <= t or pending(target):
+		return false
+	var shot := Shot.new()
+	shot.drone = target
+	shot.start = t
+	var side := -1 if shots.size() % 2 == 0 else 1
+	shot.origin = jet * Vector3(3.2 * side, -.95, -.8)
+	var distance := shot.origin.distance_to(target.pose(t).origin)
+	shot.end = t + 1.1 + distance / 3000.0
+	shot.bend = shot.origin + jet.basis * Vector3(side * 20, -6, -minf(distance * .4, 540))
+	if Pack.available():
+		shot.model.add_child(Pack.item("AIM120" if long_range else "AIM9X"))
+	shot.model.hide()
+	add_child(shot.model)
+	shots.append(shot)
+	if not sound.stream:
+		sound.stream = _whoosh()
+	sound.play()
+	return true
+
+func advance(rounds: Rounds, field: Field) -> void:
+	for shot in shots:
+		if shot.resolved or rounds.elapsed < shot.end:
+			continue
+		shot.resolved = true
+		if shot.drone.destroyed < INF:
+			continue
+		var id := field.targets.find(shot.drone)
+		var now := rounds.elapsed
+		shot.burst = now
+		for i in shot.drone.armor:
+			if field.strike(id, now):
+				break
+		rounds.hits.append({"surface": "explosion", "time": now, "target_id": id,
+			"position": shot.drone.pose(now).origin, "normal": Vector3.UP,
+			"velocity": shot.point(shot.end) - shot.point(shot.end - .01)})
+	while not shots.is_empty() and rounds.elapsed - shots[0].end > Rounds.RETAIN:
+		shots.pop_front().model.queue_free()
+
+func present(t: float, camera: Camera3D) -> void:
+	if plume.get_surface_count():
+		plume.clear_surfaces()
+	for shot in shots:
+		var flying := t > shot.start and t < shot.end
+		shot.model.visible = flying
+		if t <= shot.start or t >= shot.end + SMOKE_LIFE:
+			continue
+		var age := t - shot.burst
+		if age >= 0 and age < .85:
+			var p := shot.drone.pose(shot.burst).origin
+			var radius := maxf(38, camera.position.distance_to(p) * .027)
+			_billboard(p, camera, radius, age, 3)
+		var head := minf(t, shot.end)
+		var tip := shot.point(head)
+		var direction := shot.point(head - .01).direction_to(tip)
+		if flying and not direction.is_zero_approx():
+			shot.model.look_at_from_position(tip, tip + direction, camera.basis.y)
+			_motor(tip - direction * 1.65, direction, camera, t - shot.start)
+		_trail(shot, t, head, camera)
+
+func _edge(p: Vector3, across: Vector3, v: float, age: float, layer: float) -> void:
+	for edge in 2:
+		plume.surface_set_uv(Vector2(edge, v))
+		plume.surface_set_uv2(Vector2(age, layer))
+		plume.surface_add_vertex(p + (2 * edge - 1) * across)
+
+func _motor(p: Vector3, direction: Vector3, camera: Camera3D, age: float) -> void:
+	# A narrow exhaust jet and a camera-facing bloom, also visible from directly aft.
+	var scale := maxf(1, camera.position.distance_to(p) * .006)
+	var side := direction.cross(camera.position - p).normalized()
+	plume.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	_edge(p, side * .28 * scale, 0, age, 1)
+	_edge(p - direction * 6 * scale, side * .65 * scale, 1, age, 1)
+	plume.surface_end()
+	_billboard(p, camera, scale, age, 2)
+
+func _billboard(p: Vector3, camera: Camera3D, radius: float, age: float, layer: float) -> void:
+	plume.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	_edge(p - camera.basis.y * radius, camera.basis.x * radius, 0, age, layer)
+	_edge(p + camera.basis.y * radius, camera.basis.x * radius, 1, age, layer)
+	plume.surface_end()
+
+func _trail(shot: Shot, t: float, head: float, camera: Camera3D) -> void:
+	var tail := maxf(shot.start, t - SMOKE_LIFE)
+	plume.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 49:
+		var sample_time := lerpf(tail, head, i / 48.0)
+		var p := shot.point(sample_time)
+		var age := (t - sample_time) / SMOKE_LIFE
+		var drift := Vector3(4, 6, 0) * age * age
+		var axis := shot.point(sample_time + .005) - shot.point(sample_time - .005)
+		var across := axis.cross(camera.position - p).normalized()
+		var width := .32 + 6 * age + .00095 * camera.position.distance_to(p)
+		_edge(p + drift, across * width, (sample_time - shot.start) * 32, age, 0)
+	plume.surface_end()
+
+func _whoosh() -> AudioStreamWAV:
+	var clip := AudioStreamWAV.new()
+	clip.format = AudioStreamWAV.FORMAT_16_BITS
+	clip.mix_rate = 22050
+	var data := PackedByteArray()
+	data.resize(clip.mix_rate * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 72
+	var rumble := 0.0
+	for i in clip.mix_rate:
+		var t := float(i) / clip.mix_rate
+		var hiss := rng.randf_range(-1, 1)
+		rumble += (hiss - rumble) * lerpf(.22, .025, t)
+		var pulse := rumble * 1.6 + hiss * .24 * exp(-6 * t) + .28 * sin(490 * t - 180 * t*t)
+		var envelope := smoothstep(0, .012, t) * (1 - smoothstep(.04, 1, t))
+		data.encode_s16(2*i, int(25000 * tanh(pulse) * envelope))
+	clip.data = data
+	return clip

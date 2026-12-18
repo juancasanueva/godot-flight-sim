@@ -12,6 +12,7 @@ var bore: Vector2
 var aim: Vector2
 var ammo := 0
 var available := true
+var missile_label := ""
 var tally := ""
 var hit := false
 var color := Color("50ff70")
@@ -77,16 +78,25 @@ func _project(camera: Camera3D, now: float) -> void:
 func update_sight(game: Node, cannon: Node) -> void:
 	var gun = cannon.rounds
 	ammo = gun.ammo
-	available = cannon.fitted()
+	missile_label = ""
+	if cannon.missile_range > 0:
+		missile_label = "AA-L   9 KM" if cannon.mode == cannon.Weapon.LONG else "AA-S   3 KM"
+	available = not missile_label.is_empty() or cannon.fitted()
 	tally = ""
 	if cannon.training.visible:
 		tally = "RANGE   %02d / %02d" % [cannon.training.score(gun.elapsed), cannon.training.total()]
 	hit = not gun.hits.is_empty() and gun.elapsed - gun.hits.back().time < .16
 	var camera: Camera3D = game.camera
-	if available and cannon.training.visible:
-		targets.update(cannon.training, camera, game.jet.global_position, gun.elapsed, size, _scale_ui())
+	if available and (cannon.training.visible or cannon.missile_range > 0):
+		targets.update(cannon.training, camera, game.jet.global_position, gun.elapsed, size, _scale_ui(),
+			cannon.missile_range, game.jet.visible, .18 if cannon.mode == cannon.Weapon.LONG else .15)
+		if targets.shoot and cannon.missiles.pending(cannon.training.targets[targets.locked]):
+			targets.shoot = false
 	else:
 		targets.clear()
+	if not missile_label.is_empty():
+		queue_redraw()
+		return
 	var point: Vector3 = game.jet.transform * (gun.muzzle + Vector3.FORWARD * 900)
 	bore = Vector2(-100,-100) if camera.is_position_behind(point) else camera.unproject_position(point)
 	_project(camera, gun.elapsed)
@@ -100,14 +110,16 @@ func _draw() -> void:
 	targets.draw(self, color, scale_ui)
 	draw_set_transform(Vector2(32,32)*scale_ui, 0, Vector2.ONE*scale_ui)
 	var label := "GUN    %04d" % ammo if available else "NO PODS"
-	var ink := color if available and ammo else GOLD
+	if not missile_label.is_empty():
+		label = missile_label
+	var ink := color if not missile_label.is_empty() or (available and ammo) else GOLD
 	var font := ThemeDB.fallback_font
 	draw_rect(Rect2(0,0,131,34 if not tally else 62),SHADOW)
 	draw_rect(Rect2(0,0,3,34 if not tally else 62),ink)
 	draw_string(font, Vector2(15,23), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ink)
 	if tally:
 		draw_string(font, Vector2(15,50), tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GOLD)
-	if not available:
+	if not available or not missile_label.is_empty():
 		return
 	var crosshair := (bore - aim) / scale_ui
 	var left := PackedVector2Array()

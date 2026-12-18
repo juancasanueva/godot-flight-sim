@@ -1,5 +1,5 @@
 extends RefCounted
-## Visual designations for the practice range. Never changes the gun or flight path.
+## One designation shared by the gun sight and the drone acquisition ring.
 const RangeField := preload("res://flight/gunnery/range.gd")
 const NAMES := ["BOARD", "SHIP", "DRONE", "TANK"]
 const SHADOW := Color(.012, .045, .032, .9)
@@ -20,10 +20,17 @@ var contacts: Array[Contact] = []
 var _selection: Contact
 var locked: int:
 	get: return _selection.id if _selection else -1
+var ring_center: Vector2
+var radius := 0.0
+var acquired := false
+var shoot := false
 var _manual := false
 var _steps := 0
 
 func clear() -> void:
+	radius = 0.0
+	acquired = false
+	shoot = false
 	contacts.clear()
 	_selection = null
 	_manual = false
@@ -51,11 +58,22 @@ func _project(target: RangeField.Target, camera: Camera3D, screen: Rect2, scale_
 	var extent := Vector2.ONE * LOCK_SIZE * scale_ui
 	return Rect2(point - extent * .5, extent)
 
-func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float, size: Vector2, scale_ui: float) -> void:
+func _inside(contact: Contact) -> bool:
+	return ring_center.distance_to(contact.box.get_center()) <= radius
+
+func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
+		size: Vector2, scale_ui: float, reach := 0.0, chase := false, ring_scale := .15) -> void:
+	# The chase camera looks down at the jet; keep the ring near the forward horizon.
+	ring_center = size * Vector2(.5, .36 if chase else .5)
+	radius = minf(size.x, size.y) * ring_scale if reach > 0 else 0.0
+	acquired = false
+	shoot = false
 	contacts.clear()
 	for i in field.targets.size():
 		var target := field.targets[i]
-		if target.destroyed <= time or not target.visible:
+		if not field.visible or target.destroyed <= time or not target.visible:
+			continue
+		if reach > 0 and target.kind != RangeField.DRONE:
 			continue
 		var box := _project(target, camera, Rect2(Vector2.ZERO, size), scale_ui)
 		if not box.has_area():
@@ -71,26 +89,40 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 			contact.heading = _degrees(-target.global_basis.z)
 		contacts.append(contact)
 	if contacts.is_empty():
-		clear()
+		_selection = null
+		_manual = false
+		_steps = 0
 		return
 	contacts.sort_custom(func(a: Contact, b: Contact): return a.distance < b.distance)
 	var index := 0
 	if _manual:
 		index = contacts.find_custom(func(c: Contact): return c.id == locked)
 		if index == -1:
-			_manual = false
 			index = 0
+			_manual = false
+	if not _manual and reach > 0:
+		index = maxi(0, contacts.find_custom(_inside))
 	if _steps:
 		index = (index + _steps) % contacts.size()
 		_manual = true
 		_steps = 0
 	_selection = contacts[index]
+	acquired = reach > 0 and _inside(_selection)
+	shoot = acquired and _selection.distance <= reach
 
 func draw(hud: Control, ink: Color, scale_ui: float) -> void:
+	hud.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	if radius > 0:
+		for outline in [true, false]:
+			var pen := SHADOW if outline else ink
+			var width := (3.4 if outline else 1.6) * scale_ui
+			hud.draw_arc(ring_center, radius, 0, TAU, 160, pen, width, true)
+			for axis: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+				var mark := ring_center + axis * radius
+				hud.draw_line(mark, mark - axis * 10 * scale_ui, pen, width, true)
 	if not _selection:
 		return
 	var frame := _selection.box
-	hud.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 	var center := frame.get_center()
 	var text := ["LOCK  %s %02d" % [NAMES[_selection.kind], locked + 1],
@@ -109,6 +141,17 @@ func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 		var pen := SHADOW if outline else ink
 		var width := (4.0 if outline else 2.0) * scale_ui
 		hud.draw_rect(frame, pen, false, width, true)
+		if shoot:
+			var r := 10.5 * scale_ui
+			hud.draw_polyline(PackedVector2Array([center + Vector2.UP * r, center + Vector2.RIGHT * r,
+				center + Vector2.DOWN * r, center + Vector2.LEFT * r, center + Vector2.UP * r]), pen, width, true)
+			var top := Vector2(center.x - 46 * scale_ui, frame.position.y - 7 * scale_ui)
+			var font_size := roundi(18 * scale_ui)
+			if outline:
+				hud.draw_rect(Rect2(top + Vector2(9, -18) * scale_ui, Vector2(74, 23) * scale_ui), pen)
+			else:
+				hud.draw_string(ThemeDB.fallback_font, top, "SHOOT", HORIZONTAL_ALIGNMENT_CENTER,
+					92 * scale_ui, font_size, pen)
 		hud.draw_line(edge, joint, pen, width * .75, true)
 	hud.draw_set_transform(label, 0, Vector2.ONE * scale_ui)
 	hud.draw_rect(Rect2(Vector2.ZERO, label_size / scale_ui), Color(SHADOW, .72))

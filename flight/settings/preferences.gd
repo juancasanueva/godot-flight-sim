@@ -8,7 +8,7 @@ const ACTIONS := {
 	KEY_T:"Cycle range target", KEY_Y:"Time lapse", KEY_B:"Weather", KEY_F:"Fog", KEY_K:"Graphics quality",
 	KEY_N:"Airport radio", KEY_M:"Flight map", KEY_O:"Sightseeing", KEY_R:"Retry",
 	KEY_BRACKETLEFT:"Earlier", KEY_BRACKETRIGHT:"Later", KEY_X:"Spotting camera",
-	KEY_Z:"Arm / disarm guns", KEY_U:"Lighting",
+	KEY_Z:"Cycle weapons", KEY_U:"Lighting",
 }
 const QUALITY := ["Performance","Balanced","Ultra"]
 const TARGETS := [0,60,90,120,45,30]

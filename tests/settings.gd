@@ -108,7 +108,8 @@ func test() -> void:
 	key(menu.bound(KEY_Z))
 	game._process(0)
 	check(game.cannon.sight.visible, "Remapped key arms the cannon")
-	key(menu.bound(KEY_Z))
+	for i in 3:
+		key(menu.bound(KEY_Z))
 	game._process(0)
 	check(not game.cannon.sight.visible, "Remapped key disarms the cannon")
 	var perf = game.monitor

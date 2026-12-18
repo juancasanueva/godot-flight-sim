@@ -411,8 +411,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_SPACE, KEY_ENTER, KEY_ESCAPE: toggle()
 		KEY_Z:
 			if state == FLYING:
-				cannon.toggle_arm()
-				cinema.notice("Guns armed" if cannon.armed else "Guns safe")
+				cinema.notice(cannon.cycle_weapon())
 		KEY_T:
 			if state == FLYING and show_hud and not cinema.tracking:
 				cannon.cycle_target()
