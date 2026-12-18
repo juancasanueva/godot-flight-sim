@@ -13,6 +13,100 @@ func ticks(n: int) -> void:
 		game._physics_process(1.0/60)
 	game._process(1.0/60)
 
+func space(pressed: bool, repeat := false) -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_SPACE
+	event.pressed = pressed
+	event.echo = repeat
+	screen.push_input(event, true)
+
+func gun_controls() -> void:
+	var gun = game.cannon.rounds
+	var sight = game.cannon.sight
+	space(true)
+	space(false)
+	ticks(1)
+	check(game.state == game.FLYING and not sight.visible, "Space launches with guns safe and no sight")
+	space(true)
+	trigger(true)
+	ticks(3)
+	check(game.state == game.FLYING and gun.count == 0, "Safe triggers neither fire nor pause")
+	key(KEY_Z)
+	var echo := InputEventKey.new()
+	echo.keycode = KEY_Z
+	echo.pressed = true
+	echo.echo = true
+	screen.push_input(echo, true)
+	space(true,true)
+	ticks(3)
+	check(sight.visible and gun.count == 0, "Arming requires a fresh trigger press")
+	space(false)
+	trigger(false)
+	space(true)
+	ticks(8)
+	var shots: int = gun.count
+	check(shots > 1, "Holding Space fires a burst")
+	trigger(true)
+	space(false)
+	ticks(6)
+	check(gun.count > shots, "Releasing Space leaves the mouse trigger active")
+	trigger(false)
+	shots = gun.count
+	space(true)
+	key(KEY_Z)
+	ticks(4)
+	check(not sight.visible and gun.count == shots, "Disarm cancels held and queued shots")
+	key(KEY_Z)
+	ticks(4)
+	check(sight.visible and gun.count == shots, "Rearming does not resume a burst")
+	space(false)
+	space(true)
+	space(false)
+	ticks(1)
+	check(gun.count > shots, "A short Space tap fires")
+	shots = gun.count
+	ticks(5)
+	check(gun.count == shots, "Space release stops the burst")
+	space(true)
+	key(KEY_ENTER)
+	check(game.state == game.PAUSED, "Enter pauses while armed")
+	key(KEY_ESCAPE)
+	ticks(3)
+	check(game.state == game.FLYING and sight.visible and gun.count == shots, "Resume keeps arm state but releases trigger")
+	space(false)
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_A
+	button.pressed = true
+	game._unhandled_input(button)
+	check(game.state == game.PAUSED, "Gamepad A still pauses instead of firing")
+	button.pressed = false
+	game._unhandled_input(button)
+	space(true)
+	space(false)
+	ticks(3)
+	check(game.state == game.FLYING and gun.count == shots, "Space resumes without firing")
+	for overlay in [KEY_F1, KEY_P, KEY_F2, KEY_L]:
+		space(true)
+		key(overlay)
+		space(false)
+		if overlay == KEY_F2:
+			key(KEY_TAB)
+			space(true)
+			check(game.settings.listening, "Space still selects a keybinding")
+			key(KEY_ESCAPE)
+		else:
+			key(KEY_Z)
+		if overlay == KEY_L:
+			space(true)
+			space(false)
+		else:
+			key(KEY_ESCAPE)
+		ticks(3)
+		check(gun.count == shots and sight.visible, "Overlay consumes gun controls and clears held fire")
+	key(KEY_R)
+	ticks(1)
+	check(not sight.visible and gun.count == 0, "Restart returns to safe")
+
 func test() -> void:
 	screen.size = Vector2i(1600,900)
 	screen.use_taa = true
@@ -22,6 +116,7 @@ func test() -> void:
 	screen.add_child(game)
 	game.set_process(false)
 	game.set_physics_process(false)
+	gun_controls()
 	key(KEY_M)
 	if game.chart.starts.size() != 15 or game.get("cannon") == null:
 		push_error("Missing offshore cannon range and gun")
@@ -34,6 +129,7 @@ func test() -> void:
 	click(game.chart.LAUNCH.get_center())
 	ticks(1)
 	check(game.route == 14 and gun.count == 0, "Launch without accidental fire")
+	key(KEY_Z)
 	var start: Vector3 = game.jet.position
 	trigger(true)
 	ticks(1)
@@ -78,7 +174,7 @@ func test() -> void:
 	key(KEY_L)
 	ticks(3)
 	check(gun.ammo == ammo and range_set.targets[0].fire.visible and range_set.score(gun.elapsed) == 1, "Replay never changes live damage or ammo")
-	for action in [KEY_P, KEY_SPACE, KEY_F1, KEY_M]:
+	for action in [KEY_P, KEY_ENTER, KEY_F1, KEY_M]:
 		trigger(true)
 		key(action)
 		ticks(5)
@@ -91,6 +187,7 @@ func test() -> void:
 	check(not range_set.visible, "Range hidden on ordinary routes")
 	game.plane.position = Vector3(-7800, 115, 10600)
 	game.plane.pitch = -.25
+	key(KEY_Z)
 	trigger(true)
 	ticks(32)
 	trigger(false)
@@ -111,6 +208,7 @@ func test() -> void:
 		game._switch_aircraft("Flagon")
 		var pods = game.jet.get_node("FlagonGunPods")
 		pods.hide()
+		key(KEY_Z)
 		trigger(true)
 		ticks(3)
 		check(gun.count == 0, "No gunfire from removed pods")
@@ -124,6 +222,7 @@ func test() -> void:
 		game.weather.set_hour(23)
 		game.sync_lights()
 		game.profile_view = true
+		key(KEY_Z)
 		trigger(true)
 		ticks(15)
 		await shot("gun-warthog")
@@ -147,6 +246,7 @@ func _rollover() -> void:
 	var board = game.cannon.training.targets[0]
 	check(game.route == 14 and gun.count == 0, "Double click launches without firing")
 	var stopped: Basis = fx.rotor.basis
+	key(KEY_Z)
 	trigger(true)
 	ticks(16)
 	check(fx.rotor.visible and fx.rotor.basis != stopped and fx.lamp.light_energy > 1, "Night rotary burst")
@@ -195,6 +295,7 @@ func _turn(turn: float, fire: bool) -> Vector2:
 	var cannon = game.cannon
 	var jet: Node3D = game.jet
 	cannon.reset("Falcon", false)
+	key(KEY_Z)
 	jet.transform = Transform3D(Basis.IDENTITY, Vector3(0,2000,0))
 	for i in 36:
 		jet.basis = Basis(Vector3.UP, turn * maxf(0, i - 6) / 30)

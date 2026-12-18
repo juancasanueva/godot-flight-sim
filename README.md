@@ -188,7 +188,8 @@ click **Close**, to return to the previous view.
 | F1 / F2 | Controls guide / settings |
 | Shift+F2 | Run the graphics benchmark from the start screen |
 | Tab | Hangar (outside photo mode, replay and menus) · **5** opens Loadout when equipment is installed |
-| Space / Enter / Esc | Start, pause, resume or retry |
+| Enter / Esc | Start, pause, resume or retry |
+| Space outside flight | Start, resume or retry |
 | 1 / 2 / 3 / 4 / 5 | Golden Gate, Downtown, Pacific approach, Above the clouds or Bridge pass |
 | 6 / 7 | SFO departure / approach |
 | 8 / 9 | Alcatraz / Bay Bridge |
@@ -203,7 +204,8 @@ click **Close**, to return to the previous view.
 | W / S | Increase / decrease throttle; the bar below speed shows the setting |
 | C | Cycle close chase, distant chase and unobstructed forward view |
 | V | Toggle a side tracking shot; press again to return to the previous view |
-| Hold left mouse | Fire the cannon in flight |
+| Z | Arm or disarm the guns and show or hide the sight |
+| Hold Space or left mouse | Fire in flight while armed |
 | Right mouse drag | Look around; release to recenter |
 | T | Jump to 07:00, noon, 17:30 or 23:00 PST |
 | Y | Start or stop the continuous four-minute day/night cycle |
@@ -238,8 +240,10 @@ or left/right. Esc returns without restarting. The [activity guide](flight/activ
 explains checkpoint tours, scoring and local records.
 
 **Cannon practice:** Press **M** and double-click **15 · Offshore range**.
-Hold the left mouse button as soon as the flight starts to hit the first
-bullseye. Steer the aircraft, not the mouse. The green circle shows where a
+Every flight starts with guns safe and the sight hidden. Press **Z** to arm,
+then hold **Space** or the **left mouse button** to fire. Press **Z** again
+to disarm. You can rebind **Arm / disarm guns** in **F2 → Keyboard**.
+Steer the aircraft, not the mouse. The green circle shows where a
 round fired half a second ago would be now, without random spread. As you
 turn, the gun cross marks the barrel direction and the tapered funnel shows
 the tracer path. The sight works before you fire and does not lock onto targets.

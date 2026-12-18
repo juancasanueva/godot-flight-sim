@@ -330,6 +330,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if instruments and not profile_view:
 			orbit.x = clampf(orbit.x,-1.92,1.92)
 		orbit.y = clampf(orbit.y + event.relative.y * 0.004, -1.04 if instruments else -0.65, 1.13 if instruments else 1.15)
+	# Handle both edges before filtering key releases. Gamepad A is a
+	# press-only Space shortcut for start/pause, not a held trigger.
+	if event is InputEventKey and event.keycode == KEY_SPACE and not controller \
+			and state == FLYING and not cinema.photo and not cinema.replay:
+		if not event.echo:
+			cannon.trigger(event.pressed, cannon.Trigger.SPACE)
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if cinema.photo and event.keycode not in [KEY_P,KEY_H,KEY_T,KEY_F,KEY_B,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_F11]:
@@ -395,6 +402,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			cinema.station = 0
 			cinema.shot_age = 0
 		KEY_SPACE, KEY_ENTER, KEY_ESCAPE: toggle()
+		KEY_Z:
+			if state == FLYING:
+				cannon.toggle_arm()
+				cinema.notice("Guns armed" if cannon.armed else "Guns safe")
 		KEY_R: start(route, FLYING)
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
 		KEY_0: start(9,FLYING)

@@ -8,6 +8,7 @@ const ACTIONS := {
 	KEY_T:"Lighting", KEY_Y:"Time lapse", KEY_B:"Weather", KEY_F:"Fog", KEY_K:"Graphics quality",
 	KEY_N:"Airport radio", KEY_M:"Flight map", KEY_O:"Sightseeing", KEY_R:"Retry",
 	KEY_BRACKETLEFT:"Earlier", KEY_BRACKETRIGHT:"Later", KEY_X:"Spotting camera",
+	KEY_Z:"Arm / disarm guns",
 }
 const QUALITY := ["Performance","Balanced","Ultra"]
 const TARGETS := [0,60,90,120,45,30]
@@ -73,6 +74,13 @@ func restore() -> void:
 		var candidate := []
 		for code in ACTIONS:
 			var value = bindings.get(str(code),code)
+			# Before the gun switch existed, Z was available for other actions.
+			# Use the vacated shortcut rather than discarding that saved layout.
+			if code == KEY_Z and not bindings.has(str(code)) and candidate.has(KEY_Z):
+				for spare in ACTIONS:
+					if not candidate.has(spare):
+						value = spare
+						break
 			if not (value is float or value is int) or not valid_key(int(value)) or candidate.has(int(value)):
 				candidate.clear()
 				break

@@ -1,5 +1,7 @@
 extends Node3D
 
+enum Trigger { MOUSE, SPACE }
+
 const World := preload("res://flight/gunnery/world.gd")
 var rounds := preload("res://flight/gunnery/rounds.gd").new()
 var flash := preload("res://flight/gunnery/flash.gd").new()
@@ -7,7 +9,8 @@ var impacts := preload("res://flight/gunnery/impacts.gd").new()
 var training := preload("res://flight/gunnery/range.gd").new()
 var lens := preload("res://flight/gunnery/shot_camera.gd").new()
 var sight := preload("res://flight/gunnery/sight.gd").new()
-var held := false
+var armed := false
+var _held := [false, false]
 var tapped := false
 
 func _ready() -> void:
@@ -23,6 +26,7 @@ func _ready() -> void:
 	sight.hide()
 
 func reset(model: String, on_range: bool) -> void:
+	armed = false
 	release()
 	lens.clear()
 	rounds.reset(model)
@@ -36,12 +40,19 @@ func reset(model: String, on_range: bool) -> void:
 func fitted() -> bool:
 	return rounds.model != "Flagon" or get_parent().jet.get_node("FlagonGunPods").visible
 
-func trigger(pressed: bool) -> void:
-	held = pressed
+func toggle_arm() -> void:
+	armed = not armed
+	if not armed:
+		release()
+
+func trigger(pressed: bool, source := Trigger.MOUSE) -> void:
+	if not armed:
+		return
+	_held[source] = pressed
 	tapped = tapped or pressed
 
 func release() -> void:
-	held = false
+	_held.fill(false)
 	tapped = false
 	flash.sound.stop()
 	sight.hide()
@@ -60,7 +71,8 @@ func _trace(a: Vector3, b: Vector3, start: float, end: float) -> Dictionary:
 
 func advance(dt: float, pose: Transform3D, speed: Vector3) -> void:
 	sight.record(rounds, dt, pose, speed)
-	rounds.step(dt, pose, speed, (held or tapped) and fitted(), _trace, training.strike)
+	var firing := armed and (tapped or _held.has(true)) and fitted()
+	rounds.step(dt, pose, speed, firing, _trace, training.strike)
 	tapped = false
 
 func present(game: Node, moving: bool) -> void:
@@ -74,8 +86,8 @@ func present(game: Node, moving: bool) -> void:
 	flash.visible = game.state != game.CRASH or reel.replay
 	flash.rotor.visible = rounds.model == "Warthog" and game.jet.visible
 	flash.present(rounds,t,game.jet.transform,game.camera,inside,game.weather.night_amount,
-		moving and not reel.movie and not reel.scrubbing)
-	sight.visible = live and game.show_hud and not reel.tracking
+		moving and (armed or reel.replay) and not reel.movie and not reel.scrubbing)
+	sight.visible = armed and live and game.show_hud and not reel.tracking
 	if sight.visible:
 		sight.update_sight(game,self)
 	if live and flash.kick > 0 and not reel.tracking:

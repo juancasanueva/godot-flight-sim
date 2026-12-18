@@ -32,7 +32,8 @@ lines end at the actual starts. The chart and score readouts are tested by
 
 Select **15** on the map for a low pass over three floating boards, two
 decommissioned vehicles on pontoons, two crossing vessels and two drones.
-Hold **left mouse** to fire. Amber ticks flash around the green sight on contact. It can
+Press **Z** to arm the guns and show the sight. Hold **Space** or **left mouse**
+to fire. Press **Z** again to disarm. Amber ticks flash around the green sight on contact. It can
 take several hits to destroy a target. A wreck counts once, even if you
 shoot it again. The tally lasts for the sortie, not the logbook.
 

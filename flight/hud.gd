@@ -131,11 +131,12 @@ func _draw() -> void:
 				var cue := "CROSSWIND    %d KT FROM %s" % [absi(knots), "LEFT" if knots > 0 else "RIGHT"]
 				label_at(Vector2(x,y-84),cue,15,CLOUD,true,true)
 		elif game.route == game.RANGE:
-			label_at(Vector2(x,y-112),"OFFSHORE RANGE    /    Hold left mouse to fire    •    R   Reset",17,GOLD,true,true)
+			var guns := "Hold Space or left mouse to fire" if game.cannon.armed else "Z   Arm guns"
+			label_at(Vector2(x,y-112),"OFFSHORE RANGE    /    %s    •    R   Reset" % guns,17,GOLD,true,true)
 		elif game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
 		if game.clock < 10:
-			label_at(Vector2(x,y-48),"F1   Controls      M   Map      I   Cockpit      G   Flyby      L   Replay      P   Photo      Esc   Pause",17,CLOUD,false,true)
+			label_at(Vector2(x,y-48),"F1   Controls     M   Map     I   Cockpit     G   Flyby     Z   Guns     L   Replay     P   Photo     Esc   Pause",17,CLOUD,false,true)
 		return
 
 	for i in 3:

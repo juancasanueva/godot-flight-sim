@@ -72,6 +72,23 @@ func test() -> void:
 	menu.defaults()
 	menu.restore()
 	check(menu.bound(KEY_W) == KEY_Z and menu.metrics and menu.target == 60 and game.weather.day_of_year == 265, "reload preferences")
+	check(menu.bound(KEY_Z) == KEY_W, "Throttle and gun toggle swap without sharing a shortcut")
+	# Older profiles could already have assigned Z to another action.
+	var old_profile = JSON.parse_string(FileAccess.get_file_as_string(menu.path))
+	old_profile.keys.erase(str(KEY_Z))
+	var file := FileAccess.open(menu.path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(old_profile))
+	file.close()
+	menu.defaults()
+	menu.restore()
+	check(menu.bound(KEY_W) == KEY_Z and menu.bound(KEY_A) == KEY_D and menu.bound(KEY_Z) != KEY_Z,
+		"Legacy bindings survive an occupied gun shortcut")
+	key(menu.bound(KEY_Z))
+	game._process(0)
+	check(game.cannon.sight.visible, "Remapped key arms the cannon")
+	key(menu.bound(KEY_Z))
+	game._process(0)
+	check(not game.cannon.sight.visible, "Remapped key disarms the cannon")
 	var perf = game.monitor
 	for i in 12:
 		perf.adapt(32.0)

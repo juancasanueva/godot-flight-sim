@@ -7,7 +7,7 @@ const TEAL := Color("90dedc")
 const KEY_BG := Color("22394b")
 const LINE := Color("324859")
 const FLIGHT := [
-	["Space / Enter / Esc", "Start, pause, resume or retry"],
+	["Enter / Esc", "Start, pause, resume or retry"],
 	["R", "Restart current route"],
 	["A / D   or   ← / →", "Bank left / right"],
 	["↓ / ↑", "Pull up / dive"],
@@ -15,7 +15,8 @@ const FLIGHT := [
 	["W / S", "Throttle up / down"],
 	["W + ↓", "Runway takeoff • Hold W on deck"],
 	["Hold S", "Assist landing and brake"],
-	["Left mouse", "Hold to fire cannon"],
+	["Z", "Arm / disarm guns"],
+	["Space / left mouse", "Hold to fire when armed"],
 ]
 const VIEWS := [
 	["C", "Cycle chase and forward views"],
@@ -75,7 +76,7 @@ const PAD := [
 	["Left stick", "Bank and pitch  •  axes 0, 1"],
 	["Right stick X", "Yaw  •  axis 2"],
 	["RT, RB / LT, LB", "Throttle up / down"],
-	["A / Start", "Same as Space / Esc"],
+	["A / Start", "Start, pause or resume flight"],
 	["B", "Restart route"],
 	["X / Y", "Cycle camera / cockpit"],
 	["Back", "Open or close map"],
@@ -136,7 +137,7 @@ func group(x: float, y: float, title: String, rows: Array) -> void:
 		draw_rect(cap, KEY_BG)
 		label(Vector2(cap.get_center().x-width*0.5,y+54), cap_text, 16, TEAL, true)
 		label(Vector2(x+174,y+54), row[1], 17, Hud.CLOUD)
-		y += 30
+		y += 27 if title == "FLIGHT" else 30
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size), Color("0d1925"))
