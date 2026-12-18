@@ -5,11 +5,15 @@ extends Node3D
 const SEAL := Color("0d131b")
 const STEEL := Color("687d8c")
 const BODY := Color("273440")
+const TrimKit := preload("res://flight/cockpit/trim_kit.gd")
 var screens := ImmediateMesh.new()
 var materials := {}
+var kit: TrimKit
 
 func fit(aircraft: String, displays: ShaderMaterial) -> void:
 	name = aircraft
+	if aircraft in TrimKit.STATIONS:
+		kit = TrimKit.new(aircraft)
 	for s in [-1, 1]:
 		match aircraft:
 			"Falcon", "Barak": _falcon(s)
@@ -28,6 +32,18 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Kurnass": _kurnass(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
+	if kit:
+		var alloy := StandardMaterial3D.new()
+		alloy.vertex_color_use_as_albedo = true
+		alloy.vertex_color_is_srgb = true
+		alloy.metallic = .35
+		alloy.roughness = .4
+		alloy.emission_enabled = true
+		alloy.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		alloy.emission = Color.WHITE
+		alloy.emission_energy_multiplier = .27
+		_part(kit.build(), Vector3.ZERO, alloy).name = "TrimKit"
+		kit = null
 
 func _falcon(s: int) -> void:
 	# Leave the open, stitched brow and three original round dials intact.
@@ -219,7 +235,7 @@ func _widow(s: int) -> void:
 
 func _round(s: int, x: float, y: float, size: float, rim: Color) -> void:
 	_knob(x*s, y, size*.54, rim)
-	_face(s, false, x, y, size)
+	_face(s, false, x, y, size, true)
 
 func _knob(x: float, y: float, r: float, rim: Color) -> void:
 	for i in 2:
@@ -230,6 +246,8 @@ func _knob(x: float, y: float, r: float, rim: Color) -> void:
 		shape.radial_segments = 48 if r > .05 else 16
 		var part := _part(shape, Vector3(x,y,-.601+i*.007), _paint(SEAL if i else rim))
 		part.rotation.x = PI * .5
+	if r < .05:
+		kit.dial_cap(Vector2(x,y), r)
 
 func _box(x: float, y: float, z: float, w: float, h: float, d: float, tint: Color, tilt := 0.0) -> void:
 	var shape := BoxMesh.new()
@@ -257,9 +275,10 @@ func _part(shape: Mesh, position3: Vector3, paint: Material) -> MeshInstance3D:
 	add_child(part)
 	return part
 
-func _face(s: int, auxiliary: bool, x: float, y: float, width: float) -> void:
+func _face(s: int, auxiliary: bool, x: float, y: float, width: float, round_face := false) -> void:
 	var center := Vector2(512+s*430,194) if auxiliary else Vector2(512+s*240,162)
 	var size := Vector2(148,125) if auxiliary else Vector2(190,196)
+	kit.bezel(Vector2(s*x, y), width, width*size.y/size.x, round_face)
 	screens.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for corner in [Vector2(-1,-1), Vector2(-1,1), Vector2(1,-1), Vector2(1,1)]:
 		var offset: Vector2 = corner * size * .5
