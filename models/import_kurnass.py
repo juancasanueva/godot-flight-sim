@@ -19,7 +19,7 @@ OUTPUT = MODELS / "local" / "kurnass.glb"
 ALIGN = Matrix(((-1, 0, 0, 0), (0, -1, 0, 0), (0, 0, 1, .80), (0, 0, 0, 1)))
 GEAR = Matrix(((0, .1, 0, 0), (.1, 0, 0, .50), (0, 0, -.1, 0), (0, 0, 0, 1)))
 HINGES = {
-    "NoseGear": (0, 6.27, -.40), "NoseDoor": (.21, 5.12, -.37),
+    "NoseGear": (0, 6.27, -.40), "NoseDoor": (.23, 5.12, -.235),
     "PortGear": (-2.61, -.85, -.10), "PortDoor": (-2.67, -.85, -.09),
     "StarboardGear": (2.61, -.85, -.10), "StarboardDoor": (2.67, -.85, -.09),
 }
@@ -151,7 +151,8 @@ def landing_gear(groups, donor):
                 elif suffix == "Gear":
                     v.co.z += shift * min(1, max(0, (-v.co.z - .94) / .23))
                 elif not side:
-                    v.co.z -= .21
+                    # Seat the long edge just inside the sloping nose well.
+                    v.co.z -= .06
                 else:
                     v.co.z += .10
 

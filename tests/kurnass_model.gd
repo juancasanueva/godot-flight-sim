@@ -78,5 +78,16 @@ func _initialize() -> void:
 			and wheel.position.distance_to(AXLES[leg]) < .002
 			and absf((wheel.transform * wheel.get_aabb()).position.y + 2.0) < .002,
 			leg + " donor gear, independent door and grounded wheel")
+	# The nose well slopes up toward the tail. Both ends of the deployed
+	# donor door must meet the Kurnass skin, not just its pivot.
+	var door := jet.get_node("NoseDoor") as MeshInstance3D
+	var edge := door.transform * door.mesh.get_faces()
+	for rim in [Vector2(-5.99, -.25), Vector2(-4.25, -.23)]:
+		var top := -INF
+		for v in edge:
+			if absf(v.z - rim.x) < .02:
+				top = maxf(top, v.y)
+		check(top >= rim.y and top <= rim.y + .025, "Nose door meets well at %.2f" % rim.x)
+	check(door.position.distance_to(Vector3(.23, -.235, -5.12)) < .01, "Nose hinge on well rim")
 	jet.free()
 	quit(1 if failed else 0)
