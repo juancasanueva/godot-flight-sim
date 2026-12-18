@@ -157,11 +157,12 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
 - **Performance overlay** shows FPS, measured viewport GPU time and current
   render scale. A dash means timing is unavailable. Stick sensitivity
   adjusts bank, pitch and yaw without changing keyboard response.
-- **Flight controls** defaults to **Rate-based**. Hold the arrow keys or
-  A/D to change pitch or bank. Release to hold that angle; a banked plane
-  keeps turning. Pitch follows the aircraft: in a right bank, **↓** pulls
-  up and tightens the right turn, while **↑** pushes the nose down and
-  counters the turn. Hold the opposite key until level. Choose **Auto-level**
+- **Flight controls** defaults to **Rate-based**. Hold **← / →** or **A / D**
+  for a full roll. From level flight, hold **↓** to pull through a loop
+  or **↑** to push through an outside loop. Start high: **4** puts you
+  above the clouds. Release to hold your attitude, even inverted.
+  A held bank keeps turning. Pitch follows the wings, so in a right bank
+  **↓** tightens the turn. Hold the opposite key to level out. Choose **Auto-level**
   to return to level flight on release. This setting affects the keyboard,
   not the analog stick or landing assists.
 - **Sun date** changes seasonal lighting in fixed Pacific Standard Time.

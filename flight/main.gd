@@ -78,9 +78,7 @@ var sway := Vector2.ZERO
 var orbit := Vector2.ZERO
 var clock := 0.0
 var dragging := false
-var camera_yaw := 0.0
-var camera_pitch := 0.0
-var camera_bank := 0.0
+var chase_frame := Basis.IDENTITY
 var clearance := 0.0
 
 func _ready() -> void:
@@ -171,9 +169,7 @@ func start(index: int, mode := READY) -> void:
 	lens_speed = 0.0
 	camera_surge = 0.0
 	last_speed = plane.speed
-	camera_yaw = plane.yaw
-	camera_pitch = 0
-	camera_bank = 0
+	chase_frame = plane.attitude(.27)
 	orbit = Vector2.ZERO
 	clock = 0
 	view = 0
@@ -624,9 +620,7 @@ func move_camera(dt: float) -> void:
 		var kick := clampf((plane.speed-last_speed)*.045,-.62,.62)
 		camera_surge = clampf(camera_surge*exp(-dt*5.2)+kick,-.62,.62)
 		last_speed = plane.speed
-	camera_yaw = lerp_angle(camera_yaw, plane.yaw, lag)
-	camera_pitch = lerpf(camera_pitch, plane.pitch, lag)
-	camera_bank = lerpf(camera_bank, plane.roll * 0.27, lag)
+	chase_frame = chase_frame.slerp(plane.attitude(.27), lag).orthonormalized()
 	if not dragging:
 		orbit = orbit.lerp(Vector2.ZERO, lag)
 	var inside := instruments and not profile_view
@@ -639,7 +633,7 @@ func move_camera(dt: float) -> void:
 		turn += angle + 0.10 * sin(clock * 0.14)
 	if profile_view:
 		turn += 1.49
-	var frame := Basis.from_euler(Vector3(camera_pitch, camera_yaw, camera_bank))
+	var frame := chase_frame
 	var offset := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, -orbit.y)
 	var behind := Vector3(0, 6.6, 23.8) if view == 0 else Vector3(0, 12, 35)
 	if showcase:
@@ -650,7 +644,7 @@ func move_camera(dt: float) -> void:
 	# Smooth the lens and lateral displacement independently from attitude:
 	# the camera catches up more slowly than a change in bank.
 	lens_speed = lerpf(lens_speed, rush, 1.0-exp(-dt*3.2))
-	var drift := Vector2(plane.roll * 1.48, (plane.pitch-camera_pitch)*4.0)
+	var drift := Vector2(plane.view_bank() * 1.48, -plane.attitude().z.dot(frame.y)*4.0)
 	sway = sway.lerp(drift, 1.0-exp(-dt*2.7))
 	var phase := clock*41 + 1.8*sin(clock*3.7)
 	var vibration := Vector2(sin(phase)+0.4*sin(clock*76.0),sin(phase*1.29))

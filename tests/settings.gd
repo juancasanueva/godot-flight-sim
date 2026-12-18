@@ -135,9 +135,10 @@ func flight_controls(menu: Control) -> void:
 	fly(14, [KEY_DOWN])
 	var climb: float = game.plane.pitch
 	fly(30)
-	check(climb > .05 and game.plane.pitch == climb and game.plane.roll == bank, "Pitch and bank hold independently")
+	check(climb > .05 and game.plane.pitch == climb and absf(game.plane.roll - bank) < .01, "Pitch and bank hold after a pull")
 	banked_pitch()
 	manual_flight()
+	aerobatics()
 	game.start(3, game.FLYING)
 	fly(15, [KEY_RIGHT, KEY_UP])
 	var held := angles()
@@ -191,12 +192,12 @@ func banked_pitch() -> void:
 			fly(15, [pitch_key])
 			var pull := level_pull if pitch_key == KEY_DOWN else -level_pull
 			var extra_turn: float = game.plane.yaw - coasting
-			check(is_equal_approx(game.plane.pitch, pull * cos(bank)), "Bank reduces vertical pitch")
+			check(absf(sin(game.plane.pitch) - sin(pull) * cos(bank)) < .00001, "Bank reduces vertical pitch")
 			check(absf(extra_turn - pull * sin(bank)) < .001, "Pitch turns toward the bank, dive away")
 			var held := angles()
 			fly(15)
-			check(angles() == held and game.plane.roll == bank, "Release holds bank and new pitch")
-			check(is_equal_approx(game.plane.yaw - coasting - extra_turn, normal_turn),
+			check(angles() == held, "Release holds bank and new pitch")
+			check(absf(game.plane.yaw - coasting - extra_turn - normal_turn) < .001,
 				"Release stops extra turn")
 
 func manual_flight() -> void:
@@ -216,18 +217,13 @@ func manual_flight() -> void:
 	check(angles().length() < 0.00001, "Equal opposite input levels both axes")
 	game.start(3, game.FLYING)
 	fly(30,both,120)
-	check(angles().is_equal_approx(diagonal), "Same press at 120 Hz")
-	# At full bank most of the pitch input goes into turning, not diving.
-	fly(210,both)
-	var limits := angles()
-	fly(8,both)
-	fly(10)
-	check(angles() == limits and limits.is_equal_approx(Vector2(-1.36,-.77)), "Both limits hold without overshoot")
+	check(angles().distance_to(diagonal) < .00001, "Same press at 120 Hz")
+	var held_bank := angles().x
 	game.pad.axes[JOY_AXIS_LEFT_Y] = .8
 	fly(50)
 	game.pad.axes.clear()
 	fly(180)
-	check(angles().x == limits.x and absf(angles().y) < .01, "Pad centers only pitch")
+	check(angles().x == held_bank and absf(angles().y) < .01, "Pad centers only pitch")
 	game.start(3,game.FLYING)
 	game.pad.axes[JOY_AXIS_LEFT_X] = -.7
 	fly(20, [KEY_RIGHT])
@@ -246,3 +242,32 @@ func manual_flight() -> void:
 		var takeover := angles()
 		fly(20)
 		check(not guide.assist and takeover == angles(), "Arrows cancel assist and hold on route %s" % route)
+
+func aerobatics() -> void:
+	for code in [KEY_LEFT, KEY_RIGHT, KEY_DOWN, KEY_UP]:
+		game.start(3, game.FLYING)
+		var rolling: bool = code in [KEY_LEFT, KEY_RIGHT]
+		var half := 120 if rolling else 247 # Half-turn plus input easing at 60 Hz.
+		var start: Basis = game.plane.attitude()
+		var height: float = game.plane.position.y
+		game.move_camera(0)
+		var jump := 0.0
+		for leg in 2:
+			for tick in half:
+				var before: Basis = game.camera.basis
+				fly(1, [code])
+				game.move_camera(1.0 / 60)
+				jump = maxf(jump, before.y.angle_to(game.camera.basis.y))
+				if tick == half / 2 and not rolling:
+					var direction := 1 if code == KEY_DOWN else -1
+					check(-game.plane.attitude().z.y * direction * (1-2*leg) > .99, "Loop passes vertical")
+			if leg == 0:
+				var inverted: Basis = game.plane.attitude()
+				check(inverted.y.y < -.99, "Half maneuver reaches inverted flight")
+				check(inverted.z.dot(start.z) * (1 if rolling else -1) > .99, "Roll holds course; loop reverses it")
+				fly(12)
+				check(game.plane.attitude().y.y < -.99, "Release holds inverted flight")
+		check(game.state == game.FLYING and game.plane.attitude().y.y > .99, "Full maneuver returns upright")
+		check(game.plane.attitude().z.dot(start.z) > .99, "Full maneuver restores heading")
+		check(absf(game.plane.position.y - height) < 10, "Maneuver restores altitude")
+		check(jump < .06, "Chase camera stays continuous through inversion")

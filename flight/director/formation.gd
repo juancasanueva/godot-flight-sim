@@ -18,9 +18,7 @@ func leave_shot(game: Node) -> void:
 	shot = -1
 	game.cinema.tracking = false
 	# Chase smoothing has been idle during tracking. Resume looking forward.
-	game.camera_yaw = game.plane.yaw
-	game.camera_pitch = game.plane.pitch
-	game.camera_bank = game.plane.roll * .27
+	game.chase_frame = game.plane.attitude(.27)
 
 
 func clear(game: Node) -> void:
@@ -69,7 +67,7 @@ func advance(game: Node, dt: float) -> void:
 
 func frame(game: Node, dt: float) -> void:
 	age += dt
-	rig.frame(game.camera, game.jet.transform, wingmen.jets, game.bay, shot, age)
+	rig.frame(game.camera, game.jet.transform, wingmen.jets, game.bay, shot, age, game.plane.attitude(.35))
 	game.cinema.focus_lens(game.camera, game.camera.position.distance_to(game.jet.position))
 
 

@@ -5,7 +5,14 @@ const SHOTS := ["High chase", "Head-on", "Wing sweep", "Overhead"]
 const FILL := 0.86
 const AIRFRAME := AABB(Vector3(-10,-4,-11), Vector3(20,8,22))
 
-func frame(camera: Camera3D, leader: Transform3D, jets: Array[Node3D], bay: Node3D, shot: int, age: float) -> void:
+# Standalone shots have no flight history to carry the horizon through a loop.
+func _shot_basis(leader: Basis) -> Basis:
+	var attitude := leader.get_euler()
+	attitude.z *= .35
+	return Basis.from_euler(attitude)
+
+func frame(camera: Camera3D, leader: Transform3D, jets: Array[Node3D], bay: Node3D,
+		shot: int, age: float, reference := _shot_basis(leader.basis)) -> void:
 	var sweep := sin(age*0.16)
 	var rise := sin(age*0.21)
 	var azimuth := 0.47 - 0.14*sweep
@@ -21,9 +28,7 @@ func frame(camera: Camera3D, leader: Transform3D, jets: Array[Node3D], bay: Node
 			azimuth = -0.22 + 0.28*sweep
 			elevation = 1.28 + 0.11*rise
 
-	var attitude := leader.basis.get_euler()
-	attitude.z *= 0.35
-	var arm := Basis.from_euler(attitude) * Basis(Vector3.UP,azimuth) * Basis(Vector3.RIGHT,-elevation)
+	var arm := reference * Basis(Vector3.UP,azimuth) * Basis(Vector3.RIGHT,-elevation)
 	var size := camera.get_viewport().get_visible_rect().size
 	var aspect := size.x / size.y
 	var slope := tan(deg_to_rad(17.0)) / minf(aspect,1.0)

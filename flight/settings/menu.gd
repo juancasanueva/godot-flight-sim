@@ -210,7 +210,7 @@ func _draw() -> void:
 	if not keyboard and focus == 9:
 		hint = "2× renders four times the pixels. Use J in photo mode."
 	if not keyboard and focus == FLIGHT_CONTROLS:
-		hint = "Release keys to hold bank and pitch. Use opposite keys to level out." if rate_based else "Release keys to return to level flight automatically."
+		hint = "Hold arrows for full rolls and loops. Release to hold your attitude." if rate_based else "Release keys to return to level flight automatically."
 	if keyboard:
 		hint = "Click an action or press Enter to rebind.   Tab   Flight & graphics      Home   Reset all"
 	label(Vector2(50,750),hint if message.is_empty() else message,17,INFO if message.is_empty() else GOLD)

@@ -183,13 +183,14 @@ func _playback() -> void:
 				escort = escort.interpolate_with(next.escorts[slot], fposmod(sample,1))
 			escort_poses.append(escort)
 	var pose := history[i].lerp(history[j],fposmod(sample,1))
-	var angles := attitudes[i].lerp(attitudes[j],fposmod(sample,1))
+	var a := attitudes[i]
+	var b := attitudes[j]
+	var from := Basis.from_euler(Vector3(a.x, a.y, a.z))
+	var to := Basis.from_euler(Vector3(b.x, b.y, b.z))
 	proxy.position = Vector3(pose.x,pose.y,pose.z)
 	proxy.speed = pose.w
-	proxy.pitch = angles.x
-	proxy.yaw = lerp_angle(attitudes[i].y,attitudes[j].y,fposmod(sample,1))
-	proxy.roll = angles.z
-	proxy.throttle = angles.w
+	proxy.set_attitude(from.slerp(to, fposmod(sample,1)))
+	proxy.throttle = lerpf(a.w, b.w, fposmod(sample,1))
 
 func advance(dt: float) -> void:
 	hint_time -= dt
