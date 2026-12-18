@@ -32,6 +32,7 @@ var audio := preload("res://flight/pilot/soundscape.gd").new()
 var book := preload("res://flight/activity/logbook.gd").new()
 var beacon := preload("res://flight/activity/beacon.gd").new()
 var chart := preload("res://flight/activity/chart.gd").new()
+var missions := preload("res://flight/missions/director.gd").new()
 var presentation := preload("res://sky/immersion/presentation.gd").new()
 var life := preload("res://scenery/life/world.gd").new()
 var plane := preload("res://flight/motion.gd").new()
@@ -115,6 +116,7 @@ func _ready() -> void:
 	add_child(hud)
 	add_child(cannon)
 	add_child(mouse_aim)
+	add_child(missions)
 	add_child(chart)
 	add_child(controls)
 	add_child(presentation)
@@ -136,7 +138,7 @@ func _ready() -> void:
 		benchmark = Benchmark.new()
 		benchmark.begin(self,true)
 
-func start(index: int, mode := READY) -> void:
+func start(index: int, mode := READY, mission := -1) -> void:
 	panel.switches.reset(index == RANGE)
 	if cinema.replay:
 		cinema.leave(self)
@@ -156,7 +158,10 @@ func start(index: int, mode := READY) -> void:
 		weather.set_hour(17.65)
 		weather.set_weather(1)
 		sync_lights()
-	if index in [LAUNCH, RECOVERY]:
+	missions.reset()
+	if mission >= 0:
+		missions.begin(mission)
+	elif index in [LAUNCH, RECOVERY]:
 		deck.start(plane, index == RECOVERY)
 	elif index == CUSTOM:
 		plane.spawn(chart.custom,chart.heading)
@@ -187,7 +192,7 @@ func toggle() -> void:
 	match state:
 		READY, PAUSED: state = FLYING
 		FLYING: state = PAUSED
-		_: start(route, FLYING)
+		_: start(route, FLYING, missions.id)
 
 func _exit_tree() -> void:
 	if cinema.movie:
@@ -196,6 +201,7 @@ func _exit_tree() -> void:
 	Input.joy_connection_changed.disconnect(pad.connection)
 
 func prepare_overlay() -> void:
+	missions.board.hide()
 	panel.suspend()
 	cannon.release()
 	cinema.cancel_capture()
@@ -246,6 +252,8 @@ func _leave_hangar(launch: bool) -> void:
 	loadout = hangar.loadout
 	if hangar.effects.trim.airframe != effects.trim.airframe:
 		_switch_aircraft(hangar.effects.trim.airframe)
+		if missions.id >= 0:
+			missions.launch(missions.id)
 	loadout.apply(jet)
 	var masks := loadout.masks
 	if not fleet.remember_artwork(masks.Strike, masks.Tomcat, masks.Flanker, masks):
@@ -290,6 +298,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_switch_view(true)
 			return
 		hangar.handle(event)
+		return
+	if missions.board.modal:
+		missions.board.handle(event)
 		return
 	if settings.visible:
 		settings.handle(event)
@@ -350,6 +361,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and state != FLYING and not cinema.photo and not cinema.replay:
 			if hud.visible and hud.hangar_rect.has_point(event.position):
 				_open_hangar()
+			elif hud.visible and hud.missions_rect.has_point(event.position):
+				missions.open()
 			elif hud.visible and hud.settings_rect.has_point(event.position):
 				prepare_overlay()
 				settings.open()
@@ -410,9 +423,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				formation.command(self, event.keycode, event.shift_pressed)
 				move_camera(0)
 		KEY_TAB: _open_hangar()
+		KEY_F3: missions.open()
 		KEY_M:
-			prepare_overlay()
-			chart.open()
+			if event.shift_pressed:
+				missions.open()
+			else:
+				prepare_overlay()
+				chart.open()
 		KEY_P:
 			cannon.release()
 			cinema.cancel_capture()
@@ -447,7 +464,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_T:
 			if state == FLYING and show_hud and not cinema.tracking:
 				cannon.cycle_target()
-		KEY_R: start(route, FLYING)
+		KEY_R: start(route, FLYING, missions.id)
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
 		KEY_0: start(9,FLYING)
 		KEY_O: start(11 if route == 10 else 10,FLYING)
@@ -519,7 +536,7 @@ func held(key: Key) -> float:
 	return float(Input.is_physical_key_pressed(settings.bound(key)))
 
 func _physics_process(dt: float) -> void:
-	if panel.switches.cold:
+	if panel.switches.cold or missions.board.modal:
 		return
 	if benchmark or state != FLYING or (hangar and hangar.visible) or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
 		return
@@ -547,6 +564,8 @@ func _physics_process(dt: float) -> void:
 	deck.contact(plane, previous)
 	carrier.advance(deck, plane.position, dt)
 	place_jet()
+	if missions.id in [0, 1]:
+		missions.combat.advance(self, dt)
 	cannon.advance(dt,jet.transform,(plane.position-previous)/dt)
 	formation.advance(self, dt)
 	cinema.record(plane,self)
@@ -569,6 +588,7 @@ func _physics_process(dt: float) -> void:
 		book.advance(plane,runway,dt)
 	elif not formation.wingmen.jets.is_empty():
 		formation.clear(self)
+	missions.advance(dt)
 
 func place_jet() -> void:
 	var p := plane.position
@@ -594,7 +614,7 @@ func _process(dt: float) -> void:
 	if hangar and hangar.visible:
 		hangar.advance(dt)
 		return
-	if chart.visible or controls.visible or settings.visible:
+	if missions.board.modal or chart.visible or controls.visible or settings.visible:
 		return
 	sync_lights()
 	var playing := cinema.replay
@@ -644,6 +664,7 @@ func _process(dt: float) -> void:
 	beacon.visible = show_hud and not cinema.replay and not cinema.photo and not cinema.tracking
 	if beacon.visible:
 		beacon.refresh(book,camera.position)
+	missions.present()
 	hud.queue_redraw()
 
 func move_camera(dt: float) -> void:

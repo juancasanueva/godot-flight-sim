@@ -57,6 +57,7 @@ const WORLD := [
 	["F", "Toggle fog bank"],
 ]
 const DISPLAY := [
+	["F3 / Shift + M", "Missions and medals"],
 	["F1", "Show or hide this guide"],
 	["K", "Cycle graphics quality"],
 	["N", "Toggle airport radio"],
@@ -140,7 +141,7 @@ func group(x: float, y: float, title: String, rows: Array) -> void:
 		draw_rect(cap, KEY_BG)
 		label(Vector2(cap.get_center().x-width*0.5,y+54), cap_text, 16, TEAL, true)
 		label(Vector2(x+174,y+54), row[1], 17, Hud.CLOUD)
-		y += 22 if title == "FLIGHT" else (26 if title == "STARTING LOCATIONS" else 30)
+		y += 22 if title == "FLIGHT" else (25 if title in ["STARTING LOCATIONS", "DISPLAY & AUDIO"] else 30)
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size), Color("0d1925"))

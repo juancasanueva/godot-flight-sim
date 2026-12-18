@@ -7,6 +7,7 @@ var font := ThemeDB.fallback_font
 var heavy := FontVariation.new()
 var fly_rect := Rect2()
 var hangar_rect := Rect2()
+var missions_rect := Rect2()
 var controls_rect := Rect2()
 var settings_rect := Rect2()
 var fade := GradientTexture2D.new()
@@ -131,13 +132,15 @@ func _draw() -> void:
 			if knots != 0:
 				var cue := "CROSSWIND    %d KT FROM %s" % [absi(knots), "LEFT" if knots > 0 else "RIGHT"]
 				label_at(Vector2(x,y-84),cue,15,CLOUD,true,true)
-		elif game.route == game.RANGE:
+		elif game.route == game.RANGE and game.missions.id < 0:
 			if game.cannon.rounds.elapsed < 4.0:
 				var guns := "Space / left mouse   Fire    •    T   Next target" if game.cannon.armed else "Z   Cycle weapons"
 				label_at(Vector2(x,y-112),"SF BAY RANGE    /    %s    •    R   Reset" % guns,17,GOLD,true,true)
 		elif game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
-		if game.clock < 10:
+		if game.missions.id >= 0 and game.clock < 6:
+			label_at(Vector2(x,y-48),game.settings.hints("Shift + M   Missions      R   Retry      Esc   Pause"),17,CLOUD,false,true)
+		elif game.clock < 10:
 			label_at(Vector2(x,y-48),"F1   Controls     M   Map     I   Cockpit     G   Flyby     Z   Weapons     L   Replay     P   Photo     Esc   Pause",17,CLOUD,false,true)
 		return
 
@@ -146,20 +149,34 @@ func _draw() -> void:
 		draw_line(a,a+Vector2(12,-22),GOLD,7,true)
 	label_at(Vector2(pad+52,60),"BAY  FLIGHT",23,CLOUD,true)
 	var airframe: String = game.effects.trim.aircraft_label
-	label_at(Vector2(size.x-pad-235,58),airframe + "    /    FREE FLIGHT",17,CLOUD,true)
+	var activity: String = "FREE FLIGHT" if game.missions.id < 0 else "TRAINING"
+	label_at(Vector2(size.x-pad-235,58),airframe + "    /    " + activity,17,CLOUD,true)
 	if game.state == game.READY:
 		label_at(Vector2(size.x-pad-210,86),"Shift + F2    Benchmark",16,CLOUD)
 	var contact := "Water impact" if game.state == game.CRASH and game.impact.water else "Ground contact"
 	var titles := [game.STARTS[game.route][2],"","Flight paused",contact,"Flight area limit"]
-	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    CUSTOM" if game.route == game.CUSTOM else "SAN FRANCISCO    /    %02d   —   %02d" % [game.route+1,game.CUSTOM],17,GOLD,true)
+	var location := "SAN FRANCISCO    /    CUSTOM" if game.route == game.CUSTOM else "SAN FRANCISCO    /    %02d   —   %02d" % [game.route+1,game.CUSTOM]
+	if game.missions.id >= 0:
+		location = game.missions.board.TITLES[game.missions.id].to_upper()
+	label_at(Vector2(pad,y-155),location,17,GOLD,true)
 	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)
-	label_at(Vector2(pad,y-35),"M   Flight map      0   Dusk landing      O   Tours      I   Cockpit      U   Light",17)
+	var shortcuts := "M   Flight map      0   Dusk landing      O   Tours      I   Cockpit      U   Light"
+	if size.x < 1400:
+		shortcuts = "M   Map      O   Tours      I   Cockpit" if size.x > 1080 else ""
+	label_at(Vector2(pad,y-35),game.settings.hints(shortcuts),17)
 	fly_rect = Rect2(size.x-pad-222,y-139,222,64)
 	draw_rect(fly_rect,Color.WHITE if fly_rect.has_point(get_local_mouse_position()) else GOLD)
 	var verb := "FLY" if game.state == game.READY else ("RESUME" if game.state == game.PAUSED else "RETRY")
 	label_at(fly_rect.position+Vector2(22,41),verb,21,INK,true)
 	draw_rect(Rect2(fly_rect.position+Vector2(128,17),Vector2(74,30)),INK,false,1.5)
 	label_at(fly_rect.position+Vector2(165,38),"SPACE",14,INK,true,true)
+
+	missions_rect = Rect2(fly_rect.position - Vector2(235,0),fly_rect.size)
+	var hot := missions_rect.has_point(get_local_mouse_position())
+	draw_rect(missions_rect, INK if hot else Color("101b26bf"))
+	draw_rect(missions_rect, GOLD, false, 1.5)
+	var shortcut := "Shift + M" if KEY_F3 in game.settings.keys else "F3"
+	label_at(missions_rect.get_center()+Vector2(0,7),game.settings.hints(shortcut)+"    Missions",19,GOLD,true,true)
 
 	controls_rect = Rect2(size.x-pad-222,y-65,222,44)
 	var hover := controls_rect.has_point(get_local_mouse_position())

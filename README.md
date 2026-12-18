@@ -27,6 +27,26 @@ For a guided start at SFO, press **Shift+6** and click **BATT**, **AVIO**,
 then **START**. Wait for **IDLE**, then click **BRAKE** to release it.
 Press **6** instead to skip the checklist.
 
+## Training missions
+
+Click **Missions** on the start screen or press **F3**. **Shift+M** also
+opens the board if you have reassigned F3. Choose a briefing with **↑/↓**,
+then press **Enter** to fly your current aircraft. All four are unlocked.
+
+| Mission | Objective |
+| --- | --- |
+| Breakaway | Intercept three drones that turn away from your jet and incoming missiles. Long-range missiles start selected. |
+| Iron Valley | Destroy four tanks on land with Mavericks. Wait for **SHOOT**, then tap **Space**. **T** cycles targets. |
+| Guardian | Escort the commuter for 60 seconds. Spend at least 40 seconds within 550 m as it turns across the Bay. |
+| Ravine Marin | Fly through eight gates in order, crossing each below 120 m above the valley floor. |
+
+The briefing lists medal thresholds. The live display shows your objective and
+time remaining. **R** retries the sortie. Opening the mission board pauses the
+flight; **Esc** returns without launching. Changing aircraft restarts the mission.
+After a flight, choose **Retry**, **Missions** or **Free flight**. The game saves
+your best bronze, silver or gold medal per mission locally in `user://bay-medals`.
+Free flight, sightseeing and the SF Bay range are still available without a timer.
+
 ## Graphics benchmark
 
 Press **Shift+F2** on the start screen. The benchmark flies the Golden Gate,
@@ -220,6 +240,7 @@ click **Close**, to return to the previous view.
 | Space outside flight | Start, resume or retry |
 | 1 / 2 / 3 / 4 / 5 | Golden Gate, Downtown, Pacific approach, Above the clouds or Bridge pass |
 | 6 / 7 | SFO departure / approach |
+| F3 / Shift + M | Mission briefings and medals |
 | Shift + 6 | Start cold at SFO, including from the hangar |
 | 8 / 9 | Alcatraz / Bay Bridge |
 | 0 | Start Rain at dusk, the SFO landing challenge |

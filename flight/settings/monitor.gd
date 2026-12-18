@@ -72,7 +72,7 @@ func adapt(ms: float) -> void:
 func _process(dt: float) -> void:
 	var game := get_parent()
 	var clean: bool = game.cinema.shutter > 0 or game.cinema.movie != null \
-		or game.chart.visible or game.controls.visible or game.settings.visible
+		or game.chart.visible or game.controls.visible or game.settings.visible or game.missions.board.modal
 	visible = game.settings.metrics and not clean
 	if not enabled or clean:
 		if gpu_ms > 0:
