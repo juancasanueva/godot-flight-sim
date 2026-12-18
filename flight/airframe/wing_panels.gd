@@ -86,10 +86,11 @@ func fit(body: MeshInstance3D, airframe: String) -> void:
 				_split(wing)
 	elif model in HINGES:
 		_split(body)
-		if model == "Barak":
+		if model in ["Barak", "Kurnass"]:
 			# The internal spars are exported in a separate mesh in body space.
 			# Attach only those islands, not the nearby fixed fin hardware.
-			var details := body.get_node_or_null("../BarakDetails") as MeshInstance3D
+			var path := "../BarakDetails" if model == "Barak" else "../KurnassDeck"
+			var details := body.get_node_or_null(path) as MeshInstance3D
 			var stabilators := {}
 			for panel in panels:
 				if panel.kind == "Stabilator":
@@ -371,7 +372,9 @@ func _identify(box: AABB) -> String:
 	if model == "Kurnass":
 		if box.position.z > 7.1 and box.size.y > 1.5:
 			return "Rudder"
-		if box.position.z > 5.5 and inner > .22 and outer < 2.61 and box.size.x > 2:
+		# The skin and long spars span the tail. The short ribs and leading-edge
+		# fittings start outboard of the fixed root fairing (|x| < 0.39 m).
+		if box.position.z > 5.5 and inner > .22 and outer < 2.61 and (box.size.x > 2 or inner > .4):
 			return "Stabilator"
 		if box.position.z > 1.5 and box.end.z > 3 and box.size.x > 1.3 and outer < 4:
 			return "Aileron" if inner > 2.5 else "Flap"

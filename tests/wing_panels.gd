@@ -45,6 +45,9 @@ func exercise(model: String) -> void:
 	if model == "Barak":
 		total += triangles(jet.get_node("BarakDetails").mesh)
 		original_spars = surface_faces(jet.get_node("BarakDetails").mesh, 7)
+	elif model == "Kurnass":
+		total += triangles(jet.get_node("KurnassDeck").mesh)
+		original_spars = surface_faces(jet.get_node("KurnassDeck").mesh, 3)
 	elif model == "Felon":
 		total += triangles(jet.get_node("FelonTailLens").mesh)
 	var fx := preload("res://flight/effects.gd").new()
@@ -68,9 +71,10 @@ func exercise(model: String) -> void:
 			var tail := body.get_node_or_null(side + "Stabilator") as MeshInstance3D
 			var flap := body.get_node_or_null(side + "Flap") as MeshInstance3D
 			var spoiler := body.get_node_or_null(side + "Spoiler") as MeshInstance3D
-			check(tail and triangles(tail.mesh) == 1010 and tail.rotation.x < -.07, side + ": anhedral stabilator")
+			check(tail and tail.rotation.x < -.07, side + ": anhedral stabilator")
 			check(flap and triangles(flap.mesh) == 258, side + ": complete F-4E flap")
 			check(spoiler and triangles(spoiler.mesh) == 840, side + ": spoiler moves without fixed brackets")
+		kurnass_tail(body, trim, original_spars)
 	elif model == "Widow":
 		check(trim.finish.get_shader_parameter("rigid_tail") == true, "No shader deflection of the V-tail")
 		for side in ["Port", "Starboard"]:
@@ -132,6 +136,8 @@ func exercise(model: String) -> void:
 	var count := triangles(body.mesh)
 	if model == "Barak":
 		count += triangles(jet.get_node("BarakDetails").mesh)
+	elif model == "Kurnass":
+		count += triangles(jet.get_node("KurnassDeck").mesh)
 	for child in body.find_children("*", "MeshInstance3D", true, false):
 		count += triangles(child.mesh)
 	check(count == total, model + ": every original triangle drawn once")
@@ -213,6 +219,27 @@ func surface_faces(mesh: Mesh, surface: int) -> Dictionary:
 	for i in range(0, indices.size(), 3):
 		faces[[points[indices[i]], points[indices[i+1]], points[indices[i+2]]]] = true
 	return faces
+
+
+func kurnass_tail(body: MeshInstance3D, trim: Node3D, original: Dictionary) -> void:
+	var deck := body.get_node("../KurnassDeck") as MeshInstance3D
+	var fixed := drawn_points(deck.mesh)
+	for side in ["Port", "Starboard"]:
+		var tail := body.get_node(side + "Stabilator") as MeshInstance3D
+		# Painted skin and nine separate leading-edge fittings, plus the internal frame.
+		check(tail.mesh.surface_get_array_index_len(0) == (1010 + 9 * 14) * 3,
+			side + ": all F-4E leading-edge fittings follow the tail")
+		check(tail.mesh.get_surface_count() == 2, side + ": F-4E internal frame attached")
+		if tail.mesh.get_surface_count() != 2:
+			continue
+		var frame := surface_faces(tail.mesh, 1)
+		check(frame.size() == 414, side + ": all F-4E ribs and spars")
+		for face in frame:
+			check(original.has(face) and not fixed.has(face[0]) and (face[0].x < 0) == (side == "Port"),
+				side + ": frame removed from fixed deck and attached on the correct side")
+		for pitch in [-.6, .6]:
+			trim.pose(pitch, 0)
+			check(tail.rotation.x * pitch < -.15, side + ": complete F-4E tail pitches both ways")
 
 
 func barak_tail(body: MeshInstance3D, trim: Node3D, original: Dictionary) -> void:
