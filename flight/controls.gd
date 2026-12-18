@@ -17,6 +17,7 @@ const FLIGHT := [
 	["Hold S", "Assist landing and brake"],
 	["Z", "Arm / disarm guns"],
 	["Space / left mouse", "Hold to fire when armed"],
+	["T", "Next range target when armed"],
 ]
 const VIEWS := [
 	["C", "Cycle chase and forward views"],
@@ -48,7 +49,7 @@ const REPLAY := [
 	["J / Esc", "Export movie / cancel export"],
 ]
 const WORLD := [
-	["T", "Cycle lighting presets"],
+	["U", "Cycle lighting presets"],
 	["Y", "Toggle time lapse"],
 	["[ / ]", "Move time back / ahead 15 min"],
 	["B", "Cycle fair, rain and storm"],
@@ -60,7 +61,7 @@ const DISPLAY := [
 	["N", "Toggle airport radio"],
 	["F11", "Toggle fullscreen"],
 	["F2", "Settings and keybindings"],
-	["Tab", "Hangar: ←/→ jet • 5 kit • U crew • Y fold"],
+	["Tab", "Hangar: ←/→ jet • 5 kit • U: crew • Y fold"],
 	["Shift + F2", "Benchmark on start screen"],
 ]
 const MAP := [
@@ -137,7 +138,7 @@ func group(x: float, y: float, title: String, rows: Array) -> void:
 		draw_rect(cap, KEY_BG)
 		label(Vector2(cap.get_center().x-width*0.5,y+54), cap_text, 16, TEAL, true)
 		label(Vector2(x+174,y+54), row[1], 17, Hud.CLOUD)
-		y += 27 if title == "FLIGHT" else 30
+		y += 24 if title == "FLIGHT" else 30
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size), Color("0d1925"))

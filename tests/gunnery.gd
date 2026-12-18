@@ -107,6 +107,55 @@ func gun_controls() -> void:
 	ticks(1)
 	check(not sight.visible and gun.count == 0, "Restart returns to safe")
 
+func targeting() -> void:
+	var sight = game.cannon.sight
+	var display = sight.targets
+	game._process(0)
+	check(display.locked == 0 and display.contacts.size() == 9, "Acquire nearest board on arm")
+	var board = display.contacts.front()
+	check(absf(board.distance - 997) < 2 and board.bearing == 0 and board.heading == -1,
+		"Stationary target shows aircraft range and north bearing, not a heading")
+	var light: int = game.sun_preset
+	key(KEY_T)
+	game._process(0)
+	check(display.locked == 1 and game.sun_preset == light, "T selects the next target, not lighting")
+	var ship = display.contacts[1]
+	check(ship.heading > 90 and ship.heading < 120, "Moving vessel shows heading")
+	key(KEY_U)
+	game._process(0)
+	check(game.sun_preset != light and display.locked == 1, "U changes lighting and retains manual lock")
+	for i in 8:
+		key(KEY_T)
+		game._process(0)
+		check(display.locked == display.contacts[(i+2)%9].id, "T advances exactly one target")
+	check(display.locked == 0, "Cycle wraps to the nearest")
+	key(KEY_T)
+	game._process(0)
+	var pose: Transform3D = game.camera.global_transform
+	game.camera.rotate_y(PI)
+	sight.update_sight(game, game.cannon)
+	check(display.locked == -1 and display.contacts.is_empty(), "Contacts behind the camera are excluded")
+	game.camera.global_transform = pose
+	game._process(0)
+	check(display.locked == 0, "Reacquire nearest after losing sight")
+	key(KEY_T)
+	game._process(0)
+	key(KEY_Z)
+	check(display.locked == -1 and not sight.visible, "Disarm clears target data")
+	light = game.sun_preset
+	key(KEY_U)
+	check(game.sun_preset != light, "U changes lighting with guns safe")
+	key(KEY_P)
+	light = game.sun_preset
+	key(KEY_T)
+	check(game.sun_preset == light, "T does not change photo lighting")
+	key(KEY_U)
+	check(game.sun_preset != light, "U controls photo lighting")
+	key(KEY_P)
+	key(KEY_Z)
+	game._process(0)
+	check(display.locked == 0, "Re-arm reacquires the closest target")
+
 func test() -> void:
 	screen.size = Vector2i(1600,900)
 	screen.use_taa = true
@@ -129,7 +178,13 @@ func test() -> void:
 	click(game.chart.LAUNCH.get_center())
 	ticks(1)
 	check(game.route == 14 and gun.count == 0, "Launch without accidental fire")
+	var safe_light: int = game.sun_preset
+	key(KEY_T)
+	game._process(0)
+	check(not game.cannon.sight.visible and game.sun_preset == safe_light,
+		"Safe T neither selects a target nor changes lighting")
 	key(KEY_Z)
+	targeting()
 	var start: Vector3 = game.jet.position
 	trigger(true)
 	ticks(1)
@@ -148,6 +203,8 @@ func test() -> void:
 	var ammo: int = gun.ammo
 	ticks(64)
 	check(ammo == gun.ammo and range_set.score(gun.elapsed) == 1, "Release stops firing; rounds destroy the board")
+	check(game.cannon.sight.targets.locked == 1 and game.cannon.sight.targets.contacts.size() == 8,
+		"Destroyed target drops out and the nearest survivor locks")
 	check(game.cannon.impacts.visible, "Explosion and impacts")
 	check(first.hit.surface == "metal" and first.hit.target_id == 0 and gun.hits[2].surface == "explosion",
 		"Impacts progress from metal to destruction")

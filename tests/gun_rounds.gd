@@ -64,6 +64,7 @@ func test() -> void:
 	check(gun.ammo == 0 and gun.first > 0 and gun.count == capacity, "Reuse pool while preserving the replay window")
 	if DisplayServer.get_name() != "headless":
 		await empty_sight()
+		await single_lock()
 	print("Cannon rounds: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 
@@ -83,3 +84,36 @@ func empty_sight() -> void:
 		await RenderingServer.frame_post_draw
 		var center := screen.get_texture().get_image().get_pixel(220,100)
 		check((center.g > .8 and center.a > .8) == available, "Empty guns retain the green sight; missing pods do not")
+
+func single_lock() -> void:
+	# Render two separated contacts without scenery behind the HUD.
+	screen.size = Vector2i(800, 450)
+	var camera := Camera3D.new()
+	screen.add_child(camera)
+	var field := preload("res://flight/gunnery/range.gd").new()
+	root.add_child(field)
+	field.hide()
+	for x in [-500, 500]:
+		var target := field.Target.new()
+		target.mesh = BoxMesh.new()
+		target.position = Vector3(x, -200, -1000 if x < 0 else -1100)
+		field.add_child(target)
+		target.add_child(target.fire)
+		target.fire.add_child(target.glow)
+		field.targets.append(target)
+	var sight := preload("res://flight/gunnery/sight.gd").new()
+	screen.add_child(sight)
+	for id in 2:
+		sight.targets.update(field, camera, Vector3.ZERO, 0, screen.size, .85)
+		sight.queue_redraw()
+		await RenderingServer.frame_post_draw
+		var image := screen.get_texture().get_image()
+		check(sight.targets.contacts.size() == 2, "Both targets are eligible")
+		for contact in sight.targets.contacts:
+			var center := Vector2i(contact.box.get_center())
+			var visible := false
+			for y in range(center.y + 5, center.y + 17):
+				var pixel := image.get_pixel(center.x, y)
+				visible = visible or (pixel.g > .5 and pixel.a > .3)
+			check(visible == (contact.id == id), "Only the locked target has a green box")
+		sight.targets.cycle()

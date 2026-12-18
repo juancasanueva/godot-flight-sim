@@ -206,9 +206,10 @@ click **Close**, to return to the previous view.
 | C | Cycle close chase, distant chase and unobstructed forward view |
 | V | Toggle a side tracking shot; press again to return to the previous view |
 | Z | Arm or disarm the guns and show or hide the sight |
+| T | Cycle visible targets with guns armed on the Offshore range |
 | Hold Space or left mouse | Fire in flight while armed |
 | Right mouse drag | Look around; release to recenter |
-| T | Jump to 07:00, noon, 17:30 or 23:00 PST |
+| U | Jump to 07:00, noon, 17:30 or 23:00 PST |
 | Y | Start or stop the continuous four-minute day/night cycle |
 | [ / ] | Step the clock back / forward 15 minutes and stop the cycle |
 | B | Switch between fair skies, rain and thunderstorms (flashing lightning) |
@@ -247,7 +248,13 @@ to disarm. You can rebind **Arm / disarm guns** in **F2 → Keyboard**.
 Steer the aircraft, not the mouse. The green circle shows where a
 round fired half a second ago would be now, without random spread. As you
 turn, the gun cross marks the barrel direction and the tapered funnel shows
-the tracer path. The sight works before you fire and does not lock onto targets.
+the tracer path. The sight works before you fire.
+
+On the range, a single green box marks the closest live target in view
+and shows its range and bearing. Moving targets also show their heading.
+Press **T** to move the box to the next target or **U** to change lighting. A manual lock stays
+until the target leaves view or is destroyed. The lock does not aim the gun.
+
 The upper left shows remaining rounds and targets destroyed. Each aircraft
 starts with ten belts of ammunition. At zero, the counter turns amber and
 the green sight stays visible while armed. **R** restarts the route and
@@ -305,7 +312,7 @@ cancels the export and returns to the replay. See the [camera guide](flight/dire
 for resolution and size limits.
 
 For a clean profile shot, start route **4**, press **Space**, then **V** and
-**H**. Change the sun with **T**. The lighting presets use the same cloud
+**H**. Change the sun with **U**. The lighting presets use the same cloud
 field for the sky, the view down through gaps, and broad shadows on the
 hills and Pacific.
 
@@ -368,7 +375,7 @@ BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/sc
 ```
 
 To inspect the new views, use **5** for the low pass, **F** to compare clear
-air, or **2** then **T** three times from sunrise for night. Use **I** to see
+air, or **2** then **U** three times from sunrise for night. Use **I** to see
 the gauges. To run the additional checks and fixed-route benchmark:
 
 ```sh

@@ -339,7 +339,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if cinema.photo and event.keycode not in [KEY_P,KEY_H,KEY_T,KEY_F,KEY_B,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_F11]:
+	if cinema.photo and event.keycode not in [KEY_P,KEY_H,KEY_U,KEY_F,KEY_B,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_F11]:
 		match event.keycode:
 			KEY_ESCAPE:
 				cinema.photo = false
@@ -406,6 +406,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if state == FLYING:
 				cannon.toggle_arm()
 				cinema.notice("Guns armed" if cannon.armed else "Guns safe")
+		KEY_T:
+			if state == FLYING and show_hud and not cinema.tracking:
+				cannon.cycle_target()
 		KEY_R: start(route, FLYING)
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: start(event.keycode - KEY_1, FLYING if state == FLYING else READY)
 		KEY_0: start(9,FLYING)
@@ -434,7 +437,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_H:
 			show_hud = not show_hud
 			move_camera(0)
-		KEY_T:
+		KEY_U:
 			sun_preset = (sun_preset + 1) % HOURS.size()
 			weather.set_hour(HOURS[sun_preset])
 			sync_lights()

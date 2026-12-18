@@ -18,10 +18,10 @@ func test() -> void:
 	await shot("span")
 	key(KEY_7)
 	for i in 3:
-		key(KEY_T)
+		key(KEY_U)
 	await shot("approach_night")
 	check(game.airport.lights.visible and game.effects.gear_down,"approach lights and gear")
-	key(KEY_T)
+	key(KEY_U)
 	key(KEY_5)
 	key(KEY_H)
 	key(KEY_I)

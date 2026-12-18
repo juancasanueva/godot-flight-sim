@@ -5,10 +5,10 @@ const ACTIONS := {
 	KEY_A:"Bank left", KEY_D:"Bank right", KEY_W:"Throttle up", KEY_S:"Throttle down / brake",
 	KEY_Q:"Yaw left", KEY_E:"Yaw right", KEY_C:"Cycle view", KEY_I:"Cockpit", KEY_V:"Side view",
 	KEY_G:"Flyby", KEY_H:"Instruments", KEY_L:"Replay", KEY_P:"Photo mode", KEY_J:"Save photo or replay",
-	KEY_T:"Lighting", KEY_Y:"Time lapse", KEY_B:"Weather", KEY_F:"Fog", KEY_K:"Graphics quality",
+	KEY_T:"Cycle range target", KEY_Y:"Time lapse", KEY_B:"Weather", KEY_F:"Fog", KEY_K:"Graphics quality",
 	KEY_N:"Airport radio", KEY_M:"Flight map", KEY_O:"Sightseeing", KEY_R:"Retry",
 	KEY_BRACKETLEFT:"Earlier", KEY_BRACKETRIGHT:"Later", KEY_X:"Spotting camera",
-	KEY_Z:"Arm / disarm guns",
+	KEY_Z:"Arm / disarm guns", KEY_U:"Lighting",
 }
 const QUALITY := ["Performance","Balanced","Ultra"]
 const TARGETS := [0,60,90,120,45,30]
@@ -74,9 +74,9 @@ func restore() -> void:
 		var candidate := []
 		for code in ACTIONS:
 			var value = bindings.get(str(code),code)
-			# Before the gun switch existed, Z was available for other actions.
-			# Use the vacated shortcut rather than discarding that saved layout.
-			if code == KEY_Z and not bindings.has(str(code)) and candidate.has(KEY_Z):
+			# New shortcuts may already be occupied in older profiles.
+			# Use the vacated key rather than discarding the saved layout.
+			if code in [KEY_Z, KEY_U] and not bindings.has(str(code)) and candidate.has(code):
 				for spare in ACTIONS:
 					if not candidate.has(spare):
 						value = spare
@@ -87,7 +87,22 @@ func restore() -> void:
 			candidate.append(int(value))
 		if not candidate.is_empty():
 			keys = candidate
+			if not data.has("key_layout"):
+				_restore_light_and_target(bindings.has(str(KEY_U)))
 	apply()
+
+func _restore_light_and_target(had_target: bool) -> void:
+	# Unversioned profiles stored lighting under T and, if present, targets under U.
+	var light := bound(KEY_T)
+	var cycle := bound(KEY_U)
+	if light == KEY_T and (not had_target or cycle == KEY_U):
+		return
+	assign(ACTIONS.keys().find(KEY_U), light)
+	# Adopt each new default only when free and not explicitly remapped.
+	if (not had_target or cycle == KEY_U) and not keys.has(KEY_T):
+		assign(ACTIONS.keys().find(KEY_T), KEY_T)
+	if light == KEY_T and not keys.has(KEY_U):
+		assign(ACTIONS.keys().find(KEY_U), KEY_U)
 
 func save() -> bool:
 	var bindings := {}
@@ -96,7 +111,7 @@ func save() -> bool:
 	var file := FileAccess.open(path,FileAccess.WRITE)
 	if not file:
 		return false
-	var ok := file.store_string(JSON.stringify({"options":values,"keys":bindings}))
+	var ok := file.store_string(JSON.stringify({"options":values,"keys":bindings,"key_layout":2}))
 	file.close()
 	return ok
 

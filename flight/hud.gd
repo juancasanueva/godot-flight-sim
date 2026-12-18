@@ -131,7 +131,7 @@ func _draw() -> void:
 				var cue := "CROSSWIND    %d KT FROM %s" % [absi(knots), "LEFT" if knots > 0 else "RIGHT"]
 				label_at(Vector2(x,y-84),cue,15,CLOUD,true,true)
 		elif game.route == game.RANGE:
-			var guns := "Hold Space or left mouse to fire" if game.cannon.armed else "Z   Arm guns"
+			var guns := "Space / left mouse   Fire    •    T   Next target" if game.cannon.armed else "Z   Arm guns"
 			label_at(Vector2(x,y-112),"OFFSHORE RANGE    /    %s    •    R   Reset" % guns,17,GOLD,true,true)
 		elif game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
@@ -151,7 +151,7 @@ func _draw() -> void:
 	var titles := [game.STARTS[game.route][2],"","Flight paused",contact,"Flight area limit"]
 	label_at(Vector2(pad,y-155),"SAN FRANCISCO    /    CUSTOM" if game.route == game.CUSTOM else "SAN FRANCISCO    /    %02d   —   %02d" % [game.route+1,game.CUSTOM],17,GOLD,true)
 	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)
-	label_at(Vector2(pad,y-35),"M   Flight map      0   Dusk landing      O   Tours      I   Cockpit      T   Light",17)
+	label_at(Vector2(pad,y-35),"M   Flight map      0   Dusk landing      O   Tours      I   Cockpit      U   Light",17)
 	fly_rect = Rect2(size.x-pad-222,y-139,222,64)
 	draw_rect(fly_rect,Color.WHITE if fly_rect.has_point(get_local_mouse_position()) else GOLD)
 	var verb := "FLY" if game.state == game.READY else ("RESUME" if game.state == game.PAUSED else "RETRY")

@@ -73,9 +73,13 @@ func test() -> void:
 	menu.restore()
 	check(menu.bound(KEY_W) == KEY_Z and menu.metrics and menu.target == 60 and game.weather.day_of_year == 265, "reload preferences")
 	check(menu.bound(KEY_Z) == KEY_W, "Throttle and gun toggle swap without sharing a shortcut")
-	# Older profiles could already have assigned Z to another action.
+	# Pre-target profiles could already have reassigned lighting and used Z or U.
 	var old_profile = JSON.parse_string(FileAccess.get_file_as_string(menu.path))
+	old_profile.erase("key_layout")
 	old_profile.keys.erase(str(KEY_Z))
+	old_profile.keys.erase(str(KEY_U))
+	old_profile.keys[str(KEY_T)] = KEY_F3
+	old_profile.keys[str(KEY_B)] = KEY_U
 	var file := FileAccess.open(menu.path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(old_profile))
 	file.close()
@@ -83,6 +87,24 @@ func test() -> void:
 	menu.restore()
 	check(menu.bound(KEY_W) == KEY_Z and menu.bound(KEY_A) == KEY_D and menu.bound(KEY_Z) != KEY_Z,
 		"Legacy bindings survive an occupied gun shortcut")
+	check(menu.bound(KEY_B) == KEY_U and menu.bound(KEY_U) != KEY_U,
+		"An existing weather shortcut survives the lighting swap")
+	check(menu.bound(KEY_U) == KEY_F3 and menu.bound(KEY_T) == KEY_T,
+		"A custom lighting shortcut stays with lighting, leaving T for target cycling")
+	old_profile.keys[str(KEY_U)] = KEY_F4
+	old_profile.keys[str(KEY_B)] = KEY_B
+	file = FileAccess.open(menu.path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(old_profile))
+	file.close()
+	menu.defaults()
+	menu.restore()
+	check(menu.bound(KEY_U) == KEY_F3 and menu.bound(KEY_T) == KEY_F4,
+		"Custom lighting and target keys retain their actions after the default swap")
+	check(menu.save(), "Save the updated keyboard layout")
+	menu.defaults()
+	menu.restore()
+	check(menu.bound(KEY_U) == KEY_F3 and menu.bound(KEY_T) == KEY_F4,
+		"Reloading does not swap the two actions a second time")
 	key(menu.bound(KEY_Z))
 	game._process(0)
 	check(game.cannon.sight.visible, "Remapped key arms the cannon")

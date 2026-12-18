@@ -15,6 +15,7 @@ var available := true
 var tally := ""
 var hit := false
 var color := Color("50ff70")
+var targets := preload("res://flight/gunnery/target_lock.gd").new()
 const SHADOW := Color(.018,.056,.075,.82)
 const GOLD := Color("ffd188")
 
@@ -25,6 +26,7 @@ func _ready() -> void:
 func reset() -> void:
 	samples.clear()
 	path.clear()
+	targets.clear()
 
 func record(gun: Rounds, dt: float, pose: Transform3D, speed: Vector3) -> void:
 	# Match a shot emitted at the beginning of this physics step. Keep sampling
@@ -81,13 +83,21 @@ func update_sight(game: Node, cannon: Node) -> void:
 		tally = "RANGE   %02d / %02d" % [cannon.training.score(gun.elapsed), cannon.training.total()]
 	hit = not gun.hits.is_empty() and gun.elapsed - gun.hits.back().time < .16
 	var camera: Camera3D = game.camera
+	if available and cannon.training.visible:
+		targets.update(cannon.training, camera, game.jet.global_position, gun.elapsed, size, _scale_ui())
+	else:
+		targets.clear()
 	var point: Vector3 = game.jet.transform * (gun.muzzle + Vector3.FORWARD * 900)
 	bore = Vector2(-100,-100) if camera.is_position_behind(point) else camera.unproject_position(point)
 	_project(camera, gun.elapsed)
 	queue_redraw()
 
+func _scale_ui() -> float:
+	return clampf(size.y / 900, .85, 1.65)
+
 func _draw() -> void:
-	var scale_ui := clampf(size.y / 900, .85, 1.65)
+	var scale_ui := _scale_ui()
+	targets.draw(self, color, scale_ui)
 	draw_set_transform(Vector2(32,32)*scale_ui, 0, Vector2.ONE*scale_ui)
 	var label := "GUN    %04d" % ammo if available else "NO PODS"
 	var ink := color if available and ammo else GOLD

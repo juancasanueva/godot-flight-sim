@@ -14,7 +14,7 @@ func test() -> void:
 	screen.add_child(game)
 	game.set_physics_process(false)
 	key(KEY_3)
-	key(KEY_T)
+	key(KEY_U)
 	game.settings.values[1] = 9
 	game.settings.values[2] = 1
 	game.monitor.configure()

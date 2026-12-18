@@ -12,7 +12,7 @@ func test() -> void:
 	key(KEY_V)
 	check(game.jet.visible and not game.panel.visible, "profile overrides cockpit")
 	key(KEY_V)
-	key(KEY_T)
+	key(KEY_U)
 	await shot("cockpit")
 	check(game.sun_preset == 0 and not game.jet.visible, "restore cockpit and dawn")
 	key(KEY_I)

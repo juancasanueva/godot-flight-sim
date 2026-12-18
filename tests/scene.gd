@@ -47,7 +47,7 @@ func test() -> void:
 	key(scene, KEY_C)
 	await process_frame
 	check(not scene.jet.visible,"forward view")
-	key(scene,KEY_T)
+	key(scene,KEY_U)
 	check(scene.sun_preset == 1, "lighting preset")
 	scene.plane.position.y = 3600
 	for j in 8:
@@ -64,7 +64,7 @@ func test() -> void:
 	key(scene, KEY_H)
 	key(scene, KEY_V)
 	check(not scene.jet.visible, "return to forward view")
-	key(scene, KEY_T)
+	key(scene, KEY_U)
 	key(scene, KEY_3)
 	for j in 8:
 		await process_frame

@@ -28,7 +28,7 @@ func shot(label: String) -> void:
 
 func test() -> void:
 	await lighting()
-	key(KEY_T)
+	key(KEY_U)
 	check(game.sun_preset == 0 and game.bay.facades.get_shader_parameter("night") == 0.0, "daylight restored")
 	quit(1 if failed else 0)
 
@@ -53,7 +53,7 @@ func lighting() -> void:
 	key(KEY_F)
 	key(KEY_2)
 	for i in 3:
-		key(KEY_T)
+		key(KEY_U)
 	check(game.sun_preset == 3 and env.adjustment_enabled, "night grade")
 	var field = game.bay.ground.get_shader_parameter("field")
 	check(field != null and game.bay.street.get_shader_parameter("field") == field,

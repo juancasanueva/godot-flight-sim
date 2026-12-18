@@ -43,7 +43,12 @@ func fitted() -> bool:
 func toggle_arm() -> void:
 	armed = not armed
 	if not armed:
+		sight.targets.clear()
 		release()
+
+func cycle_target() -> void:
+	if armed and training.visible and fitted():
+		sight.targets.cycle()
 
 func trigger(pressed: bool, source := Trigger.MOUSE) -> void:
 	if not armed:
