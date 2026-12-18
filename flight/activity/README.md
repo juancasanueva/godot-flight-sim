@@ -27,3 +27,18 @@ and right arrows to change the heading in 5° steps.
 The map uses the bundled aerial imagery and relief, north up. Marker leader
 lines end at the actual starts. The chart and score readouts are tested by
 `godot --headless -s tests/chart.gd` and `godot --headless -s tests/activity.gd`.
+
+## Offshore range
+
+Select **15** on the map for a low pass over three floating boards, two
+decommissioned vehicles on pontoons, two crossing vessels and two drones.
+Hold **left mouse** to fire. Watch the sight flash amber on contact. It can
+take several hits to destroy a target. A wreck counts once, even if you
+shoot it again. The tally lasts for the sortie, not the logbook.
+
+Press **R** to try another pass. Changing aircraft also resets the range.
+Rewinding a replay restores the appearance of the targets at that instant
+without changing your live tally or ammunition.
+
+Run `godot --headless -s tests/gunnery.gd` for the map-to-replay check.
+The focused checks are `tests/gun_*.gd`.

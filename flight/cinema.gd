@@ -24,6 +24,7 @@ var history: Array[Vector4] = []
 var attitudes: Array[Vector4] = []
 var cursor := 0
 var play_time := 0.0
+var gun_time := 0.0
 var shot_age := 0.0
 var anchor := Vector3.ZERO
 var take := 0
@@ -168,6 +169,8 @@ func _playback() -> void:
 	var sample := (edit.original_time(play_time) if edit else play_time)*tick_rate
 	var i := (cursor+floori(sample)) % history.size()
 	current = frames[i]
+	if current:
+		gun_time = current.gun_time + fposmod(sample,1)/tick_rate
 	var j := (i+1) % history.size()
 	# Match the leader's sub-tick motion without blending across a join
 	# or dismissal. Never write interpolated positions into the recording.

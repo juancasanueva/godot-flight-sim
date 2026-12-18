@@ -17,7 +17,7 @@ const INK := Color("0d1925")
 const OFFSETS := [Vector2(7,-36),Vector2(-20,-26),Vector2(4,-37),Vector2(-32,14),
 	Vector2(-44,15),Vector2(8,-55),Vector2(-39,-28),Vector2(37,-8),
 	Vector2(41,-18),Vector2(44,-10),Vector2(-13,63),Vector2(-54,9),
-	Vector2(39,-16),Vector2(37,13)]
+	Vector2(39,-16),Vector2(37,13),Vector2(39,-12)]
 const FLY_BUTTON := -2
 var surface := ColorRect.new()
 var selected := 0
@@ -80,7 +80,7 @@ func pin(index: int) -> Vector2:
 	return location(starts[index])+OFFSETS[index]
 
 func row(i: int) -> Rect2:
-	return Rect2(1022,141+i*34,538,33)
+	return Rect2(1022,141+i*32,538,31)
 
 func hit(p: Vector2) -> int:
 	var game := get_parent()
@@ -233,7 +233,9 @@ func _draw() -> void:
 		label(baseline,"%02d"%(i+1),15,col,true)
 		label(baseline+Vector2(52,0),game.STARTS[i][2],19,GOLD if chosen else WHITE,chosen)
 		var kind := "TOUR" if i >= 10 else ("LANDING" if i in [6,9] else "FREE FLIGHT")
-		if i >= game.LAUNCH:
+		if i == game.RANGE:
+			kind = "GUN TRAINING"
+		elif i >= game.LAUNCH:
 			kind = "CATAPULT" if i == game.LAUNCH else "ARRESTED"
 		var tag: String = {6:"Arrival",9:"Dusk",10:"Strait",11:"Peninsula"}.get(i,"")
 		if book.best.has(tag):

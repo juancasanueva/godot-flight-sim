@@ -10,7 +10,7 @@ func test() -> void:
 	screen.add_child(game)
 	game.set_physics_process(false)
 	key(KEY_M)
-	if game.chart.starts.size() != 14:
+	if game.chart.starts.size() != game.CUSTOM:
 		push_error("Missing launch and recovery starts on the map")
 		quit(1)
 		return

@@ -195,6 +195,7 @@ click **Close**, to return to the previous view.
 | W / S | Increase / decrease throttle; the bar below speed shows the setting |
 | C | Cycle close chase, distant chase and unobstructed forward view |
 | V | Toggle a side tracking shot; press again to return to the previous view |
+| Hold left mouse | Fire the cannon in flight |
 | Right mouse drag | Look around; release to recenter |
 | T | Jump to 07:00, noon, 17:30 or 23:00 PST |
 | Y | Start or stop the continuous four-minute day/night cycle |
@@ -208,6 +209,7 @@ click **Close**, to return to the previous view.
 | Period (.) | Cycle four formation shots, then return to your own view without dismissing the wingmen |
 | X | Cycle two fixed spotting cameras and return to flight |
 | L / Shift+L | Replay the last 20 seconds / watch automatic highlights; L or Esc returns to flight |
+| G in replay | Cycle through round, impact and regular replay cameras |
 | J in replay | Export the whole replay or highlights at the selected speed; Esc cancels |
 | P | Enter or leave photo mode; Esc also returns |
 | Tab in photo mode | Switch between orbit and drone |
@@ -226,6 +228,18 @@ The field also accepts gentle manual touchdowns. See [SFO](scenery/airport/READM
 undimmed map to place an airborne start. Adjust the heading with the wheel
 or left/right. Esc returns without restarting. The [activity guide](flight/activity/README.md)
 explains checkpoint tours, scoring and local records.
+
+**Cannon practice:** Press **M** and double-click **15 · Offshore range**.
+Hold the left mouse button as soon as the flight starts to hit the first
+bullseye. Steer the aircraft, not the mouse. The sight is a forward reference,
+not a hit prediction: rounds inherit motion, spread, slow down and drop.
+The upper left shows remaining rounds and targets destroyed. **R** restarts
+the route and refills the gun. The Su-15TM needs its gun pods fitted.
+
+Fire on other routes for water, terrain, building and metal impact effects.
+Only [range targets](flight/activity/README.md#offshore-range) take damage.
+Press **L**, then **G** to follow a recorded round at quarter speed; press
+**G** again for an impact, then again to return to the replay director.
 
 **Aircraft carrier:** Press **M** and double-click **13 · Carrier launch**
 or **14 · Carrier approach** west of the Golden Gate. These arcade routes

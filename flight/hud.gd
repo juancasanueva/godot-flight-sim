@@ -78,6 +78,8 @@ func _draw() -> void:
 			bar.size.x *= mode.play_time / mode.duration()
 			draw_rect(bar,GOLD)
 			draw_circle(Vector2(bar.end.x,bar.get_center().y),7,CLOUD)
+			if game.cannon.rounds.count:
+				label_at(Vector2(x,y-108),"G    /    Round   •   Impact   •   Director",16,GOLD,true,true)
 			var action := "Play" if mode.paused else "Pause"
 			var label := "HIGHLIGHTS" if mode.edit else "REPLAY"
 			title = label + "    %.1f / %.1f s    •    ← →   Seek     ↑ ↓   %.2f×     Enter   %s     J   Export     L   Exit" % [mode.play_time,mode.duration(),mode.rate,action]
@@ -128,6 +130,8 @@ func _draw() -> void:
 			if knots != 0:
 				var cue := "CROSSWIND    %d KT FROM %s" % [absi(knots), "LEFT" if knots > 0 else "RIGHT"]
 				label_at(Vector2(x,y-84),cue,15,CLOUD,true,true)
+		elif game.route == game.RANGE:
+			label_at(Vector2(x,y-112),"OFFSHORE RANGE    /    Hold left mouse to fire    •    R   Reset",17,GOLD,true,true)
 		elif game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
 		if game.clock < 10:

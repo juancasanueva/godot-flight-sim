@@ -113,7 +113,7 @@ func present(gun: Rounds, t: float, pose: Transform3D, camera: Camera3D, inside:
 			drawing = true
 		var tip := shot.point(t)
 		var tail := shot.point(t-.024)
-		var width := clampf(.047+.00105*camera.position.distance_to(tip), .055, 2.0)
+		var width := clampf(.047+.00145*camera.position.distance_to(tip), .055, 2.5)
 		var edge := (tip-tail).cross(camera.position-tip).normalized()
 		var alpha := (1.0-smoothstep(2.4,2.8,t-shot.time))*(.64 if i%3 else 1.0)
 		_strip(tail, tip, edge*width, alpha)
@@ -136,8 +136,8 @@ func present(gun: Rounds, t: float, pose: Transform3D, camera: Camera3D, inside:
 		cloud.basis = camera.basis.scaled(Vector3.ONE * (3.4+age*10))
 		material.set_shader_parameter("time",t)
 		material.set_shader_parameter("night",night)
-		material.set_shader_parameter("intensity",kick)
-		material.set_shader_parameter("smoke",hot)
+		material.set_shader_parameter("intensity",kick*(.32 if inside else 1.0))
+		material.set_shader_parameter("smoke",hot*(.42 if inside else 1.0))
 	if not audible or age > .12:
 		sound.stop()
 		return

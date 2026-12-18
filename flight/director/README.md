@@ -87,7 +87,8 @@ pauses the live flight.
     With the US pack, **W** shows the more detailed AIM-9X and AIM-120 pairs
     instead of the original wing missiles.
 
-  Equipment is cosmetic. You can orbit and zoom to inspect it. Leaving the hangar
+  The Su-15TM needs its gun pods to fire. Other stores are cosmetic.
+  You can orbit and zoom to inspect them. Leaving the hangar
   saves each selection independently in `user://bay-fleet.json` alongside aircraft paints.
 - **O** lifts or lowers the glass and frame together. On the F-35 the
   canopy tips forward, lifting at the rear. The F-16 bubble lifts as one
@@ -130,6 +131,10 @@ wingmen were, even if you've already dismissed them.
   Drag the timeline to hold a frame, or use **← / →** to seek by one second.
   **Home / End** go to the first or last sample. **Enter** pauses or resumes;
   **↓ / ↑** change speed between ¼×, ½× and 1×. **L**, **Space** or **Esc** exits.
+- **G** during a normal replay follows the nearest recorded round at ¼× speed.
+  Press again to jump to a hit, favoring nearby explosions, or once more
+  to restore the previous replay speed and camera. Outside the shot window
+  the usual camera takes over. Highlights keep their own timeline.
 - **J** during either replay renders the entire cut at the selected speed,
   even from pause. **Esc** cancels. Both paths restore the playhead and
   camera. The title bar shows progress; keep the window size unchanged.

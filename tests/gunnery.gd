@@ -1,0 +1,191 @@
+extends "res://tests/chart.gd"
+
+func trigger(pressed: bool, at := Vector2.ZERO, twice := false) -> void:
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = pressed
+	mouse.position = at
+	mouse.double_click = twice
+	screen.push_input(mouse, true)
+
+func ticks(n: int) -> void:
+	for i in n:
+		game._physics_process(1.0/60)
+	game._process(1.0/60)
+
+func test() -> void:
+	screen.size = Vector2i(1600,900)
+	screen.use_taa = true
+	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(screen)
+	game = load("res://flight.tscn").instantiate()
+	screen.add_child(game)
+	game.set_process(false)
+	game.set_physics_process(false)
+	key(KEY_M)
+	if game.chart.starts.size() != 15 or game.get("cannon") == null:
+		push_error("Missing offshore cannon range and gun")
+		quit(1)
+		return
+	var gun = game.cannon.rounds
+	var range_set = game.cannon.training
+	click(game.chart.pin(14))
+	await shot("gun-map")
+	click(game.chart.LAUNCH.get_center())
+	ticks(1)
+	check(game.route == 14 and gun.count == 0, "Launch without accidental fire")
+	var start: Vector3 = game.jet.position
+	trigger(true)
+	ticks(1)
+	var speed: Vector3 = (game.jet.position-start)*60
+	var first = gun.at_index(0)
+	check(absf((first.velocity-speed).length()-870)<1, "Inherit actual flight velocity")
+	ticks(15)
+	check(gun.count > 4 and game.cannon.sight.visible, "Left button fires in chase")
+	await shot("gun-burst")
+	key(KEY_I)
+	ticks(12)
+	check(game.panel.visible and game.cannon.sight.visible, "Cockpit aim and counter")
+	await shot("gun-cockpit")
+	key(KEY_I)
+	trigger(false)
+	var ammo: int = gun.ammo
+	ticks(64)
+	check(ammo == gun.ammo and range_set.score(gun.elapsed) == 1, "Release stops firing; rounds destroy the board")
+	check(game.cannon.impacts.visible, "Explosion and impacts")
+	check(first.hit.surface == "metal" and first.hit.target_id == 0 and gun.hits[2].surface == "explosion",
+		"Impacts progress from metal to destruction")
+	await shot("gun-kill")
+	key(KEY_L)
+	key(KEY_G)
+	check(game.cinema.rate == .25, "Slow round camera")
+	game.cinema.seek(.32)
+	game._process(0)
+	check(game.camera.position.distance_to(game.jet.position) > 90 and not range_set.targets[0].fire.visible,
+		"Follow a projectile before destruction")
+	await shot("gun-flightcam")
+	key(KEY_G)
+	check(game.cannon.lens.subject.hit.surface == "explosion", "Prioritize target destruction")
+	game.cinema.seek(1.44)
+	game._process(0)
+	check(game.camera.position.distance_to(range_set.targets[0].station) < 110 and range_set.targets[0].fire.visible,
+		"Cut to the hit, relight the wreck")
+	await shot("gun-hitcam")
+	game.cinema.seek(.03)
+	game._process(0)
+	check(not range_set.targets[0].fire.visible and not game.cannon.impacts.visible, "Seeking back clears damage")
+	trigger(true)
+	key(KEY_L)
+	ticks(3)
+	check(gun.ammo == ammo and range_set.targets[0].fire.visible and range_set.score(gun.elapsed) == 1, "Replay never changes live damage or ammo")
+	for action in [KEY_P, KEY_SPACE, KEY_F1, KEY_M]:
+		trigger(true)
+		key(action)
+		ticks(5)
+		key(action)
+		ticks(2)
+		check(gun.ammo == ammo, "Suspension releases the trigger")
+	key(KEY_R)
+	check(gun.count == 0 and range_set.score(0) == 0 and gun.ammo > ammo, "Restart resets ammunition and targets")
+	key(KEY_1)
+	check(not range_set.visible, "Range hidden on ordinary routes")
+	game.plane.position = Vector3(-7800, 115, 10600)
+	game.plane.pitch = -.25
+	trigger(true)
+	ticks(32)
+	trigger(false)
+	check(not gun.hits.is_empty() and gun.hits[0].surface == "water", "Fire over open water on a regular route")
+	ticks(22)
+	await shot("gun-water")
+	key(KEY_L)
+	key(KEY_G)
+	key(KEY_G)
+	game.cinema.seek(.83)
+	game._process(0)
+	check(game.cannon.impacts.visible and game.cannon.lens.mode == game.cannon.lens.IMPACT, "Replay the splash")
+	await shot("gun-spray")
+	key(KEY_G)
+	check(game.cinema.rate == 1 and game.cannon.lens.mode == 0, "Return to the normal replay director")
+	key(KEY_L)
+	if ResourceLoader.exists("res://models/local/flagon.glb"):
+		game._switch_aircraft("Flagon")
+		var pods = game.jet.get_node("FlagonGunPods")
+		pods.hide()
+		trigger(true)
+		ticks(3)
+		check(gun.count == 0, "No gunfire from removed pods")
+		pods.show()
+		ticks(5)
+		check(gun.count > 0, "Fire the fitted gun pods")
+		trigger(false)
+	if ResourceLoader.exists("res://models/local/warthog.glb"):
+		game._switch_aircraft("Warthog")
+		check(game.cannon.flash.rotor.visible and gun.count == 0, "Fit the rotary gun after changing aircraft")
+		game.weather.set_hour(23)
+		game.sync_lights()
+		game.profile_view = true
+		trigger(true)
+		ticks(15)
+		await shot("gun-warthog")
+		trigger(false)
+		_rollover()
+	_prior_routes()
+	game.cannon.release()
+	await create_timer(.14).timeout
+	print("Gun integration: ", "FAILED" if failed else "OK")
+	quit(1 if failed else 0)
+
+func _rollover() -> void:
+	key(KEY_M)
+	var point: Vector2 = game.chart.row(14).get_center()
+	trigger(true,point,true)
+	trigger(false,point)
+	ticks(1)
+	var gun = game.cannon.rounds
+	var fx = game.cannon.flash
+	var board = game.cannon.training.targets[0]
+	check(game.route == 14 and gun.count == 0, "Double click launches without firing")
+	var stopped: Basis = fx.rotor.basis
+	trigger(true)
+	ticks(16)
+	check(fx.rotor.visible and fx.rotor.basis != stopped and fx.lamp.light_energy > 1, "Night rotary burst")
+	key(KEY_I)
+	ticks(4)
+	check(fx.sound.stream == fx.interior and fx.ribbon.get_surface_count()==1, "Cockpit burst")
+	trigger(false)
+	ticks(85)
+	check(gun.count == 11 and game.cannon.sight.ammo == 1089, "Display remaining rounds")
+	key(KEY_H)
+	ticks(1)
+	check(not game.cannon.sight.visible, "Hide the sight with the HUD")
+	key(KEY_H)
+	trigger(true)
+	ticks(2130)
+	trigger(false)
+	check(gun.ammo == 0 and gun.count == 1100 and gun.first > 0, "Empty a belt longer than the pool")
+	key(KEY_L)
+	key(KEY_G)
+	game._process(0)
+	check(board.fire.visible and absf(game.cinema.gun_time-(gun.elapsed-game.cinema.duration()))<.05,
+		"Persistent fire at oldest retained sample")
+	game.cinema.seek(game.cinema.duration()-.85)
+	game._process(0)
+	check(absf(game.cinema.gun_time-(gun.elapsed-.85))<.001 and fx.ribbon.get_surface_count()==1,
+		"Seek across the ring boundary")
+	key(KEY_L)
+	ticks(1)
+	check(gun.ammo == 0 and board.fire.visible, "Live state restored after rollover")
+	key(KEY_R)
+	ticks(1)
+	check(gun.ammo == 1100 and gun.hits.is_empty() and not board.fire.visible, "Fresh belt and range")
+
+func _prior_routes() -> void:
+	for route in 14:
+		key(KEY_M)
+		click(game.chart.row(route).get_center())
+		key(KEY_ENTER)
+		for action in [KEY_G,KEY_G,KEY_I,KEY_I,KEY_V,KEY_C,KEY_H,KEY_H,KEY_L,KEY_L]:
+			key(action)
+			ticks(1)
+		check(route == game.route and not game.cinema.replay and game.cannon.rounds.count == 0,
+			"Previous route and camera controls do not fire")

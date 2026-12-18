@@ -1,0 +1,81 @@
+extends Node3D
+
+const World := preload("res://flight/gunnery/world.gd")
+var rounds := preload("res://flight/gunnery/rounds.gd").new()
+var flash := preload("res://flight/gunnery/flash.gd").new()
+var impacts := preload("res://flight/gunnery/impacts.gd").new()
+var training := preload("res://flight/gunnery/range.gd").new()
+var lens := preload("res://flight/gunnery/shot_camera.gd").new()
+var sight := preload("res://flight/gunnery/sight.gd").new()
+var held := false
+var tapped := false
+
+func _ready() -> void:
+	var game := get_parent()
+	World.prepare(game.bridge)
+	training.field = game.weather.ocean.get_shader_parameter("field")
+	impacts.ocean = game.weather.ocean
+	add_child(training)
+	add_child(impacts)
+	add_child(flash)
+	flash.material.set_shader_parameter("field", training.field)
+	add_child(sight)
+	sight.hide()
+
+func reset(model: String, on_range: bool) -> void:
+	release()
+	lens.clear()
+	rounds.reset(model)
+	flash.fit(rounds)
+	impacts.draw_hits(rounds.hits,0)
+	training.visible = on_range
+	if on_range:
+		training.reset()
+
+func fitted() -> bool:
+	return rounds.model != "Flagon" or get_parent().jet.get_node("FlagonGunPods").visible
+
+func trigger(pressed: bool) -> void:
+	held = pressed
+	tapped = tapped or pressed
+
+func release() -> void:
+	held = false
+	tapped = false
+	flash.sound.stop()
+	sight.hide()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		release()
+
+func _trace(a: Vector3, b: Vector3, time: float) -> Dictionary:
+	var hit := World.trace(get_parent(),a,b)
+	if training.visible:
+		var target := training.trace(a,b,time)
+		if not target.is_empty() and target.fraction < hit.get("fraction",INF):
+			return target
+	return hit
+
+func advance(dt: float, pose: Transform3D, speed: Vector3) -> void:
+	rounds.step(dt, pose, speed, (held or tapped) and fitted(), _trace, training.strike)
+	tapped = false
+
+func present(game: Node, moving: bool) -> void:
+	var reel = game.cinema
+	var live: bool = game.state == game.FLYING and not reel.replay and not reel.photo
+	var t: float = reel.gun_time if reel.replay else rounds.elapsed
+	if training.visible:
+		training.show_time(t)
+	impacts.draw_hits(rounds.hits,t)
+	var inside: bool = live and game.instruments and not game.profile_view and not reel.tracking
+	flash.visible = game.state != game.CRASH or reel.replay
+	flash.rotor.visible = rounds.model == "Warthog" and game.jet.visible
+	flash.present(rounds,t,game.jet.transform,game.camera,inside,game.weather.night_amount,
+		moving and not reel.movie and not reel.scrubbing)
+	sight.visible = live and game.show_hud and not reel.tracking
+	if sight.visible:
+		sight.update_sight(game,self)
+	if live and flash.kick > 0 and not reel.tracking:
+		var shake := Vector3(sin(211*t),cos(149*t),.55)
+		game.camera.translate_object_local(shake*flash.kick*(.009 if inside else .054))

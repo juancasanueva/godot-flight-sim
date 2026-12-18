@@ -8,12 +8,15 @@ S4 "Moving and stationary practice targets." "Target drones." "Decommissioned ve
 S5 "Different firing sounds inside and outside the cockpit." "Nighttime flashes illuminating the aircraft." "Gunfire and impacts recorded in replays." "Slow-motion projectile and impact cameras."
 S6 "Use pooled projectiles, GPU particles and batched tracers to minimize the impact on FPS."
 ## Tasks
-T1 S2/S3 delegated: swept scenery queries, independent of presentation. Active.
-T2 S3/S4 delegated: range geometry, motion, damage and wrecks. Active.
-T3 S3/S6 delegated: deterministic batched impact particles and decals. Active.
-T4 S1/S2/S5/S6 inline: projectile pool, gun profiles, tracers, sound, muzzle and recoil. Pending.
-T5 S1–S6 inline: input, route, HUD, replay camera, guide and integrated checks. Pending. Independent verification for item 3 shared game controls and replay.
+T1 S2/S3 delegated: swept scenery queries, independent of presentation. Done 3d1a2bd.
+T2 S3/S4 delegated: range geometry, motion, damage and wrecks. Done a1bcdba.
+T3 S3/S6 delegated: deterministic batched impact particles and decals. Done e8aa012.
+T4 S1/S2/S5/S6 inline: projectile pool, gun profiles, tracers, sound, muzzle and recoil. Done c384677.
+T5 S1–S6 inline: input, route, HUD, replay camera, guide and integrated checks. Verified. Independent verification for item 3 shared game controls and replay.
 ## Log
 L1 I want to implement gun firing from the aircraft. With very nice effects and it shout hit things. How can we do that?
 L2 Go ahead and implement all of them
 L3 Base 4d9efca. Parallel disjoint simulation queries, range and particle units; parent owns shared integration. Assumption: arcade tuning, destructive damage only on dedicated range targets. Validate headlessly and inspect rendered views.
+L4 T1–T4: tests failed before implementation (missing scripts or missed contacts); fixed submerged flames and end-of-path clipping. All five focused tests passed including parent reruns, plus isolated range and impact Vulkan renders. Four units medium under_budget, 1365 authored lines. Risk: none in isolated components.
+L5 T5: RED no map start or gun; GREEN range launch, input, HUD, cockpit, persistent wrecks, replay, pod removal, reset. Inspected nine Vulkan views including the night rotary burst, retuned the flare and impact framing. Chart and replay_resume stdout/stderr/exit matched baseline.
+L6 110/110 headless scripts passed, excluding the two GPU benchmarks; showflight had the existing two-ObjectDB shutdown warning. Independent verification passed S1–S6 (risk item 3, shared controls and replay). Folded its viewport, prior routes and full A-10 belt rollover probes into gunnery.gd; reran successfully with and without local models. The integration unit exceeds the line guideline to keep end-to-end regression coverage alongside the feature.

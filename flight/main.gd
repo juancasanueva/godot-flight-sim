@@ -5,6 +5,7 @@ const Deck := preload("res://flight/deck.gd")
 const Wind := preload("res://flight/wind.gd")
 const LAUNCH := 12
 const RECOVERY := 13
+const RANGE := RECOVERY + 1
 const STARTS := [
 	[Vector3(-1640, 310, -250), 123.0, "Golden Gate"],
 	[Vector3(7980, 354, 2240), 231.0, "Downtown"],
@@ -20,9 +21,10 @@ const STARTS := [
 	[Vector3(11100,370,23800),346.4,"Peninsula run"],
 	[Deck.CENTER,0.0,"Carrier launch"],
 	[Deck.CENTER,0.0,"Carrier approach"],
+	[Vector3(-7800,30,10600),0.0,"Offshore range"],
 	[Vector3.ZERO,0.0,"Custom start"],
 ]
-const CUSTOM := RECOVERY + 1
+const CUSTOM := RANGE + 1
 const HOURS := [7.0, 12.0, 17.5, 23.0]
 var pad := preload("res://flight/pilot/controller.gd").new()
 var audio := preload("res://flight/pilot/soundscape.gd").new()
@@ -54,6 +56,7 @@ var monitor := preload("res://flight/settings/monitor.gd").new()
 var controls := preload("res://flight/controls.gd").new()
 var hud := preload("res://flight/hud.gd").new()
 var effects := preload("res://flight/effects.gd").new()
+var cannon := preload("res://flight/gunnery/cannon.gd").new()
 var impact := preload("res://flight/impact.gd").new()
 const Hangar := preload("res://flight/director/hangar.gd")
 var hangar: Hangar
@@ -110,6 +113,7 @@ func _ready() -> void:
 	add_child(camera)
 	add_child(panel)
 	add_child(hud)
+	add_child(cannon)
 	add_child(chart)
 	add_child(controls)
 	add_child(presentation)
@@ -137,6 +141,7 @@ func start(index: int, mode := READY) -> void:
 	route = index
 	state = mode
 	impact.clear()
+	cannon.reset(effects.trim.airframe, route == RANGE)
 	formation.clear(self)
 	cinema.reset()
 	audio.reset()
@@ -177,6 +182,7 @@ func start(index: int, mode := READY) -> void:
 	move_camera(0)
 
 func toggle() -> void:
+	cannon.release()
 	match state:
 		READY, PAUSED: state = FLYING
 		FLYING: state = PAUSED
@@ -189,6 +195,7 @@ func _exit_tree() -> void:
 	Input.joy_connection_changed.disconnect(pad.connection)
 
 func prepare_overlay() -> void:
+	cannon.release()
 	cinema.cancel_capture()
 	cinema.scrubbing = false
 	dragging = false
@@ -221,6 +228,7 @@ func _switch_aircraft(airframe: String) -> void:
 		formation.wingmen.pattern = pattern
 	# Previous replay samples carry the former airframe's wake and wheels.
 	cinema.clear_recording()
+	cannon.reset(effects.trim.airframe, route == RANGE)
 
 
 func _open_hangar() -> void:
@@ -301,6 +309,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			zoom_photo(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
 			return
 	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and state == FLYING and not cinema.photo and not cinema.replay:
+			cannon.trigger(event.pressed)
+			return
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			dragging = event.pressed
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if dragging else Input.MOUSE_MODE_VISIBLE
@@ -342,6 +353,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if cinema.replay and event.keycode not in [KEY_L, KEY_H, KEY_F11]:
 		if event.keycode in [KEY_ESCAPE,KEY_SPACE]:
 			stop_replay()
+		elif event.keycode == KEY_G:
+			cannon.lens.cycle(cinema,cannon.rounds)
 		elif event.keycode == KEY_J:
 			cinema.export_movie(get_viewport())
 		else:
@@ -359,6 +372,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			prepare_overlay()
 			chart.open()
 		KEY_P:
+			cannon.release()
 			cinema.cancel_capture()
 			cinema.drone = false
 			cinema.photo = not cinema.photo
@@ -368,6 +382,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if cinema.replay:
 				stop_replay()
 			else:
+				cannon.release()
+				cannon.lens.clear()
 				cinema.enter(self,event.shift_pressed)
 				if cinema.replay:
 					formation.leave_shot(self)
@@ -478,6 +494,7 @@ func _physics_process(dt: float) -> void:
 	deck.contact(plane, previous)
 	carrier.advance(deck, plane.position, dt)
 	place_jet()
+	cannon.advance(dt,jet.transform,(plane.position-previous)/dt)
 	formation.advance(self, dt)
 	cinema.record(plane,self)
 	var p := plane.position
@@ -558,6 +575,7 @@ func _process(dt: float) -> void:
 	effects.vapor.humidity = clampf(.65 * weather.storm + .35 * weather.precipitation_at(subject.position), 0.0, 1.0)
 	effects.update(subject, moving, camera, visual_dt, weather.night_amount > 0.5)
 	effects.trim.animate(subject, visual_dt if moving else 0.0)
+	cannon.present(self,moving)
 	audio.update(self, subject, moving, weather.storm, dt, deck.launching or deck.arresting)
 	if moving and audio.mix.bump > 0 and not cinema.replay and not cinema.tracking:
 		var bump := audio.mix.bump
@@ -593,6 +611,9 @@ func move_camera(dt: float) -> void:
 		if cinema.photo and cinema.drone:
 			var axes := Vector3(held(KEY_D)-held(KEY_A),held(KEY_E)-held(KEY_Q),held(KEY_S)-held(KEY_W))
 			cinema.drive(camera,bay,axes,held(KEY_SHIFT)>0,dt)
+		if cinema.replay and cannon.lens.frame(camera,cinema.gun_time,bay):
+			cinema.focus_lens(camera)
+			return
 		cinema.frame(camera,cinema.proxy if cinema.replay else plane,bay,dt)
 		return
 	cinema.focus_lens(camera)
@@ -613,7 +634,7 @@ func move_camera(dt: float) -> void:
 	var showcase := state == READY and not profile_view and not inside
 	var turn := orbit.x
 	if showcase:
-		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16, 0.055, 0.04, 0.15, -0.5, 0.05, 0.05][route]
+		var angle: float = [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16, 0.055, 0.04, 0.15, -0.5, 0.05, 0.0, 0.05][route]
 		turn += angle + 0.10 * sin(clock * 0.14)
 	if profile_view:
 		turn += 1.49

@@ -15,6 +15,7 @@ const FLIGHT := [
 	["W / S", "Throttle up / down"],
 	["W + ↓", "Runway takeoff • Hold W on deck"],
 	["Hold S", "Assist landing and brake"],
+	["Left mouse", "Hold to fire cannon"],
 ]
 const VIEWS := [
 	["C", "Cycle chase and forward views"],
@@ -42,6 +43,7 @@ const REPLAY := [
 	["← / →   or drag", "Seek by 1 second or drag bar"],
 	["Home / End", "First / last frame"],
 	["↓ / ↑", "Slower / faster playback"],
+	["G", "Round / impact / director camera"],
 	["J / Esc", "Export movie / cancel export"],
 ]
 const WORLD := [
@@ -61,7 +63,7 @@ const DISPLAY := [
 	["Shift + F2", "Benchmark on start screen"],
 ]
 const MAP := [
-	["M", "Flight map • 13 / 14: Carrier"],
+	["M", "Flight map • 13–14 Carrier • 15 Range"],
 	["↑ / ↓   or   1–9, 0", "Select a departure"],
 	["Click pin / row", "Select  •  double-click to fly"],
 	["Click land / water", "Place a custom start"],
@@ -146,11 +148,11 @@ func _draw() -> void:
 	draw_rect(CLOSE, Color("ffe1a1") if close_rect().has_point(get_local_mouse_position()) else Hud.GOLD)
 	label(CLOSE.position + Vector2(31,31), "F1  /  Esc      Close", 19, Hud.INK, true)
 	group(58, 112, "FLIGHT", FLIGHT)
-	group(58, 404, "STARTING LOCATIONS", routes)
+	group(58, 422, "STARTING LOCATIONS", routes)
 	group(58, 666, "LIGHT & WEATHER", WORLD)
 	group(566, 112, "CAMERA", VIEWS)
-	group(566, 424, "PHOTO & DRONE", CINEMA)
-	group(566, 676, "REPLAY", REPLAY)
+	group(566, 419, "PHOTO & DRONE", CINEMA)
+	group(566, 650, "REPLAY", REPLAY)
 	group(1074, 112, "FLIGHT MAP", MAP)
 	group(1074, 374, "GAMEPAD & JOYSTICK", PAD)
 	group(1074, 666, "DISPLAY & AUDIO", DISPLAY)

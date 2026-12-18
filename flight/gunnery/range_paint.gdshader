@@ -23,7 +23,10 @@ void fragment() {
 			paint = vec3(.016,.021,.027);
 		}
 	}
-	float scorch = smoothstep(.5,1.,damage);
+	// Leave traces of the target rings around the charred centre.
+	float falloff = 1.0-smoothstep(3.,23.,length(local.xy-vec2(0.,26.)));
+	float soot = .06*sin(local.x*8.0+sin(local.y*3.1)) + .07*cos(local.y*5.7);
+	float scorch = smoothstep(.35,1.,damage) * clamp(.57+.43*falloff+soot,0.,1.);
 	ALBEDO = mix(paint, vec3(.024,.019,.016), scorch);
 	ROUGHNESS = .65;
 	EMISSION = paint * (COLOR.a < .25 ? 4.0 : .16) * (1.-scorch);

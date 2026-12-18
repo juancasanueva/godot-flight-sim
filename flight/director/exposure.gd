@@ -2,6 +2,7 @@ extends RefCounted
 ## One physics sample. Store the clocks behind the scenery rather than
 ## copying hundreds of transforms. Nothing here owns a live scene node.
 
+var gun_time: float
 var day: int
 var gust: Vector3
 var thunder: float
@@ -36,6 +37,7 @@ var escorts: Array[Transform3D] = []
 
 func _init(game: Node) -> void:
 	var sky = game.weather
+	gun_time = game.cannon.rounds.elapsed
 	day = sky.day_of_year
 	gust = game.presentation.wind
 	thunder = sky.bolt.delay
