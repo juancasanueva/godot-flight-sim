@@ -1,10 +1,15 @@
 """F-16C center stack, eyebrow annunciators and HUD. Run from repo root in Blender."""
 from math import cos, sin, tau, radians, atan2, hypot
 from mathutils import Vector
+from pathlib import Path
+import sys
 import bpy
 
 if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
+
+sys.path.insert(0, str(Path(__file__).parent))
+from viper_finish import bake
 
 # Draw in panel coordinates (right, down, forward), in mm from the pilot's eyes.
 verts, faces, finishes, palette = [], [], [], []
@@ -12,7 +17,6 @@ verts, faces, finishes, palette = [], [], [], []
 
 def paint(name, rgb, glow=.11, metal=.16, rough=.54):
     mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
     args = mat.node_tree.nodes.get('Principled BSDF').inputs
     col = tuple((c/255)**2.2 for c in bytes.fromhex(rgb)) + (1,)
     args['Base Color'].default_value = args['Emission Color'].default_value = col
@@ -23,17 +27,17 @@ def paint(name, rgb, glow=.11, metal=.16, rough=.54):
     return len(palette)-1
 
 
-frame = paint('Cast magnesium', 'acb0ab')
+frame = paint('Cast magnesium', '656e77')
 rim = paint('Parkerized', '515659', .10, .45, .32)
 screw = paint('Gunmetal', '727570', .10, .60, .33)
 alloy = paint('Brushed steel', 'c5c6bf', .17, .55, .28)
 boot = paint('Instrument rubber', '1d2022', .12, .02, .75)
-panel = paint('Powder coat', '343738')
-hood = paint('Glare shield', '222327', .10, .08, .63)
+panel = paint('Powder coat', '383d44')
+hood = paint('Glare shield', '303336', .10, .08, .63)
 black = paint('Bakelite', '111415')
 face = paint('Instrument dial', '151d1d', .11, .0, .74)
 crt = paint('Phosphor', '071315', .12, .0, .29)
-key = paint('Opal', '78828c', .28, .04)
+key = paint('Opal', '838b92', .28, .04)
 white = paint('Stencil', 'f5f6e8', .49, .0)
 ivory = paint('Scale', 'd4d8c6', .32)
 yellow = paint('Cadmium', 'efbc32', .4)
@@ -511,6 +515,7 @@ obj = bpy.data.objects.new('Falcon instruments',mesh)
 bpy.context.collection.objects.link(obj)
 bpy.context.view_layer.objects.active = obj
 obj.select_set(True)
+bake(mesh, 'front')
 result = bpy.ops.export_scene.gltf(filepath='models/interior/viper_front.glb',
     export_format='GLB', use_selection=True, export_yup=True)
 assert 'FINISHED' in result

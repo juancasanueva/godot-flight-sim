@@ -18,6 +18,7 @@ func test() -> void:
 		quit(1)
 		return
 	check(not pit.switches.visible and not pit.lights.is_visible_in_tree(), "No arcade overlays")
+	check_finishes(dash)
 	for part in ["Panel", "Consoles", "Seat", "Radar", "Map", "Airspeed", "Altitude",
 			"Attitude", "Compass", "Data", "CombinerHUD"]:
 		check(dash.get_node(part).is_visible_in_tree(), "Mounted " + part)
@@ -75,3 +76,23 @@ func test() -> void:
 	check(pit.dashboard.has_node("CombinerHUD") and not pit.switches.visible, "Remount Falcon")
 	print("F-16C cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+func check_finishes(dash: Node3D) -> void:
+	var finishes := {"Panel": ["Powder coat", "Cast magnesium", "Glare shield"],
+		"Consoles": ["Console", "Anodized sill", "Molded resin"],
+		"Seat": ["Sage cushion", "Harness webbing", "Seat castings"]}
+	for station in finishes:
+		var part: MeshInstance3D = dash.get_node(station)
+		var pending: Array = finishes[station]
+		for i in part.mesh.get_surface_count():
+			var source := part.mesh.surface_get_material(i) as StandardMaterial3D
+			if not source.resource_name in pending:
+				continue
+			pending.erase(source.resource_name)
+			var label: String = station + ": " + source.resource_name
+			check(part.mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_TEX_UV != 0, label + " UVs")
+			check(source.albedo_texture != null, label + " texture")
+			var active := part.get_active_material(i)
+			if active is ShaderMaterial:
+				check(active.get_shader_parameter("finish_map") == source.albedo_texture, label + " live map")
+		check(pending.is_empty(), station + ": missing finishes " + str(pending))

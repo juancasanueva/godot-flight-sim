@@ -68,6 +68,12 @@ with less than three seconds of clearance at the current descent rate.
 ## Artwork
 
 Both F-16 variants use three self-contained GLBs aligned to the pilot's eye.
+`models/interior/viper_finish.py` bakes the paint, edge wear, fabric and
+harness textures into those meshes during export. The panel and consoles
+use different projections so raised controls cast contact shadows on their
+own surfaces. Keep the GLB import settings with the models: Godot reads
+the embedded maps directly. No external texture pack is required.
+
 `viper.gd` mounts the radar and map from the shared instrument atlas and
 `viper_faces.gd` draws the other live faces. To rebuild the meshes from
 the project root, run the following, then reimport in Godot:

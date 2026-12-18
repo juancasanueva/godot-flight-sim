@@ -2,12 +2,16 @@
 from pathlib import Path
 from math import cos, sin, tau
 
+import sys
 import bpy
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 
 if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
+
+sys.path.insert(0, str(Path(__file__).parent))
+from viper_finish import bake
 
 # Model in millimetres. Keep all components in one mesh, split only by finish.
 vertices, faces, surfaces, palette = [], [], [], []
@@ -25,15 +29,15 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
     return len(palette) - 1
 
 
-leather = paint('Sage cushion', '89918a', .02, .89)
+leather = paint('Sage cushion', '798379', .02, .93)
 piping = paint('Rolled cushion edge', 'a6afa2', .02, .81)
 seam = paint('Cushion crease', '484c45', .02, .84)
-webbing = paint('Harness webbing', '75969a', .06, .82)
+webbing = paint('Harness webbing', '607c82', .04, .89)
 alloy = paint('Seat castings', '9499a7', .33)
 rim = paint('Machined edges', 'b9bfcc', .48, .34)
 slate = paint('Seat frame', '616876', .31)
 pad = paint('Headrest', '484f56', .02, .75)
-dark = paint('Floor', '252832')
+dark = paint('Floor', '1d2027', .04, .93)
 black = paint('Black enamel', '13151a')
 yellow = paint('Rescue yellow', 'ffb91e', .12, .38)
 green = paint('Oxygen green', '679237', .27, .39)
@@ -330,6 +334,7 @@ for poly in mesh.polygons:
     if poly.material_index == white and poly.normal.z < 0:
         poly.flip()
 mesh.update()
+bake(mesh, 'seat')
 result = bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')),
     export_format='GLB', use_selection=True, export_yup=True)
 assert 'FINISHED' in result

@@ -32,6 +32,9 @@ func _init(aircraft: String, panel: Control, avionics: SubViewport) -> void:
 				var coating := ShaderMaterial.new()
 				coating.shader = preload("res://flight/cockpit/viper_finish.gdshader")
 				coating.set_shader_parameter("tint", source.albedo_color)
+				coating.set_shader_parameter("finish_map", source.albedo_texture)
+				coating.set_shader_parameter("roughness", source.roughness)
+				coating.set_shader_parameter("metallic", source.metallic)
 				coatings.append(coating)
 				front.set_surface_override_material(i, coating)
 

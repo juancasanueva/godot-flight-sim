@@ -3,11 +3,15 @@ from contextlib import contextmanager
 from math import atan, cos, sin, tau
 from pathlib import Path
 
+import sys
 import bpy
 from mathutils import Matrix, Vector
 
 if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
+
+sys.path.insert(0, str(Path(__file__).parent))
+from viper_finish import bake
 
 vertices, faces, surfaces, palette = [], [], [], []
 frame = Matrix.Identity(4)
@@ -25,15 +29,15 @@ def paint(name, rgb, metal=.16, rough=.53, light=.1):
     return len(palette)-1
 
 
-shell = paint('Cockpit enamel', 'afb7bc', .26)
-rail = paint('Anodized sill', '424952', .42)
-rim = paint('Phosphate', '626773', .48)
-plate = paint('Console', '292c34')
+shell = paint('Cockpit enamel', '747d87', .16, .77)
+rail = paint('Anodized sill', '40454d', .32, .68)
+rim = paint('Phosphate', '555c66', .38, .68)
+plate = paint('Console', '30343b', .09, .83)
 rubber = paint('Rubber', '13151a', .04, .8)
-glass = paint('Smoked glass', '0a1216', .32, .21)
+glass = paint('Smoked glass', '0a1216', .11, .65)
 nickel = paint('Nickel', 'd4cfc5', .62, .31)
-grip = paint('Molded resin', '444441', .04, .44)
-ivory = paint('Knobs', 'c5c6cb', .08)
+grip = paint('Molded resin', '343638', .04, .74)
+ivory = paint('Knobs', 'c5c6cb', .08, .68)
 ink = paint('Stencils', 'f1f0df', light=.37)
 safety = paint('Rescue', 'ffc439', light=.2)
 amber = paint('Cautions', 'c59953', light=.2)
@@ -565,6 +569,7 @@ assert not mesh.validate(), 'Invalid geometry'
 obj = bpy.data.objects.new('Viper side consoles', mesh)
 bpy.context.collection.objects.link(obj)
 obj.select_set(True)
+bake(mesh, 'sides')
 result = bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')),
     export_format='GLB', use_selection=True, export_yup=True)
 assert 'FINISHED' in result
