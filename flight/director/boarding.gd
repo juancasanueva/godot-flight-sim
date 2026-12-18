@@ -12,6 +12,7 @@ const CLEARANCE := {
 	"Flagon": Vector2(.83, .48),
 	"Warthog": Vector2(.88, .61),
 	"Raptor": Vector2(1.06, .57),
+	"Felon": Vector2(1.01, .68),
 	"Hornet": Vector2(1.11, .56), "Tomcat": Vector2(1.0, .66),
 	"Eagle": Vector2(.83, .58), "Strike": Vector2(.83, .58),
 	"Flanker": Vector2(1.04, .72), "Fulcrum": Vector2(.89, .51)

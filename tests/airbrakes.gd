@@ -26,6 +26,7 @@ func test() -> void:
 	inspect("Hornet", 0, 0)
 	inspect("Flanker", 0, 0)
 	inspect("Raptor", 0, 0)
+	inspect("Felon", 0, 0)
 	print("Airbrake panels: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 

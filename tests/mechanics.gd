@@ -47,7 +47,7 @@ func exercise(jet: Node3D) -> void:
 		plane.speed = 240
 		fx.update(plane, false, null, 0, false)
 		check(trim.trail_tip.x > 7 and trim.trail_tip.x < 10, "Intermediate sweep")
-	var split: bool = trim.airframe in ["Hornet", "Flanker", "Raptor"]
+	var split: bool = trim.airframe in ["Hornet", "Flanker", "Raptor", "Felon"]
 	check(trim.brakes.visible != split, "Idle deploys conventional panels unless using rudders")
 	for paint in trim.paints:
 		if trim.local_body:

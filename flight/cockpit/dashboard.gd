@@ -22,6 +22,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Flagon": _flagon(s)
 			"Warthog": _warthog(s)
 			"Raptor": _raptor(s)
+			"Felon": _felon(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 
@@ -160,6 +161,21 @@ func _raptor(s: int) -> void:
 		for y in [-.159, -.344]:
 			_box(x, y, -.592, .017, .011, .012, STEEL)
 		_box(s*(.313+i*.021), -.186, -.604, .015, .007, .01, Color("7de2cd") if i < 2 else SEAL)
+
+func _felon(s: int) -> void:
+	# Two wide glass panels flank the horizon under blue-gray glare shields.
+	var enamel := Color("36555d")
+	_box(s*.271, -.292, -.638, .34, .232, .06, enamel)
+	_box(s*.271, -.262, -.607, .334, .187, .024, SEAL)
+	_box(s*.271, -.165, -.624, .346, .015, .087, BODY)
+	_face(s, true, .19, -.261, .158)
+	_face(s, false, .352, -.261, .158)
+	for i in 7:
+		var x := s*(.164+i*.035)
+		_box(x, -.371, -.598, .029, .019, .016, SEAL)
+		_box(x, -.369, -.589, .015, .003, .003, Color("7de2cd") if i%3 == 0 else STEEL)
+	for x in [.13, .412]:
+		_knob(s*x, -.371, .014, STEEL)
 
 func _round(s: int, x: float, y: float, size: float, rim: Color) -> void:
 	_knob(x*s, y, size*.54, rim)

@@ -15,6 +15,7 @@ const SLEEVES := {
 	"Flagon": Vector2(7.36, .445),
 	"Warthog": Vector2(4.4, .48),
 	"Raptor": Vector2(6.47, .45),
+	"Felon": Vector2(7.81, .55),
 }
 
 var rims: Array[ShaderMaterial] = []

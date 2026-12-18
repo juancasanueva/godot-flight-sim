@@ -28,7 +28,7 @@ func test() -> void:
 	key(KEY_TAB)
 	var room = game.hangar
 	check_aircraft_selector(room)
-	check(room.choices.back() == "Raptor", "Append the Raptor after existing aircraft")
+	check(room.choices.find("Raptor") > room.choices.find("Warthog"), "Raptor follows the A-10")
 	click(room._slot(room.choices.find("Raptor")).get_center())
 	if room.effects.trim.airframe != "Raptor":
 		push_error("Mouse selects the installed F-22")
@@ -88,7 +88,7 @@ func check_transitions(choices: Array[String]) -> void:
 	for i in choices.size():
 		key(KEY_TAB)
 		key(KEY_LEFT)
-		var expected := choices[posmod(-i - 2, choices.size())]
+		var expected := choices[posmod(choices.find("Raptor") - i - 1, choices.size())]
 		var preview = room.effects
 		check(preview.trim.airframe == expected, expected + ": keyboard preview")
 		if expected == "Raptor":

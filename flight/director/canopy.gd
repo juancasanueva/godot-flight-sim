@@ -10,6 +10,7 @@ const PIVOTS := {
 	"Flagon": Vector2(.79, -3.84),
 	"Warthog": Vector2(1.76, -3.39),
 	"Raptor": Vector2(1.27, -3.906),
+	"Felon": Vector2(1.35, -4.85),
 	"Hornet": Vector2(1.424, -1.426), "Eagle": Vector2(1.248, -2.171),
 	"Strike": Vector2(1.572, -2.196), "Tomcat": Vector2(1.043, -1.932),
 	"Flanker": Vector2(1.888, -4.393), "Fulcrum": Vector2(1.148, -2.365)
@@ -31,7 +32,7 @@ func fit(jet: Node3D, trim: Node3D) -> void:
 	jet.add_child(self)
 	if model == "Bundled":
 		_split(jet.get_node("jet"), [1, 4, 5])
-	elif model in ["Flagon", "Warthog", "Raptor"]:
+	elif model in ["Flagon", "Warthog", "Raptor", "Felon"]:
 		# The export separates both moving pieces from the fixed cockpit.
 		# Ground compression now acts on the hinge, not each child.
 		trim.rest_height[self] = position.y

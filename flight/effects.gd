@@ -39,6 +39,9 @@ func _ready() -> void:
 	if trim.airframe == "Barak":
 		outlet = Vector3(0, -.10, 6.595)
 		width = .74
+	elif trim.airframe == "Felon":
+		outlet = Vector3(-1.473, .338, 8.446)
+		width = .84
 	elif trim.airframe == "Raptor":
 		outlet = Vector3(-.641, .043, 7.21)
 		width = .94

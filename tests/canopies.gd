@@ -7,7 +7,8 @@ const MOVING := {
 	"Eagle": Vector2i(1754, 6826), "Strike": Vector2i(906, 2236),
 	"Tomcat": Vector2i(1820, 4745), "Flanker": Vector2i(188, 691),
 	"Barak": Vector2i(2800, 3750), "Fulcrum": Vector2i(272, 762),
-	"Flagon": Vector2i(224, 739), "Warthog": Vector2i(312, 662), "Raptor": Vector2i(136, 58)
+	"Flagon": Vector2i(224, 739), "Warthog": Vector2i(312, 662), "Raptor": Vector2i(136, 58),
+	"Felon": Vector2i(326, 965)
 }
 
 

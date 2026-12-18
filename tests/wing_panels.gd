@@ -3,10 +3,10 @@ extends SceneTree
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const ROLL := {"Falcon":"Flaperon", "Barak":"Flaperon", "Flanker":"Flaperon", "Eagle":"Aileron",
-	"Fulcrum":"Aileron", "Strike":"Aileron", "Tomcat":"Spoilers", "Warthog":"Aileron", "Raptor":"Aileron"}
+	"Fulcrum":"Aileron", "Strike":"Aileron", "Tomcat":"Spoilers", "Warthog":"Aileron", "Raptor":"Aileron", "Felon":"Aileron"}
 # Include all sections, even where an artist split a panel across materials.
 const FACES := {"Falcon":[46,44], "Barak":[226,226], "Flanker":[22,22], "Eagle":[239,239],
-	"Fulcrum":[74,62], "Strike":[165,165], "Tomcat":[294,294], "Warthog":[1100,1100], "Raptor":[310,310]}
+	"Fulcrum":[74,62], "Strike":[165,165], "Tomcat":[294,294], "Warthog":[1100,1100], "Raptor":[310,310], "Felon":[255,255]}
 var failed := false
 
 
@@ -43,6 +43,8 @@ func exercise(model: String) -> void:
 	if model == "Barak":
 		total += triangles(jet.get_node("BarakDetails").mesh)
 		original_spars = surface_faces(jet.get_node("BarakDetails").mesh, 7)
+	elif model == "Felon":
+		total += triangles(jet.get_node("FelonTailLens").mesh)
 	var fx := preload("res://flight/effects.gd").new()
 	jet.add_child(fx)
 	var trim := fx.trim
@@ -55,6 +57,24 @@ func exercise(model: String) -> void:
 		check(trim.finish.get_shader_parameter("tail_span") == 4.9, "Su-35: wingtip clear of stabilator mask")
 	if model == "Barak":
 		barak_tail(body, trim, original_spars)
+	elif model == "Felon":
+		check(trim.finish.get_shader_parameter("rigid_tail") == true, "No second Su-57 tail deflection")
+		check(body.has_node("PortFinRudder/FelonTailLens"), "Port lens follows the fin")
+		trim.pose(.35, 0, 220, 0)
+		for side in ["Port", "Starboard"]:
+			var tail := body.get_node_or_null(side + "Stabilator") as MeshInstance3D
+			var fin := body.get_node_or_null(side + "FinRudder") as MeshInstance3D
+			var sign_x := -1 if side == "Port" else 1
+			check(tail and triangles(tail.mesh) == 351 and tail.rotation.x < -.15,
+				side + ": all-moving Su-57 stabilator pitches as a unit")
+			check(fin and triangles(fin.mesh) == (242 if sign_x < 0 else 128)
+				and fin.rotation.y * sign_x > .2, side + ": canted fins spread for braking")
+		trim.pedals = 1.0
+		trim.pose(0, 0)
+		for side in ["Port", "Starboard"]:
+			var fin := body.get_node_or_null(side + "FinRudder") as MeshInstance3D
+			check(fin and fin.rotation.y > .2, side + ": pedal yaw drives both fins together")
+		trim.pedals = 0.0
 	elif model == "Raptor":
 		trim.pose(.35, 0)
 		for side in ["Port", "Starboard"]:

@@ -18,6 +18,7 @@ const TAILS := {
 	"Fulcrum": [Vector4(1.74,5.32,-.15,6.42), Vector3(6.64,.27,1.72)],
 	"Flagon": [Vector4(1.08,6.0,-.75,7.44), Vector3(7.59,1.04,2.38)],
 	"Warthog": [Vector4.ZERO, Vector3.ZERO], # Rigid elevators and rudders.
+	"Felon": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and fins.
 	"Raptor": [Vector4(0,10,0,0), Vector3(6.31,-.44,3.2)], # Rigid stabilators; canted rudders.
 }
 
@@ -81,7 +82,7 @@ func _ready() -> void:
 			break
 	# Engine count, seats and fins are independent on the Su-15TM.
 	var two_seats := airframe in ["Hornet", "Eagle", "Strike", "Tomcat"]
-	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor"]
+	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon"]
 	if two_seats:
 		var rear := jet.get_node("RearPilot")
 		_fit_seat(rear, jet.get_node("RearHelmet"), crew)
@@ -106,6 +107,9 @@ func _ready() -> void:
 			sweep.fit(jet)
 		controls.fit(jet.get_node(airframe + "Body"), airframe)
 		jet.get_node(airframe + "Canopy").material_override = glass
+		if airframe == "Felon":
+			jet.get_node("FelonWindscreen").material_override = glass
+			jet.get_node("FelonTailLens").reparent(jet.get_node("FelonBody/PortFinRudder"))
 	else:
 		_pacific(jet)
 	add_child(brakes)
@@ -118,7 +122,11 @@ func _ready() -> void:
 	vapor.shader = preload("res://flight/airframe/mist.gdshader")
 	var tip := Vector3(4.93,0.045,1.82)
 	var tail := Vector3(0,3.37,5.86)
-	if airframe == "Raptor":
+	if airframe == "Felon":
+		tip = Vector3(7.085,.325,4.466)
+		trail_tip = Vector3(7.085,.335,5.021)
+		tail = Vector3(3.37,2.567,6.51)
+	elif airframe == "Raptor":
 		tip = Vector3(6.31,-.02,3.82)
 		trail_tip = Vector3(6.75,-.04,4.23)
 		tail = Vector3(2.98,3.17,6.06)
@@ -191,7 +199,10 @@ func _ready() -> void:
 		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)
 		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
 		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
-		if airframe == "Raptor":
+		if airframe == "Felon":
+			veil.scale = Vector3(1.4,1,1.52)
+			veil.position = Vector3(0,.41,.83)
+		elif airframe == "Raptor":
 			veil.scale = Vector3(1.33,1,1.39)
 			veil.position = Vector3(0,.10,.46)
 		elif airframe == "Warthog":
@@ -241,7 +252,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 			# The tip rail extends aft of the stabilator's leading edge.
 			material.set_shader_parameter("tail_span", 4.9)
 		material.set_shader_parameter("stabilator", TAILS[airframe][0])
-		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog"])
+		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon"])
 		material.set_shader_parameter("fin_line", TAILS[airframe][1])
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker", "Raptor"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")
@@ -344,7 +355,7 @@ func pose(pitch: float, bank: float, speed := 160.0, power := .5, fold := 0.0) -
 		flex = 0.039 * smoothstep(0.0, 1.36, absf(bank))
 		Wings.pose(get_node("../.."), FOLD_PIVOT, lift, flex)
 	else:
-		controls.pose(bank, landing, speed, pitch, rudder)
+		controls.pose(bank, landing, speed, pitch, rudder, braking)
 	vapor.set_shader_parameter("flex", flex)
 	if local_body:
 		for material in paints:
