@@ -3,6 +3,7 @@ extends Node3D
 enum Weapon { SAFE, GUN, SHORT, LONG, MAVERICK }
 enum Trigger { MOUSE, SPACE }
 
+const WEAPON_NOTICES := ["Weapons safe", "Guns armed", "Short-range missiles", "Long-range missiles", "AGM-65 Maverick"]
 const Missiles := preload("res://flight/gunnery/missiles.gd")
 const Field := preload("res://flight/gunnery/range.gd")
 const World := preload("res://flight/gunnery/world.gd")
@@ -62,7 +63,7 @@ func cycle_weapon() -> String:
 	mode = (mode + 1) % Weapon.size()
 	if mode != Weapon.LONG:
 		sight.targets.clear()
-	return ["Weapons safe", "Guns armed", "Short-range missiles", "Long-range missiles", "AGM-65 Maverick"][mode]
+	return WEAPON_NOTICES[mode]
 
 func cycle_target() -> void:
 	if armed and training.visible and (missile_range > 0 or fitted()):

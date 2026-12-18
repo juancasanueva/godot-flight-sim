@@ -86,7 +86,7 @@ func _draw() -> void:
 		label_at(Vector2(x,y-38),title,17,CLOUD,true,true)
 		return
 	if mode.hint_time > 0:
-		var hint_y := y - 150 if game.cannon.missile_range > 0 else 108.0
+		var hint_y := y - 150 if mode.hint in game.cannon.WEAPON_NOTICES or game.cannon.missile_range > 0 else 108.0
 		label_at(Vector2(x,hint_y),mode.hint,18,GOLD,true,true)
 	var cruising: bool = game.state == game.FLYING
 	draw_texture_rect(fade,Rect2(0,y-310,size.x,310),false,Color(1,1,1,0.49 if cruising else 0.89))

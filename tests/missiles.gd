@@ -1,5 +1,17 @@
 extends "res://tests/gunnery.gd"
 
+func check_weapon_notice() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var image := screen.get_texture().get_image()
+	var gold := 0
+	for y in range(screen.size.y - 170, screen.size.y - 149):
+		for x in range(screen.size.x / 2 - 60, screen.size.x / 2 + 60):
+			var pixel := image.get_pixel(x, y)
+			if pixel.r > .8 and pixel.g > .55 and pixel.b < .4:
+				gold += 1
+	check(gold > 50, "Lower HUD shows: " + game.cinema.hint)
+
 func check_diamond() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -33,6 +45,8 @@ func test() -> void:
 	key(KEY_Z)
 	ticks(1)
 	check(cannon.sight.visible and lock.locked == 0, "First Z selects guns")
+	await shot("guns")
+	check_weapon_notice()
 	# Look up toward the airborne targets for the tighter acquisition rings.
 	game.orbit.y = -.14
 	key(KEY_Z)
@@ -46,6 +60,7 @@ func test() -> void:
 	check(is_equal_approx(short_radius, screen.size.y * .15), "Short ring spans 30% of the view")
 	check(lock.locked == 2 and lock.acquired and not lock.shoot, "In circle but too far: square only")
 	await shot("short")
+	check_weapon_notice()
 	check_diamond()
 	space(true)
 	ticks(1)
@@ -62,6 +77,7 @@ func test() -> void:
 		"Long range keeps the selected drone and adds SHOOT")
 	game._process(0)
 	await shot("long")
+	check_weapon_notice()
 	check_diamond()
 	space(true, true)
 	ticks(1)
@@ -87,6 +103,8 @@ func test() -> void:
 	key(KEY_Z)
 	ticks(1)
 	check(not cannon.armed and not cannon.sight.visible and lock.locked == -1, "Maverick to safe")
+	await shot("safe")
+	check_weapon_notice()
 	ticks(ceili((missile.end - cannon.rounds.elapsed) * 60) + 8)
 	await shot("burst")
 	check(field.score(cannon.rounds.elapsed) == 1 and field.targets[selected].fire.visible and
@@ -215,6 +233,7 @@ func _mavericks() -> void:
 	check(ship == 1 and lock.shoot, "Nearest moving ship is ready")
 	check(field.targets[0].transparency == 0, "Board beside the ship stays opaque")
 	await shot("maverick")
+	check_weapon_notice()
 	check_diamond()
 	space(true)
 	ticks(10)
