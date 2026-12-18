@@ -3,22 +3,24 @@ extends Control
 signal launch(id: int)
 signal leave
 
-const TITLES := ["Breakaway", "Iron Valley", "Guardian", "Ravine Marin"]
-const GOALS := [3, 4, 40, 8]
-const LIMITS := [150, 120, 60, 90]
-const GOLD := [45, 40, 55, 25]
-const SILVER := [80, 70, 48, 40]
-const TYPES := ["AIR TO AIR", "GROUND ATTACK", "ESCORT", "LOW LEVEL"]
-const UNITS := ["Drones", "Tanks", "Seconds close", "Gates"]
+const WAR := 4
+const TITLES := ["Breakaway", "Iron Valley", "Guardian", "Ravine Marin", "TOTAL WAR"]
+const GOALS := [3, 4, 40, 8, preload("res://flight/missions/invasion.gd").TOTAL]
+const LIMITS := [150, 120, 60, 90, 720]
+const GOLD := [45, 40, 55, 25, 360]
+const SILVER := [80, 70, 48, 40, 540]
+const TYPES := ["AIR TO AIR", "GROUND ATTACK", "ESCORT", "LOW LEVEL", "SOLO DEFENSE"]
+const UNITS := ["Drones", "Tanks", "Seconds close", "Gates", "Destroyed"]
 const ORDERS := [
 	"Destroy all three drones before time runs out.\nKeep each aircraft in the seeker ring as it breaks.",
 	"Destroy four tanks before time runs out.\nFire your Mavericks when the sight reads SHOOT.",
 	"Escort the commuter for the full 60 seconds.\nStay within 550 m for at least 40 seconds in total.",
-	"Fly through all eight gates in order.\nCross each gate below 120 m above the terrain."
+	"Fly through all eight gates in order.\nCross each gate below 120 m above the terrain.",
+	"Defend San Francisco alone against Russian forces.\nDestroy 16 Su-35s, 24 tanks and 8 ships in 12 minutes."
 ]
 const FIRE := "Space   Fire       T   Next target       Z   Change weapon"
 const TIPS := [FIRE, FIRE, "Match the commuter’s speed to hold formation.",
-	"Follow the marker to the next gate."]
+	"Follow the marker to the next gate.", "Z   Switch from air missiles to Mavericks for tanks and ships."]
 const Hud := preload("res://flight/hud.gd")
 const AMBER := Hud.GOLD
 const WHITE := Hud.CLOUD
@@ -33,6 +35,9 @@ const SECONDARY := Rect2(556,552,238,58)
 const EXIT := Rect2(302,552,238,58)
 
 var modal := false
+var planner := preload("res://flight/missions/planner.gd").new()
+var waypoint := ""
+var remaining := ""
 var hints: Callable
 var _face := FontVariation.new()
 var _id := 0
@@ -55,6 +60,8 @@ func _ready() -> void:
 	_face.variation_embolden = 0.9
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(queue_redraw)
+	add_child(planner)
+	planner.visibility_changed.connect(queue_redraw)
 	hide()
 
 func show_board(id: int, bests: Array) -> void:
@@ -89,10 +96,13 @@ func live(id: int, progress: int, elapsed: float, marker: Vector3, camera: Camer
 
 func close() -> void:
 	modal = false
+	planner.hide()
+	waypoint = ""
+	remaining = ""
 	hide()
 
 func _row(i: int) -> Rect2:
-	return Rect2(40,138 + 102*i,370,90)
+	return Rect2(40,138 + 81*i,370,72)
 
 func _layout() -> Transform2D:
 	var zoom := minf(1.0,minf(size.x/PANEL.x,size.y/PANEL.y))
@@ -106,6 +116,9 @@ func _activate(index: int) -> void:
 
 func handle(event: InputEvent) -> void:
 	if not modal:
+		return
+	if planner.visible:
+		planner.handle(event)
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		_hover = -1
@@ -154,6 +167,8 @@ func _ribbon(p: Vector2, medal: int) -> void:
 	_label(p.x,p.y+5,str(4-medal),13,Hud.INK,true,true)
 
 func _draw() -> void:
+	if planner.visible:
+		return
 	if not modal:
 		_objective()
 		return
@@ -164,9 +179,9 @@ func _draw() -> void:
 	for i in 3:
 		var a := Vector2(42+12*i,52)
 		draw_line(a,a+Vector2(10,-19),AMBER,6,true)
-	_label(92,50,"BAY  FLIGHT     /     TRAINING",16,AMBER,true)
+	_label(92,50,"BAY  FLIGHT     /     MISSIONS",16,AMBER,true)
 	_label(39,104,"After action" if _result else "Mission board",38,WHITE,true)
-	_label(888,98,"COMPLETED    %02d / 04" % (4-_bests.count(0)),17,TEAL,true)
+	_label(888,98,"COMPLETED    %02d / %02d" % [_bests.size()-_bests.count(0),TITLES.size()],17,TEAL,true)
 	if _result:
 		_report()
 	else:
@@ -175,7 +190,7 @@ func _draw() -> void:
 			var active := i == _id
 			draw_rect(box,Color("2a4256") if active or i+3 == _hover else BLUE)
 			if active:
-				draw_rect(Rect2(box.position,Vector2(5,90)),AMBER)
+				draw_rect(Rect2(box.position,Vector2(5,box.size.y)),AMBER)
 			var y := box.get_center().y
 			_label(62,y+7,"%02d" % (i+1),20,AMBER if active else DIM,true)
 			_label(116,y-10,TYPES[i],14,AMBER if active else DIM,true)
@@ -184,7 +199,8 @@ func _draw() -> void:
 				_ribbon(Vector2(369,y),_bests[i])
 	_brief()
 	_label(40,587,"← →   Select     Enter   Confirm" if _result else "↑  ↓     Choose a mission",16,DIM)
-	_button(0,START,"Retry" if _result else "Launch     /     Enter")
+	var action := "Retry" if _result else "Launch     /     Enter"
+	_button(0,START,"Plan route     /     Enter" if _id == WAR else action)
 	if _result:
 		_button(1,SECONDARY,"Missions")
 		_button(2,EXIT,"Free flight")
@@ -203,7 +219,7 @@ func _brief() -> void:
 	draw_rect(Rect2(434,138,646,396),Color("192c3d"))
 	_label(468,184,"BRIEFING     /     %02d" % (_id+1),16,TEAL,true)
 	_label(467,240,TITLES[_id],40,WHITE,true)
-	_label(912,184,"%d s   LIMIT" % LIMITS[_id],16,TEAL,true)
+	_label(912,184,_time_limit(LIMITS[_id])+"   LIMIT",16,TEAL,true)
 	var lines: PackedStringArray = ORDERS[_id].split("\n")
 	for i in lines.size():
 		_label(468,286+30*i,lines[i],21)
@@ -218,7 +234,10 @@ func _brief() -> void:
 		var x := 484 + i*200
 		_ribbon(Vector2(x,479),3-i)
 		_label(x+30,472,AWARD[3-i],16,METAL[3-i],true)
-		_label(x+30,500,"%d s" % [GOLD[_id],SILVER[_id],bronze][i],22,WHITE,true)
+		_label(x+30,500,_time_limit([GOLD[_id],SILVER[_id],bronze][i]),22,WHITE,true)
+
+func _time_limit(seconds: int) -> String:
+	return "%d min" % (seconds / 60) if _id == WAR else "%d s" % seconds
 
 func _report() -> void:
 	draw_rect(Rect2(40,138,370,396),BLUE)
@@ -247,6 +266,11 @@ func _objective() -> void:
 	_label(x+20,86,UNITS[_id]+"    "+_count(),17,WHITE,true)
 	var left := maxi(0,ceili(LIMITS[_id]-_elapsed))
 	_label(x+266,76,"%02d:%02d" % [floori(left/60.0),left%60],22,AMBER if left <= 10 else WHITE,true)
+	if not waypoint.is_empty():
+		_label(x+163,60,waypoint,16,TEAL,true)
+	if _id == WAR:
+		draw_rect(Rect2(x,102,360,35),BLUE)
+		_label(x+20,125,remaining,16,WHITE,true)
 	if not is_instance_valid(_camera) or not _marker.is_finite():
 		return
 	_waypoint()
@@ -280,4 +304,5 @@ func _waypoint() -> void:
 	var label := center + delta + Vector2(0,34)
 	draw_rect(Rect2(label-Vector2(48,13),Vector2(96,26)),Color("101b26de"))
 	var meters := _distance if is_finite(_distance) else offset.length()
-	_label(label.x,label.y+6,"%.0f m" % meters,16,WHITE,true,true)
+	var distance_text := "%.1f km" % (meters/1000) if _id == WAR and meters >= 1000 else "%.0f m" % meters
+	_label(label.x,label.y+6,distance_text,16,WHITE,true,true)

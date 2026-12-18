@@ -150,6 +150,8 @@ func _draw() -> void:
 	label_at(Vector2(pad+52,60),"BAY  FLIGHT",23,CLOUD,true)
 	var airframe: String = game.effects.trim.aircraft_label
 	var activity: String = "FREE FLIGHT" if game.missions.id < 0 else "TRAINING"
+	if game.missions.id == game.missions.Board.WAR:
+		activity = "DEFENSE"
 	label_at(Vector2(size.x-pad-235,58),airframe + "    /    " + activity,17,CLOUD,true)
 	if game.state == game.READY:
 		label_at(Vector2(size.x-pad-210,86),"Shift + F2    Benchmark",16,CLOUD)

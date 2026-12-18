@@ -419,7 +419,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		formation.leave_shot(self)
 	match event.keycode:
 		KEY_COMMA, KEY_PERIOD:
-			if state == FLYING:
+			if missions.id == missions.Board.WAR:
+				cinema.notice("TOTAL WAR    /    No wingmen available")
+			elif state == FLYING:
 				formation.command(self, event.keycode, event.shift_pressed)
 				move_camera(0)
 		KEY_TAB: _open_hangar()

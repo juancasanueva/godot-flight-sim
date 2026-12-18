@@ -9,6 +9,7 @@ const LOCK_SIZE := 32.0
 class Contact:
 	var id: int
 	var kind: int
+	var label: String
 	var box: Rect2
 	var distance: float
 	var bearing: int
@@ -85,6 +86,7 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 		var contact := Contact.new()
 		contact.id = i
 		contact.kind = target.kind
+		contact.label = target.get_meta("contact_name", NAMES[target.kind])
 		contact.box = box
 		var offset := target.global_transform * target.lock_center - aircraft
 		contact.distance = offset.length()
@@ -129,7 +131,7 @@ func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 	var frame := _selection.box
 
 	var center := frame.get_center()
-	var text := ["LOCK  %s %02d" % [NAMES[_selection.kind], locked + 1],
+	var text := ["LOCK  %s %02d" % [_selection.label, locked + 1],
 		"RNG   " + _selection.range_text(), "BRG   %03d°" % _selection.bearing]
 	if _selection.heading >= 0:
 		text.append("HDG   %03d°" % _selection.heading)

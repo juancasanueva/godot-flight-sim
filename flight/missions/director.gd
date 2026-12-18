@@ -3,14 +3,19 @@ extends Node3D
 const Board := preload("res://flight/missions/board.gd")
 const Course := preload("res://flight/missions/course.gd")
 const Combat := preload("res://flight/missions/combat.gd")
-const RECORDS := ["breakaway", "iron-valley", "guardian", "ravine"]
+const Invasion := preload("res://flight/missions/invasion.gd")
+const Field := preload("res://flight/gunnery/range.gd")
+const RECORDS := ["breakaway", "iron-valley", "guardian", "ravine", "total-war"]
 var board := Board.new()
 var course := Course.new()
 var combat := Combat.new()
+var invasion := Invasion.new()
+var route := PackedVector2Array()
+var leg := 0
 var id := -1
 var selected := 0
 var finished := false
-var bests := [0, 0, 0, 0]
+var bests := [0, 0, 0, 0, 0]
 var folder := "user://bay-medals"
 var game: Node
 
@@ -20,7 +25,9 @@ func _ready() -> void:
 	add_child(course)
 	add_child(board)
 	board.hints = game.settings.hints
-	board.launch.connect(launch)
+	board.launch.connect(_briefed)
+	board.planner.confirmed.connect(_fly_plan)
+	board.planner.cancelled.connect(board.show_board.bind(Board.WAR, bests))
 	board.leave.connect(_leave)
 	load_medals()
 
@@ -66,9 +73,22 @@ func _leave() -> void:
 		game.move_camera(0)
 
 
+func _briefed(index: int) -> void:
+	if index == Board.WAR:
+		board.planner.plan(Invasion.START, Invasion.groups(), route)
+	else:
+		launch(index)
+
+
+func _fly_plan(points: PackedVector2Array) -> void:
+	route = points
+	launch(Board.WAR)
+
+
 func launch(index: int) -> void:
 	game.show_hud = true
-	game.start(game.RANGE if index < Course.ESCORT else game.CUSTOM, game.FLYING, index)
+	var use_range := index < Course.ESCORT or index == Board.WAR
+	game.start(game.RANGE if use_range else game.CUSTOM, game.FLYING, index)
 
 
 func reset() -> void:
@@ -81,7 +101,10 @@ func reset() -> void:
 func begin(index: int) -> void:
 	id = index
 	selected = id
-	if id < Course.ESCORT:
+	if id == Board.WAR:
+		leg = 0
+		invasion.begin(game)
+	elif id < Course.ESCORT:
 		combat.begin(game, id)
 	else:
 		course.begin(game, id)
@@ -97,6 +120,8 @@ func _grade(seconds: float, count: int) -> int:
 
 
 func progress() -> int:
+	if id == Board.WAR:
+		return invasion.progress()
 	return combat.progress() if id < Course.ESCORT else course.progress()
 
 
@@ -119,17 +144,45 @@ func advance(dt: float) -> void:
 	if game.state == game.LIMIT:
 		_finish("Left the flight area")
 		return
-	if id >= Course.ESCORT:
+	var complete: bool
+	if id == Board.WAR:
+		var p: Vector3 = game.plane.position
+		if leg < route.size() and Vector2(p.x, p.z).distance_to(route[leg]) <= 450:
+			leg += 1
+		complete = invasion.progress() == Invasion.TOTAL
+	elif id >= Course.ESCORT:
 		course.advance(game, dt)
 		if course.failure():
 			_finish(course.failure())
 			return
+		complete = course.complete()
+	else:
+		complete = combat.progress() == combat.goal()
 	var seconds: float = game.cannon.rounds.elapsed
-	var complete := combat.progress() == combat.goal() if id < Course.ESCORT else course.complete()
 	if complete and seconds <= Board.LIMITS[id] + .000001:
 		_finish("")
 	elif seconds >= Board.LIMITS[id]:
 		_finish("Time expired")
+
+
+func _guidance() -> Vector3:
+	board.waypoint = ""
+	if id != Board.WAR:
+		return combat.marker() if id < Course.ESCORT else course.marker()
+	var counts := [0, 0, 0, 0]
+	for contact in game.cannon.training.targets:
+		if contact.destroyed == INF:
+			counts[contact.kind] += 1
+	board.remaining = "AIR %02d     LAND %02d     SEA %02d" % [counts[Field.DRONE], counts[Field.TANK], counts[Field.SHIP]]
+	if leg >= route.size():
+		if game.cannon.sight.visible and game.cannon.sight.targets.locked >= 0:
+			return Vector3.INF
+		return invasion.marker()
+	# A chart fix is horizontal: never direct the pilot down into a hill.
+	var point := route[leg]
+	var height := maxf(game.plane.position.y, game.bay.height_at(point.x, point.y) + 300)
+	board.waypoint = "WP %02d/%02d" % [leg+1, route.size()]
+	return Vector3(point.x, height, point.y)
 
 
 func present() -> void:
@@ -137,14 +190,13 @@ func present() -> void:
 		return
 	var reel = game.cinema
 	var now: float = game.cannon.rounds.elapsed
-	if id >= Course.ESCORT:
+	if id >= Course.ESCORT and id != Board.WAR:
 		course.present(reel.gun_time if reel.replay else now)
 	if reel.photo or reel.replay:
 		board.hide()
 	elif game.state == game.CRASH and game.impact.age >= 1.3:
 		_finish("Aircraft lost")
 	elif game.state == game.FLYING and game.show_hud and not reel.tracking and not game.panel.switches.active:
-		var point := combat.marker() if id < Course.ESCORT else course.marker()
-		board.live(id, progress(), now, point, game.camera, game.plane.position)
+		board.live(id, progress(), now, _guidance(), game.camera, game.plane.position)
 	else:
 		board.hide()

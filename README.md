@@ -27,11 +27,11 @@ For a guided start at SFO, press **Shift+6** and click **BATT**, **AVIO**,
 then **START**. Wait for **IDLE**, then click **BRAKE** to release it.
 Press **6** instead to skip the checklist.
 
-## Training missions
+## Missions
 
 Click **Missions** on the start screen or press **F3**. **Shift+M** also
 opens the board if you have reassigned F3. Choose a briefing with **↑/↓**,
-then press **Enter** to fly your current aircraft. All four are unlocked.
+then press **Enter** to launch or open the TOTAL WAR planner. All five are unlocked.
 
 | Mission | Objective |
 | --- | --- |
@@ -39,6 +39,26 @@ then press **Enter** to fly your current aircraft. All four are unlocked.
 | Iron Valley | Destroy four tanks on land with Mavericks. Wait for **SHOOT**, then tap **Space**. **T** cycles targets. |
 | Guardian | Escort the commuter for 60 seconds. Spend at least 40 seconds within 550 m as it turns across the Bay. |
 | Ravine Marin | Fly through eight gates in order, crossing each below 120 m above the valley floor. |
+| TOTAL WAR | Defend San Francisco alone. Destroy 16 Su-35s, 24 tanks and 8 ships in 12 minutes. |
+
+### TOTAL WAR
+
+The preflight map shows the invasion's starting positions. Red APP-6-style
+symbols mark fighter formations, armored columns and ship pairs. Each number
+is a unit count. The cyan arrow marks your airborne start.
+
+Click the map to plot your route, or move the cursor with the arrow keys
+and press **W** to add a waypoint. **Right-click** or **Backspace** undoes
+the last point, **C** clears the route, and **Esc** discards your edits.
+Press **Enter** to fly, with or without a route.
+
+Follow the gold marker. Passing within 450 m horizontally advances to the
+next waypoint. After the last point, guidance switches to hostile contacts.
+Long-range missiles start selected. Press **Z** for Mavericks, **T** to
+cycle targets and **Space** to fire when **SHOOT** appears. The clock stops
+while planning. **R** restarts with your route; use **F3** to plan again.
+
+### Progress and retries
 
 The briefing lists medal thresholds. The live display shows your objective and
 time remaining. **R** retries the sortie. Opening the mission board pauses the
