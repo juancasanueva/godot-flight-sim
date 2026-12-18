@@ -43,6 +43,10 @@ func test() -> void:
 		quit(1)
 		return
 	await shot("controls")
+	check(guide.VIEWS.has(["I / Shift + I", "Cockpit / switch panel (5–8)"]),
+		"F1 lists only in-flight switches for Shift+I")
+	check(guide.routes.has(["Shift + 6", "SFO cold start • click or use 1–4"]),
+		"F1 keeps startup switches separate")
 	key(KEY_ESCAPE)
 	check(not guide.visible and game.state == game.READY, "dismiss without starting")
 	click(game.hud.controls_rect.get_center())

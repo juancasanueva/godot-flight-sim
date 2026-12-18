@@ -22,7 +22,7 @@ const FLIGHT := [
 ]
 const VIEWS := [
 	["C", "Cycle chase and forward views"],
-	["I / Shift + I", "Cockpit / switch panel (1–8)"],
+	["I / Shift + I", "Cockpit / switch panel (5–8)"],
 	["V", "Side view • Hangar: walk (WASD)"],
 	["Right drag", "Look around or orbit in photo"],
 	["G / Shift + G", "Flyby / next • Hangar: service gear"],

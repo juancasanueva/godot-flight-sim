@@ -12,10 +12,6 @@ func _initialize() -> void:
 	call_deferred("test")
 
 func test() -> void:
-	var script = load("res://flight/cockpit/optics.gd")
-	if not script or not script.can_instantiate():
-		quit(1)
-		return
 	scene.size = Vector2i(1280, 720)
 	scene.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(scene)
@@ -25,9 +21,9 @@ func test() -> void:
 	scene.add_child(camera)
 	var interior = preload("res://flight/cockpit/interior.gd").new()
 	scene.add_child(interior)
-	var optics = script.new()
-	interior.add_child(optics)
-	optics.fit(interior)
+	var optics = interior.optics
+	check(interior.find_children("RearView", "SubViewport", true, false).size() == 1,
+			"Both mirrors use the cockpit's single rear viewport")
 	var rear: SubViewport = optics.get_node("RearView")
 	var lens := rear.get_camera_3d()
 	var goggles: ColorRect = optics.get_node("NightVision")
@@ -38,7 +34,6 @@ func test() -> void:
 	var original_mask := camera.cull_mask
 	interior.select_aircraft("Hornet")
 	check(interior.dashboard != null and interior.dashboard.name == "Hornet", "dashboard replaced")
-	optics.fit(interior)
 	optics.sync(camera, 0.1, false, 1.0, false)
 	check(scene.get_camera_3d() == camera and camera.cull_mask == original_mask, "pilot view intact")
 	check(rear.find_world_3d() == scene.find_world_3d(), "mirrors see live scenery")
