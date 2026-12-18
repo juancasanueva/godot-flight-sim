@@ -1,0 +1,24 @@
+shader_type spatial;
+render_mode unshaded, fog_disabled;
+
+uniform sampler2D aft : source_color, filter_linear, repeat_disable;
+uniform float side;
+
+void fragment() {
+	vec2 p = (UV - 0.5) * vec2(2.0, 1.0);
+	// The aft camera's right is the aircraft's left. Overlap the two
+	// fields slightly so a target dead astern stays in both mirrors.
+	vec2 ray = p * (0.97 + 0.06 * dot(p, p));
+	vec2 sample_uv = vec2(0.5 - side * 0.225, 0.5) + ray * vec2(-0.26, 0.95);
+	vec3 silver = texture(aft, sample_uv).rgb * vec3(0.83, 0.92, 0.98);
+	silver += vec3(0.016, 0.025, 0.033) * smoothstep(0.04, 0.34, -p.y + side * p.x * 0.13);
+	vec2 edge = abs(p) - vec2(0.8, 0.3);
+	float d = length(max(edge, vec2(0.0))) - 0.12;
+	float aa = max(fwidth(d), 0.001);
+	if (d > 0.08) {
+		discard;
+	}
+	float lip = 1.0 - smoothstep(0.0, 0.012 + aa, abs(d - 0.033));
+	vec3 rim = vec3(0.008, 0.012, 0.017) + vec3(0.16, 0.21, 0.24) * lip * (0.6 - p.y);
+	ALBEDO = mix(silver, rim, smoothstep(-aa, aa, d));
+}
