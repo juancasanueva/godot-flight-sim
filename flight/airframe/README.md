@@ -78,10 +78,13 @@ run `BAY_REQUIRE_FELON=1 godot --headless -s tests/felon.gd` for the
 hangar-to-flight check. In the hangar, press **2** then **O** to see
 the rear canopy and its frame lift while the windscreen stays fixed.
 
-With the [local F-35](../../models/README.md#local-f-35-lightning-ii) installed,
-run `BAY_REQUIRE_LIGHTNING=1 godot --headless -s tests/lightning.gd` to check
-the forward-opening canopy, twin nose wheels, single engine and digital
-cockpit from hangar inspection through launch.
+With the [local F-35](../../models/README.md#local-f-35-lightning-ii) installed:
+
+- Run `BAY_REQUIRE_LIGHTNING=1 godot --headless -s tests/lightning_model.gd`
+  to check the twin nose-wheel assembly’s width and axle alignment.
+- Run `BAY_REQUIRE_LIGHTNING=1 godot --headless -s tests/lightning.gd`
+  to check tire contact with the hangar floor, the forward-opening canopy,
+  single-engine startup and the digital cockpit in flight.
 
 With the [local A-10](../../models/README.md) installed, run
 `BAY_REQUIRE_WARTHOG=1 godot --headless -s tests/warthog.gd` for the
