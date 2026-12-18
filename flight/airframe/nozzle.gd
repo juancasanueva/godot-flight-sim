@@ -14,6 +14,7 @@ const SLEEVES := {
 	"Fulcrum": Vector2(6.26, .58),
 	"Flagon": Vector2(7.36, .445),
 	"Warthog": Vector2(4.4, .48),
+	"Raptor": Vector2(6.47, .45),
 }
 
 var rims: Array[ShaderMaterial] = []
@@ -30,6 +31,7 @@ func bind(jet: Node3D, trim: Node3D, outlet: Vector3) -> void:
 	else:
 		rims.append_array(trim.paints)
 	for rim in rims:
+		rim.set_shader_parameter("flat_nozzle", model == "Raptor")
 		rim.set_shader_parameter("nozzle_outlet", outlet)
 		rim.set_shader_parameter("nozzle_sleeve", SLEEVES[model])
 

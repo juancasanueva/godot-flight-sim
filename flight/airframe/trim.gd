@@ -18,6 +18,7 @@ const TAILS := {
 	"Fulcrum": [Vector4(1.74,5.32,-.15,6.42), Vector3(6.64,.27,1.72)],
 	"Flagon": [Vector4(1.08,6.0,-.75,7.44), Vector3(7.59,1.04,2.38)],
 	"Warthog": [Vector4.ZERO, Vector3.ZERO], # Rigid elevators and rudders.
+	"Raptor": [Vector4(0,10,0,0), Vector3(6.31,-.44,3.2)], # Rigid stabilators; canted rudders.
 }
 
 var controls := preload("res://flight/airframe/wing_panels.gd").new()
@@ -80,7 +81,7 @@ func _ready() -> void:
 			break
 	# Engine count, seats and fins are independent on the Su-15TM.
 	var two_seats := airframe in ["Hornet", "Eagle", "Strike", "Tomcat"]
-	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog"]
+	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor"]
 	if two_seats:
 		var rear := jet.get_node("RearPilot")
 		_fit_seat(rear, jet.get_node("RearHelmet"), crew)
@@ -117,7 +118,11 @@ func _ready() -> void:
 	vapor.shader = preload("res://flight/airframe/mist.gdshader")
 	var tip := Vector3(4.93,0.045,1.82)
 	var tail := Vector3(0,3.37,5.86)
-	if airframe == "Warthog":
+	if airframe == "Raptor":
+		tip = Vector3(6.31,-.02,3.82)
+		trail_tip = Vector3(6.75,-.04,4.23)
+		tail = Vector3(2.98,3.17,6.06)
+	elif airframe == "Warthog":
 		tip = Vector3(8.59,.78,-.35)
 		trail_tip = Vector3(8.68,.83,1.48)
 		tail = Vector3(2.89,2.84,6.8)
@@ -186,7 +191,10 @@ func _ready() -> void:
 		var aft := trail_tip * Vector3(side,1,1) if local_body else Vector3(4.91*side,flash_height,3.65)
 		tip_flashes.append(beacon(flash, aft, Color("dbefff"), 1.47))
 		var veil := piece(mist, preload("res://flight/airframe/airflow.gd").wing(side), Vector3.ZERO, vapor)
-		if airframe == "Warthog":
+		if airframe == "Raptor":
+			veil.scale = Vector3(1.33,1,1.39)
+			veil.position = Vector3(0,.10,.46)
+		elif airframe == "Warthog":
 			# Flatten the fighter's swept leading edge and follow the rising outer wing.
 			veil.basis = Basis(Vector3(1.71, .15 * side, -.39 * side), Vector3.UP, Vector3.BACK * .69)
 			veil.position = Vector3(0,.15,.25)
@@ -235,7 +243,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 		material.set_shader_parameter("stabilator", TAILS[airframe][0])
 		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog"])
 		material.set_shader_parameter("fin_line", TAILS[airframe][1])
-		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker"])
+		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker", "Raptor"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")
 		material.set_shader_parameter("fulcrum", airframe == "Fulcrum")
 		material.set_shader_parameter("flagon", airframe == "Flagon")

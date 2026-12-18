@@ -21,6 +21,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Fulcrum": _fulcrum(s)
 			"Flagon": _flagon(s)
 			"Warthog": _warthog(s)
+			"Raptor": _raptor(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 
@@ -144,6 +145,21 @@ func _warthog(s: int) -> void:
 	_round(s, .364, -.263, .128, STEEL)
 	for i in 3:
 		_knob(s*(.314+i*.049), -.368, .014, Color("f5ac42") if i == 0 else STEEL)
+
+func _raptor(s: int) -> void:
+	# Raised inboard displays with smaller side repeaters under stepped brows.
+	_box(s*.271, -.292, -.638, .34, .232, .06, BODY)
+	_box(s*.202, -.251, -.611, .187, .208, .03, SEAL)
+	_box(s*.202, -.144, -.62, .197, .014, .088, BODY)
+	_face(s, true, .202, -.25, .162)
+	_box(s*.368, -.291, -.61, .14, .16, .025, SEAL)
+	_box(s*.368, -.208, -.616, .145, .013, .071, BODY)
+	_face(s, false, .368, -.29, .129)
+	for i in 6:
+		var x := s*(.132+i*.028)
+		for y in [-.159, -.344]:
+			_box(x, y, -.592, .017, .011, .012, STEEL)
+		_box(s*(.313+i*.021), -.186, -.604, .015, .007, .01, Color("7de2cd") if i < 2 else SEAL)
 
 func _round(s: int, x: float, y: float, size: float, rim: Color) -> void:
 	_knob(x*s, y, size*.54, rim)

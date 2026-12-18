@@ -16,7 +16,11 @@ varying vec3 extent;
 
 void vertex() {
 	extent = bounds;
-	extent.xy *= nozzle_scale;
+	// Only the gap between the jaws varies on a flat outlet.
+	if (bounds.x == bounds.y) {
+		extent.x *= nozzle_scale;
+	}
+	extent.y *= nozzle_scale;
 	extent.z *= mix(0.13, 0.89 * flicker, heat);
 	entry = VERTEX * extent / bounds;
 	VERTEX = entry + vec3(0.0, 0.0, extent.z - bounds.z);
@@ -33,7 +37,7 @@ void fragment() {
 	vec3 to_exit = (extent - sign(dir) * entry) / max(abs(dir), vec3(0.00001));
 	float step_size = min(to_exit.x, min(to_exit.y, to_exit.z)) / 12.0;
 	// Evaluate the same radial profile across each model's box width.
-	float radial_scale = 0.68 / extent.x;
+	vec2 radial_scale = vec2(0.68) / extent.xy;
 	vec3 light = vec3(0.0);
 	for (int i = 0; i < 12; i++) {
 		vec3 p = entry + dir * (float(i) + 0.5) * step_size;

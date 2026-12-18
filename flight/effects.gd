@@ -39,6 +39,9 @@ func _ready() -> void:
 	if trim.airframe == "Barak":
 		outlet = Vector3(0, -.10, 6.595)
 		width = .74
+	elif trim.airframe == "Raptor":
+		outlet = Vector3(-.641, .043, 7.21)
+		width = .94
 	elif trim.airframe == "Warthog":
 		outlet = Vector3(-1.446, 1.31, 4.82)
 		width = 1.0
@@ -65,6 +68,8 @@ func _ready() -> void:
 		width = 0.60
 	var shape := BoxMesh.new()
 	shape.size = Vector3(1.36 * width, 1.36 * width, 4)
+	if trim.airframe == "Raptor":
+		shape.size.y = .43
 	glow.shader = preload("res://flight/airframe/plume.gdshader")
 	glow.set_shader_parameter("bounds", shape.size * 0.5)
 	nozzles.bind(get_parent(), trim, outlet)

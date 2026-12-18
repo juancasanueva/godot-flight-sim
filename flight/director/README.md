@@ -14,7 +14,8 @@ pauses the live flight.
 
 - Click a name in either row or press **← / →** to move across the top row
   and then the bottom row. The selector lists the F-16 and any installed
-  F-16C Barak II, F/A-18F, F-15EX, F-15E, F-14, A-10, Su-35, MiG-29 or Su-15TM.
+  F-16C Barak II, F/A-18F, F-15EX, F-15E, F-14, A-10, Su-35, MiG-29, Su-15TM
+  or F-22 Raptor.
   Leaving the hangar applies your selection, including on **Esc**.
   Switching aircraft keeps your position and starts a fresh replay recording.
   Each aircraft remembers the paint saved in **F2**. Until you save one,

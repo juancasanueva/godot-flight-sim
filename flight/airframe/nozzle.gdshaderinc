@@ -1,6 +1,7 @@
 uniform vec3 nozzle_outlet;
 uniform vec2 nozzle_sleeve;
 uniform float nozzle_scale = 1.0;
+uniform bool flat_nozzle = false;
 
 void nozzle(inout vec3 point, inout vec3 n, inout vec3 t, inout vec3 b) {
 	float aft = point.z - nozzle_sleeve.x;
@@ -12,6 +13,19 @@ void nozzle(inout vec3 point, inout vec3 n, inout vec3 t, inout vec3 b) {
 		center.x = -center.x;
 	}
 	vec2 offset = point.xy - center;
+	if (flat_nozzle) {
+		// The F-22's jaws move in pitch only. Leave the two sidewalls fixed.
+		if (abs(offset.x) <= nozzle_sleeve.y + 0.002) {
+			float slope = (nozzle_scale - 1.0) / (nozzle_outlet.z - nozzle_sleeve.x);
+			float scale = 1.0 + slope * aft;
+			float shear = offset.y * slope;
+			point.y += offset.y * (scale - 1.0);
+			n = normalize(vec3(n.x * scale, n.y, n.z * scale - n.y * shear));
+			t = normalize(vec3(t.x, t.y * scale + t.z * shear, t.z));
+			b = normalize(vec3(b.x, b.y * scale + b.z * shear, b.z));
+		}
+		return;
+	}
 	if (dot(offset, offset) > nozzle_sleeve.y * nozzle_sleeve.y) {
 		return;
 	}

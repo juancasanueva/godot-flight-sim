@@ -46,11 +46,13 @@ Press **← / →** or click an aircraft name to switch between the F-16,
 [Su-35](models/README.md#local-flanker),
 [F-16C Barak II](models/README.md#local-f-16c-barak-ii),
 [MiG-29](models/README.md#local-mig-29),
-[Su-15TM](models/README.md#local-su-15tm) and
-[A-10 Thunderbolt II](models/README.md#local-a-10-thunderbolt-ii). The hangar skips models
+[Su-15TM](models/README.md#local-su-15tm),
+[A-10 Thunderbolt II](models/README.md#local-a-10-thunderbolt-ii) and
+[F-22 Raptor](models/README.md#local-f-22-raptor). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
 
-Press **5** for [Loadout](flight/director/README.md#hangar-07).
+Press **5** for [Loadout](flight/director/README.md#hangar-07) on equipped aircraft.
+The **F-22** flies clean, without external stores.
 On the **Su-15TM**, toggle the wing missiles with **Q** and the gun pods
 with **W**. Both pairs come from the aircraft model, so no separate pack
 is needed. Press **0** to remove both.

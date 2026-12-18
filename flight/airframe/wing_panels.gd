@@ -10,6 +10,10 @@ const HINGES := {
 		"Stabilator": [Vector3(1.066,-.0974,5.2681), Vector3(1.0918,-.102,5.2681)],
 		"Rudder": [Vector3(0,1.1809,5.2726), Vector3(0,2.9173,6.4491)]},
 	"Flanker": {"Flaperon": [Vector3(2.234,.827,3.783), Vector3(5.297,.771,4.882)]},
+	"Raptor": {
+		"Flap": [Vector3(2.04,.044,5.10), Vector3(4.494,.067,4.70)],
+		"Aileron": [Vector3(4.495,.067,4.74), Vector3(5.862,.008,4.34)],
+		"Stabilator": [Vector3(1.892,.109,7.37), Vector3(4.39,.109,7.37)]},
 	"Warthog": {
 		"Flap": [Vector3(.996,.265,.74), Vector3(2.746,.265,.74)],
 		"OuterFlap": [Vector3(2.925,.265,.74), Vector3(4.956,.484,.74)],
@@ -32,7 +36,7 @@ const HINGES := {
 # Visual travel limits in degrees: differential roll, landing droop.
 const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": Vector2(15,24),
 	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32),
-	"Warthog": Vector2(19,30)}
+	"Warthog": Vector2(19,30), "Raptor": Vector2(21,27)}
 
 class WingPanel extends MeshInstance3D:
 	var pivot: Vector3
@@ -177,6 +181,7 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 	var barak := model == "Barak"
 	var fulcrum := model == "Fulcrum"
 	var warthog := model == "Warthog"
+	var raptor := model == "Raptor"
 	for j in range(0, indices.size(), 3):
 		var a := points[indices[j]]
 		# Discard the fuselage and forward wing before building adjacency.
@@ -192,6 +197,10 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 		elif warthog:
 			var region := _warthog(a)
 			if not region or _warthog(points[indices[j+1]]) != region or _warthog(points[indices[j+2]]) != region:
+				continue
+		elif raptor:
+			var region := _raptor(a)
+			if not region or _raptor(points[indices[j+1]]) != region or _raptor(points[indices[j+2]]) != region:
 				continue
 		elif a.z < 3 or a.z > 5.85 or absf(a.x) < 2 or a.y < .3 or a.y > 1:
 			continue
@@ -238,6 +247,19 @@ func _warthog(p: Vector3) -> int:
 	return 0
 
 
+# The two swept hinge seams meet at the wing kink. The third cut runs
+# through the gap between the inboard flap and the all-moving tail.
+func _raptor(p: Vector3) -> int:
+	var x := absf(p.x)
+	if x < 1.85 or x > 5.863 or p.y > .30 or p.z < 4.3:
+		return 0
+	if x < 4.4 and p.z > maxf(5.4, minf(6.1, 3.57 + .91*x)):
+		return 1
+	if x > 4.4946:
+		return 2 if p.z > 6.09 - .30*x else 0
+	return 3 if x > 2.036 and p.z > 5.65 - .225*x else 0
+
+
 func _classify(graph: Dictionary) -> Dictionary:
 	var visited := {}
 	var kinds := {}
@@ -265,6 +287,14 @@ func _classify(graph: Dictionary) -> Dictionary:
 func _identify(box: AABB) -> String:
 	var inner := minf(absf(box.position.x), absf(box.end.x))
 	var outer := inner + box.size.x
+	if model == "Raptor":
+		if box.end.z > 9:
+			return "Stabilator"
+		if inner > 4.49 and box.end.z > 5.4:
+			return "Aileron"
+		if inner > 2.03 and outer < 4.5 and box.end.z > 5.95:
+			return "Flap"
+		return ""
 	if model == "Warthog":
 		# Take the trim tabs and fittings with the panels, not the hinge brackets.
 		if box.position.z > 7:

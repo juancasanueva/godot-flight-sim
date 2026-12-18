@@ -3,10 +3,10 @@ extends SceneTree
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const ROLL := {"Falcon":"Flaperon", "Barak":"Flaperon", "Flanker":"Flaperon", "Eagle":"Aileron",
-	"Fulcrum":"Aileron", "Strike":"Aileron", "Tomcat":"Spoilers", "Warthog":"Aileron"}
+	"Fulcrum":"Aileron", "Strike":"Aileron", "Tomcat":"Spoilers", "Warthog":"Aileron", "Raptor":"Aileron"}
 # Include all sections, even where an artist split a panel across materials.
 const FACES := {"Falcon":[46,44], "Barak":[226,226], "Flanker":[22,22], "Eagle":[239,239],
-	"Fulcrum":[74,62], "Strike":[165,165], "Tomcat":[294,294], "Warthog":[1100,1100]}
+	"Fulcrum":[74,62], "Strike":[165,165], "Tomcat":[294,294], "Warthog":[1100,1100], "Raptor":[310,310]}
 var failed := false
 
 
@@ -55,6 +55,12 @@ func exercise(model: String) -> void:
 		check(trim.finish.get_shader_parameter("tail_span") == 4.9, "Su-35: wingtip clear of stabilator mask")
 	if model == "Barak":
 		barak_tail(body, trim, original_spars)
+	elif model == "Raptor":
+		trim.pose(.35, 0)
+		for side in ["Port", "Starboard"]:
+			var tail := body.get_node_or_null(side + "Stabilator") as MeshInstance3D
+			check(tail and triangles(tail.mesh) == 208 and tail.rotation.x < -.15,
+				side + ": all-moving F-22 stabilator pitches as a unit")
 	elif model == "Warthog":
 		check(trim.finish.get_shader_parameter("rigid_tail") == true, "No second A-10 tail deflection")
 		trim.pose(.35, 1)

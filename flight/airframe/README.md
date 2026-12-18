@@ -43,6 +43,8 @@ back between 170 and 310 m/s. Slow down to extend them. The wingtip lights,
 mist and trails follow the moving panels; the glove pylons stay fixed.
 On all jets, slow down and lower the gear to see the landing flaps extend.
 On afterburning jets the nozzle contracts under dry power and opens again in reheat.
+On the **F-22**, the upper and lower jaws move while the sidewalls stay
+fixed. The two exhaust plumes follow the height of the openings.
 
 ## Inspect the speed brakes
 
@@ -51,7 +53,7 @@ beside the F-16 exhaust, a dorsal panel behind either F-15 cockpit, or one
 upper and two lower doors between the F-14 engines. The MiG-29 opens one
 upper and one lower door between its engines. The Su-15TM opens two pairs
 on the rear fuselage. The A-10 opens split panels on the outer wings.
-The F/A-18F and Su-35
+The F/A-18F, Su-35 and F-22
 use opposing rudder deflections instead. Advance the throttle to retract
 the brakes. The animation does not change drag.
 
@@ -65,6 +67,10 @@ positions for the bundled and local F-16. Run
 Run `godot --headless -s tests/aircraft_live.gd` and
 `godot --headless -s tests/airflow.gd` after asset import. Repeat without
 `--headless` to check shader compilation on the graphics device.
+
+With the [local F-22](../../models/README.md#local-f-22-raptor) installed,
+run `BAY_REQUIRE_RAPTOR=1 godot --headless -s tests/raptor.gd` to check
+selection, canopy movement, engine startup, flight and the digital cockpit.
 
 With the [local A-10](../../models/README.md) installed, run
 `BAY_REQUIRE_WARTHOG=1 godot --headless -s tests/warthog.gd` for the
