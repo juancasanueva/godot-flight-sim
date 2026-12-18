@@ -1,0 +1,16 @@
+# TOTAL WAR · feat/total-war
+Solo invasion mission, preflight map and route guidance. Godot 4.8 headless checks and Vulkan captures.
+Delivery: ask-on-risk, ~980 authored lines forecast; local work units only. Base 80386ec.
+## Specs
+S1 "I want to add a new mission called TOTAL WAR which is to invasion of SanFrancisco by Rusian forces (air, ground and sea)." Check board, launch, combat and debrief.
+S2 "Before the mission starts I want a planning view with the map, with the rusian forces using APP6 symbology, and the ability to add a route fot me to follow." Check map matches simulated contacts, route editing, cancellation, launch and guidance.
+S3 "I am the only defender. The enemy is sending all that he has. Lots of tanks, planes ans ships." Check solo play and moving air, ground and naval groups.
+## Tasks
+T1 S1/S3 delegated, active: invasion opponents and terrain/weapon checks. Independent simulation files; Risk: none.
+T2 S2 delegated, active: route planner and hostile symbols with controls tests. Independent map files; Risk: none.
+T3 S1–S3 inline, pending: mission board, state transitions, HUD guidance, solo play, integration tests and player guide. Risk: item 3 (shared mission and input paths).
+T4 S1–S3 delegated, pending: independent regression probes for shared mission and input paths, related suite. Parent checks renders.
+## Log
+L1 I want to add a new mission called TOTAL WAR which is to invasion of SanFrancisco by Rusian forces (air, ground and sea). Before the mission starts I want a planning view with the map, with the rusian forces using APP6 symbology, and the ability to add a route fot me to follow. I am the only defender. The enemy is sending all that he has. Lots of tanks, planes ans ships.
+L2 2026-12-18 "while you work, run the game so i can play" — launched prior build under Godot 4.8. Leave player session untouched.
+L3 Assumptions: 16 fighters, 24 tanks, 8 ships; 12-minute defense. Plot optional numbered waypoints. T1 and T2 run in parallel on disjoint surfaces, with parent owning integration and git.
