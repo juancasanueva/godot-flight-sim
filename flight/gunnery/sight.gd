@@ -97,7 +97,7 @@ func _draw() -> void:
 	draw_string(font, Vector2(15,23), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ink)
 	if tally:
 		draw_string(font, Vector2(15,50), tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GOLD)
-	if not available or ammo == 0:
+	if not available:
 		return
 	var crosshair := (bore - aim) / scale_ui
 	var left := PackedVector2Array()

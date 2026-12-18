@@ -247,8 +247,10 @@ Steer the aircraft, not the mouse. The green circle shows where a
 round fired half a second ago would be now, without random spread. As you
 turn, the gun cross marks the barrel direction and the tapered funnel shows
 the tracer path. The sight works before you fire and does not lock onto targets.
-The upper left shows remaining rounds and targets destroyed. **R** restarts
-the route and refills the gun. The Su-15TM needs its gun pods fitted.
+The upper left shows remaining rounds and targets destroyed. Each aircraft
+starts with ten belts of ammunition. At zero, the counter turns amber and
+the green sight stays visible while armed. **R** restarts the route and
+refills the gun. The Su-15TM needs its gun pods fitted.
 
 Fire on other routes for water, terrain, building and metal impact effects.
 Only [range targets](flight/activity/README.md#offshore-range) take damage.

@@ -15,6 +15,7 @@ const PROFILES := {
 	"Felon": [Vector3(1.69,.75,-2.82), 16, 260, .78],
 	"Lightning": [Vector3(-1.12,1.02,-2.5), 19, 300, 1.21],
 }
+const BELTS_PER_SORTIE := 10
 const MUZZLE_SPEED := 870.0
 const LIFE := 2.8
 const RETAIN := 27.0 # 20s replay plus the longest impact mark.
@@ -56,7 +57,7 @@ func reset(airframe: String) -> void:
 	var profile: Array = PROFILES[model]
 	muzzle = profile[0]
 	rate = profile[1]
-	ammo = profile[2]
+	ammo = profile[2] * BELTS_PER_SORTIE
 	pitch = profile[3]
 	elapsed = 0
 	next = 0

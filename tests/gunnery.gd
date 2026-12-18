@@ -255,15 +255,18 @@ func _rollover() -> void:
 	check(fx.sound.stream == fx.interior and fx.ribbon.get_surface_count()==1, "Cockpit burst")
 	trigger(false)
 	ticks(85)
-	check(gun.count == 11 and game.cannon.sight.ammo == 1089, "Display remaining rounds")
+	check(gun.count == 11 and game.cannon.sight.ammo == 10989, "Display remaining rounds")
 	key(KEY_H)
 	ticks(1)
 	check(not game.cannon.sight.visible, "Hide the sight with the HUD")
 	key(KEY_H)
+	# Exercise the last 1,089 rounds without flying beyond the range.
+	gun.ammo = 1089
 	trigger(true)
 	ticks(2130)
 	trigger(false)
 	check(gun.ammo == 0 and gun.count == 1100 and gun.first > 0, "Empty a belt longer than the pool")
+	check(game.cannon.sight.visible and game.cannon.sight.ammo == 0, "Armed sight stays on at zero")
 	key(KEY_L)
 	key(KEY_G)
 	game._process(0)
@@ -278,7 +281,7 @@ func _rollover() -> void:
 	check(gun.ammo == 0 and board.fire.visible, "Live state restored after rollover")
 	key(KEY_R)
 	ticks(1)
-	check(gun.ammo == 1100 and gun.hits.is_empty() and not board.fire.visible, "Fresh belt and range")
+	check(gun.ammo == 11000 and gun.hits.is_empty() and not board.fire.visible, "Fresh belts and range")
 
 func _prior_routes() -> void:
 	for route in 14:

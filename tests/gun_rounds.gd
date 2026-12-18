@@ -24,6 +24,7 @@ func test() -> void:
 	for model in Aircraft.PATHS:
 		gun.reset(model)
 		check(gun.ammo > 0 and gun.muzzle.z < 0 and gun.rate > 0, "Gun profile: " + model)
+		check(gun.ammo == 10 * Rounds.PROFILES[model][2], "Ten belts per sortie: " + model)
 		var count := gun.ammo
 		for i in 60:
 			gun.step(1.0/60, pose, Vector3.ZERO, true, trace, strike)
@@ -58,8 +59,27 @@ func test() -> void:
 	check(gun.at_index(0).origin.x * gun.at_index(1).origin.x < 0, "Alternate between fitted pods")
 	gun.reset("Warthog")
 	var capacity := gun.ammo
-	for i in 60*38:
+	for i in ceili(60.0 * capacity / gun.rate) + 60:
 		gun.step(1.0/60, pose, Vector3.ZERO, true, trace, strike)
 	check(gun.ammo == 0 and gun.first > 0 and gun.count == capacity, "Reuse pool while preserving the replay window")
+	if DisplayServer.get_name() != "headless":
+		await empty_sight()
 	print("Cannon rounds: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+func empty_sight() -> void:
+	# Check the actual drawing: the ammo readout and reticle share a Control.
+	screen.size = Vector2i(320,180)
+	screen.transparent_bg = true
+	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var sight := preload("res://flight/gunnery/sight.gd").new()
+	sight.aim = Vector2(220,100)
+	sight.bore = sight.aim
+	screen.add_child(sight)
+	for available in [true, false]:
+		sight.available = available
+		sight.ammo = 0
+		sight.queue_redraw()
+		await RenderingServer.frame_post_draw
+		var center := screen.get_texture().get_image().get_pixel(220,100)
+		check((center.g > .8 and center.a > .8) == available, "Empty guns retain the green sight; missing pods do not")
