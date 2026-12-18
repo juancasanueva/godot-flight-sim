@@ -38,6 +38,7 @@ Two Banshees cross the centerline and three patrol to either side. The
 [bundled range models](../../models/README.md#bundled-range-models) also
 include a T-62 and a T-72 on the pontoons.
 
+The range controls appear for the first four seconds of each pass.
 Press **Z** to arm the guns and show the sight. Hold **Space** or **left mouse**
 to fire. Press **Z** again to disarm. Amber ticks flash around the green sight on contact. It can
 take several hits to destroy a target. A wreck counts once, even if you
