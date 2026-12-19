@@ -77,6 +77,15 @@ A single worker builds triangle grids and simplified roads and buildings,
 and decodes photos separately. Ground stays flyable with procedural colors
 when photos are missing. Window patterns, lighting and roof finishes are
 generated from each building's dimensions and position, not façade photos.
+Nearby trees use mapped woodland and parks, supplemented by green areas in
+detail photographs. The vector tile supplies exclusions for buildings, roads,
+water and airfields. Coverage depends on map completeness; individual trees
+are estimates. Fewer crowns are drawn at a distance.
+
+Streetlights and animated cars follow the rendered road segments. Lamp pools
+brighten at dusk and reflect on wet pavement. Traffic is simulated locally,
+not a live feed. Both modes use the same cached tile formats and sources.
+
 Loaded neighbours share border samples, with the local relief taking priority.
 Flight and ground impacts sample the same triangles. At Balanced quality the
 window is 7 × 7 elevation tiles and 5 × 5 vector tiles per viewpoint, excluding

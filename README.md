@@ -218,11 +218,14 @@ and straighten just before touchdown. Assistance does this for you.
 Press **F2 → Flight & graphics → World scenery → Online → Apply & save**.
 Fly east past Oakland or south past SFO. The simulator keeps the bundled Bay
 and loads nearby elevation, aerial photographs, roads and textured buildings as
-you fly. No account is needed. Online sends tile coordinates to AWS, USGS
+you fly. Trees fill wooded areas and parks. Cars move along roads, and at dusk
+streetlights and vehicle lights come on. Rain adds reflections to the pavement.
+No account is needed. Online sends tile coordinates to AWS, USGS
 and OpenFreeMap and saves up
 to 256 MiB in `user://world-v1`. The selection persists between launches.
 
-**Cache only** reuses downloaded scenery without contacting any service.
+**Cache only** reuses downloaded scenery, including the data for trees, lights
+and traffic, without contacting any service.
 If terrain is missing, flight waits rather than letting you fly through a
 mountain. Switch to Online to fetch it, or press **R** to restart the route.
 **Bay only** is the original offline experience and the default.

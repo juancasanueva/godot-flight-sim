@@ -9,7 +9,7 @@ const BOUNDS := Rect2i(0, 0, 40, 56)
 
 var _blocks := Blocks.new()
 var _roads := Roads.new()
-var _trees := Trees.new()
+var trees := Trees.new()
 var _wanted: Dictionary[Vector2i, float] = {}
 var _resident: Dictionary[Vector2i, Node3D] = {}
 var _queue: Array[Vector2i] = []
@@ -62,7 +62,7 @@ func update(camera: Vector3, quality: int, height_at: Callable) -> void:
 	if not _queue.is_empty():
 		_job = Job.new()
 		_job.cell = _queue.pop_front()
-		_task = WorkerThreadPool.add_task(_job.build.bind(_blocks, _roads, _trees, height_at))
+		_task = WorkerThreadPool.add_task(_job.build.bind(_blocks, _roads, trees, height_at))
 
 
 func _plan(camera: Vector3, quality: int) -> void:
@@ -106,7 +106,7 @@ func _mount(job: Job) -> void:
 		var forest := Node3D.new()
 		forest.name = "Trees"
 		tile.add_child(forest)
-		_trees.mount(forest, job.canopy)
+		trees.mount(forest, job.canopy)
 	_detail(tile, _wanted[job.cell])
 	_resident[job.cell] = tile
 	add_child(tile)
@@ -115,7 +115,7 @@ func _mount(job: Job) -> void:
 func _detail(tile: Node3D, distance: float) -> void:
 	var forest := tile.get_node_or_null("Trees")
 	if forest:
-		_trees.detail(forest, distance)
+		trees.detail(forest, distance)
 	var buildings := tile.get_node_or_null("Buildings")
 	if buildings:
 		buildings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if distance < 1800 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

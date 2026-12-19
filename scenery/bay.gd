@@ -91,6 +91,8 @@ func _ready() -> void:
 	_city()
 	_region = Region.new()
 	add_child(_region)
+	if stream:
+		stream.trees = _region.trees
 	for material in [ground, peninsula]:
 		material.set_shader_parameter("regional_streets", preload("res://scenery/region/glow.png"))
 	for airport in [false, true]:
@@ -111,6 +113,8 @@ func set_street_weather(wetness: float, night: float) -> void:
 	var hour = facades.get_shader_parameter("hour") if facades else null
 	if _region:
 		_region.sync(_elapsed, wetness, night, 12.0 if hour == null else hour)
+	if stream:
+		stream.sync_streets(_elapsed, wetness, night)
 	street.set_shader_parameter("wetness", wetness)
 	street.set_shader_parameter("night", night)
 	for surface in freeway_materials:
@@ -133,6 +137,8 @@ func set_world_mode(mode: int) -> void:
 		stream = null
 	if mode != 0 and not stream:
 		stream = Stream.new(Vector2.ONE * PIXEL * .5 - ORIGIN, PIXEL * 256, _regional_height, mode == 2)
+		if _region:
+			stream.trees = _region.trees
 		add_child(stream)
 
 

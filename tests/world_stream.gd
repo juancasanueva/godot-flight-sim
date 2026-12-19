@@ -82,6 +82,39 @@ func _run() -> void:
 	var architecture = stream.resident[vector].material_override
 	check(architecture is ShaderMaterial and architecture.shader.resource_path.ends_with("architecture.gdshader"),
 			"Detailed surfaces use the architecture shader")
+	var tile: Node3D = stream.resident[vector]
+	var trees := tile.get_node_or_null("Trees")
+	var cars := tile.get_node_or_null("Traffic")
+	var lamps := tile.get_node_or_null("Streetlights")
+	check(trees != null and trees.get_child_count() > 0, "Green inset adds trees after vector publication")
+	check(cars != null and lamps != null, "Traffic and lamps belong to the cached road")
+	bay.set_traffic_time(23.5)
+	bay.set_street_weather(0.75, 0.9)
+	check(architecture.get_shader_parameter("wetness") == 0.75, "Rain reaches streamed pavement")
+	if cars and lamps:
+		check(is_equal_approx(cars.material_override.get_shader_parameter("elapsed"), 23.5), "Simulation time drives traffic")
+		check(is_equal_approx(lamps.material_override.get_shader_parameter("night"), 0.9), "Night activates streetlights")
+		bay.set_street_weather(0.0, 0.0)
+		check(lamps.material_override.get_shader_parameter("night") == 0.0, "Daylight switches off streetlights")
+	if trees:
+		var stand: MultiMesh = trees.get_child(0).multimesh
+		stream.update(position, position, 1)
+		var nearby := stand.visible_instance_count
+		stream.update(position + Vector3.UP * 4000, position, 1)
+		check(stand.visible_instance_count < nearby, "Thin crowns at altitude without changing focus tile")
+	# Keep the DEM and inset resident but drop just this vector. Re-entry
+	# now has the photo first, with no second copy available on disk.
+	cache.invalidate(inset)
+	var away := position + Vector3.RIGHT * size * 0.75
+	stream.update(away, away, 1)
+	check(not stream.resident.has(vector) and land.get_shader_parameter("detail_mask") == 1, "Evict only vector detail")
+	stream.update(position, position, 1)
+	for i in 500:
+		await process_frame
+		if stream.resident.has(vector):
+			break
+	check(not is_instance_valid(tile) and stream.resident.has(vector) and stream.resident[vector].has_node("Trees"),
+			"Reuse resident photo after road, light, car and tree eviction")
 	check(bay.height_at(position.x,position.z) == 1200, "Flight samples streamed mountain")
 	check(game.state == game.FLYING and game.plane.position.distance_to(position) > 0, "Flight resumes over cached tile")
 	check(is_equal_approx(original, bay.height_at(-1000,-2200)), "Preserve the Bay")

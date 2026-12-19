@@ -6,6 +6,9 @@ const Terrain := preload("res://scenery/world/terrain.gd")
 const Vectors := preload("res://scenery/world/vectors.gd")
 const Source := preload("res://scenery/world/source.gd")
 const Aerial := preload("res://scenery/world/aerial.gd")
+const Trees := preload("res://scenery/region/trees.gd")
+const Canopy := preload("res://scenery/world/canopy.gd")
+const Streets := preload("res://scenery/world/streets.gd")
 const BAY := Rect2i(653, 1580, 5, 7)
 const DEM := 12
 const DETAIL := 14
@@ -14,6 +17,13 @@ const NEIGHBORS := [Vector3i(-1,0,0), Vector3i(1,0,0), Vector3i(0,-1,0), Vector3
 
 var source := Source.new()
 var resident := {}
+var trees: Trees
+var _waiting_cover: Dictionary[Vector3i, Canopy] = {}
+var _streets: Dictionary[Vector3i, Streets] = {}
+var _groves: Dictionary[Vector3i, Node3D] = {}
+var _last_view := Vector3.INF
+var _elapsed := 0.0
+var _night := 0.0
 var _terrain := {}
 var _wanted := {}
 var _requests := {}
@@ -37,12 +47,21 @@ class Build:
 	var key: Vector3i
 	var tile: Terrain
 	var image: Image
+	var preview: Image
+	var canopy: Canopy
+	var routes: Streets
+	var stands: Variant
 	var arrays := []
 	var valid := false
 
-	func photo(data: PackedByteArray) -> void:
+	func photo(data: PackedByteArray, size := 0.0, parent: Terrain = null) -> void:
 		image = Aerial.decode(data)
 		valid = image != null
+		if valid and key.z == DETAIL + Source.PHOTO.z:
+			preview = image.duplicate() as Image
+			preview.shrink_x2()
+			if canopy:
+				stands = canopy.build(preview, _sampler(size, parent), key - Source.PHOTO)
 
 	func elevation(data: PackedByteArray, size: float, edges: Dictionary) -> void:
 		tile = Terrain.new()
@@ -50,13 +69,21 @@ class Build:
 		if valid:
 			arrays = tile.arrays
 
-	func streets(data: PackedByteArray, size: float, parent: Terrain) -> void:
+	func _sampler(size: float, parent: Terrain) -> Callable:
 		var offset := Vector2(key.x % 4, key.y % 4) * size
-		var sample := func(x: float, z: float) -> float:
+		return func(x: float, z: float) -> float:
 			return parent.height_at(x + offset.x, z + offset.y)
+
+	func streets(data: PackedByteArray, size: float, parent: Terrain) -> void:
+		var sample := _sampler(size, parent)
 		var vectors := Vectors.new()
 		valid = vectors.build(data, size, sample)
 		arrays = vectors.arrays
+		if valid:
+			routes = vectors.streets
+			canopy = vectors.canopy
+			if canopy:
+				stands = canopy.build(preview, sample, key)
 
 
 func _init(origin: Vector2, width: float, regional: Callable, online: bool) -> void:
@@ -120,6 +147,17 @@ func update(camera: Vector3, aircraft: Vector3, quality: int) -> void:
 		_task = -1
 		_publish()
 		_job = null
+	if camera.distance_squared_to(_last_view) > 100.0 * 100.0:
+		_last_view = camera
+		for key in _groves:
+			var grove := _groves[key]
+			# Measure to the nearest ground in the cell, so trees on both
+			# sides of a boundary stay detailed during a low pass.
+			var start := _corner(key)
+			var end := start + Vector2.ONE * (_width / 4.0 - 0.1)
+			var p := Vector2(camera.x, camera.z).clamp(start, end)
+			var ground := Vector3(p.x, height_at(p.x, p.y), p.y)
+			trees.detail(grove, camera.distance_to(ground))
 	var now := Time.get_ticks_msec()
 	if now >= _next_request:
 		_request()
@@ -132,13 +170,21 @@ func update(camera: Vector3, aircraft: Vector3, quality: int) -> void:
 				break
 
 
+func sync_streets(elapsed: float, wetness: float, night: float) -> void:
+	_elapsed = elapsed
+	_night = night
+	_material.set_shader_parameter("wetness", wetness)
+	_material.set_shader_parameter("night", night)
+	for key in _streets:
+		_streets[key].sync(elapsed, night)
+
+
 func sync_lighting(ground: ShaderMaterial, facades: ShaderMaterial) -> void:
 	# These uniforms track the slow cloud and daylight cycle, not camera motion.
 	var now := Time.get_ticks_msec()
 	if now < _next_lighting:
 		return
 	_next_lighting = now + 100
-	_material.set_shader_parameter("night", facades.get_shader_parameter("night"))
 	_material.set_shader_parameter("hour", facades.get_shader_parameter("hour"))
 	var field = ground.get_shader_parameter("field")
 	var sun = ground.get_shader_parameter("sun")
@@ -171,10 +217,13 @@ func _plan(jet: Vector3i, camera: Vector3i, quality: int) -> void:
 			detailed[_parent(key)] = true
 	for key in resident.keys():
 		if not _wanted.has(key):
-			var mesh: MeshInstance3D = resident[key]
+			var mesh: Node3D = resident[key]
 			if mesh:
 				mesh.queue_free()
 			resident.erase(key)
+			_waiting_cover.erase(key)
+			_streets.erase(key)
+			_groves.erase(key)
 			_terrain.erase(key)
 			_pages.erase(key)
 	for key in _pages:
@@ -251,10 +300,12 @@ func _build(key: Vector3i, data: PackedByteArray) -> void:
 	_job = Build.new()
 	_job.key = key
 	if key.z >= Source.PHOTO.z:
-		_task = WorkerThreadPool.add_task(_job.photo.bind(data))
+		_job.canopy = _waiting_cover.get(key - Source.PHOTO)
+		_task = WorkerThreadPool.add_task(_job.photo.bind(data, _width / 4, _terrain[_ground_key(key)]))
 	elif key.z == DEM:
 		_task = WorkerThreadPool.add_task(_job.elevation.bind(data, _width, _edges(key)))
 	else:
+		_job.preview = _pages[_parent(key)].previews.get(_cell(key))
 		_task = WorkerThreadPool.add_task(_job.streets.bind(data, _width / 4, _terrain[_parent(key)]))
 
 
@@ -298,21 +349,58 @@ func _publish() -> void:
 		source.invalidate(key)
 		return
 	if _job.image:
-		_pages[_ground_key(key)].apply(_job.image, _cell(key))
+		var page: Aerial = _pages[_ground_key(key)]
+		var cell := _cell(key)
+		page.apply(_job.image, cell)
+		if _job.preview and page.has_photo(cell):
+			page.previews[cell] = _job.preview
+			var vector := key - Source.PHOTO
+			# The original tile may have left the window during photo decode.
+			if _job.canopy and _waiting_cover.get(vector) == _job.canopy:
+				_waiting_cover.erase(vector)
+				_plant(vector)
 		return
 	if _job.tile:
 		_terrain[key] = _job.tile
 		_pages[key] = Aerial.new(_width)
+	# A forest can have no roads or buildings. Its root still owns the
+	# vegetation and may be enriched by a later aerial tile.
+	var instance: Node3D
 	if _job.arrays.is_empty():
-		resident[key] = null # Empty vector tiles are valid; don't request again.
-		return
-	var surface := ArrayMesh.new()
-	surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _job.arrays)
-	var instance := MeshInstance3D.new()
+		instance = Node3D.new()
+	else:
+		var surface := ArrayMesh.new()
+		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _job.arrays)
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = surface
+		mesh.material_override = _pages[key].material if _job.tile else _material
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance = mesh
 	var p := _corner(key)
 	instance.position = Vector3(p.x,0,p.y)
-	instance.mesh = surface
-	instance.material_override = _pages[key].material if _job.tile else _material
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
 	resident[key] = instance
+	if _job.routes:
+		_job.routes.mount(instance)
+		_job.routes.sync(_elapsed, _night)
+		_streets[key] = _job.routes
+	if _job.canopy:
+		if not _job.preview:
+			_waiting_cover[key] = _job.canopy
+		_plant(key)
+
+
+func _plant(key: Vector3i) -> void:
+	if _groves.has(key):
+		_groves[key].free()
+		_groves.erase(key)
+	if not _job.stands:
+		return
+	if not trees:
+		trees = Trees.new()
+	var grove := Node3D.new()
+	grove.name = "Trees"
+	resident[key].add_child(grove)
+	trees.mount(grove, _job.stands)
+	_groves[key] = grove
+	_last_view = Vector3.INF

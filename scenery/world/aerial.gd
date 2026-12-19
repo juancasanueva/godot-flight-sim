@@ -5,6 +5,9 @@ const PIXELS := 256
 const SIDE := 4
 
 var material := ShaderMaterial.new()
+# A detail layer can outlive its vector tile. Keep a small CPU copy for
+# vegetation so returning to that cell never needs a GPU readback.
+var previews: Dictionary[Vector2i, Image] = {}
 var _detail: Texture2DArray
 var _mask := 0
 var _has_base := false
@@ -100,6 +103,7 @@ func clear_detail() -> void:
 	if not _detail:
 		return
 	_mask = 0
+	previews.clear()
 	_detail = null
 	material.set_shader_parameter("detail_mask", 0)
 	material.set_shader_parameter("detail", null)
