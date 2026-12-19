@@ -83,6 +83,11 @@ func _run() -> void:
 	s.source._retry_at[EAST] = Time.get_ticks_msec()+30000
 	s.update(focus,remote,2)
 	check(s._wanted.size() == 200, "Bounded dual viewpoint window")
+	# A flight can return to the window before a previous request completes.
+	# Its bytes are on disk, but cannot be applied before the DEM is rebuilt.
+	var old_photo := Vector3i(EAST.x, EAST.y, 112)
+	s.source.received.emit(old_photo, png(115))
+	check(not s._ready_bytes.has(old_photo), "Do not schedule imagery without its parent")
 	s.update(focus,focus,1)
 	for i in 500:
 		await process_frame

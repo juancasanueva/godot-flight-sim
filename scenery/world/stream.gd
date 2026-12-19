@@ -5,6 +5,7 @@ extends Node3D
 const Terrain := preload("res://scenery/world/terrain.gd")
 const Vectors := preload("res://scenery/world/vectors.gd")
 const Source := preload("res://scenery/world/source.gd")
+const Aerial := preload("res://scenery/world/aerial.gd")
 const BAY := Rect2i(653, 1580, 5, 7)
 const DEM := 12
 const DETAIL := 14
@@ -15,10 +16,12 @@ var source := Source.new()
 var resident := {}
 var _terrain := {}
 var _wanted := {}
+var _requests := {}
 var _pending := {}
 var _ready_bytes := {}
-var _land := ShaderMaterial.new()
-var _material := StandardMaterial3D.new()
+var _pages := {}
+var _next_lighting := 0
+var _material := ShaderMaterial.new()
 var _origin: Vector2
 var _width: float
 var _regional: Callable
@@ -33,8 +36,13 @@ var _task := -1
 class Build:
 	var key: Vector3i
 	var tile: Terrain
+	var image: Image
 	var arrays := []
 	var valid := false
+
+	func photo(data: PackedByteArray) -> void:
+		image = Aerial.decode(data)
+		valid = image != null
 
 	func elevation(data: PackedByteArray, size: float, edges: Dictionary) -> void:
 		tile = Terrain.new()
@@ -55,10 +63,7 @@ func _init(origin: Vector2, width: float, regional: Callable, online: bool) -> v
 	_origin = origin
 	_width = width
 	_regional = regional
-	_land.shader = preload("res://scenery/world/land.gdshader")
-	_land.set_shader_parameter("micro", preload("res://scenery/terrain/micro.png"))
-	_material.vertex_color_use_as_albedo = true
-	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_material.shader = preload("res://scenery/world/architecture.gdshader")
 	source.online = online
 	source.received.connect(_receive)
 	add_child(source)
@@ -120,11 +125,28 @@ func update(camera: Vector3, aircraft: Vector3, quality: int) -> void:
 		_request()
 		_next_request = now + 100
 	if not _job and not _ready_bytes.is_empty():
-		for key in _wanted:
+		for key in _requests:
 			if _ready_bytes.has(key):
 				_build(key, _ready_bytes[key])
 				_ready_bytes.erase(key)
 				break
+
+
+func sync_lighting(ground: ShaderMaterial, facades: ShaderMaterial) -> void:
+	# These uniforms track the slow cloud and daylight cycle, not camera motion.
+	var now := Time.get_ticks_msec()
+	if now < _next_lighting:
+		return
+	_next_lighting = now + 100
+	_material.set_shader_parameter("night", facades.get_shader_parameter("night"))
+	_material.set_shader_parameter("hour", facades.get_shader_parameter("hour"))
+	var field = ground.get_shader_parameter("field")
+	var sun = ground.get_shader_parameter("sun")
+	var time = ground.get_shader_parameter("cloud_time")
+	for page: Aerial in _pages.values():
+		page.material.set_shader_parameter("field", field)
+		page.material.set_shader_parameter("sun", sun)
+		page.material.set_shader_parameter("cloud_time", time)
 
 
 func _plan(jet: Vector3i, camera: Vector3i, quality: int) -> void:
@@ -139,6 +161,14 @@ func _plan(jet: Vector3i, camera: Vector3i, quality: int) -> void:
 			_ring(jet, radius)
 			if camera != jet:
 				_ring(camera, radius)
+	# Pair each layer with its own imagery, in the same near-to-far order.
+	_requests.clear()
+	var detailed := {}
+	for key: Vector3i in _wanted:
+		_requests[key] = true
+		_requests[key + Source.PHOTO] = true
+		if key.z == DETAIL:
+			detailed[_parent(key)] = true
 	for key in resident.keys():
 		if not _wanted.has(key):
 			var mesh: MeshInstance3D = resident[key]
@@ -146,8 +176,12 @@ func _plan(jet: Vector3i, camera: Vector3i, quality: int) -> void:
 				mesh.queue_free()
 			resident.erase(key)
 			_terrain.erase(key)
+			_pages.erase(key)
+	for key in _pages:
+		if not detailed.has(key):
+			_pages[key].clear_detail()
 	for key in _ready_bytes.keys():
-		if not _wanted.has(key):
+		if not _requests.has(key):
 			_ready_bytes.erase(key)
 
 
@@ -165,32 +199,60 @@ func _ring(center: Vector3i, radius: int) -> void:
 				_wanted[key] = true
 
 
+func _ground_key(key: Vector3i) -> Vector3i:
+	var tile := key - Source.PHOTO if key.z >= Source.PHOTO.z else key
+	return tile if tile.z == DEM else _parent(tile)
+
+
+func _cell(photo: Vector3i) -> Vector2i:
+	return Vector2i(-1, -1) if photo.z == DEM + Source.PHOTO.z else Vector2i(photo.x % 4, photo.y % 4)
+
+
 func _request() -> void:
 	var accepted := 0
-	for key in _wanted:
+	var photos := 0
+	for active: Vector3i in _pending:
+		if active.z >= Source.PHOTO.z:
+			photos += 1
+	for key: Vector3i in _requests:
 		if _pending.size() + _ready_bytes.size() >= Source.MAX_ACTIVE or accepted >= 4:
 			break
 		if resident.has(key) or _pending.has(key) or _ready_bytes.has(key) or (_job and key == _job.key):
 			continue
-		if key.z == DETAIL and not _terrain.has(_parent(key)):
+		var photo := key.z >= Source.PHOTO.z
+		var ground := _ground_key(key)
+		if key.z != DEM and not _terrain.has(ground):
+			continue
+		# A slow imagery service must never occupy every connection.
+		if photo and (photos >= Source.MAX_ACTIVE - 1 or _pages[ground].has_photo(_cell(key))):
 			continue
 		_pending[key] = true # A cache hit emits before request_tile returns.
 		if source.request_tile(key):
 			accepted += 1
+			if photo and _pending.has(key):
+				photos += 1
 		else:
 			_pending.erase(key)
 
 
+func _can_apply(key: Vector3i) -> bool:
+	# After a rapid exit/re-entry, an old download or worker can beat the
+	# replacement ground mesh. The cached data remains available for retry.
+	return _requests.has(key) and (key.z == DEM or _terrain.has(_ground_key(key)))
+
+
 func _receive(key: Vector3i, data: PackedByteArray) -> void:
 	_pending.erase(key)
-	if _wanted.has(key) and not data.is_empty():
+	if _can_apply(key) and not data.is_empty():
 		_ready_bytes[key] = data
 
 
 func _build(key: Vector3i, data: PackedByteArray) -> void:
 	_job = Build.new()
 	_job.key = key
-	if key.z == DEM:
+	if key.z >= Source.PHOTO.z:
+		_task = WorkerThreadPool.add_task(_job.photo.bind(data))
+	elif key.z == DEM:
 		_task = WorkerThreadPool.add_task(_job.elevation.bind(data, _width, _edges(key)))
 	else:
 		_task = WorkerThreadPool.add_task(_job.streets.bind(data, _width / 4, _terrain[_parent(key)]))
@@ -230,13 +292,17 @@ func _edges(key: Vector3i) -> Dictionary:
 
 func _publish() -> void:
 	var key := _job.key
-	if not _wanted.has(key):
+	if not _can_apply(key):
 		return
 	if not _job.valid:
 		source.invalidate(key)
 		return
+	if _job.image:
+		_pages[_ground_key(key)].apply(_job.image, _cell(key))
+		return
 	if _job.tile:
 		_terrain[key] = _job.tile
+		_pages[key] = Aerial.new(_width)
 	if _job.arrays.is_empty():
 		resident[key] = null # Empty vector tiles are valid; don't request again.
 		return
@@ -246,7 +312,7 @@ func _publish() -> void:
 	var p := _corner(key)
 	instance.position = Vector3(p.x,0,p.y)
 	instance.mesh = surface
-	instance.material_override = _land if _job.tile else _material
+	instance.material_override = _pages[key].material if _job.tile else _material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
 	resident[key] = instance

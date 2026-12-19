@@ -58,6 +58,11 @@ func _run() -> void:
 	layer += PackedByteArray([34,9,10,7]) + "primary".to_ascii_buffer() + PackedByteArray([40,100,120,2])
 	var vector := Vector3i(2632,6328,14)
 	cache.store(vector, PackedByteArray([26,layer.size()]) + layer)
+	var photo := Vector3i(EAST.x, EAST.y, 112)
+	var inset := Vector3i(vector.x, vector.y, 114)
+	png.fill(Color8(72, 92, 54))
+	cache.store(photo, png.save_jpg_to_buffer())
+	cache.store(inset, png.save_jpg_to_buffer())
 
 	game.start(0, game.FLYING)
 	game.plane.position = Vector3(22000,1750,1000)
@@ -68,9 +73,15 @@ func _run() -> void:
 	game.place_jet()
 	for i in 500:
 		await process_frame
-		if stream.resident.has(vector):
+		if stream.resident.has(vector) and stream.resident[EAST].material_override.get_shader_parameter("detail_mask") == 1:
 			break
 	check(stream.resident.has(vector) and stream.get_child_count() >= 3, "Road and mountain rendered")
+	var land: ShaderMaterial = stream.resident[EAST].material_override
+	check(land.get_shader_parameter("has_base") == true and land.get_shader_parameter("detail_mask") == 1,
+			"Cached USGS imagery applied to the correct terrain and quadrant")
+	var architecture = stream.resident[vector].material_override
+	check(architecture is ShaderMaterial and architecture.shader.resource_path.ends_with("architecture.gdshader"),
+			"Detailed surfaces use the architecture shader")
 	check(bay.height_at(position.x,position.z) == 1200, "Flight samples streamed mountain")
 	check(game.state == game.FLYING and game.plane.position.distance_to(position) > 0, "Flight resumes over cached tile")
 	check(is_equal_approx(original, bay.height_at(-1000,-2200)), "Preserve the Bay")
@@ -101,6 +112,8 @@ func _run() -> void:
 	check(bay.stream == null and bay.height_at(position.x, position.z) == 0, "Restore local bounds")
 	cache.invalidate(EAST)
 	cache.invalidate(vector)
+	cache.invalidate(photo)
+	cache.invalidate(inset)
 	DirAccess.remove_absolute(cache._directory)
 	DirAccess.remove_absolute(menu.path)
 	game.queue_free()

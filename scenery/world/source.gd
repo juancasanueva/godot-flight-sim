@@ -6,6 +6,9 @@ signal received(key: Vector3i, data: PackedByteArray)
 const Cache := preload("res://scenery/world/cache.gd")
 const PLANET := "https://tiles.openfreemap.org/planet"
 const TERRARIUM := "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/%d/%d.png"
+const IMAGERY := "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/%d/%d/%d"
+# Distinct cache addresses for photos at the same XYZ as geometry.
+const PHOTO := Vector3i(0, 0, 100)
 const MAX_ACTIVE := 3
 const MAX_METADATA := 256 * 1024
 const RETRY_MS := 30000
@@ -20,7 +23,8 @@ var _metadata_retry := 0
 
 
 func request_tile(key: Vector3i) -> bool:
-	if key.z not in [12, 14] or mini(key.x, key.y) < 0 or maxi(key.x, key.y) >= 1 << key.z:
+	var zoom := key.z - PHOTO.z if key.z >= PHOTO.z else key.z
+	if zoom not in [12, 14] or mini(key.x, key.y) < 0 or maxi(key.x, key.y) >= 1 << zoom:
 		return false
 	var now := Time.get_ticks_msec()
 	if _active.has(key) or now < _retry_at.get(key, 0):
@@ -48,6 +52,8 @@ func request_tile(key: Vector3i) -> bool:
 
 
 func _tile_url(key: Vector3i) -> String:
+	if key.z >= PHOTO.z:
+		return IMAGERY % [key.z - PHOTO.z, key.y, key.x]
 	if key.z == 12:
 		return TERRARIUM % [key.x, key.y]
 	return _template.format({"z": key.z, "x": key.x, "y": key.y})
@@ -57,6 +63,8 @@ func _fetch(key: Vector3i, url: String) -> void:
 	var http := HTTPRequest.new()
 	http.timeout = 12.0
 	http.body_size_limit = MAX_METADATA if url == PLANET else Cache.MAX_BYTES
+	if key.z >= PHOTO.z:
+		http.body_size_limit = 512 * 1024
 	http.max_redirects = 0
 	add_child(http)
 	var callback := _complete.bind(http, key, url)

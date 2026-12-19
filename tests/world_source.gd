@@ -110,4 +110,22 @@ func _run() -> void:
 	_check(source.request_tile(DEM + Vector3i.RIGHT) and events.back()[1] == data,
 			"Newer tile missing after eviction")
 	source.free()
+
+	var aerial := "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/"
+	var photo := Vector3i(656, 1581, 112)
+	var inset := Vector3i(2624, 6324, 114)
+	source = _source()
+	source.online = true
+	_check(not source.request_tile(Vector3i(4096, 1581, 112)), "Validate real photo zoom")
+	_check(source.request_tile(photo) and source.request_tile(inset), "Accept photo keys")
+	_check(source.requests.has(aerial + "12/1581/656") and source.requests.has(aerial + "14/6324/2624"),
+			"USGS URLs use row before column and do not alias terrain or vectors")
+	if not failed:
+		source.reply(aerial + "14/6324/2624", data)
+		source.reply(aerial + "12/1581/656", data)
+	source.free()
+	source = _source()
+	_check(source.request_tile(photo) and source.request_tile(inset)
+			and events == [[photo, data], [inset, data]] and source.requests.is_empty(), "Offline photos")
+	source.free()
 	quit(1 if failed else 0)

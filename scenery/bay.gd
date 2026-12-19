@@ -159,6 +159,7 @@ func _process(_delta: float) -> void:
 		if stream:
 			var focus := camera.global_position if _aircraft.y == 100000.0 else _aircraft
 			stream.update(camera.global_position, focus, _quality)
+			stream.sync_lighting(ground, facades)
 		_tiles.update(camera.global_position, _aircraft, _aircraft_scale)
 		_detail.update(camera.global_position, _quality)
 		_pages.update(camera.global_position, _quality)

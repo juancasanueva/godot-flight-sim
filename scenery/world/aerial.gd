@@ -7,6 +7,7 @@ const SIDE := 4
 var material := ShaderMaterial.new()
 var _detail: Texture2DArray
 var _mask := 0
+var _has_base := false
 
 
 func _init(width: float) -> void:
@@ -60,11 +61,18 @@ static func _tile_header(data: PackedByteArray) -> bool:
 	return false
 
 
+func has_photo(cell: Vector2i) -> bool:
+	if cell == Vector2i(-1, -1):
+		return _has_base
+	return (_mask & (1 << (cell.y * SIDE + cell.x))) != 0
+
+
 func apply(image: Image, cell: Vector2i) -> void:
 	if not image:
 		return
 	if cell == Vector2i(-1, -1):
 		material.set_shader_parameter("base_photo", ImageTexture.create_from_image(image))
+		_has_base = true
 		material.set_shader_parameter("has_base", true)
 		return
 	if not Rect2i(0, 0, SIDE, SIDE).has_point(cell):

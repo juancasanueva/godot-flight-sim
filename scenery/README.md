@@ -65,15 +65,21 @@ The optional streamer leaves all 35 bundled zoom-12 tiles intact. It requests
 at zoom 12 and [OpenFreeMap](https://openfreemap.org/) vector tiles at zoom 14.
 © [OpenMapTiles](https://openmaptiles.org/), data from
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL).
-No satellite imagery is downloaded. The online mode shares nearby tile
+Ground photos come from [USGS The National Map, USGSImageryOnly](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
+at zoom 12 with zoom-14 detail near the aircraft and camera. Imagery coverage
+and survey dates vary. Online mode shares nearby tile
 coordinates with these services, including those near a detached camera.
 
-A single worker builds triangle grids and simplified roads and buildings.
+A single worker builds triangle grids and simplified roads and buildings,
+and decodes photos separately. Ground stays flyable with procedural colors
+when photos are missing. Window patterns, lighting and roof finishes are
+generated from each building's dimensions and position, not façade photos.
 Loaded neighbours share border samples, with the local relief taking priority.
 Flight and ground impacts sample the same triangles. At Balanced quality the
 window is 7 × 7 elevation tiles and 5 × 5 vector tiles per viewpoint, excluding
 local coverage and duplicates. Late responses outside the window do not
-spawn geometry. Three concurrent requests, 12-second timeouts and a 30-second
+spawn geometry or paint other tiles. Three concurrent requests (at most
+two for imagery), 12-second timeouts and a 30-second
 retry delay bound network work. The oldest files in `user://world-v1` are
 evicted at 256 MiB or 4,096 tiles. Close the game before clearing this folder.
 

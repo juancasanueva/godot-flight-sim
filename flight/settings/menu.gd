@@ -224,7 +224,7 @@ func _draw() -> void:
 	if not keyboard and (focus == WORLD or hover == WORLD):
 		hint = ["Original Bay limits. No network or disk tiles.",
 			"Extend flight with previously downloaded tiles. No network.",
-			"Download and cache nearby Mapzen and OpenFreeMap tiles."][values[WORLD]]
+			"Cache nearby Mapzen terrain, USGS imagery and OpenFreeMap tiles."][values[WORLD]]
 	if keyboard:
 		hint = "Click an action or press Enter to rebind.   Tab   Flight & graphics      Home   Reset all"
 	label(Vector2(50,750),hint if message.is_empty() else message,17,INFO if message.is_empty() else GOLD)
