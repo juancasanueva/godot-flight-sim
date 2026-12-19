@@ -79,11 +79,11 @@ const PAD := [
 	["Left stick", "Bank and pitch  •  axes 0, 1"],
 	["Right stick X", "Yaw  •  axis 2"],
 	["RT, RB / LT, LB", "Throttle up / down"],
-	["A / Start", "Start, pause or resume flight"],
+	["Gamepad A / Start", "Start, pause or resume flight"],
 	["B", "Restart route"],
 	["X / Y", "Cycle camera / cockpit"],
-	["Back", "Open or close map"],
-	["D-pad", "Arrow keys in map"],
+	["Back / D-pad", "Toggle map / select route"],
+	["CH trigger / hat", "Fire / look around"],
 ]
 
 var bold := FontVariation.new()

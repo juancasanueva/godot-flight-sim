@@ -1,5 +1,7 @@
 extends RefCounted
 ## Standard gamepads and the first three raw axes of a generic joystick.
+signal combatstick_disconnected
+
 const BUTTONS := {
 	JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_B: KEY_R,
 	JOY_BUTTON_X: KEY_C, JOY_BUTTON_Y: KEY_I, JOY_BUTTON_BACK: KEY_M,
@@ -7,11 +9,18 @@ const BUTTONS := {
 	JOY_BUTTON_DPAD_LEFT: KEY_LEFT, JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT,
 }
 var device := -1
+var combatstick := false
 var axes := {}
 var buttons := {}
 
+func joy_name(id: int) -> String:
+	return Input.get_joy_name(id)
+
 func connection(id: int, connected: bool) -> void:
 	if not connected and id == device:
+		if combatstick:
+			combatstick_disconnected.emit()
+		combatstick = false
 		device = -1
 		axes.clear()
 		buttons.clear()
@@ -24,14 +33,23 @@ func accept(event: InputEvent) -> Key:
 	if event.device != device:
 		connection(device,false)
 		device = event.device
+		combatstick = joy_name(device).to_upper().contains("COMBATSTICK")
 	if event is InputEventJoypadMotion:
 		var v: float = event.axis_value
 		axes[event.axis] = signf(v)*clampf((absf(v)-0.14)/0.86,0,1)
 	else:
 		buttons[event.button_index] = float(event.pressed)
-		if event.pressed:
+		if event.pressed or (combatstick and event.button_index == JOY_BUTTON_A):
 			return BUTTONS.get(event.button_index,KEY_NONE)
 	return KEY_NONE
+
+func hat() -> Vector2:
+	if not combatstick:
+		return Vector2.ZERO
+	return Vector2(
+		buttons.get(JOY_BUTTON_DPAD_RIGHT, 0) - buttons.get(JOY_BUTTON_DPAD_LEFT, 0),
+		buttons.get(JOY_BUTTON_DPAD_DOWN, 0) - buttons.get(JOY_BUTTON_DPAD_UP, 0)
+	).normalized()
 
 func stick() -> Vector3:
 	return Vector3(axes.get(JOY_AXIS_LEFT_X,0),axes.get(JOY_AXIS_LEFT_Y,0),axes.get(JOY_AXIS_RIGHT_X,0))

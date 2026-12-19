@@ -1,7 +1,7 @@
 extends Node3D
 
 enum Weapon { SAFE, GUN, SHORT, LONG, MAVERICK }
-enum Trigger { MOUSE, SPACE }
+enum Trigger { MOUSE, SPACE, JOYSTICK }
 
 const WEAPON_NOTICES := ["Weapons safe", "Guns armed", "Short-range missiles", "Long-range missiles", "AGM-65 Maverick"]
 const Missiles := preload("res://flight/gunnery/missiles.gd")
@@ -28,7 +28,7 @@ var missile: Missiles.Profile:
 	get: return _profiles.get(mode)
 var missile_range: float:
 	get: return missile.reach if missile else 0.0
-var _held := [false, false]
+var _held := [false, false, false]
 var tapped := false
 
 func _ready() -> void:

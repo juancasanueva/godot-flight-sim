@@ -76,6 +76,7 @@ func gun_controls() -> void:
 	check(game.state == game.FLYING and sight.visible and gun.count == shots, "Resume keeps arm state but releases trigger")
 	space(false)
 	var button := InputEventJoypadButton.new()
+	button.device = 15
 	button.button_index = JOY_BUTTON_A
 	button.pressed = true
 	game._unhandled_input(button)

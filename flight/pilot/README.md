@@ -6,6 +6,12 @@ Y toggles cockpit, Start acts as Esc. The most recently active controller
 wins. Center dead zone is 14%. Raw joysticks may require an OS mapping
 for buttons or twist. Vibration requires a supported controller.
 
+**CH Combatstick:** In flight, select a weapon with **Z**. Hold the trigger
+for a gun burst, or pull once per missile when **SHOOT** appears. The trigger
+does nothing with weapons safe. Hold the small hat to look around in cockpit
+or chase view; release to recenter. In photo mode it works like right drag.
+In the flight map, the hat selects a route and the trigger launches it.
+
 **F2 → Flight controls** applies to both the keys and the physical stick.
 In **Rate-based**, push sideways for a roll or pull back for a loop.
 Deflect farther to rotate faster. Centering stops rotation without leveling

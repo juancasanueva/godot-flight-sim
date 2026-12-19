@@ -86,6 +86,7 @@ var clearance := 0.0
 
 func _ready() -> void:
 	Input.joy_connection_changed.connect(pad.connection)
+	pad.combatstick_disconnected.connect(cannon.trigger.bind(false, cannon.Trigger.JOYSTICK))
 	add_child(audio)
 	add_child(weather)
 	add_child(impact)
@@ -273,6 +274,19 @@ func _switch_view(cold: bool) -> void:
 	panel.switches.enter(self, cold)
 	move_camera(0)
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pad.combatstick:
+		pad.buttons.clear()
+
+func _look_around(delta: Vector2) -> void:
+	if cinema.photo:
+		cinema.drag(camera, delta)
+		return
+	orbit.x -= delta.x * 0.005
+	if instruments and not profile_view:
+		orbit.x = clampf(orbit.x, -1.92, 1.92)
+	orbit.y = clampf(orbit.y + delta.y * 0.004, -1.04 if instruments else -0.65, 1.13 if instruments else 1.15)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if cinema.movie:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -289,7 +303,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		var button := InputEventKey.new()
 		button.keycode = action
-		button.pressed = true
+		button.pressed = event.pressed
 		event = button
 	var cold_start: bool = event is InputEventKey and event.pressed and not event.echo and event.shift_pressed and event.keycode == KEY_6
 	if hangar and hangar.visible:
@@ -375,19 +389,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		mouse_aim.move_pointer(self, event.relative)
 		return
 	if event is InputEventMouseMotion and dragging:
-		if cinema.photo:
-			cinema.drag(camera,event.relative)
-			return
-		orbit.x -= event.relative.x * 0.005
-		if instruments and not profile_view:
-			orbit.x = clampf(orbit.x,-1.92,1.92)
-		orbit.y = clampf(orbit.y + event.relative.y * 0.004, -1.04 if instruments else -0.65, 1.13 if instruments else 1.15)
-	# Handle both edges before filtering key releases. Gamepad A is a
-	# press-only Space shortcut for start/pause, not a held trigger.
-	if event is InputEventKey and event.keycode == KEY_SPACE and not controller \
+		_look_around(event.relative)
+		return
+	# Raw button 0 shares gamepad A's index, but fires instead of pausing.
+	if event is InputEventKey and event.keycode == KEY_SPACE and (not controller or pad.combatstick) \
 			and state == FLYING and not cinema.photo and not cinema.replay:
 		if not event.echo:
-			cannon.trigger(event.pressed, cannon.Trigger.SPACE)
+			cannon.trigger(event.pressed, cannon.Trigger.JOYSTICK if controller else cannon.Trigger.SPACE)
 		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
@@ -672,6 +680,12 @@ func _process(dt: float) -> void:
 	hud.queue_redraw()
 
 func move_camera(dt: float) -> void:
+	var hat := Vector2.ZERO
+	if not benchmark and not cinema.movie and not cinema.replay and not panel.switches.active \
+			and (cinema.photo or (state == FLYING and not cinema.tracking)):
+		hat = pad.hat()
+		if hat != Vector2.ZERO:
+			_look_around(hat * 420.0 * dt)
 	if state == CRASH and not cinema.replay and not cinema.photo:
 		jet.hide()
 		panel.hide()
@@ -702,7 +716,7 @@ func move_camera(dt: float) -> void:
 		camera_surge = clampf(camera_surge*exp(-dt*5.2)+kick,-.62,.62)
 		last_speed = plane.speed
 	chase_frame = chase_frame.slerp(plane.attitude(.27), lag).orthonormalized()
-	if not dragging:
+	if not dragging and hat == Vector2.ZERO:
 		orbit = orbit.lerp(Vector2.ZERO, lag)
 	var inside := instruments and not profile_view
 	panel.visible = show_hud and inside and state == FLYING
