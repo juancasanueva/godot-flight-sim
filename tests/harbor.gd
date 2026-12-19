@@ -35,6 +35,7 @@ func test() -> void:
 	check(kinds.has("Ferry") and kinds.has("Cargo"), "Incomplete fleet")
 	check_freighter(fleet.get_node("Cargo_1"), true)
 	check_freighter(fleet.get_node("Cargo_2"), false)
+	check_ferries(fleet)
 	for night in [true, false]:
 		harbor.set_night(night)
 		for ship in fleet.get_children():
@@ -67,6 +68,30 @@ func test() -> void:
 	print("Harbor: ", "FAILED" if failed else "OK")
 	bay.free()
 	quit(1 if failed else 0)
+
+
+func check_ferries(fleet: Node3D) -> void:
+	var mesh: Mesh = fleet.get_node("Ferry_1").mesh
+	for i in range(2, 5):
+		check(fleet.get_node("Ferry_%d" % i).mesh == mesh, "Share one model across all ferry routes")
+	check(mesh.resource_path.begins_with("res://models/ferry.glb::"), "Bundled Blender ferry")
+	var bounds := mesh.get_aabb()
+	check(absf(bounds.size.x - 15) < 0.2 and absf(bounds.size.z - 52) < 0.2
+			and absf(bounds.get_center().z) < 0.1, "Centre ferry on wake and reflection")
+	check(mesh.get_surface_count() == 1, "Single ferry surface")
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var port := false
+	var starboard := false
+	var windows := false
+	for i in colors.size():
+		var c := colors[i]
+		if c.a < 0.25:
+			port = port or (points[i].x < -5 and c.r > 0.9 and c.b <= 0.005)
+			starboard = starboard or (points[i].x > 5 and c.r < 0.02 and c.g > 0.92)
+		windows = windows or absf(c.a - 0.5) < 0.02
+	check(port and starboard and windows, "Ferry navigation lights and illuminated saloons")
 
 
 func check_freighter(ship: MeshInstance3D, container: bool) -> void:

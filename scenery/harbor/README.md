@@ -28,6 +28,10 @@ circuits. Look for the blue **Marin Star** with stacked containers and
 the red **Point Reyes** with four yellow cranes. At night, their deck
 lamps light the walkways and the bridge windows glow.
 
+The four **BayLink** passenger ferries have twin blue hulls, red funnels
+and an open seating deck aft. Look for their warm cabin windows and red
+port and green starboard lights after dark.
+
 Two regional jets bank around Marin and the Peninsula.
 Three helicopters orbit the Gate, waterfront and airport.
 Six flocks of gulls circle by day outside thunderstorms.

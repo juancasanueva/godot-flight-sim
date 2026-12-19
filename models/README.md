@@ -16,6 +16,19 @@ The download and Blender steps below are **only for rebuilding or replacing
 artwork**, not for playing. Some third-party assets are marked noncommercial
 or share-alike. Check the source credits and terms before redistributing.
 
+## Bay ferries
+
+The four BayLink routes share the **Tideline** catamaran in `ferry.glb`.
+Open [Ferry.blend](source/Ferry.blend) to inspect its materials. Edit
+[ferry.py](ferry.py) to rebuild both files. The export packs window and
+navigation light tags into vertex alpha for the harbor paint shader.
+
+```sh
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/ferry.py
+godot --headless --import
+godot --headless -s tests/harbor.gd
+```
+
 ## Bay freighters
 
 The two ships in `freighters.glb` use one mesh each. Open

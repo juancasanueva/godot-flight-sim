@@ -77,7 +77,9 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 	add_child(fleet)
 	freight.shader = preload("res://scenery/harbor/freighter.gdshader")
 	var ships := preload("res://models/freighters.glb").instantiate()
-	var ferry := Models.new().ferry()
+	var catamaran := preload("res://models/ferry.glb").instantiate()
+	var ferry: Mesh = catamaran.get_node("Tideline").mesh
+	catamaran.free()
 	var channel := Vector2(2200, 155)
 	_launch("Cargo_1", ships.get_node("MarinStar").mesh,
 			Route.new(channel, 6800, 310, 1810, 7.5), freight)

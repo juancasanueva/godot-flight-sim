@@ -50,27 +50,6 @@ func car() -> ArrayMesh:
 	return finish()
 
 
-func ferry() -> ArrayMesh:
-	for side in [-1, 1]:
-		var x: float = side * 5.3
-		box(x, 0, 4, 3.8, 5, 40, STEEL)
-		box(x, 0, -22, 3.8, 5, 12, STEEL, 0.06)
-		box(x, 9.5, 13, 1.9, 6, 3, RED)
-		box(x, 12.6, 13, 2, 1, 3.2, STEEL)
-	box(0, 2.7, 2, 15, 1, 44, RED)
-	for deck in 2:
-		var y := 3.9 + deck * 3.4
-		box(0, y, 0, 14, 1.6, 38, WHITE)
-		box(0, y + 1.6, 0, 13.95, 1.6, 37.9, GLASS)
-		for j in range(-16, 18, 4):
-			box(0, y + 1.6, j, 14, 1.6, 0.27, WHITE)
-		box(0, y + 2.5, 0, 14.5, 0.22, 39, WHITE)
-	box(0, 11.1, -12, 10, 2, 8, GLASS)
-	box(0, 12.2, -12, 11, 0.4, 9, RED)
-	mast(12, -12)
-	return finish()
-
-
 func mast(y: float, z: float) -> void:
 	box(0, y + 3, z, 0.42, 6, 0.42, WHITE)
 	box(0, y + 4, z, 4, 0.36, 0.53, WHITE)
