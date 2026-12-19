@@ -1,0 +1,158 @@
+extends RefCounted
+## Worker-local mesh buffers. Only the completed attribute arrays cross to
+## the main thread; no scene or rendering objects are touched here.
+
+const MVT := preload("res://scenery/world/mvt.gd")
+const MAX_VERTICES := 160000
+const ROAD := Color(0.24, 0.24, 0.23)
+const WALL := Color(0.57, 0.53, 0.48)
+const ROOF := Color(0.43, 0.40, 0.37)
+const WIDTH := {
+	"motorway": 13, "trunk": 12, "primary": 10, "secondary": 9, "tertiary": 8,
+	"minor": 6, "residential": 6, "living_street": 5, "service": 4, "track": 3,
+}
+
+var arrays: Array = []
+var _size: float
+var _height: Callable
+var _vertices: PackedVector3Array
+var _normals: PackedVector3Array
+var _colors: PackedColorArray
+var _indices: PackedInt32Array
+
+
+func build(data: PackedByteArray, size: float, height_at: Callable) -> bool:
+	arrays = []
+	_vertices = PackedVector3Array()
+	_normals = PackedVector3Array()
+	_colors = PackedColorArray()
+	_indices = PackedInt32Array()
+	_size = size
+	_height = height_at
+	if not MVT.new().decode(data, size, _path):
+		return false
+	if not _vertices.is_empty():
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = _vertices
+		arrays[Mesh.ARRAY_NORMAL] = _normals
+		arrays[Mesh.ARRAY_COLOR] = _colors
+		arrays[Mesh.ARRAY_INDEX] = _indices
+	return true
+
+
+func _path(kind: int, path: PackedVector2Array, props: Dictionary) -> void:
+	if kind == MVT.POLYGON:
+		if path.size() <= 128 and _vertices.size() + 5 * path.size() <= MAX_VERTICES:
+			_building(path, props)
+	elif props.get("brunnel") != "tunnel" and WIDTH.has(props.get("class")):
+		var width: float = WIDTH[props["class"]]
+		for i in range(1, path.size()):
+			if _vertices.size() + 4 > MAX_VERTICES:
+				break
+			_road(path[i-1], path[i], width * 0.5)
+
+
+func _vertex(p: Vector2, height: float, normal: Vector3, color: Color) -> void:
+	_vertices.append(Vector3(p.x, height, p.y))
+	_normals.append(normal)
+	_colors.append(color)
+
+
+func _quad() -> void:
+	var a := _vertices.size() - 4
+	_indices.append_array([a, a+1, a+2, a, a+2, a+3])
+
+
+func _building(ring: PackedVector2Array, props: Dictionary) -> void:
+	# MVT exterior rings are clockwise in screen (east/south) coordinates.
+	# Treat courtyards as solid roofs at flight distances, not extra towers.
+	var area := 0.0
+	var buffered := false
+	for i in ring.size():
+		area += ring[i-1].cross(ring[i])
+		var p := ring[i]
+		if p.x < 0 or p.x > _size or p.y < 0 or p.y > _size:
+			buffered = true
+	if area <= 0:
+		return
+	if buffered:
+		ring = _clip(ring)
+		if ring.size() < 3 or ring.size() > 128 or _vertices.size() + 5 * ring.size() > MAX_VERTICES:
+			return
+	var cap := Geometry2D.triangulate_polygon(Transform2D(0.0, -ring[0]) * ring)
+	if cap.is_empty():
+		return
+	var height := float(props.get("render_height", props.get("height", "8")))
+	if not is_finite(height) or height <= 0:
+		height = 8.0
+	height = minf(height, 1000)
+	var base := float(props.get("render_min_height", "0"))
+	if not is_finite(base) or base < 0 or base >= height:
+		base = 0
+	var low := INF
+	var high := -INF
+	for p in ring:
+		var y: float = _height.call(p.x, p.y)
+		low = minf(low, y)
+		high = maxf(high, y)
+	var top := high + height
+	var bottom := high + base if base > 0 else low - 1
+	var start := _vertices.size()
+	for p in ring:
+		_vertex(p, top, Vector3.UP, ROOF)
+	for index in cap:
+		_indices.append(start + index)
+	for i in ring.size():
+		var a := ring[i-1]
+		var b := ring[i]
+		var normal := Vector3(b.y - a.y, 0, a.x - b.x).normalized()
+		_vertex(a, bottom, normal, WALL)
+		_vertex(b, bottom, normal, WALL)
+		_vertex(b, top, normal, WALL)
+		_vertex(a, top, normal, WALL)
+		_quad()
+
+
+# Clip buffered footprints at actual edge crossings, rather than snapping
+# each outside corner to the tile and distorting its neighbours.
+func _clip(ring: PackedVector2Array) -> PackedVector2Array:
+	for axis in 2:
+		for edge: float in [0.0, _size]:
+			var result := PackedVector2Array()
+			for i in ring.size():
+				var a := ring[i-1]
+				var b := ring[i]
+				var inside_a := a[axis] >= edge if edge == 0 else a[axis] <= edge
+				var inside_b := b[axis] >= edge if edge == 0 else b[axis] <= edge
+				if inside_a != inside_b and a[axis] != edge and b[axis] != edge:
+					var p := a.lerp(b, (edge - a[axis]) / (b[axis] - a[axis]))
+					p[axis] = edge
+					result.append(p)
+				if inside_b:
+					result.append(b)
+			ring = result
+	return ring
+
+
+func _road(a: Vector2, b: Vector2, radius: float) -> void:
+	# Trim buffered lines before subdivision so distant coordinates never
+	# amplify the work or sample a neighbouring tile's terrain.
+	for axis in 2:
+		if maxf(a[axis], b[axis]) < 0 or minf(a[axis], b[axis]) > _size:
+			return
+		if a[axis] < 0 or a[axis] > _size:
+			a = a.lerp(b, (clampf(a[axis], 0, _size) - a[axis]) / (b[axis] - a[axis]))
+		if b[axis] < 0 or b[axis] > _size:
+			b = b.lerp(a, (clampf(b[axis], 0, _size) - b[axis]) / (a[axis] - b[axis]))
+	var side := a.direction_to(b).orthogonal() * radius
+	var steps := ceili(a.distance_to(b) / 20.0)
+	for i in steps:
+		if _vertices.size() + 4 > MAX_VERTICES:
+			break
+		var p := a.lerp(b, i / float(steps))
+		var q := a.lerp(b, (i+1) / float(steps))
+		for point: Vector2 in [p + side, q + side, q - side, p - side]:
+			point = point.clamp(Vector2.ZERO, Vector2.ONE * _size)
+			var ground: float = _height.call(point.x, point.y)
+			_vertex(point, ground + 0.35, Vector3.UP, ROAD)
+		_quad()

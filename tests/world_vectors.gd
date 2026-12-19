@@ -1,0 +1,72 @@
+extends SceneTree
+
+const Vectors := preload("res://scenery/world/vectors.gd")
+var failed := false
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		push_error(message)
+		failed = true
+
+
+func slope(x: float, z: float) -> float:
+	check(x >= 0 and x <= 100 and z >= 0 and z <= 100, "Sample inside the tile")
+	return x * 0.1 + z * 0.2
+
+
+# Small protobuf fields with one-byte lengths. Put features before their tag tables.
+func field(key: int, data: PackedByteArray) -> PackedByteArray:
+	return PackedByteArray([key, data.size()]) + data
+
+
+func layer(name: String, kind: int, geometry: Array, key: String, value: PackedByteArray) -> PackedByteArray:
+	var feature := PackedByteArray([18, 2, 0, 0, 24, kind]) + field(34, geometry)
+	var body := field(10, name.to_ascii_buffer()) + field(18, feature)
+	body += field(26, key.to_ascii_buffer()) + field(34, value)
+	return field(26, body + PackedByteArray([40, 100, 120, 2]))
+
+
+func _initialize() -> void:
+	var vectors := Vectors.new()
+	# Square from (10,10) to (30,30), float render_height of 12 m.
+	var house := layer("building", 3, [9,20,20,26,40,0,0,40,39,0,15], "render_height", [21,0,0,64,65])
+	# Buffered road from (-5,55) to (105,55), including a multibyte delta.
+	var road := layer("transportation", 2, [9,9,110,10,220,1,0], "class", field(10, "primary".to_ascii_buffer()))
+	check(vectors.build(house + road, 100, slope), "Decode OpenMapTiles geometry")
+	if not vectors.arrays.is_empty():
+		var vertices: PackedVector3Array = vectors.arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = vectors.arrays[Mesh.ARRAY_NORMAL]
+		check(vertices.size() == normals.size() and vertices.size() == vectors.arrays[Mesh.ARRAY_COLOR].size(), "Batched attributes")
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, vectors.arrays)
+		check(mesh.get_surface_count() == 1, "One renderable surface")
+		var walls := 0
+		var roof := 0
+		var street := Rect2()
+		for i in vertices.size():
+			var p := vertices[i]
+			var ground := slope(p.x, p.z)
+			if p.z > 40:
+				check(p.y > ground and p.y < ground + 1, "Road follows terrain")
+				var point := Vector2(p.x, p.z)
+				street = Rect2(point, Vector2.ZERO) if street == Rect2() else street.expand(point)
+			elif normals[i].y > 0.9:
+				check(is_equal_approx(p.y, 21), "Level roof above highest corner")
+				roof += 1
+			elif p.y <= ground:
+				walls += 1
+		check(walls >= 4 and roof >= 4, "Building reaches the ground")
+		check(street.position.x == 0 and street.size.x == 100 and street.size.y > 4, "Clip road to tile")
+		print("Vector tile: ", vertices.size(), " vertices, road bounds ", street)
+	else:
+		check(false, "Missing buildings and roads")
+	# Buffered building crosses the west edge; the outer ring must survive clipping.
+	var buffered := layer("building", 3, [9,9,20,26,40,0,0,40,39,0,15], "render_height", [40,12])
+	check(vectors.build(buffered, 100, slope) and not vectors.arrays.is_empty(), "Clip buffered building")
+	check(vectors.build([], 100, slope) and vectors.arrays.is_empty(), "Empty tile clears geometry")
+	check(not vectors.build(house + road.slice(0, -1), 100, slope) and vectors.arrays.is_empty(), "Reject partial results")
+	var broken := layer("building", 3, [9,20,20,26,40], "render_height", [40,12])
+	check(not vectors.build(broken, 100, slope), "Reject truncated commands")
+	check(not vectors.build([26,128,128,128,128,128,128,128,128,128,128,1], 100, slope), "Bound varints")
+	quit(1 if failed else 0)
