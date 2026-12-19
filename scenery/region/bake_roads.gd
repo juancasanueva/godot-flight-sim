@@ -6,6 +6,10 @@ const ORIGIN := Vector2(0.293824, 0.508361092) * SPAN
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
+	if args.size() != 2 or args[0] not in ["mask", "pack"]:
+		printerr("Usage: bake_roads.gd -- mask <mask.csv> | pack <routes.bin>")
+		quit(2)
+		return
 	if args[0] == "mask":
 		_mask(FileAccess.open(args[1], FileAccess.WRITE))
 		quit()

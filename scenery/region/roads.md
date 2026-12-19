@@ -33,6 +33,7 @@ access or extra Python packages are needed.
 
 ```sh
 python3 tests/offline_routes.py
+python3 tests/offline_bake_command.py
 work=$(mktemp -d)
 godot --headless --path . -s scenery/region/bake_roads.gd -- mask "$work/mask.csv"
 python3 scenery/region/bake_roads.py /absolute/path/to/norcal.gpkg "$work/mask.csv" "$work/routes.bin"
@@ -41,6 +42,9 @@ godot --headless --path . -s scenery/region/bake_junctions.gd
 godot --headless --path . -s tests/offline_roads.gd
 godot --headless --path . -s tests/offline_junctions.gd
 ```
+
+The Godot road bake accepts only `mask <mask.csv>` or `pack <routes.bin>`.
+Invalid commands exit with code 2 before opening files.
 
 Each zero-based zoom-15 cell owns the strips whose midpoints fall in it.
 Each record starts with (sample count, half-width in metres), followed by
