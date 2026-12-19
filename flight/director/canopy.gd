@@ -13,6 +13,7 @@ const PIVOTS := {
 	"Lightning": Vector2(.808, -6.073),
 	"Widow": Vector2(1.34, -4.57),
 	"Kurnass": Vector2(1.66, -4.56),
+	"Gripen": Vector2(.225, -2.72),
 	"Felon": Vector2(1.35, -4.85),
 	"Hornet": Vector2(1.424, -1.426), "Eagle": Vector2(1.248, -2.171),
 	"Strike": Vector2(1.572, -2.196), "Tomcat": Vector2(1.043, -1.932),
@@ -32,11 +33,11 @@ func fit(jet: Node3D, trim: Node3D) -> void:
 	model = trim.airframe if trim.local_body else "Bundled"
 	name = "CanopyHinge"
 	var hinge: Vector2 = PIVOTS[model]
-	position = Vector3(0, hinge.x, hinge.y)
+	position = Vector3(.40 if model == "Gripen" else 0.0, hinge.x, hinge.y)
 	jet.add_child(self)
 	if model == "Bundled":
 		_split(jet.get_node("jet"), [1, 4, 5])
-	elif model in ["Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass"]:
+	elif model in ["Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass", "Gripen"]:
 		_mount(jet, trim, self, model)
 		if model == "Kurnass":
 			rear = Node3D.new()
@@ -62,6 +63,9 @@ func _mount(jet: Node3D, trim: Node3D, hinge: Node3D, prefix: String) -> void:
 
 
 func pose(travel: float) -> void:
+	if model == "Gripen":
+		rotation.z = -1.20 * travel
+		return
 	# The Lightning opens from the forward sill, lifting its trailing edge.
 	rotation.x = (-.51 if model == "Lightning" else .51) * travel
 	if rear:

@@ -44,6 +44,10 @@ func setup(airframe: String, local_body: bool) -> void:
 			for side in [-1, 1]:
 				_door(Vector3(side * .69, .14, 5.30), .39, .82, 50)
 				_door(Vector3(side * .69, -.94, 5.30), .39, .82, -50)
+		"Gripen":
+			for side in [-1, 1]:
+				_door(Vector3(side * .73, -.01, 5.07), .31, .82, 58, -side * .35)
+				_door(Vector3(side * .71, -.31, 5.07), .31, .82, -58, side * .45)
 		"Warthog":
 			# Split doors follow the dihedral of the outboard ailerons.
 			for side in [-1, 1]:

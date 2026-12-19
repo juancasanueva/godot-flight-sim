@@ -6,7 +6,7 @@ S1 "lest fo another aircraft the SAAB gripen which is in Downloads folder  saab_
 S2 "for its weapons, use the air to air missiles we have on the other western aircrafts, and the GBUs, harms, etc... investigate in whych pulons we can put which weapons and allow all the possible weapons" — verify selectable store combinations and restrictions against existing artwork and referenced layout.
 ## Tasks
 T1 S1 delegated, done (81c0220): rig and bundle GLB with importer, attribution and model tests. Independent Blender unit; Risk: none.
-T2 S2 delegated, verified: independent Gripen station model and selection UI, persistence, docs and tests. Parallel with T1 on disjoint surfaces, fixture-based. Risk: item 3 shared loadout.
+T2 S2 delegated, done (e4aa327): independent Gripen station model and selection UI, persistence, docs and tests. Parallel with T1 on disjoint surfaces, fixture-based. Risk: item 3 shared loadout.
 T3 S1–S2 inline, verified: register jet, presentation, flight and hangar integration; player guide and live checks. Risk: item 3 shared fleet.
 T4 S1–S2 delegated, verified: independent verification of shared paths and regressions, parent inspects renders.
 ## Log
@@ -15,3 +15,4 @@ L2 Use C-series as layout reference, not a proven model designation. https://www
 L3 Blender import, missing-model RED then gripen_model GREEN. T1 308 tracked lines incl metadata; untracked inventory resolved, medium under_budget. T2 missing kit RED then gripen_loadout GREEN, parent reran both. Warthog/US loadout results matched baseline.
 L4 RED Gripen not selectable, then GREEN Godot 4.8 gripen, gripen_model, gripen_loadout, aircraft_selector and cockpit_kit. Inspected Vulkan hangar, open canopy, inner HARM, centre GBU-24, flight and cockpit. Checked both moving canards, paired elevon extents and rudder. Shared paths need independent regression checks.
 L5 Scoped suite 18/20 first pass. Fixed missing Gripen speed brakes and preview-only defaults contaminating unrelated saves; mechanics and kurnass_resume now pass independently and locally (20/20 total). Added 800px regression after RED, green on recheck. Verified all 49 valid choices and rejection of 39 invalid shortcuts, A-10 transitions, saved selections and gear. Integrated public input probes. Vulkan re-run passed. Risk: item 3 (shared fleet, loadout and aircraft presentation).
+L6 T2 medium under_budget. T1+T2: 663 authored lines (711 incl metadata). Include both pending units in shared integration assessment from 266e4cb.

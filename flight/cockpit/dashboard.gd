@@ -29,6 +29,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Lightning": _lightning(s)
 			"Widow": _widow(s)
 			"Kurnass": _kurnass(s)
+			"Gripen": _gripen(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 	if kit:
@@ -209,6 +210,17 @@ func _lightning(s: int) -> void:
 		_box(x, -.337, -.588, .029, .025, .004, BODY)
 		_box(x, -.337, -.585, .012, .003, .002, Color("82dacf"))
 	_knob(s*.41, -.37, .012, STEEL)
+
+func _gripen(s: int) -> void:
+	_box(s*.27, -.30, -.64, .342, .254, .06, BODY)
+	_box(s*.20, -.277, -.61, .184, .194, .035, SEAL)
+	_box(s*.365, -.277, -.61, .138, .149, .035, SEAL)
+	_face(s, false, .20, -.274, .163)
+	_face(s, true, .365, -.271, .124)
+	for i in 5:
+		_box(s*(.139+.030*i), -.359, -.588, .017, .011, .009, STEEL)
+		_box(s*(.309+.027*i), -.19, -.598, .021, .006, .012, Color("8fffc8"))
+	_knob(s*.365, -.377, .016, STEEL)
 
 func _widow(s: int) -> void:
 	# Stepped display banks with a narrow annunciator strip above each outer screen.

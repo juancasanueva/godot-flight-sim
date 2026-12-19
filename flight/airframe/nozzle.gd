@@ -18,6 +18,7 @@ const SLEEVES := {
 	"Lightning": Vector2(5.63, .66),
 	"Widow": Vector2(6.75, .42),
 	"Kurnass": Vector2(4.12, .51),
+	"Gripen": Vector2(7.10, .46),
 	"Felon": Vector2(7.81, .55),
 }
 

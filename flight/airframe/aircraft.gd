@@ -16,18 +16,19 @@ const FELON := "res://models/local/felon.glb"
 const LIGHTNING := "res://models/local/lightning.glb"
 const WIDOW := "res://models/local/widow.glb"
 const KURNASS := "res://models/local/kurnass.glb"
+const GRIPEN := "res://models/local/gripen.glb"
 const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE,
 	"Tomcat": TOMCAT, "Flanker": FLANKER, "Barak": BARAK, "Fulcrum": FULCRUM, "Flagon": FLAGON,
 	"Warthog": WARTHOG, "Raptor": RAPTOR, "Felon": FELON, "Lightning": LIGHTNING, "Widow": WIDOW,
-	"Kurnass": KURNASS}
+	"Kurnass": KURNASS, "Gripen": GRIPEN}
 const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle",
 	"Tomcat": "Tomcat", "Flanker": "Flanker", "Barak": "Barak II", "Fulcrum": "Fulcrum", "Flagon": "Flagon",
 	"Warthog": "Thunderbolt II", "Raptor": "Raptor", "Felon": "Felon", "Lightning": "Lightning II",
-	"Widow": "Black Widow II", "Kurnass": "Kurnass"}
+	"Widow": "Black Widow II", "Kurnass": "Kurnass", "Gripen": "Gripen"}
 const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E",
 	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C", "Fulcrum": "MiG-29", "Flagon": "Su-15TM",
 	"Warthog": "A-10", "Raptor": "F-22", "Felon": "Su-57", "Lightning": "F-35", "Widow": "YF-23",
-	"Kurnass": "F-4E"}
+	"Kurnass": "F-4E", "Gripen": "JAS 39"}
 const LEGS := ["Nose", "Port", "Starboard"]
 const GEAR_PARTS := ["Gear", "Wheel", "Door"]
 
@@ -55,6 +56,8 @@ static func create(prefix := "Falcon") -> Node3D:
 				_fit_falcon_gear(model)
 			elif prefix in ["Flanker", "Fulcrum"]:
 				preload("res://flight/airframe/flanker_stores.gd").fit(model)
+			elif prefix == "Gripen":
+				preload("res://flight/airframe/gripen_stores.gd").fit(model)
 			elif prefix == "Warthog":
 				preload("res://flight/airframe/warthog_stores.gd").fit(model)
 			return model
@@ -125,9 +128,9 @@ static func _compatible(model: Node3D, prefix: String) -> bool:
 	if prefix == "Kurnass":
 		parts.append_array(["KurnassWindscreen", "KurnassRearCanopy", "KurnassRearFrame",
 			"KurnassGBU15", "KurnassGBU24", "KurnassWalleye", "KurnassOuterWalleye", "KurnassOuterPylons"])
-	if prefix == "Widow":
-		parts.append("WidowWindscreen")
-	if prefix in ["Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass"]:
+	if prefix in ["Widow", "Gripen"]:
+		parts.append(prefix + "Windscreen")
+	if prefix in ["Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass", "Gripen"]:
 		parts.append_array([prefix + "Deck", prefix + "Frame", prefix + "Closed"])
 	if prefix in ["Falcon", "Hornet", "Flanker", "Fulcrum", "Flagon"]:
 		parts.append(prefix + "Closed")

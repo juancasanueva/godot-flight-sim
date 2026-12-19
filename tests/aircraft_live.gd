@@ -22,7 +22,7 @@ func test() -> void:
 	var responses := {}
 	var atlas = cockpit.atlas
 	var voices = load("res://flight/pilot/voices.gd")
-	for aircraft in ["Falcon", "Hornet", "Eagle", "Strike", "Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass"]:
+	for aircraft in ["Falcon", "Hornet", "Eagle", "Strike", "Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass", "Gripen"]:
 		cockpit.select_aircraft(aircraft)
 		var dash = cockpit.dashboard
 		cockpit.select_aircraft(aircraft)
@@ -33,7 +33,7 @@ func test() -> void:
 			signature.append(part.transform)
 		check(not signature.is_empty() and not layouts.has(signature), aircraft + " has unique 3D geometry")
 		layouts[signature] = true
-		if aircraft in ["Flanker", "Raptor", "Felon", "Lightning", "Widow"]:
+		if aircraft in ["Flanker", "Raptor", "Felon", "Lightning", "Widow", "Gripen"]:
 			check(cockpit.panel.digital and dash.screens.get_surface_count() == 4,
 				aircraft + " uses a digital instrument panel")
 		if aircraft in ["Tomcat", "Kurnass"]:

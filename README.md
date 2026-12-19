@@ -100,8 +100,9 @@ Press **← / →** or click an aircraft name to switch between the F-16,
 [F-22 Raptor](models/README.md#local-f-22-raptor),
 [Su-57 Felon](models/README.md#local-su-57-felon),
 [F-35 Lightning II](models/README.md#local-f-35-lightning-ii),
-[YF-23 Black Widow II](models/README.md#local-yf-23-black-widow-ii) and
-[F-4E Kurnass](models/README.md#local-kurnass). The hangar skips models
+[YF-23 Black Widow II](models/README.md#local-yf-23-black-widow-ii),
+[F-4E Kurnass](models/README.md#local-kurnass) and
+[Saab JAS 39 Gripen](models/README.md#local-saab-jas-39-gripen). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
 
 Press **5** for [Loadout](flight/director/README.md#hangar-07) on equipped aircraft.
@@ -114,6 +115,12 @@ On the Israeli **F-4E Kurnass**, choose one inner pair: **Q** GBU-15
 (default), **W** GBU-24 or **E** AGM-62A Walleye I. **R** toggles a
 second Walleye pair on the outer pylons independently. **0** clears
 all stores but leaves the pylons in place. These choices are visual only.
+
+On the **JAS 39 Gripen**, click one of eight stations or use **[** and **]**.
+Choose from the stores shown for that station. **C** empties it, **0** clears
+all stations and **R** restores the default loadout. **H** fits an AGM-88 HARM
+on an inner pylon as a game-only option. Your choices change the aircraft's
+appearance in flight, not the weapons available in training.
 
 With the [A-10 collection](models/README.md#a-10-weapon-collection) installed,
 press **5** in the **A-10** hangar. Click any of the 11 pylons or use **[**

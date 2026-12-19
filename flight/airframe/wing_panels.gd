@@ -4,6 +4,10 @@ extends RefCounted
 
 # Inboard and outboard bearings on the right wing (metres, +Z aft).
 const HINGES := {
+	"Gripen": {
+		"Canard": [Vector3(.941,.101,-1.48), Vector3(2.274,.222,-1.48)],
+		"Elevon": [Vector3(1.468,-.178,4.065), Vector3(4.077,-.129,4.26)],
+		"Rudder": [Vector3(0,.683,6.09), Vector3(0,1.979,6.201)]},
 	"Falcon": {"Flaperon": [Vector3(1.036,-.061,2.172), Vector3(3.473,-.021,2.569)]},
 	"Barak": {
 		"Flaperon": [Vector3(1.090,-.059,1.917), Vector3(3.604,-.053,2.490)],
@@ -58,7 +62,7 @@ const HINGES := {
 const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": Vector2(15,24),
 	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32),
 	"Warthog": Vector2(19,30), "Raptor": Vector2(21,27), "Felon": Vector2(20,25), "Lightning": Vector2(20,28),
-	"Widow": Vector2(20,28), "Kurnass": Vector2(21,30)}
+	"Widow": Vector2(20,28), "Kurnass": Vector2(21,30), "Gripen": Vector2(19,15)}
 
 class WingPanel extends MeshInstance3D:
 	var pivot: Vector3
@@ -108,6 +112,8 @@ func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0
 		var roll := differential * travel.x
 		var drop := landing * travel.y
 		match panel.kind:
+			"Canard": panel.hinge(.55 * clampf(pitch, -.6, .6) - .55 * braking)
+			"Elevon": panel.hinge(deg_to_rad(drop + roll) - .43 * clampf(pitch, -.6, .6))
 			"Stabilator": panel.hinge(-.55 * clampf(pitch, -.6, .6) + .22 * .46 * differential)
 			"Elevator": panel.hinge(-.55 * clampf(pitch, -.6, .6))
 			"Ruddervator":
@@ -227,6 +233,7 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 	var lightning := model == "Lightning"
 	var widow := model == "Widow"
 	var kurnass := model == "Kurnass"
+	var gripen := model == "Gripen"
 	for j in range(0, indices.size(), 3):
 		var a := points[indices[j]]
 		# Discard the fuselage and forward wing before building adjacency.
@@ -246,6 +253,9 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 		elif raptor:
 			var region := _raptor(a)
 			if not region or _raptor(points[indices[j+1]]) != region or _raptor(points[indices[j+2]]) != region:
+				continue
+		elif gripen:
+			if not _gripen(a, points[indices[j+1]], points[indices[j+2]]):
 				continue
 		elif kurnass:
 			if a.z < .7 or (a.z < 5 and absf(a.x) < 1.2):
@@ -275,6 +285,17 @@ func _collect(arrays: Array, graph: Dictionary) -> PackedInt32Array:
 			graph.get_or_add(c, []).append(a)
 		result.append(j)
 	return result
+
+
+# The canards and rudder are separate islands. The delta wing is welded:
+# only take skin faces reaching the trailing edge, not the pylon fairings.
+func _gripen(a: Vector3, b: Vector3, c: Vector3) -> bool:
+	if a.z < .2 and absf(a.x) > .9 and a.y > 0:
+		return true
+	if a.z > 6 and a.y > .65:
+		return true
+	return minf(a.z, minf(b.z, c.z)) > 4.02 and maxf(a.z, maxf(b.z, c.z)) > 4.56 \
+		and minf(absf(a.x), minf(absf(b.x), absf(c.x))) > 1.25 and minf(a.y, minf(b.y, c.y)) > -.23
 
 
 func _falcon(p: Vector3) -> bool:
@@ -369,6 +390,14 @@ func _classify(graph: Dictionary) -> Dictionary:
 func _identify(box: AABB) -> String:
 	var inner := minf(absf(box.position.x), absf(box.end.x))
 	var outer := inner + box.size.x
+	if model == "Gripen":
+		if inner > .93 and box.size.x > 1.3 and box.end.z < .11:
+			return "Canard"
+		if box.position.z > 6.08 and box.end.y < 2 and box.size.y > 1.2:
+			return "Rudder"
+		if inner > 1.25 and outer < 4.16 and box.size.x > 1 and box.position.z > 4.02:
+			return "Elevon"
+		return ""
 	if model == "Kurnass":
 		if box.position.z > 7.1 and box.size.y > 1.5:
 			return "Rudder"

@@ -19,6 +19,7 @@ const LINERS := {
 	"Lightning": Vector2(.36, .41),
 	"Widow": Vector2(.145, .29),
 	"Kurnass": Vector2(.35, .41),
+	"Gripen": Vector2(.27, .34),
 	"Felon": Vector2(.34, .42),
 }
 const BLADES := 18
