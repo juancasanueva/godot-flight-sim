@@ -7,6 +7,12 @@ const MAX_FEATURES := 24000
 const MAX_POINTS := 120000
 const LINE := 2
 const POLYGON := 3
+const WIDTH := {
+	"motorway": 13, "trunk": 12, "primary": 10, "secondary": 9, "tertiary": 8,
+	"minor": 6, "residential": 6, "living_street": 5, "service": 4, "track": 3,
+}
+const COVER := ["landcover", "landuse", "water", "aeroway", "park"]
+var cover_valid := true
 var _features := 0
 var _points := 0
 
@@ -86,22 +92,46 @@ class Reader:
 		return ""
 
 
-func decode(data: PackedByteArray, size: float, emit: Callable) -> bool:
+func decode(data: PackedByteArray, size: float, emit: Callable, include_cover := false) -> bool:
+	_features = 0
+	_points = 0
+	cover_valid = true
 	if data.size() > MAX_BYTES:
 		return false
 	var tile := Reader.new(data, 0, data.size())
 	var layers := 0
+	var cover: Array[Reader] = []
 	while true:
 		match tile.next():
-			0: return tile.valid and (layers > 0 or data.is_empty())
+			0: break
 			26:
 				layers += 1
-				if layers > 128 or not _layer(tile.child(), size, emit):
+				if layers > 128:
 					return false
+				if include_cover and _is_cover(tile.child()):
+					cover.append(tile.child())
+				elif not _layer(tile.child(), size, emit, include_cover):
+					return false
+	if not tile.valid or (layers == 0 and not data.is_empty()):
+		return false
+	# Roads and buildings get first use of the shared decoding budgets.
+	# Discard incomplete canopy masks, not the underlying streets.
+	for layer in cover:
+		if not _layer(layer, size, emit, true):
+			cover_valid = false
+			break
+	return true
+
+
+func _is_cover(layer: Reader) -> bool:
+	while true:
+		match layer.next():
+			0: return false
+			10: return layer.text() in COVER
 	return false
 
 
-func _layer(layer: Reader, size: float, emit: Callable) -> bool:
+func _layer(layer: Reader, size: float, emit: Callable, include_cover: bool) -> bool:
 	var name := ""
 	var extent := 4096
 	var keys := PackedStringArray()
@@ -111,9 +141,12 @@ func _layer(layer: Reader, size: float, emit: Callable) -> bool:
 		match layer.next():
 			0: break
 			10:
+				if include_cover and not name.is_empty():
+					return false
 				name = layer.text()
 				if name != "" and name not in ["building", "transportation"]:
-					return true
+					if not include_cover or name not in COVER:
+						return true
 			18:
 				_features += 1
 				if _features > MAX_FEATURES:
@@ -133,16 +166,15 @@ func _layer(layer: Reader, size: float, emit: Callable) -> bool:
 			40: extent = layer.number
 	if not layer.valid or name.is_empty() or extent < 1 or extent > 65536:
 		return false
-	var kind := POLYGON if name == "building" else LINE
 	for feature in features:
-		if not _feature(feature, keys, values, kind, size / extent, emit):
+		if not _feature(feature, keys, values, name, size / extent, emit, include_cover):
 			return false
 	return true
 
 
 func _feature(feature: Reader, keys: PackedStringArray, values: PackedStringArray,
-		kind: int, scale: float, emit: Callable) -> bool:
-	var props := {}
+		name: String, scale: float, emit: Callable, include_cover: bool) -> bool:
+	var props := {"layer": name} if include_cover else {}
 	var geometry: Reader
 	var type := 0
 	while true:
@@ -163,11 +195,12 @@ func _feature(feature: Reader, keys: PackedStringArray, values: PackedStringArra
 			34: geometry = feature.child()
 	if not feature.valid:
 		return false
-	if type != kind:
+	var kind := LINE if name == "transportation" else POLYGON
+	if type != kind and not (name == "aeroway" and type == LINE):
 		return true
 	if not geometry or geometry.pos == geometry.end:
 		return false
-	return _paths(geometry, kind, scale, props, emit)
+	return _paths(geometry, type, scale, props, emit)
 
 
 func _paths(geometry: Reader, kind: int, scale: float, props: Dictionary, emit: Callable) -> bool:
