@@ -101,8 +101,9 @@ Press **← / →** or click an aircraft name to switch between the F-16,
 [Su-57 Felon](models/README.md#local-su-57-felon),
 [F-35 Lightning II](models/README.md#local-f-35-lightning-ii),
 [YF-23 Black Widow II](models/README.md#local-yf-23-black-widow-ii),
-[F-4E Kurnass](models/README.md#local-kurnass) and
-[Saab JAS 39 Gripen](models/README.md#local-saab-jas-39-gripen). The hangar skips models
+[F-4E Kurnass](models/README.md#local-kurnass),
+[Saab JAS 39 Gripen](models/README.md#local-saab-jas-39-gripen) and
+[Eurofighter Typhoon](models/README.md#local-eurofighter-typhoon). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
 
 Press **5** for [Loadout](flight/director/README.md#hangar-07) on equipped aircraft.
@@ -115,6 +116,10 @@ On the Israeli **F-4E Kurnass**, choose one inner pair: **Q** GBU-15
 (default), **W** GBU-24 or **E** AGM-62A Walleye I. **R** toggles a
 second Walleye pair on the outer pylons independently. **0** clears
 all stores but leaves the pylons in place. These choices are visual only.
+
+On the **EF-2000 Typhoon**, click any of the 13 stations or use **[** and **]**.
+Only compatible stores appear. **C** empties one station, **0** clears the jet,
+and **R** restores the mixed loadout. These choices are visual only.
 
 On the **JAS 39 Gripen**, click one of eight stations or use **[** and **]**.
 Choose from the stores shown for that station. **C** empties it, **0** clears

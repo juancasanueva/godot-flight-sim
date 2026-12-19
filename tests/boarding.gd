@@ -41,9 +41,15 @@ func _test() -> void:
 		var ladder: MeshInstance3D = kit.ladder
 		var deployed := ladder.transform
 		var bounds := ladder.global_transform * ladder.get_aabb()
+		var approach: float = trim.helmet.global_position.z
+		if model == "Typhoon":
+			var canard := jet.get_node("TyphoonBody/PortCanard") as MeshInstance3D
+			check(bounds.position.z > (canard.global_transform * canard.get_aabb()).end.z,
+				"Typhoon ladder clears the canard")
+			approach += .42
 		check(ladder.is_visible_in_tree() and absf(bounds.position.y + 2) < .005
 			and bounds.end.y > trim.pilot.global_position.y and bounds.end.x < -.35
-			and absf(bounds.get_center().z - trim.helmet.global_position.z) < .2,
+			and absf(bounds.get_center().z - approach) < .2,
 			model + ": port ladder must reach from the floor to cockpit height")
 		var rail_above_seat := .259 if model in ["Hornet", "Eagle", "Strike"] else .319
 		check(absf(bounds.end.y - trim.pilot.global_position.y - rail_above_seat) < .005,

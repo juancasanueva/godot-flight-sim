@@ -78,6 +78,18 @@ func test() -> void:
 		for store in pylon.get_children():
 			check(store.is_visible_in_tree() == (store.get_meta("store_code") == Stores.choice(mask, i)),
 				"Carry selected artwork into flight")
+	trim.pose(.35, .7, 220, 0)
+	var body: Node3D = game.jet.get_node("TyphoonBody")
+	for part in ["PortCanard", "StarboardCanard", "PortElevon", "StarboardElevon", "Rudder", "Brake"]:
+		check(body.has_node(part) and not body.get_node(part).basis.is_equal_approx(Basis.IDENTITY),
+			"Rigid control: " + part)
+	trim.pose(0, 0, 220, 1)
+	check(body.get_node("Brake").transform.is_equal_approx(Transform3D.IDENTITY), "Brake closes flush")
+	game.plane.throttle = 1.0
+	await shot("flight")
+	key(KEY_I)
+	check(game.panel.dashboard.name == "Typhoon" and game.panel.panel.digital, "Typhoon cockpit")
+	await shot("cockpit")
 	DirAccess.remove_absolute(game.fleet.path)
 	print("Typhoon flight: ", "FAILED" if failed else "OK")
 	quit(int(failed))
