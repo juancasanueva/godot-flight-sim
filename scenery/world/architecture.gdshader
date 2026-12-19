@@ -1,0 +1,144 @@
+shader_type spatial;
+render_mode cull_disabled;
+
+uniform float night = 0.0;
+uniform float hour = 12.0;
+
+// UV is in local metres. UV2 is constant across the whole footprint:
+// signed finish (pitched / flat or zero for streets), then exposed height.
+varying flat vec2 building;
+varying flat float horizontal;
+varying flat float side;
+
+void vertex() {
+	building = UV2;
+	horizontal = NORMAL.y;
+	side = dot(NORMAL.xz, vec2(17.0, 29.0));
+}
+
+float sample_cell(vec2 p) {
+	vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+// Broad, weathered patches underneath the smaller manufactured patterns.
+float mottling(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+	float a = mix(sample_cell(cell), sample_cell(cell + vec2(1.0, 0.0)), blend.x);
+	float b = mix(sample_cell(cell + vec2(0.0, 1.0)), sample_cell(cell + 1.0), blend.x);
+	return mix(a, b, blend.y) - 0.5;
+}
+
+vec3 shingles(vec2 p, float seed, float pixel) {
+	float clay = step(0.72, seed);
+	vec3 slate = mix(vec3(0.084, 0.09, 0.10), vec3(0.24, 0.19, 0.15), seed * 1.35);
+	vec3 roof = mix(slate, vec3(0.37, 0.12, 0.058), clay);
+	vec2 courses = p / mix(vec2(0.78, 0.26), vec2(0.27, 0.36), clay);
+	courses.x += 0.5 * mod(floor(courses.y), 2.0) * (1.0 - clay);
+	vec2 seam = abs(fract(courses) - 0.5);
+	float lip = smoothstep(0.36, 0.5, seam.y);
+	float tile = sample_cell(floor(courses) + seed * 63.0) - 0.5;
+	float roll = cos(courses.x * 6.283) * clay;
+	float close = 1.0 - smoothstep(0.055, 0.31, pixel);
+	roof *= 1.0 + close * (0.32 * tile - 0.32 * lip + 0.19 * roll);
+	float ridge = 1.0 - smoothstep(0.08, 0.18 + pixel, abs(p.y));
+	return roof * (1.0 + 0.31 * ridge * (1.0 - smoothstep(0.2, 1.1, pixel)));
+}
+
+vec3 flat_roof(vec2 p, float seed, float pixel) {
+	// Tar, silver sheeting and light membrane roofs have different widths.
+	float metal = step(0.36, seed) - step(0.64, seed);
+	vec3 base = mix(vec3(0.14, 0.132, 0.12), vec3(0.53, 0.52, 0.47), seed);
+	base = mix(base, vec3(0.29, 0.32, 0.34), metal);
+	vec2 sheets = p / mix(vec2(4.0, 8.0), vec2(1.2, 12.0), metal) + seed;
+	vec2 seam = abs(fract(sheets) - 0.5);
+	float joint = smoothstep(0.455, 0.5, max(seam.x, seam.y));
+	float panel = sample_cell(floor(sheets)) - 0.5;
+	float detail = 1.0 - smoothstep(0.18, 1.3, pixel * (1.0 + metal));
+	base *= 1.0 + detail * (0.16 * panel - 0.28 * joint);
+
+	// Intermittent skylights, with a raised curb and a short contact shadow.
+	vec2 grid = p / vec2(12.0, 9.0) + seed;
+	float clear = 1.0 - smoothstep(0.35, 2.0, pixel);
+	float rooflight = step(0.48, sample_cell(floor(grid) + seed * 21.0)) * clear;
+	vec2 box = (fract(grid) - 0.5) * vec2(6.0, 9.0);
+	vec2 offset = abs(box + vec2(0.13, 0.3));
+	float shadow = 1.0 - smoothstep(1.0, 1.3 + pixel, max(offset.x, offset.y));
+	base *= 1.0 - 0.57 * rooflight * shadow;
+	float rim = max(abs(box.x), abs(box.y));
+	float opening = 1.0 - smoothstep(0.92, 1.08 + pixel, rim);
+	float curb = smoothstep(0.75, 0.92, rim);
+	vec3 glass = mix(vec3(0.073, 0.114, 0.145), vec3(0.59, 0.57, 0.52), curb);
+	return mix(base, glass, opening * rooflight);
+}
+
+void fragment() {
+	float seed = abs(building.x);
+	vec2 footprint = fwidth(UV);
+	float pixel = max(footprint.x, footprint.y);
+	ROUGHNESS = 0.89;
+
+	if (seed == 0.0) {
+		float wear = mottling(UV / 4.0) * (1.0 - smoothstep(1.5, 6.0, pixel));
+		ALBEDO = COLOR.rgb * vec3(0.52, 0.54, 0.58) * (1.0 + 0.22 * wear);
+	} else if (horizontal > 0.5) {
+		vec3 finish;
+		if (building.x > 0.0) {
+			finish = shingles(UV, seed, pixel);
+			// Tilt the lighting on either side of the ridge. Recover the roof's
+			// across-slope direction in view space, not relative to the camera.
+			vec2 dx = dFdx(UV);
+			vec2 dy = dFdy(UV);
+			vec3 across = dFdy(VERTEX) * dx.x - dFdx(VERTEX) * dy.x;
+			float orientation = sign(dx.x * dy.y - dy.x * dx.y);
+			float slope = 2.0 * smoothstep(-0.15 - pixel, 0.15 + pixel, UV.y) - 1.0;
+			across /= max(length(across), 0.000001);
+			NORMAL = normalize(NORMAL + 0.42 * slope * orientation * across);
+		} else {
+			finish = flat_roof(UV, seed, pixel);
+			ROUGHNESS = mix(0.83, 0.54, step(0.36, seed) - step(0.64, seed));
+		}
+		float stains = mottling(UV / 5.3 + seed * 35.0);
+		ALBEDO = finish * (1.0 + 0.3 * stains * (1.0 - smoothstep(2.0, 6.0, pixel)));
+	} else {
+		float height = building.y;
+		float office = smoothstep(17.0, 46.0, height);
+		float curtain = smoothstep(0.32, 0.79, seed) * office;
+		float floors = max(1.0, round(height / mix(3.1, 3.8, office)));
+		vec2 pitch = vec2(mix(3.4, 2.3, office), height / floors);
+		vec2 cells = UV / pitch;
+		vec2 inset = abs(fract(cells) - 0.5);
+		vec2 edge = mix(vec2(0.21 + 0.095 * seed, 0.27), vec2(0.39, 0.33), office);
+		edge = mix(edge, vec2(0.475, 0.43), curtain);
+		// Once a row or column is subpixel, replace it with its average
+		// coverage rather than letting it flicker during motion.
+		vec2 keep = 1.0 - smoothstep(vec2(0.2), vec2(0.85), footprint / pitch);
+		vec2 pane = 1.0 - smoothstep(edge - 0.035, edge + 0.035, inset);
+		vec2 coverage = mix(2.0 * edge, pane, keep);
+		float windows = coverage.x * coverage.y * step(0.0, UV.y) * step(2.1, height);
+		float detail = min(keep.x, keep.y);
+		float room = sample_cell(floor(cells) + seed * 93.0 + side);
+		float shade = 0.59 + 0.41 * smoothstep(0.0, height * 0.86, UV.y);
+		float tint = sample_cell(vec2(seed, 0.67));
+		vec3 paint = mix(vec3(0.32, 0.24, 0.19), COLOR.rgb * 1.13, tint);
+		paint = mix(paint, vec3(0.31, 0.34, 0.36), smoothstep(0.61, 0.86, seed));
+		paint *= 1.0 - 0.31 * keep.y * smoothstep(0.425, 0.48, inset.y);
+		vec3 glass = mix(vec3(0.043, 0.058, 0.078), vec3(0.065, 0.134, 0.19), curtain);
+		glass *= 1.0 + detail * (room - 0.5) * 0.93;
+		float sash = 1.0 - smoothstep(0.008, 0.024, min(inset.x, inset.y));
+		glass = mix(glass, paint * 0.76, sash * (1.0 - curtain) * (1.0 - smoothstep(0.05, 0.29, pixel)));
+		float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+		glass += vec3(0.08, 0.13, 0.18) * fresnel;
+		ALBEDO = mix(paint, glass, windows) * shade;
+		ROUGHNESS = mix(0.89, 0.26 - 0.12 * curtain, windows);
+		METALLIC = windows * (0.19 + 0.38 * curtain);
+
+		float late = hour < 6.0 ? 1.0 : smoothstep(19.0, 23.8, hour);
+		float occupied = mix(0.47 - 0.23 * late, 0.66 - 0.53 * late, office);
+		float lit = smoothstep(0.97 - occupied, 1.03 - occupied, room);
+		vec3 light = mix(vec3(1.4, 0.68, 0.24), vec3(0.73, 1.04, 1.35), office);
+		EMISSION = light * mix(occupied * 0.6, lit, detail) * windows * night * (0.34 + 0.54 * office);
+	}
+}

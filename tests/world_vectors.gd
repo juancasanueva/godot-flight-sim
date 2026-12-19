@@ -45,6 +45,28 @@ func dense(single: PackedByteArray, count: int) -> PackedByteArray:
 	return prefix + body
 
 
+func check_textures(arrays: Array) -> void:
+	if arrays[Mesh.ARRAY_TEX_UV] == null or arrays[Mesh.ARRAY_TEX_UV2] == null:
+		check(false, "Missing metre coordinates and building styles")
+		return
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var styles: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	check(uv.size() == vertices.size() and styles.size() == vertices.size(), "Texture attributes per vertex")
+	check(styles[0].x != 0 and styles[0].y == 12, "Roof carries building style and height")
+	for i in vertices.size():
+		if vertices[i].z > 40:
+			check(styles[i] == Vector2.ZERO, "Asphalt has no glazing or roof texture")
+		else:
+			check(styles[i] == styles[0], "One style across the whole building")
+			if i < 4:
+				check(uv[i].abs().is_equal_approx(Vector2(10, 10)), "Centre roof texture on footprint")
+			else:
+				check(is_equal_approx(uv[i].y, vertices[i].y - 9), "Storeys start at local grade")
+	for i in range(4, 20, 4):
+		check(is_equal_approx(uv[i+1].x - uv[i].x, 20), "Wall texture follows edge in metres")
+
+
 func _initialize() -> void:
 	var vectors := Vectors.new()
 	# Square from (10,10) to (30,30), float render_height of 12 m.
@@ -59,6 +81,7 @@ func _initialize() -> void:
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, vectors.arrays)
 		check(mesh.get_surface_count() == 1, "One renderable surface")
+		check_textures(vectors.arrays)
 		var walls := 0
 		var roof := 0
 		var street := Rect2()
@@ -79,6 +102,17 @@ func _initialize() -> void:
 		print("Vector tile: ", vertices.size(), " vertices, road bounds ", street)
 	else:
 		check(false, "Missing buildings and roads")
+	# A second 20 m square, rotated along a (12,16) edge.
+	var rotated := layer("building", 3, [9,80,40,26,24,32,31,24,23,31,15], "render_height", [40,12])
+	check(vectors.build(house + rotated, 100, slope), "Decode adjacent buildings")
+	if vectors.arrays[Mesh.ARRAY_TEX_UV2] != null:
+		var styles: PackedVector2Array = vectors.arrays[Mesh.ARRAY_TEX_UV2]
+		var uv: PackedVector2Array = vectors.arrays[Mesh.ARRAY_TEX_UV]
+		check(styles[0] != styles[20], "Separate footprints vary in finish")
+		for i in range(20, 24):
+			check(uv[i].abs().is_equal_approx(Vector2(10, 10)), "Align roof courses to rotated building")
+		check(vectors.build(rotated + house, 100, slope), "Rebuild in reverse order")
+		check(vectors.arrays[Mesh.ARRAY_TEX_UV2][0] == styles[20], "Finish independent of decode order")
 	# A dense first layer must not starve the second, in either order.
 	for data in [dense(house, 8000) + road, dense(road, 8000) + house]:
 		check(vectors.build(data, 100, slope), "Decode dense tile")

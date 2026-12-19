@@ -23,6 +23,8 @@ var _height: Callable
 var _vertices: PackedVector3Array
 var _normals: PackedVector3Array
 var _colors: PackedColorArray
+var _uv: PackedVector2Array
+var _styles: PackedVector2Array
 var _indices: PackedInt32Array
 
 
@@ -32,6 +34,8 @@ func build(data: PackedByteArray, size: float, height_at: Callable) -> bool:
 	_vertices = PackedVector3Array()
 	_normals = PackedVector3Array()
 	_colors = PackedColorArray()
+	_uv = PackedVector2Array()
+	_styles = PackedVector2Array()
 	_indices = PackedInt32Array()
 	_size = size
 	_height = height_at
@@ -42,6 +46,8 @@ func build(data: PackedByteArray, size: float, height_at: Callable) -> bool:
 		arrays[Mesh.ARRAY_VERTEX] = _vertices
 		arrays[Mesh.ARRAY_NORMAL] = _normals
 		arrays[Mesh.ARRAY_COLOR] = _colors
+		arrays[Mesh.ARRAY_TEX_UV] = _uv
+		arrays[Mesh.ARRAY_TEX_UV2] = _styles
 		arrays[Mesh.ARRAY_INDEX] = _indices
 	return true
 
@@ -58,10 +64,13 @@ func _path(kind: int, path: PackedVector2Array, props: Dictionary) -> void:
 			_road(path[i-1], path[i], width * 0.5)
 
 
-func _vertex(p: Vector2, height: float, normal: Vector3, color: Color) -> void:
+func _vertex(p: Vector2, height: float, normal: Vector3, color: Color,
+		uv: Vector2, style: Vector2) -> void:
 	_vertices.append(Vector3(p.x, height, p.y))
 	_normals.append(normal)
 	_colors.append(color)
+	_uv.append(uv)
+	_styles.append(style)
 
 
 func _quad() -> void:
@@ -97,25 +106,45 @@ func _building(ring: PackedVector2Array, props: Dictionary) -> void:
 		base = 0
 	var low := INF
 	var high := -INF
-	for p in ring:
+	var axis := Vector2.ZERO
+	for i in ring.size():
+		var p := ring[i]
+		var edge := p - ring[i-1]
+		if edge.length_squared() > axis.length_squared():
+			axis = edge
 		var y: float = _height.call(p.x, p.y)
 		low = minf(low, y)
 		high = maxf(high, y)
+	# Centre the ridge on the footprint and align roof courses to its longest
+	# side. Keep metre units on both faces, even for rotated buildings.
+	axis = axis.normalized()
+	var frame := Transform2D(axis, -axis.orthogonal(), ring[0])
+	var roof := frame.inverse() * ring
+	var bounds := Rect2()
+	for p in roof:
+		bounds = bounds.expand(p)
+	var center := bounds.get_center()
+	var finish := (1 + hash(frame * center) % 65535) / 65536.0
+	# UV2.x: zero for roads, positive for pitched finishes, negative for flat.
+	var pitched := height < 15 and bounds.size.x < 35 and bounds.size.y < 24 and finish < 0.85
+	var style := Vector2(finish if pitched else -finish, height - base)
 	var top := high + height
 	var bottom := high + base if base > 0 else low - 1
 	var start := _vertices.size()
-	for p in ring:
-		_vertex(p, top, Vector3.UP, ROOF)
+	for i in ring.size():
+		_vertex(ring[i], top, Vector3.UP, ROOF, roof[i] - center, style)
 	for index in cap:
 		_indices.append(start + index)
 	for i in ring.size():
 		var a := ring[i-1]
 		var b := ring[i]
 		var normal := Vector3(b.y - a.y, 0, a.x - b.x).normalized()
-		_vertex(a, bottom, normal, WALL)
-		_vertex(b, bottom, normal, WALL)
-		_vertex(b, top, normal, WALL)
-		_vertex(a, top, normal, WALL)
+		var span := a.distance_to(b)
+		var foot := bottom - high - base
+		_vertex(a, bottom, normal, WALL, Vector2(0, foot), style)
+		_vertex(b, bottom, normal, WALL, Vector2(span, foot), style)
+		_vertex(b, top, normal, WALL, Vector2(span, style.y), style)
+		_vertex(a, top, normal, WALL, Vector2(0, style.y), style)
 		_quad()
 
 
@@ -160,6 +189,6 @@ func _road(a: Vector2, b: Vector2, radius: float) -> void:
 		for point: Vector2 in [p + side, q + side, q - side, p - side]:
 			point = point.clamp(Vector2.ZERO, Vector2.ONE * _size)
 			var ground: float = _height.call(point.x, point.y)
-			_vertex(point, ground + 0.35, Vector3.UP, ROAD)
+			_vertex(point, ground + 0.35, Vector3.UP, ROAD, point, Vector2.ZERO)
 		_quad()
 		_road_vertices += 4
