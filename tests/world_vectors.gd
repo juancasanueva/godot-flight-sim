@@ -27,6 +27,24 @@ func layer(name: String, kind: int, geometry: Array, key: String, value: PackedB
 	return field(26, body + PackedByteArray([40, 100, 120, 2]))
 
 
+# Repeat the feature in a single layer, retaining its original tag table.
+func dense(single: PackedByteArray, count: int) -> PackedByteArray:
+	var start := 4 + single[3]
+	var end := start + 2 + single[start+1]
+	var body := single.slice(2,start)
+	var feature := single.slice(start,end)
+	for i in count:
+		body.append_array(feature)
+	body.append_array(single.slice(end))
+	var prefix := PackedByteArray([26])
+	var n := body.size()
+	while n >= 128:
+		prefix.append(128 | (n & 127))
+		n >>= 7
+	prefix.append(n)
+	return prefix + body
+
+
 func _initialize() -> void:
 	var vectors := Vectors.new()
 	# Square from (10,10) to (30,30), float render_height of 12 m.
@@ -61,6 +79,15 @@ func _initialize() -> void:
 		print("Vector tile: ", vertices.size(), " vertices, road bounds ", street)
 	else:
 		check(false, "Missing buildings and roads")
+	# A dense first layer must not starve the second, in either order.
+	for data in [dense(house, 8000) + road, dense(road, 8000) + house]:
+		check(vectors.build(data, 100, slope), "Decode dense tile")
+		if not vectors.arrays.is_empty():
+			var colors: PackedColorArray = vectors.arrays[Mesh.ARRAY_COLOR]
+			check(colors.size() <= Vectors.MAX_VERTICES, "Bound total tile vertices")
+			check(colors.has(Vectors.ROOF) and colors.has(Vectors.ROAD), "Keep buildings and roads on dense tiles")
+		else:
+			check(false, "Missing dense tile geometry")
 	# Buffered building crosses the west edge; the outer ring must survive clipping.
 	var buffered := layer("building", 3, [9,9,20,26,40,0,0,40,39,0,15], "render_height", [40,12])
 	check(vectors.build(buffered, 100, slope) and not vectors.arrays.is_empty(), "Clip buffered building")

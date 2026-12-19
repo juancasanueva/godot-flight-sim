@@ -4,6 +4,10 @@ extends RefCounted
 
 const MVT := preload("res://scenery/world/mvt.gd")
 const MAX_VERTICES := 160000
+# Protobuf layers can arrive in either order. Keep the same total cap,
+# reserving more room for extruded walls than for flat road ribbons.
+const ROAD_BUDGET := 32000
+const BUILDING_BUDGET := MAX_VERTICES - ROAD_BUDGET
 const ROAD := Color(0.24, 0.24, 0.23)
 const WALL := Color(0.57, 0.53, 0.48)
 const ROOF := Color(0.43, 0.40, 0.37)
@@ -13,6 +17,7 @@ const WIDTH := {
 }
 
 var arrays: Array = []
+var _road_vertices := 0
 var _size: float
 var _height: Callable
 var _vertices: PackedVector3Array
@@ -23,6 +28,7 @@ var _indices: PackedInt32Array
 
 func build(data: PackedByteArray, size: float, height_at: Callable) -> bool:
 	arrays = []
+	_road_vertices = 0
 	_vertices = PackedVector3Array()
 	_normals = PackedVector3Array()
 	_colors = PackedColorArray()
@@ -42,12 +48,12 @@ func build(data: PackedByteArray, size: float, height_at: Callable) -> bool:
 
 func _path(kind: int, path: PackedVector2Array, props: Dictionary) -> void:
 	if kind == MVT.POLYGON:
-		if path.size() <= 128 and _vertices.size() + 5 * path.size() <= MAX_VERTICES:
+		if path.size() <= 128 and _vertices.size() - _road_vertices + 5 * path.size() <= BUILDING_BUDGET:
 			_building(path, props)
 	elif props.get("brunnel") != "tunnel" and WIDTH.has(props.get("class")):
 		var width: float = WIDTH[props["class"]]
 		for i in range(1, path.size()):
-			if _vertices.size() + 4 > MAX_VERTICES:
+			if _road_vertices >= ROAD_BUDGET:
 				break
 			_road(path[i-1], path[i], width * 0.5)
 
@@ -77,7 +83,7 @@ func _building(ring: PackedVector2Array, props: Dictionary) -> void:
 		return
 	if buffered:
 		ring = _clip(ring)
-		if ring.size() < 3 or ring.size() > 128 or _vertices.size() + 5 * ring.size() > MAX_VERTICES:
+		if ring.size() < 3 or ring.size() > 128 or _vertices.size() - _road_vertices + 5 * ring.size() > BUILDING_BUDGET:
 			return
 	var cap := Geometry2D.triangulate_polygon(Transform2D(0.0, -ring[0]) * ring)
 	if cap.is_empty():
@@ -147,7 +153,7 @@ func _road(a: Vector2, b: Vector2, radius: float) -> void:
 	var side := a.direction_to(b).orthogonal() * radius
 	var steps := ceili(a.distance_to(b) / 20.0)
 	for i in steps:
-		if _vertices.size() + 4 > MAX_VERTICES:
+		if _road_vertices >= ROAD_BUDGET:
 			break
 		var p := a.lerp(b, i / float(steps))
 		var q := a.lerp(b, (i+1) / float(steps))
@@ -156,3 +162,4 @@ func _road(a: Vector2, b: Vector2, radius: float) -> void:
 			var ground: float = _height.call(point.x, point.y)
 			_vertex(point, ground + 0.35, Vector3.UP, ROAD)
 		_quad()
+		_road_vertices += 4
