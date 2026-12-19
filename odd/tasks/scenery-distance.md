@@ -9,7 +9,7 @@ S2. “It would apply to both offline and online scenery, including roads, traff
 ## Tasks
 - T1 S1/S2 — delegated, complete, 095b293: offline aerial pages and shader capacity (parallel independent surface).
 - T2 S1/S2 — delegated, complete, be06082: streamed detail windows and traffic (parallel independent surface).
-- T3 S1/S2 — inline, verified: F2, Bay integration, offline geometry and docs; verify all. Risk items 3/4: shared settings, residency and asynchronous publication.
+- T3 S1/S2 — inline, complete, 2057822: F2, Bay integration, offline geometry and docs; verify all. Risk items 3/4: shared settings, residency and asynchronous publication.
 
 ## Log
 L1. in the settings, I want to add a setting to set the distance to load the building, tree, hi-res textures. So that we can have it as now, or load items that are further away. Do you understant what I mean?
@@ -22,3 +22,5 @@ L7. T1 committed 095b293, 355 authored changed lines cumulative. Assessment high
 L8. T1 user chose 1. Review approved with four informational findings; acknowledgement consumed. No blockers.
 L9. T2 be06082, 239 lines; 594 cumulative. Assessment high (item 4), consent pending for streamed detail review.
 L10. T2 user chose 1. Review approved with one informational test warning; acknowledgement consumed. No blockers.
+L11. T3 2057822, 249 lines; 843 cumulative. Assessment high (item 3); pending consent on settings and Bay wiring.
+L12. T3 user chose 1. Review approved with two informational test warnings; acknowledgement consumed. All three units verified and reviewed locally. No publication. Including this log update: 847 authored changed lines.
