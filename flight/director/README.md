@@ -12,10 +12,9 @@ Press **Tab** from the start screen or a flight. The hangar has its own
 camera and lighting. It shows the selected paint with the gear down and
 pauses the live flight.
 
-- Click a name in either row or press **← / →** to move across the top row
-  and then the bottom row. The selector lists the F-16 and any installed
-  F-16C Barak II, F/A-18F, F-15EX, F-15E, F-14, A-10, Su-35, MiG-29, Su-15TM,
-  F-22 Raptor, Su-57 Felon, F-35 Lightning II, YF-23 Black Widow II or F-4E Kurnass.
+- Click an aircraft in any of the three rows or press **← / →** to step
+  through the installed aircraft in row order. The arrows wrap between
+  the last and first aircraft.
   Leaving the hangar applies your selection, including on **Esc**.
   Switching aircraft keeps your position and starts a fresh replay recording.
   Each aircraft remembers the paint saved in **F2**. Until you save one,
