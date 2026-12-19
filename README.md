@@ -257,7 +257,9 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
 - **Performance overlay** shows FPS, measured viewport GPU time and current
   render scale. A dash means timing is unavailable. Stick sensitivity
   adjusts bank, pitch and yaw without changing keyboard response.
-- **Flight controls** defaults to **Rate-based**. Hold **← / →** or **A / D**
+- **Flight controls** defaults to **Rate-based** for keyboard, joystick and
+  gamepad. Move the stick farther to roll or pitch faster. Center it to
+  stop rotating without leveling the aircraft. Hold **← / →** or **A / D**
   for a full roll. From level flight, hold **↓** to pull through a loop
   or **↑** to push through an outside loop. Tap **↑ / ↓** for fine pitch
   corrections. Release just before the angle you want: rotation eases to a stop,
@@ -265,7 +267,7 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
   slightly, and fast jets need more room to loop. Start high: **4** puts you
   above the clouds. In the cockpit, your view shifts slightly under acceleration.
   Turns build as you roll into a bank. Pitch follows the wings, so in a right bank
-  **↓** tightens the turn. Hold the opposite key to level out. Choose **Auto-level**
+  **↓** or pulling back tightens the turn. Use opposite input to level out. Choose **Auto-level**
   to return to level flight on release.
 - **Mouse Stick** in **F2 → Flight controls** turns the white circle into a
   virtual joystick. Leave it to the right or left to keep turning. Move it

@@ -548,14 +548,10 @@ func _physics_process(dt: float) -> void:
 		cinema.notice(status + "    /    R   Retry flight")
 		cinema.hint_time = .15
 		return
-	var stick := Vector3(
+	var keys := Vector3(
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
 		held(KEY_DOWN) - held(KEY_UP), held(KEY_E) - held(KEY_Q))
-	var axes := pad.stick()
-	plane.select_controls(stick, axes, settings.rate_based)
-	for i in 3:
-		if stick[i] == 0:
-			stick[i] = clampf(axes[i]*settings.sensitivity,-1,1)
+	var stick := plane.select_controls(keys, pad.stick(), settings.rate_based, settings.sensitivity)
 	var throttle := held(KEY_W)-held(KEY_S)
 	if throttle == 0:
 		throttle = pad.power()

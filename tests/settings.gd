@@ -247,6 +247,13 @@ func fly(ticks: int, keys := [], hz := 60) -> void:
 func angles() -> Vector2:
 	return Vector2(game.plane.roll,game.plane.pitch)
 
+func stick_axis(axis: JoyAxis, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = 2
+	event.axis = axis
+	event.axis_value = value
+	game._unhandled_input(event)
+
 func flight_controls(menu: Control) -> void:
 	# Pre-selector profiles ended at photo resolution.
 	var legacy := FileAccess.open(menu.path, FileAccess.WRITE)
@@ -299,6 +306,15 @@ func flight_controls(menu: Control) -> void:
 	check(angles().distance_to(Vector2(-.847018, -.253854)) < .00001, "Original auto-level press response")
 	fly(30)
 	check(angles().distance_to(Vector2(-.120509, -.114064)) < .00001, "Original auto-level release response")
+	game.start(3, game.FLYING)
+	stick_axis(JOY_AXIS_LEFT_X, 1)
+	stick_axis(JOY_AXIS_LEFT_Y, -1)
+	fly(15)
+	check(angles().distance_to(Vector2(-.847018, -.253854)) < .00001, "Auto-level stick still targets angles")
+	stick_axis(JOY_AXIS_LEFT_X, 0)
+	stick_axis(JOY_AXIS_LEFT_Y, 0)
+	fly(30)
+	check(angles().distance_to(Vector2(-.120509, -.114064)) < .00001, "Auto-level stick still recenters")
 	key(KEY_F2)
 	key(KEY_HOME)
 	key(KEY_ENTER)
@@ -357,12 +373,23 @@ func manual_flight() -> void:
 	fly(30,both,120)
 	fly(32,[],120)
 	check(angles().distance_to(settled) < .00001, "Same press at 120 Hz")
+	game.start(3, game.FLYING)
+	stick_axis(JOY_AXIS_LEFT_X, 1)
+	fly(34)
+	stick_axis(JOY_AXIS_LEFT_X, .08)
+	fly(16)
 	var held_bank := angles().x
-	game.pad.axes[JOY_AXIS_LEFT_Y] = .8
+	fly(60)
+	check(held_bank < -.7 and angles().x == held_bank, "Joystick holds a bank inside the dead zone")
+	var heading: float = game.plane.yaw
+	stick_axis(JOY_AXIS_LEFT_Y, .8)
 	fly(50)
-	game.pad.axes.clear()
-	fly(180)
-	check(angles().x == held_bank and absf(angles().y) < .01, "Pad centers only pitch")
+	stick_axis(JOY_AXIS_LEFT_Y, 0)
+	fly(16)
+	var pulled := angles()
+	fly(60)
+	check(pulled.x < -.7 and pulled.y > .1 and angles() == pulled, "Joystick holds bank and pitch after release")
+	check(game.plane.yaw < heading - .15, "Joystick pull turns toward the bank")
 	game.start(3,game.FLYING)
 	game.pad.axes[JOY_AXIS_LEFT_X] = -.7
 	fly(20, [KEY_RIGHT])

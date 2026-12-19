@@ -13,8 +13,8 @@ func check(ok: bool, label: String) -> void:
 		print("FAIL ", label)
 
 func fly(keys: Vector3, rate := true, pad := IDLE) -> void:
-	plane.select_controls(keys, pad, rate)
-	plane.step(DT, keys + pad, 0)
+	var stick := plane.select_controls(keys, pad, rate)
+	plane.step(DT, stick, 0)
 
 func inertia() -> void:
 	plane.spawn(Vector3.ZERO, 0)
@@ -88,7 +88,9 @@ func fine_pitch() -> void:
 	settle()
 	check(absf(rad_to_deg(plane.roll) + 3.75) < .02, "Same 100 ms roll response")
 
-func maneuver(axis: Vector3, rate: float) -> void:
+func maneuver(axis: Vector3, rate: float, joystick := false) -> void:
+	var keys := IDLE if joystick else axis
+	var pad := axis if joystick else IDLE
 	var ramp := Motion.PITCH_RAMP * .5 if axis.x == 0 else Motion.BANK_RESPONSE
 	var delay := ramp + Motion.RATE_RESPONSE
 	plane.spawn(Vector3(0, 2500, 0), 137)
@@ -98,7 +100,7 @@ func maneuver(axis: Vector3, rate: float) -> void:
 	var worst := 0.0
 	var worst_camera := 0.0
 	for tick in range(1, roundi((TAU / rate + delay) / DT) + 1):
-		fly(axis)
+		fly(keys, true, pad)
 		var orientation := plane.attitude()
 		var view := plane.attitude(.65)
 		worst = maxf(worst, previous.y.angle_to(orientation.y))
@@ -116,7 +118,7 @@ func maneuver(axis: Vector3, rate: float) -> void:
 	check(worst < .04 and worst_camera < .06, "continuous orientation " + str(axis))
 	plane.spawn(Vector3(0, 2500, 0), 137)
 	for tick in roundi((PI / rate + ramp) / DT):
-		fly(axis)
+		fly(keys, true, pad)
 	settle()
 	var held := plane.attitude()
 	for tick in 120:
@@ -143,15 +145,46 @@ func mixed() -> void:
 			view = frame
 	check(plane.position.is_finite() and worst < .05 and worst_camera < .06, "smooth mixed input")
 
+func proportional_stick() -> void:
+	var mixed_input := plane.select_controls(Vector3.RIGHT, Vector3(-1, .6, -.4), true, .5)
+	check(mixed_input.is_equal_approx(Vector3(1, .3, -.2)), "Stick sensitivity and per-axis keyboard priority")
+	for axis: Vector3 in [Vector3.RIGHT, Vector3.UP]:
+		for hz in [60, 120]:
+			var full := 0.0
+			for amount: float in [1.0, 0.5, 0.2]:
+				plane.spawn(Vector3.ZERO, 0)
+				for tick in hz:
+					var stick := plane.select_controls(IDLE, axis * amount, true)
+					plane.step(1.0 / hz, stick, 0)
+				settle()
+				var angle := plane.roll if axis.x else plane.pitch
+				if amount == 1.0:
+					full = angle
+				check(absf(angle - full * amount) < .00001, "Stick deflection scales rotation at %d Hz" % hz)
+
+func stick_twist() -> void:
+	plane.spawn(Vector3.ZERO, 0)
+	for tick in 55:
+		fly(IDLE, true, Vector3(.8, .3, 0))
+	for tick in 55:
+		fly(IDLE, true, Vector3(-.2, .9, 0))
+	settle()
+	var held := Vector2(plane.roll, plane.pitch)
+	for tick in 180:
+		fly(IDLE, true, Vector3(0, 0, .5))
+	check(absf(held.x) > .1 and absf(held.y) > .1 and
+		held.is_equal_approx(Vector2(plane.roll, plane.pitch)),
+		"Twist preserves bank and pitch after changing stick direction")
+
 func legacy() -> void:
 	var direction := Vector3(.9, -.8, -.1)
 	for keyboard in [false, true]:
 		plane.spawn(Vector3(0, 2500, 0), 0)
 		for tick in 180:
-			fly(direction if keyboard else IDLE, not keyboard, IDLE if keyboard else direction)
+			fly(direction if keyboard else IDLE, false, IDLE if keyboard else direction)
 		check(absf(plane.roll) <= Motion.BANK_LIMIT and absf(plane.pitch) <= Motion.PITCH_LIMIT, "limited stick")
 		for tick in 240:
-			fly(IDLE, not keyboard)
+			fly(IDLE, false)
 		check(plane.attitude().y.y > .999, "stick recenter")
 	var deck := Deck.new()
 	deck.start(plane, true)
@@ -168,8 +201,12 @@ func _init() -> void:
 	fine_pitch()
 	for key in [Vector3.LEFT, Vector3.RIGHT]:
 		maneuver(key, Motion.BANK_RATE)
+		maneuver(key, Motion.BANK_RATE, true)
 	for key in [Vector3.UP, Vector3.DOWN]:
 		maneuver(key, Motion.PITCH_RATE)
+		maneuver(key, Motion.PITCH_RATE, true)
+	proportional_stick()
+	stick_twist()
 	mixed()
 	legacy()
 	print("Aerobatics: ", "FAILED" if failed else "OK")

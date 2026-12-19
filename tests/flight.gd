@@ -39,9 +39,9 @@ func _init() -> void:
 	plane.spawn(Vector3.ZERO, 0)
 	for tick in 80:
 		var pad := Vector3.RIGHT if tick < 15 else Vector3.ZERO
-		plane.select_controls(Vector3.UP, pad, true)
-		plane.step(1.0/60, Vector3.UP + pad, 0)
-	check(absf(plane.roll) < .05, "Analog bank recenters during a keyboard pull")
+		var command: Vector3 = plane.select_controls(Vector3.UP, pad, true)
+		plane.step(1.0/60, command, 0)
+	check(plane.roll < -.2 and plane.pitch > .4, "Keyboard pull keeps the joystick bank")
 	var film := preload("res://flight/cinema.gd").new()
 	for axis in [Vector3.BACK, Vector3.RIGHT]:
 		film.reset()

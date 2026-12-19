@@ -6,6 +6,12 @@ Y toggles cockpit, Start acts as Esc. The most recently active controller
 wins. Center dead zone is 14%. Raw joysticks may require an OS mapping
 for buttons or twist. Vibration requires a supported controller.
 
+**F2 → Flight controls** applies to both the keys and the physical stick.
+In **Rate-based**, push sideways for a roll or pull back for a loop.
+Deflect farther to rotate faster. Centering stops rotation without leveling
+the wings or nose. Choose **Auto-level** to return to level on release.
+**Stick sensitivity** scales the axes; a held key overrides only its own axis.
+
 Start from the hangar to hear the selected aircraft's startup sweep.
 `voices.gd` synthesizes a different low note, whistle, beating rate and
 throttle response for each aircraft and caches the loops locally in memory.

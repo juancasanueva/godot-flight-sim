@@ -218,8 +218,8 @@ func _draw() -> void:
 	if not keyboard and focus == 9:
 		hint = "2× renders four times the pixels. Use J in photo mode."
 	if not keyboard and focus == FLIGHT_CONTROLS:
-		hint = ["Hold arrows for full rolls and loops. Release to hold your attitude.",
-			"Release keys to return to level flight automatically.",
+		hint = ["Keys or stick: roll and loop freely. Release to hold your attitude.",
+			"Release the keys or center the stick to return to level flight.",
 			"Leave the circle off-center to keep turning. Center it to fly straight.",
 			"Point the circle where you want to fly. The turn stops automatically."][values[FLIGHT_CONTROLS]]
 	if not keyboard and focus == MOUSE_SENSITIVITY:

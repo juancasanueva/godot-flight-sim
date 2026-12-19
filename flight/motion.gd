@@ -72,32 +72,36 @@ func auto_level() -> void:
 	_path = Vector3.ZERO
 	seat_acceleration = Vector3.ZERO
 
-func select_controls(keys: Vector3, pad: Vector3, rate_based: bool) -> void:
-	# Resolve ownership before the stick inputs merge. Centering one analog
-	# axis must not undo a keyboard hold on the other.
+func select_controls(keys: Vector3, pad: Vector3, rate_based: bool, sensitivity := 1.0) -> Vector3:
+	# A held key wins on its own axis. Use the same command for the rate
+	# ramps and the flight step, including when the stick returns to centre.
+	var stick := keys
+	for i in 3:
+		if stick[i] == 0:
+			stick[i] = clampf(pad[i] * sensitivity, -1, 1)
 	for i in 2:
-		if not rate_based or (keys[i] == 0 and pad[i] != 0):
+		if not rate_based:
 			_rate_axes[i] = false
 			_rates[i] = 0.0
-		elif keys[i] != 0:
+		elif stick[i] != 0:
 			_rate_axes[i] = true
-	if keys.x * _bank_pressure <= 0:
+	if stick.x * _bank_pressure <= 0:
 		_bank_pressure = 0.0
-	if keys.y * _pitch_hold <= 0:
+	if stick.y * _pitch_hold <= 0:
 		_pitch_hold = 0.0
-	# Finish a diagonal through its braking tail, unless a new input takes over.
-	var braking: bool = keys.x == 0 and keys.y == 0 and _rate_axes[0] and _rate_axes[1]
-	if not braking and (_bank_pressure == 0 or _pitch_hold == 0):
+	# Only a fixed keyboard chord has a single rotation axis. A changing
+	# joystick direction must act on the aircraft's current local frame.
+	var analog := stick.x != keys.x or stick.y != keys.y
+	var braking: bool = stick.x == 0 and stick.y == 0 and _rate_axes[0] and _rate_axes[1]
+	if analog or (not braking and (_bank_pressure == 0 or _pitch_hold == 0)):
 		_diagonal = Vector3.ZERO
 
-	# Outside the stick's pitch envelope a loop must carry the wings
-	# through vertical. Inside it, a released analog bank still recenters.
-	if rate_based and keys.y != 0 and pad.x == 0 and absf(pitch) > PITCH_LIMIT:
+	# A pitch-only loop must carry the wings through vertical.
+	if rate_based and stick.y != 0 and absf(pitch) > PITCH_LIMIT:
 		_rate_axes[0] = true
-	# Include straight-line throttle changes, but let a released gamepad
-	# finish centering with its original handling.
 	rate_flight = rate_based and (_rate_axes.has(true) or (
 		pad == Vector3.ZERO and is_zero_approx(roll) and is_zero_approx(pitch)))
+	return stick
 
 func _bank_deflection(input: float, dt: float) -> float:
 	# Integrate the easing curve so a short tap gives the same fine adjustment
@@ -115,7 +119,9 @@ func _pitch_travel(seconds: float) -> float:
 
 func _pitch_deflection(input: float, dt: float) -> float:
 	var before := absf(_pitch_hold)
-	_pitch_hold = input * minf(before + dt, PITCH_RAMP)
+	# Track elapsed time, not deflection. Half stick should reach half
+	# rate after the same ramp, independent of the physics tick rate.
+	_pitch_hold = signf(input) * minf(before + dt, PITCH_RAMP)
 	return input * (_pitch_travel(before + dt) - _pitch_travel(before))
 
 func _ease_rate(axis: int, travel: float, dt: float) -> float:
