@@ -217,6 +217,26 @@ canopy from the fixed windscreen, rigs the landing gear and lights,
 extends the nose strut and adds the bundled pilot. It writes
 `models/local/felon.glb` and leaves the download unchanged.
 
+## Local Dassault Mirage 2000
+
+The bundled `models/local/mirage.glb` keeps all eight original pylons
+empty. To rebuild it from the download, run from the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_mirage.py -- \
+  "$HOME/Downloads/dassault_mirage_2000_-_fighter_jet_-_free.glb"
+godot --headless --import
+godot --headless -s tests/mirage_model.gd
+```
+
+Source: [Dassault Mirage 2000 - Fighter Jet - Free](https://sketchfab.com/3d-models/dassault-mirage-2000-fighter-jet-free-aca93654c4684c5282e723c5b2999f67)
+by [bohmerang](https://sketchfab.com/bohmerang). The adapted model retains
+the original [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+license (**noncommercial, share alike**). The converter aligns the airframe,
+fits the pilot and rigs the canopy, elevons, rudder, landing gear and
+lights. It leaves the download unchanged.
+
 ## Local Eurofighter Typhoon
 
 The bundled `models/local/typhoon.glb` has four fixed rails under each wing.
