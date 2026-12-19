@@ -3,17 +3,20 @@ render_mode cull_disabled;
 
 uniform float night = 0.0;
 uniform float hour = 12.0;
+uniform float wetness = 0.0;
 
 // UV is in local metres. UV2 is constant across the whole footprint:
 // signed finish (pitched / flat or zero for streets), then exposed height.
 varying flat vec2 building;
 varying flat float horizontal;
 varying flat float side;
+varying flat float radius;
 
 void vertex() {
 	building = UV2;
 	horizontal = NORMAL.y;
 	side = dot(NORMAL.xz, vec2(17.0, 29.0));
+	radius = abs(UV.x);
 }
 
 float sample_cell(vec2 p) {
@@ -83,6 +86,31 @@ void fragment() {
 	if (seed == 0.0) {
 		float wear = mottling(UV / 4.0) * (1.0 - smoothstep(1.5, 6.0, pixel));
 		ALBEDO = COLOR.rgb * vec3(0.52, 0.54, 0.58) * (1.0 + 0.22 * wear);
+		ALBEDO *= 1.0 - wetness * 0.35;
+		ROUGHNESS = mix(0.89, 0.23 + wear * 0.15, wetness);
+		if (night > 0.0 && radius >= 2.0) {
+			// Signed across / along metres; match the lamp row in streets.gd.
+			float y = mod(UV.y + 9.0, 76.0);
+			float verge = (y < 38.0 ? 1.0 : -1.0) * (radius - 0.6);
+			vec2 delta = vec2(verge - UV.x, 19.0 - mod(y, 38.0));
+			vec2 spread = delta / vec2(8.0, 10.0 + wetness * 3.0);
+			float pool = exp(-dot(spread, spread));
+			pool *= 1.0 - smoothstep(13.0, 19.0, abs(delta.y));
+			float glint = 0.0;
+			if (wetness > 0.0) {
+				// Map the nearest lamp into view space using the ribbon's
+				// local UV frame. The reflection follows the eye, not the road.
+				vec2 dx = dFdx(UV);
+				vec2 dy = dFdy(UV);
+				float det = dx.x * dy.y - dy.x * dx.y;
+				vec2 shift = vec2(delta.x * dy.y - delta.y * dy.x, delta.y * dx.x - delta.x * dx.y);
+				shift *= sign(det) / max(abs(det), 0.000001);
+				vec3 lamp = 6.0 * NORMAL + dFdx(VERTEX) * shift.x + dFdy(VERTEX) * shift.y;
+				float spec = max(0.0, dot(reflect(-VIEW, NORMAL), normalize(lamp)));
+				glint = wetness * pow(spec, 25.0) * (1.0 + wear);
+			}
+			EMISSION = night * vec3(1.0, 0.56, 0.22) * (0.025 + pool * (0.29 + glint));
+		}
 	} else if (horizontal > 0.5) {
 		vec3 finish;
 		if (building.x > 0.0) {

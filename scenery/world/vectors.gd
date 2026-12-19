@@ -3,6 +3,8 @@ extends RefCounted
 ## the main thread; no scene or rendering objects are touched here.
 
 const MVT := preload("res://scenery/world/mvt.gd")
+const Canopy := preload("res://scenery/world/canopy.gd")
+const Streets := preload("res://scenery/world/streets.gd")
 const MAX_VERTICES := 160000
 # Protobuf layers can arrive in either order. Keep the same total cap,
 # reserving more room for extruded walls than for flat road ribbons.
@@ -11,12 +13,12 @@ const BUILDING_BUDGET := MAX_VERTICES - ROAD_BUDGET
 const ROAD := Color(0.24, 0.24, 0.23)
 const WALL := Color(0.57, 0.53, 0.48)
 const ROOF := Color(0.43, 0.40, 0.37)
-const WIDTH := {
-	"motorway": 13, "trunk": 12, "primary": 10, "secondary": 9, "tertiary": 8,
-	"minor": 6, "residential": 6, "living_street": 5, "service": 4, "track": 3,
-}
+const WIDTH := MVT.WIDTH
 
 var arrays: Array = []
+var canopy: Canopy
+var streets: Streets
+var _along := 0.0
 var _road_vertices := 0
 var _size: float
 var _height: Callable
@@ -39,8 +41,15 @@ func build(data: PackedByteArray, size: float, height_at: Callable) -> bool:
 	_indices = PackedInt32Array()
 	_size = size
 	_height = height_at
-	if not MVT.new().decode(data, size, _path):
+	canopy = Canopy.new(size)
+	streets = Streets.new()
+	var decoder := MVT.new()
+	if not decoder.decode(data, size, _path, true):
+		canopy = null
+		streets = null
 		return false
+	if not decoder.cover_valid:
+		canopy = null
 	if not _vertices.is_empty():
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = _vertices
@@ -53,11 +62,15 @@ func build(data: PackedByteArray, size: float, height_at: Callable) -> bool:
 
 
 func _path(kind: int, path: PackedVector2Array, props: Dictionary) -> void:
-	if kind == MVT.POLYGON:
+	# Record exclusions even when there is no more geometry budget.
+	canopy.record(kind, path, props)
+	if props.layer == "building":
 		if path.size() <= 128 and _vertices.size() - _road_vertices + 5 * path.size() <= BUILDING_BUDGET:
 			_building(path, props)
-	elif props.get("brunnel") != "tunnel" and WIDTH.has(props.get("class")):
+	elif props.layer == "transportation" and props.get("brunnel") != "tunnel" and WIDTH.has(props.get("class")):
 		var width: float = WIDTH[props["class"]]
+		streets.begin_path()
+		_along = 0.0
 		for i in range(1, path.size()):
 			if _road_vertices >= ROAD_BUDGET:
 				break
@@ -186,9 +199,15 @@ func _road(a: Vector2, b: Vector2, radius: float) -> void:
 			break
 		var p := a.lerp(b, i / float(steps))
 		var q := a.lerp(b, (i+1) / float(steps))
-		for point: Vector2 in [p + side, q + side, q - side, p - side]:
-			point = point.clamp(Vector2.ZERO, Vector2.ONE * _size)
+		var end := _along + p.distance_to(q)
+		var corners := [p + side, q + side, q - side, p - side]
+		for j in 4:
+			var point: Vector2 = corners[j].clamp(Vector2.ZERO, Vector2.ONE * _size)
 			var ground: float = _height.call(point.x, point.y)
-			_vertex(point, ground + 0.35, Vector3.UP, ROAD, point, Vector2.ZERO)
+			var uv := Vector2(radius if j < 2 else -radius, end if j in [1,2] else _along)
+			_vertex(point, ground + 0.35, Vector3.UP, ROAD, uv, Vector2.ZERO)
+		streets.record(p, q, radius, (_vertices[-4].y + _vertices[-1].y) * 0.5,
+				(_vertices[-3].y + _vertices[-2].y) * 0.5)
+		_along = end
 		_quad()
 		_road_vertices += 4
