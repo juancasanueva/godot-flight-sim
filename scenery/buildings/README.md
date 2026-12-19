@@ -57,7 +57,9 @@ Street strips follow the [traffic centerlines](../waterfront/README.md)
 and an approximate grid around Alamo Square. The strips share the terrain
 height sampler. Lane widths, sidewalk joints, crosswalks and parking are
 illustrative. Not every road is covered, and the surface can clip into
-steep terrain or vegetation. Detail batches retire by 2.4 km.
+steep terrain or vegetation. Detail batches retire by 2.4 km. A lighter
+strip continues the asphalt to 5.4 km to meet [regional roads](../region/roads.md).
+District curbs and parking open at mapped cross streets.
 
 ## Ballpark and rotunda
 

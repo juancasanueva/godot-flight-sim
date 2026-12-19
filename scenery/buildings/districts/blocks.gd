@@ -68,7 +68,17 @@ func condenser(p: Vector2, y: float, angle: float, radius: float) -> void:
 	_add("Condenser", p, y, angle, Vector3(radius * 0.14, 1, radius * 0.153))
 
 
-func _streets() -> void:
+func _near_cut(cuts: PackedFloat32Array, along: float) -> bool:
+	for cut in cuts:
+		if absf(along - cut) < 8.5:
+			return true
+	return false
+
+
+func _streets(open_curbs := true) -> void:
+	var junctions := {}
+	if open_curbs:
+		junctions = load("res://scenery/region/junctions.res").get_meta("cuts")
 	var roads: PackedVector2Array = Coast.ROADS.get_meta("roads").duplicate()
 	# Fill gaps in the traffic layer along the edges of Alamo Square.
 	var avenue := Vector2(146.5, 0).rotated(GRID)
@@ -88,14 +98,24 @@ func _streets() -> void:
 		var axis := a.direction_to(b)
 		var length := a.distance_to(b)
 		var angle := axis.angle() - PI / 2
-		_add("Street", (a+b)/2, 0, angle, Vector3(1, 1, length))
+		# A strip has a lowered, unparked crossing at each end. Split only
+		# the pavement at mapped junctions; the signal paths stay intact.
+		var cuts: PackedFloat32Array = junctions.get((a+b)/2, PackedFloat32Array())
+		var start := 0.0
+		for j in cuts.size() + 1:
+			var end := cuts[j] if j < cuts.size() else length
+			var center := (a+b)/2 if cuts.is_empty() else a + axis * ((start+end)/2)
+			_add("Street", center, 0, angle, Vector3(1, 1, end-start))
+			start = end
 		if length > 33:
 			var curb := axis.orthogonal() * 6.8
-			_add("Corners", a + 12*axis + curb, 0, angle)
-			_add("Corners", b - 12*axis - curb, 0, angle + PI)
+			if not _near_cut(cuts, 12):
+				_add("Corners", a + 12*axis + curb, 0, angle)
+			if not _near_cut(cuts, length - 12):
+				_add("Corners", b - 12*axis - curb, 0, angle + PI)
 		for j in range(16, int(length)-15, 10):
 			var seed_value := hash(a + axis*j)
-			if seed_value % 3 == 0:
+			if seed_value % 3 == 0 or _near_cut(cuts, j):
 				continue
 			var side := 1 if seed_value % 2 == 0 else -1
 			var p := a + j*axis + axis.orthogonal() * side * 4.8
@@ -116,6 +136,10 @@ func install(bay: Node3D) -> void:
 	strip.size = Vector2(17, 1)
 	strip.subdivide_width = 15
 	strip.subdivide_depth = 31
+	var distant := PlaneMesh.new()
+	distant.size = strip.size
+	distant.subdivide_width = 1
+	distant.subdivide_depth = 9
 	var car := preload("res://scenery/harbor/models.gd").new()
 	for side in [-1, 1]:
 		for z in [-1.57, 1.57]:
@@ -135,6 +159,13 @@ func install(bay: Node3D) -> void:
 			var node: MultiMeshInstance3D = bay._scatter(meshes[kind], batch.poses, batch.colors, LIMITS[kind])
 			node.set_meta("district", kind)
 			node.material_override = finish
+			if kind == "Street":
+				var far: MultiMeshInstance3D = bay._scatter(distant, batch.poses, batch.colors, 5400)
+				far.set_meta("district", "StreetFar")
+				far.visibility_range_begin = LIMITS.Street
+				far.material_override = street
+				far.extra_cull_margin = 320
+				far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if kind in ["Street", "Parked"]:
 				node.material_override = street
 				node.extra_cull_margin = 320

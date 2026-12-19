@@ -18,12 +18,18 @@ func _test() -> void:
 	root.add_child(bay)
 	var counts := {}
 	var row := 0
+	var distant := 0
 	for batch in bay.get_children():
 		if batch is not MultiMeshInstance3D or not batch.has_meta("district"):
 			continue
 		var kind: String = batch.get_meta("district")
 		var mesh: MultiMesh = batch.multimesh
-		check(batch.visibility_range_end <= 2400 and mesh.mesh != null, "Local batches only")
+		if kind == "StreetFar":
+			check(batch.visibility_range_begin == 2400 and batch.visibility_range_end >= 5000,
+				"Arteries should reach the regional street horizon")
+			distant += mesh.instance_count
+		else:
+			check(batch.visibility_range_end <= 2400 and mesh.mesh != null, "Local batches only")
 		counts[kind] = counts.get(kind, 0) + mesh.instance_count
 		if kind == "QueenAnne" and DisplayServer.get_name() != "headless":
 			for i in mesh.instance_count:
@@ -37,6 +43,7 @@ func _test() -> void:
 	for kind in ["Balcony", "Condenser", "Terrace"]:
 		check(counts.get(kind, 0) > 50, kind + " missing from city blocks")
 	check(counts.get("Street", 0) >= 5400, "Traffic streets and crossings")
+	check(distant == counts.get("Street"), "Missing coarse street continuation")
 	check(counts.get("Parked", 0) > 35000, "Curbside parking")
 	var obstacles := preload("res://flight/obstacles.gd").new()
 	obstacles.build(bay)
