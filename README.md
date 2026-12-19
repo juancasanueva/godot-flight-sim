@@ -102,8 +102,9 @@ Press **← / →** or click an aircraft name to switch between the F-16,
 [F-35 Lightning II](models/README.md#local-f-35-lightning-ii),
 [YF-23 Black Widow II](models/README.md#local-yf-23-black-widow-ii),
 [F-4E Kurnass](models/README.md#local-kurnass),
-[Saab JAS 39 Gripen](models/README.md#local-saab-jas-39-gripen) and
-[Eurofighter Typhoon](models/README.md#local-eurofighter-typhoon). The hangar skips models
+[Saab JAS 39 Gripen](models/README.md#local-saab-jas-39-gripen),
+[Eurofighter Typhoon](models/README.md#local-eurofighter-typhoon) and
+[Dassault Mirage 2000](models/README.md#local-dassault-mirage-2000). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
 
 Press **5** for [Loadout](flight/director/README.md#hangar-07) on equipped aircraft.
@@ -116,6 +117,9 @@ On the Israeli **F-4E Kurnass**, choose one inner pair: **Q** GBU-15
 (default), **W** GBU-24 or **E** AGM-62A Walleye I. **R** toggles a
 second Walleye pair on the outer pylons independently. **0** clears
 all stores but leaves the pylons in place. These choices are visual only.
+
+The **M-2000 Mirage 2000** flies unarmed. Its eight original pylons are empty,
+so no loadout editor appears. **Z** reports “Mirage unarmed”.
 
 On the **EF-2000 Typhoon**, click any of the 13 stations or use **[** and **]**.
 Only compatible stores appear. **C** empties one station, **0** clears the jet,
@@ -336,7 +340,7 @@ or three times for long range (9 km). Steer until the selected drone is
 inside the green circle. When the drone is in range, a diamond appears
 inside its square and **SHOOT** appears above it. Tap **Space** or **left mouse** once.
 The missile follows that drone even if you select another one with **T**.
-All aircraft can use practice missiles without changing their hangar loadout.
+All aircraft except the unarmed Mirage 2000 can use practice missiles without changing their hangar loadout.
 
 **Air-to-ground missiles:** Press **Z** four times from safe for the AGM-65
 Maverick. Press **T** to cycle between the two tanks and two ships. Bring

@@ -44,6 +44,10 @@ func setup(airframe: String, local_body: bool) -> void:
 			for side in [-1, 1]:
 				_door(Vector3(side * .69, .14, 5.30), .39, .82, 50)
 				_door(Vector3(side * .69, -.94, 5.30), .39, .82, -50)
+		"Mirage":
+			for side in [-1, 1]:
+				_door(Vector3(side * 1.65, -.14, 2.26), .78, .51, 57, -side * .045)
+				_door(Vector3(side * 1.65, -.34, 2.26), .78, .51, -57, side * .025)
 		"Gripen":
 			for side in [-1, 1]:
 				_door(Vector3(side * .73, -.01, 5.07), .31, .82, 58, -side * .35)

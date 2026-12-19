@@ -9,7 +9,8 @@ const MOVING := {
 	"Barak": Vector2i(2800, 3750), "Fulcrum": Vector2i(272, 762),
 	"Flagon": Vector2i(224, 739), "Warthog": Vector2i(312, 662), "Raptor": Vector2i(136, 58),
 	"Felon": Vector2i(326, 965), "Lightning": Vector2i(622, 985), "Widow": Vector2i(292, 799),
-	"Kurnass": Vector2i(606, 4491)
+	"Kurnass": Vector2i(606, 4491), "Gripen": Vector2i(484, 1452),
+	"Typhoon": Vector2i(492, 1162), "Mirage": Vector2i(444, 1475)
 }
 
 
@@ -36,13 +37,17 @@ func test() -> void:
 		if not hinge:
 			check(false, source + ": no hinged assembly")
 		else:
-			var direction := -1 if source == "Lightning" else 1
-			var first := direction * hinge.rotation.x
+			var axis := Vector3.RIGHT
+			if source == "Lightning":
+				axis = Vector3.LEFT
+			elif source == "Gripen":
+				axis = Vector3.FORWARD
+			var first := axis.dot(hinge.rotation)
 			var pivot := hinge.position
 			room.advance(.25)
-			check(first > 0 and direction * hinge.rotation.x > 2.25 * first, source + ": ease into lift")
+			check(first > 0 and axis.dot(hinge.rotation) > 2.25 * first, source + ": ease into lift")
 			room.advance(.55)
-			check(direction * hinge.rotation.x > .4 and hinge.position == pivot, source + ": pivot stays fixed")
+			check(axis.dot(hinge.rotation) > .4 and hinge.position == pivot, source + ": pivot stays fixed")
 			var glass := 0
 			var frame := 0
 			for piece in hinge.get_children():
@@ -62,7 +67,7 @@ func test() -> void:
 		key(KEY_O)
 		room.advance(1.0)
 		if hinge:
-			check(is_zero_approx(hinge.rotation.x), source + ": closes flush")
+			check(hinge.rotation.is_zero_approx(), source + ": closes flush")
 		key(KEY_RIGHT)
 	check(not game.jet.has_node("CanopyHinge"), "Flight model stays intact")
 	bundled()

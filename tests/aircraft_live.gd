@@ -22,7 +22,7 @@ func test() -> void:
 	var responses := {}
 	var atlas = cockpit.atlas
 	var voices = load("res://flight/pilot/voices.gd")
-	for aircraft in ["Falcon", "Hornet", "Eagle", "Strike", "Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon"]:
+	for aircraft in ["Falcon", "Hornet", "Eagle", "Strike", "Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage"]:
 		cockpit.select_aircraft(aircraft)
 		var dash = cockpit.dashboard
 		cockpit.select_aircraft(aircraft)
@@ -36,7 +36,7 @@ func test() -> void:
 		if aircraft in ["Flanker", "Raptor", "Felon", "Lightning", "Widow", "Gripen", "Typhoon"]:
 			check(cockpit.panel.digital and dash.screens.get_surface_count() == 4,
 				aircraft + " uses a digital instrument panel")
-		if aircraft in ["Tomcat", "Kurnass"]:
+		if aircraft in ["Tomcat", "Kurnass", "Mirage"]:
 			check(not cockpit.panel.digital and dash.screens.get_surface_count() == 4,
 				aircraft + " mounts both analog dials and auxiliary displays")
 		var voice = voices.for_aircraft(aircraft)

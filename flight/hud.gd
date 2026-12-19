@@ -135,13 +135,16 @@ func _draw() -> void:
 		elif game.route == game.RANGE and game.missions.id < 0:
 			if game.cannon.rounds.elapsed < 4.0:
 				var guns := "Space / left mouse   Fire    •    T   Next target" if game.cannon.armed else "Z   Cycle weapons"
+				if game.cannon.rounds.unarmed:
+					guns = "Mirage unarmed"
 				label_at(Vector2(x,y-112),"SF BAY RANGE    /    %s    •    R   Reset" % guns,17,GOLD,true,true)
 		elif game.clearance < 65:
 			label_at(Vector2(x,y-112),"LOW ALTITUDE",18,GOLD,true,true)
 		if game.missions.id >= 0 and game.clock < 6:
 			label_at(Vector2(x,y-48),game.settings.hints("Shift + M   Missions      R   Retry      Esc   Pause"),17,CLOUD,false,true)
 		elif game.clock < 10:
-			label_at(Vector2(x,y-48),"F1   Controls     M   Map     I   Cockpit     G   Flyby     Z   Weapons     L   Replay     P   Photo     Esc   Pause",17,CLOUD,false,true)
+			var weapons := "" if game.cannon.rounds.unarmed else "Z   Weapons     "
+			label_at(Vector2(x,y-48),"F1   Controls     M   Map     I   Cockpit     G   Flyby     %sL   Replay     P   Photo     Esc   Pause" % weapons,17,CLOUD,false,true)
 		return
 
 	for i in 3:

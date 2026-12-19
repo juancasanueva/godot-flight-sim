@@ -16,6 +16,7 @@ const CLEARANCE := {
 	"Widow": Vector2(.95, .60),
 	"Kurnass": Vector2(.90, .56),
 	"Typhoon": Vector2(.96, .54),
+	"Mirage": Vector2(.91, .49),
 	"Gripen": Vector2(.88, .54),
 	"Felon": Vector2(1.01, .68),
 	"Hornet": Vector2(1.11, .56), "Tomcat": Vector2(1.0, .66),

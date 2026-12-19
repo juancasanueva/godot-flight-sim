@@ -29,6 +29,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Lightning": _lightning(s)
 			"Widow": _widow(s)
 			"Kurnass": _kurnass(s)
+			"Mirage": _mirage(s)
 			"Gripen": _gripen(s)
 			"Typhoon": _typhoon(s)
 	if screens.get_surface_count():
@@ -222,6 +223,18 @@ func _typhoon(s: int) -> void:
 		_box(s*(.139+.027*i), -.389, -.589, .018, .009, .011, STEEL)
 		_box(s*(.322+.022*i), -.219, -.594, .016, .009, .009, Color("86e2cf") if i < 2 else SEAL)
 	_knob(s*.391, -.394, .013, STEEL)
+
+func _mirage(s: int) -> void:
+	# Round flight instruments flank the central panel; recessed scopes sit outboard.
+	_box(s*.271, -.297, -.643, .34, .245, .066, BODY)
+	_round(s, .192, -.278, .151, STEEL)
+	_box(s*.352, -.274, -.608, .153, .170, .029, SEAL)
+	_face(s, true, .352, -.274, .134)
+	for i in 5:
+		_box(s*(.299+.026*i), -.369, -.596, .017, .011, .012, STEEL)
+		_box(s*(.14+.025*i), -.191, -.605, .018, .008, .015, Color("8fffc1") if i == 0 else SEAL)
+	for x in [.148, .233, .412]:
+		_knob(s*x, -.39, .012, STEEL)
 
 func _gripen(s: int) -> void:
 	_box(s*.27, -.30, -.64, .342, .254, .06, BODY)

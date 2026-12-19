@@ -23,6 +23,7 @@ const TAILS := {
 	"Widow": [Vector4.ZERO, Vector3.ZERO], # All-moving V-tail.
 	"Kurnass": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and rudder.
 	"Typhoon": [Vector4.ZERO, Vector3.ZERO],
+	"Mirage": [Vector4.ZERO, Vector3.ZERO],
 	"Gripen": [Vector4.ZERO, Vector3.ZERO],
 	"Felon": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and fins.
 	"Raptor": [Vector4(0,10,0,0), Vector3(6.31,-.44,3.2)], # Rigid stabilators; canted rudders.
@@ -115,7 +116,7 @@ func _ready() -> void:
 		jet.get_node(airframe + "Canopy").material_override = glass
 		if airframe == "Kurnass":
 			jet.get_node("KurnassRearCanopy").material_override = glass
-		if airframe in ["Felon", "Widow", "Kurnass", "Gripen", "Typhoon"]:
+		if airframe in ["Felon", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage"]:
 			jet.get_node(airframe + "Windscreen").material_override = glass
 		if airframe == "Felon":
 			jet.get_node("FelonTailLens").reparent(jet.get_node("FelonBody/PortFinRudder"))
@@ -135,6 +136,10 @@ func _ready() -> void:
 		tip = Vector3(5.36,.129,3.396)
 		trail_tip = Vector3(5.31,.2,5.43)
 		tail = Vector3(0,3.56,7.92)
+	elif airframe == "Mirage":
+		tip = Vector3(4.535,-.28,4.405)
+		trail_tip = tip
+		tail = Vector3(0,3.404,6.6)
 	elif airframe == "Gripen":
 		tip = Vector3(4.265,-.119,2.85)
 		trail_tip = Vector3(4.265,-.125,4.58)
@@ -239,6 +244,9 @@ func _ready() -> void:
 		elif airframe == "Typhoon":
 			veil.scale = Vector3(1.05,1,1.35)
 			veil.position = Vector3(0,.11,1.25)
+		elif airframe == "Mirage":
+			veil.scale = Vector3(.91,1,1.08)
+			veil.position = Vector3(0,-.17,1.6)
 		elif airframe == "Gripen":
 			veil.scale = Vector3(.81,1,1.05)
 			veil.position = Vector3(0,-.132,1.52)
@@ -284,6 +292,9 @@ func _paint_body(body: MeshInstance3D) -> void:
 	# animation and paint controls without replacing the artist's textures.
 	for i in body.mesh.get_surface_count():
 		var paint := body.mesh.surface_get_material(i) as StandardMaterial3D
+		# The Mirage's second surface is beacon glass, not a second skin.
+		if airframe == "Mirage" and paint.resource_name == "Glass":
+			continue
 		if i > 0:
 			paints.append(ShaderMaterial.new())
 		var material := paints[i]
@@ -301,7 +312,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 			# The tip rail extends aft of the stabilator's leading edge.
 			material.set_shader_parameter("tail_span", 4.9)
 		material.set_shader_parameter("stabilator", TAILS[airframe][0])
-		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon"])
+		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage"])
 		material.set_shader_parameter("fin_line", TAILS[airframe][1])
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker", "Raptor"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")

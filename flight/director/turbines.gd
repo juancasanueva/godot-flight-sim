@@ -20,6 +20,7 @@ const LINERS := {
 	"Widow": Vector2(.145, .29),
 	"Kurnass": Vector2(.35, .41),
 	"Typhoon": Vector2(.242, .27),
+	"Mirage": Vector2(.37, .39),
 	"Gripen": Vector2(.27, .34),
 	"Felon": Vector2(.34, .42),
 }

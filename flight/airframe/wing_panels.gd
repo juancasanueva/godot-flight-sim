@@ -63,7 +63,7 @@ const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": V
 	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32),
 	"Warthog": Vector2(19,30), "Raptor": Vector2(21,27), "Felon": Vector2(20,25), "Lightning": Vector2(20,28),
 	"Widow": Vector2(20,28), "Kurnass": Vector2(21,30), "Gripen": Vector2(19,15),
-	"Typhoon": Vector2(18,13)}
+	"Typhoon": Vector2(18,13), "Mirage": Vector2(20,12)}
 
 class WingPanel extends MeshInstance3D:
 	var pivot: Vector3
@@ -89,6 +89,10 @@ func fit(body: MeshInstance3D, airframe: String) -> void:
 		for side in [-1, 1]:
 			_import_hinge(body, "Canard", Vector3.RIGHT, side)
 			_import_hinge(body, "Elevon", Vector3(3.918, .063 * side, .276 * side), side)
+	elif model == "Mirage":
+		_import_hinge(body, "Rudder", Vector3(0, 1, .38))
+		for side in [-1, 1]:
+			_import_hinge(body, "Elevon", Vector3(1, -.018 * side, .003 * side), side)
 	elif model == "Tomcat":
 		# The sweep rig owns both wing transforms, including their controls.
 		for side in ["PortWing", "StarboardWing"]:
