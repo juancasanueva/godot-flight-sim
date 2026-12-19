@@ -223,9 +223,11 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
 - **Flight controls** defaults to **Rate-based**. Hold **← / →** or **A / D**
   for a full roll. From level flight, hold **↓** to pull through a loop
   or **↑** to push through an outside loop. Tap **↑ / ↓** for fine pitch
-  corrections; hold to smoothly reach full pitch rate. Start high: **4** puts you
-  above the clouds. Release to hold your attitude, even inverted.
-  A held bank keeps turning. Pitch follows the wings, so in a right bank
+  corrections. Release just before the angle you want: rotation eases to a stop,
+  then the jet holds its attitude, even inverted. The flight path trails the nose
+  slightly, and fast jets need more room to loop. Start high: **4** puts you
+  above the clouds. In the cockpit, your view shifts slightly under acceleration.
+  Turns build as you roll into a bank. Pitch follows the wings, so in a right bank
   **↓** tightens the turn. Hold the opposite key to level out. Choose **Auto-level**
   to return to level flight on release.
 - **Mouse Stick** in **F2 → Flight controls** turns the white circle into a

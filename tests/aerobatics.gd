@@ -16,26 +16,81 @@ func fly(keys: Vector3, rate := true, pad := IDLE) -> void:
 	plane.select_controls(keys, pad, rate)
 	plane.step(DT, keys + pad, 0)
 
+func inertia() -> void:
+	plane.spawn(Vector3.ZERO, 0)
+	for tick in 32:
+		fly(Vector3.RIGHT)
+	var bank := plane.roll
+	var course := plane.yaw
+	check(course < -.001, "Heading changes while rolling into a turn")
+	fly(IDLE)
+	check(plane.roll < bank and plane.roll > bank - Motion.BANK_RATE * DT,
+		"Roll brakes progressively on release")
+	for tick in 20:
+		fly(IDLE)
+	var held := plane.roll
+	check(absf(held - bank) < .06, "Release travel is bounded")
+	var turn := plane.yaw
+	for tick in 60:
+		fly(IDLE)
+	check(plane.roll == held and plane.yaw < turn, "Settled bank holds a turn")
+	check(absf(plane.yaw - turn) < .13, "Held bank does not skid through a fast arcade turn")
+
+	plane.spawn(Vector3.ZERO, 0)
+	for tick in 24:
+		fly(Vector3.UP)
+	var start := plane.position
+	var nose := plane.pitch
+	fly(IDLE)
+	var travel := start.direction_to(plane.position)
+	check(plane.pitch > nose and plane.pitch < nose + Motion.PITCH_RATE * DT,
+		"Pull eases off on release")
+	check(travel.y > 0 and travel.y < sin(nose) - .01, "Flight path follows the nose with inertia")
+	for tick in 60:
+		fly(IDLE)
+	start = plane.position
+	fly(IDLE)
+	check(start.direction_to(plane.position).dot(-plane.attitude().z) > .99999, "Path catches up")
+	plane.spawn(Vector3.ZERO, 0)
+	plane.speed = 325
+	plane.throttle = 1
+	for tick in 24:
+		fly(Vector3.UP)
+	check(plane.pitch < nose * .75, "High speed widens the pull")
+	fly(IDLE, false)
+	start = plane.position
+	fly(IDLE, false)
+	check(start.direction_to(plane.position).dot(-plane.attitude().z) > .99999,
+		"Auto-level does not inherit keyboard inertia")
+
+func settle() -> void:
+	for tick in 16:
+		fly(IDLE)
+
 func fine_pitch() -> void:
 	for key in [Vector3.UP, Vector3.DOWN]:
 		plane.spawn(Vector3.ZERO, 0)
 		for tick in 6:
 			fly(key)
+		settle()
 		var tap := plane.pitch
-		check(rad_to_deg(tap) * key.y > 0 and absf(rad_to_deg(tap)) < .6,
+		check(absf(rad_to_deg(tap) * key.y - .468) < .02,
 			"100 ms pitch tap makes a fine correction: %f degrees" % rad_to_deg(tap))
 		fly(IDLE)
-		check(plane.pitch == tap, "Pitch stops on release")
+		check(plane.pitch == tap, "Pitch holds after settling")
 		for tick in 6:
 			fly(-key)
+		settle()
 		check(absf(plane.pitch) < .00001, "An opposite tap cancels the correction")
 	plane.spawn(Vector3.ZERO, 0)
 	for tick in 6:
 		fly(Vector3.RIGHT)
+	settle()
 	check(absf(rad_to_deg(plane.roll) + 3.75) < .02, "Same 100 ms roll response")
 
 func maneuver(axis: Vector3, rate: float) -> void:
-	var delay := Motion.PITCH_RAMP * .5 if axis.x == 0 else Motion.BANK_RESPONSE
+	var ramp := Motion.PITCH_RAMP * .5 if axis.x == 0 else Motion.BANK_RESPONSE
+	var delay := ramp + Motion.RATE_RESPONSE
 	plane.spawn(Vector3(0, 2500, 0), 137)
 	var start := plane.attitude()
 	var previous := start
@@ -60,8 +115,9 @@ func maneuver(axis: Vector3, rate: float) -> void:
 	check(previous.y.y > .999 and previous.z.dot(start.z) > .999, "full circle " + str(axis))
 	check(worst < .04 and worst_camera < .06, "continuous orientation " + str(axis))
 	plane.spawn(Vector3(0, 2500, 0), 137)
-	for tick in roundi((PI / rate + delay) / DT):
+	for tick in roundi((PI / rate + ramp) / DT):
 		fly(axis)
+	settle()
 	var held := plane.attitude()
 	for tick in 120:
 		fly(IDLE)
@@ -108,6 +164,7 @@ func legacy() -> void:
 	check(deck.landed, "deck assist")
 
 func _init() -> void:
+	inertia()
 	fine_pitch()
 	for key in [Vector3.LEFT, Vector3.RIGHT]:
 		maneuver(key, Motion.BANK_RATE)

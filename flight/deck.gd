@@ -145,6 +145,7 @@ func contact(plane: RefCounted, previous: Vector3) -> void:
 		hard_contact = true
 		return
 	plane.position.y = FLOOR
+	plane.auto_level()
 	plane.roll = 0
 	plane.pitch = 0
 	# Don't catch a cable the jet crossed in the air earlier in this step.

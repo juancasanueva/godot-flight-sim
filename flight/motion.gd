@@ -10,13 +10,22 @@ var throttle: float
 const BANK_LIMIT := 1.36
 const PITCH_LIMIT := .77
 const BANK_RATE := 1.65
-const PITCH_RATE := .78
+const PITCH_RATE := .52
 const BANK_RESPONSE := .09
-const PITCH_RAMP := .28
+const PITCH_RAMP := .222
+const RATE_RESPONSE := .03
+const MAX_PULL_ACCEL := 84.0
+const PATH_RESPONSE := .15
 var _rate_axes := [false, false]
 var _bank_pressure := 0.0
 var _pitch_hold := 0.0
+var _rates := Vector2.ZERO
 var _diagonal := Vector3.ZERO
+var _path := Vector3.ZERO
+var seat_acceleration := Vector3.ZERO
+var rate_flight := false
+var climb: float:
+	get: return speed * (sin(pitch) if _path == Vector3.ZERO else _path.y)
 # Bank of the camera/formation horizon. It follows a loop through vertical
 # but stays level when the aircraft rolls around its own nose.
 var _reference_bank := 0.0
@@ -53,11 +62,15 @@ func set_attitude(frame: Basis) -> void:
 		roll = atan2(-frame.y.dot(right), frame.x.dot(right))
 
 func auto_level() -> void:
+	rate_flight = false
 	_rate_axes.fill(false)
 	_reference_bank = 0.0
 	_bank_pressure = 0.0
 	_pitch_hold = 0.0
+	_rates = Vector2.ZERO
 	_diagonal = Vector3.ZERO
+	_path = Vector3.ZERO
+	seat_acceleration = Vector3.ZERO
 
 func select_controls(keys: Vector3, pad: Vector3, rate_based: bool) -> void:
 	# Resolve ownership before the stick inputs merge. Centering one analog
@@ -65,23 +78,30 @@ func select_controls(keys: Vector3, pad: Vector3, rate_based: bool) -> void:
 	for i in 2:
 		if not rate_based or (keys[i] == 0 and pad[i] != 0):
 			_rate_axes[i] = false
+			_rates[i] = 0.0
 		elif keys[i] != 0:
 			_rate_axes[i] = true
 	if keys.x * _bank_pressure <= 0:
 		_bank_pressure = 0.0
 	if keys.y * _pitch_hold <= 0:
 		_pitch_hold = 0.0
-	if not rate_based or _bank_pressure == 0 or _pitch_hold == 0:
+	# Finish a diagonal through its braking tail, unless a new input takes over.
+	var braking: bool = keys.x == 0 and keys.y == 0 and _rate_axes[0] and _rate_axes[1]
+	if not braking and (_bank_pressure == 0 or _pitch_hold == 0):
 		_diagonal = Vector3.ZERO
 
 	# Outside the stick's pitch envelope a loop must carry the wings
 	# through vertical. Inside it, a released analog bank still recenters.
 	if rate_based and keys.y != 0 and pad.x == 0 and absf(pitch) > PITCH_LIMIT:
 		_rate_axes[0] = true
+	# Include straight-line throttle changes, but let a released gamepad
+	# finish centering with its original handling.
+	rate_flight = rate_based and (_rate_axes.has(true) or (
+		pad == Vector3.ZERO and is_zero_approx(roll) and is_zero_approx(pitch)))
 
 func _bank_deflection(input: float, dt: float) -> float:
 	# Integrate the easing curve so a short tap gives the same fine adjustment
-	# at different physics rates. Release stops rotation without overshoot.
+	# at different physics rates.
 	var before := _bank_pressure
 	_bank_pressure = lerpf(before, input, 1.0 - exp(-dt / BANK_RESPONSE))
 	return input * dt - (_bank_pressure - before) * BANK_RESPONSE
@@ -98,10 +118,20 @@ func _pitch_deflection(input: float, dt: float) -> float:
 	_pitch_hold = input * minf(before + dt, PITCH_RAMP)
 	return input * (_pitch_travel(before + dt) - _pitch_travel(before))
 
+func _ease_rate(axis: int, travel: float, dt: float) -> float:
+	# Integrate the lag, not just its end value. The small amount of travel
+	# withheld on press is returned on release, keeping fine taps precise.
+	var before := _rates[axis]
+	var after := lerpf(before, travel / dt, 1.0 - exp(-dt / RATE_RESPONSE))
+	if travel == 0 and absf(after) < .001:
+		after = 0
+	_rates[axis] = after
+	return travel - (after - before) * RATE_RESPONSE
+
 func _rotation(delta: Vector3) -> Basis:
 	if delta.z == 0:
 		return Basis(Vector3.RIGHT, delta.x)
-	# The two rates now ease differently. Treat a held diagonal as one
+	# The two rates ease differently. Treat a held diagonal as one
 	# rotation so the opposite chord undoes it, even at a different tick rate.
 	var previous := _diagonal
 	_diagonal += delta
@@ -114,11 +144,12 @@ func _steer(dt: float, stick: Vector3) -> void:
 	var bank_delta := 0.0
 	var pull := 0.0
 	if _rate_axes[0]:
-		bank_delta = -BANK_RATE * _bank_deflection(stick.x, dt)
+		bank_delta = _ease_rate(0, -BANK_RATE * _bank_deflection(stick.x, dt), dt)
 	else:
 		roll = lerpf(roll, -stick.x * BANK_LIMIT, 1 - exp(-3.9 * dt))
 	if _rate_axes[1]:
-		pull = PITCH_RATE * _pitch_deflection(stick.y, dt)
+		var limit := minf(PITCH_RATE, MAX_PULL_ACCEL / maxf(speed, 1.0))
+		pull = _ease_rate(1, limit * _pitch_deflection(stick.y, dt), dt)
 	else:
 		pitch = lerpf(pitch, stick.y * PITCH_LIMIT, 1 - exp(-1.6 * dt))
 
@@ -134,14 +165,34 @@ func _steer(dt: float, stick: Vector3) -> void:
 			roll = wrapf(roll + bank_delta, -PI, PI)
 		_reference_bank = rotate_toward(_reference_bank, 0, dt * 1.5 * cos(pitch))
 
-	# Keep the arcade turn on a held bank, but let an axial roll stay on course.
-	var turn := sin(roll)
-	if _rate_axes.has(true):
-		turn *= cos(pitch) if bank_delta == 0 else 0.0
-	yaw += (turn * clampf(84.0 / speed, 0.36, 0.76) - stick.z * 0.23) * dt
+	var turn := sin(roll) * clampf(84.0 / speed, 0.36, 0.76)
+	if rate_flight:
+		# Approximate a coordinated turn. Bound the lift near knife-edge
+		# and blend out the assist during a fast axial roll.
+		var lift := sin(roll) / maxf(.45, absf(cos(roll)))
+		var rolling := smoothstep(.2, BANK_RATE, absf(_rates.x))
+		turn = 9.81 * lift * cos(pitch) * (1.0 - .8 * rolling) / maxf(speed, 1.0)
+	yaw += (turn - stick.z * 0.23) * dt
 
 func step(dt: float, stick: Vector3, thrust: float) -> void:
+	if dt <= 0:
+		return
+	var old_speed := speed
 	throttle = clampf(throttle + thrust * dt * 0.41, 0, 1)
 	speed = move_toward(speed, 68 + throttle * 257, 46 * dt)
+	if rate_flight and _path == Vector3.ZERO:
+		_path = -attitude().z
 	_steer(dt, stick)
-	position -= attitude().z * speed * dt
+	var frame := attitude()
+	if not rate_flight:
+		_path = Vector3.ZERO
+		seat_acceleration = Vector3.ZERO
+		position -= frame.z * speed * dt
+		return
+	# Keep momentum in world space through banks and loops. Wind is added
+	# separately by the runway, never fed back into airspeed.
+	var previous := _path * old_speed
+	_path = _path.lerp(-frame.z, 1.0 - exp(-dt / PATH_RESPONSE)).normalized()
+	var velocity := _path * speed
+	seat_acceleration = frame.transposed() * ((velocity - previous) / dt)
+	position += velocity * dt

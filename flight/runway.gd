@@ -68,6 +68,7 @@ func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := V
 		if assist:
 			plane.yaw = atan2(-axis.x,-axis.y)
 		plane.position.y = FLOOR
+		plane.auto_level()
 		plane.roll = 0
 		plane.pitch = 0
 		plane.throttle = 0

@@ -53,7 +53,7 @@ func update_flight(plane: RefCounted, clearance: float, after_dark: bool) -> voi
 	power = roundi(plane.throttle * 100)
 	pitch = plane.pitch
 	bank = plane.roll
-	climb = plane.speed * sin(pitch)
+	climb = plane.climb
 	low = clearance < 65
 	sink_warning = climb < -20 and clearance < -3 * climb
 	night = after_dark

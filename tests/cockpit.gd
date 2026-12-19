@@ -49,6 +49,24 @@ func test() -> void:
 	check(panel.heading == 0 and panel.power == 100, "rounded north and full power")
 	check(panel.bank == plane.roll and panel.pitch == plane.pitch, "attitude")
 	check(panel.low and panel.night and panel.clearance_ft == 213, "low terrain clearance at night")
+	plane.spawn(Vector3.ZERO, 0)
+	for tick in 24:
+		plane.select_controls(Vector3.UP, Vector3.ZERO, true)
+		var before: Vector3 = plane.position
+		plane.step(1.0/60, Vector3.UP, 1)
+		interior.update_flight(plane, 250, false, camera, 1.0/60, Vector3.UP)
+		if tick == 23:
+			check(absf(panel.climb - (plane.position.y - before.y) * 60) < .01,
+				"Climb follows actual travel, horizon follows attitude")
+	var eye: Vector3 = interior.to_local(camera.position)
+	check(eye.z > .003 and eye.y < -.004 and eye.length() < .05,
+		"Acceleration presses the pilot back and a pull presses down")
+	plane.spawn(Vector3.ZERO, 0)
+	for tick in 36:
+		plane.select_controls(Vector3.ZERO, Vector3.ZERO, true)
+		plane.step(1.0/60, Vector3.ZERO, -1)
+		interior.update_flight(plane, 250, false, camera, 1.0/60, Vector3.ZERO)
+	check(interior.to_local(camera.position).z < -.005, "Braking moves the pilot forward without steering")
 	await process_frame
 	print("Cockpit checks: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)

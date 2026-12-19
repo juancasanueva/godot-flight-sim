@@ -153,6 +153,11 @@ func update_flight(plane: RefCounted, clearance: float, night: bool, camera: Cam
 		finish.set_shader_parameter("sun_local", local_sun)
 	clock += dt
 	var target := Vector3(-0.02 * plane.roll, -0.01 * absf(plane.pitch), 0.0)
+	if plane.rate_flight:
+		# The pilot moves slightly against the load, not the bank angle.
+		# Keep the HUD and cockpit fixed to the airframe.
+		var load_vector: Vector3 = plane.seat_acceleration
+		target = -(load_vector * Vector3(.001, .00022, .00032)).limit_length(.018)
 	lean = lean.lerp(target, 1.0 - exp(-dt * 4.5))
 	var bob := Vector3(sin(clock * 2.3), sin(clock * 3.2), cos(clock * 1.5))
 	var eye := lean + bob * 0.0025

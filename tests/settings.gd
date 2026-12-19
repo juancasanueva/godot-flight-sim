@@ -168,11 +168,13 @@ func flight_controls(menu: Control) -> void:
 	check(game.cinema.capture_scale == 2, "Old settings retain photo resolution")
 	game.start(3, game.FLYING)
 	fly(24, [KEY_RIGHT])
+	fly(16)
 	var bank: float = game.plane.roll
 	var heading: float = game.plane.yaw
 	fly(60)
 	check(bank < -.1 and game.plane.roll == bank and game.plane.yaw < heading, "Right bank holds and keeps turning")
 	fly(14, [KEY_DOWN])
+	fly(16)
 	var climb: float = game.plane.pitch
 	fly(30)
 	check(climb > .05 and game.plane.pitch == climb and absf(game.plane.roll - bank) < .01, "Pitch and bank hold after a pull")
@@ -181,6 +183,7 @@ func flight_controls(menu: Control) -> void:
 	aerobatics()
 	game.start(3, game.FLYING)
 	fly(15, [KEY_RIGHT, KEY_UP])
+	fly(16)
 	var held := angles()
 	key(KEY_F2)
 	var index: int = menu.TITLES.find("Flight controls")
@@ -217,12 +220,14 @@ func flight_controls(menu: Control) -> void:
 func banked_pitch() -> void:
 	game.start(3, game.FLYING)
 	fly(15, [KEY_DOWN])
+	fly(16)
 	var level_pull: float = game.plane.pitch
 	for bank_key in [KEY_RIGHT, KEY_LEFT]:
 		game.start(3, game.FLYING)
 		fly(34, [bank_key])
+		fly(16)
 		var bank: float = game.plane.roll
-		fly(15)
+		fly(31)
 		# Compare with the same banked turn without pitch input.
 		var coasting: float = game.plane.yaw
 		fly(15)
@@ -230,7 +235,9 @@ func banked_pitch() -> void:
 		for pitch_key in [KEY_DOWN, KEY_UP]:
 			game.start(3, game.FLYING)
 			fly(34, [bank_key])
+			fly(16)
 			fly(15, [pitch_key])
+			fly(16)
 			var pull := level_pull if pitch_key == KEY_DOWN else -level_pull
 			var extra_turn: float = game.plane.yaw - coasting
 			check(absf(sin(game.plane.pitch) - sin(pull) * cos(bank)) < .00001, "Bank reduces vertical pitch")
@@ -251,14 +258,17 @@ func manual_flight() -> void:
 	var diagonal := angles()
 	check(first.x < 0 and first.y < 0 and first.length() * 15 < diagonal.length(), "Gentle onset on both axes")
 	fly(30, both + counter)
-	check(angles() == diagonal, "Opposing arrows cancel without leveling")
+	var settled := angles()
+	check(settled.x < diagonal.x and settled.distance_to(diagonal) < .06, "Opposing arrows brake without leveling")
 	fly(60)
-	check(angles() == diagonal, "Both axes hold after release")
+	check(angles() == settled, "Both axes hold after release")
 	fly(15,counter)
+	fly(16)
 	check(angles().length() < 0.00001, "Equal opposite input levels both axes")
 	game.start(3, game.FLYING)
 	fly(30,both,120)
-	check(angles().distance_to(diagonal) < .00001, "Same press at 120 Hz")
+	fly(32,[],120)
+	check(angles().distance_to(settled) < .00001, "Same press at 120 Hz")
 	var held_bank := angles().x
 	game.pad.axes[JOY_AXIS_LEFT_Y] = .8
 	fly(50)
@@ -280,6 +290,7 @@ func manual_flight() -> void:
 		fly(60,[KEY_S])
 		check(guide.assist and absf(angles().x) < .05 * absf(bank), "Assist levels manual bank on route %s" % route)
 		fly(8,counter)
+		fly(16)
 		var takeover := angles()
 		fly(20)
 		check(not guide.assist and takeover == angles(), "Arrows cancel assist and hold on route %s" % route)
@@ -288,7 +299,9 @@ func aerobatics() -> void:
 	for code in [KEY_LEFT, KEY_RIGHT, KEY_DOWN, KEY_UP]:
 		game.start(3, game.FLYING)
 		var rolling: bool = code in [KEY_LEFT, KEY_RIGHT]
-		var half := 120 if rolling else 250 # Half-turn plus input easing at 60 Hz.
+		var rate: float = game.plane.BANK_RATE if rolling else game.plane.PITCH_RATE
+		var ramp: float = game.plane.BANK_RESPONSE if rolling else game.plane.PITCH_RAMP * .5
+		var half := roundi((PI / rate + ramp) * 60)
 		var start: Basis = game.plane.attitude()
 		var height: float = game.plane.position.y
 		game.move_camera(0)
@@ -302,6 +315,7 @@ func aerobatics() -> void:
 				if tick == half / 2 and not rolling:
 					var direction := 1 if code == KEY_DOWN else -1
 					check(-game.plane.attitude().z.y * direction * (1-2*leg) > .99, "Loop passes vertical")
+			fly(16)
 			if leg == 0:
 				var inverted: Basis = game.plane.attitude()
 				check(inverted.y.y < -.99, "Half maneuver reaches inverted flight")
