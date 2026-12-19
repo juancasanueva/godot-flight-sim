@@ -17,6 +17,10 @@ uniform vec2 center_6 = vec2(100000.0);
 uniform vec2 center_7 = vec2(100000.0);
 uniform float page_reach = 3500.0;
 uniform bool extra_pages = false;
+uniform sampler2DArray far_pages : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform bool has_far_pages = false;
+uniform vec2 page_origin;
+uniform vec2 far_grid[560]; // 20 x 28 pages, two possible starting rows per cell
 uniform vec3 page_camera;
 uniform vec3 aircraft_focus = vec3(100000.0);
 uniform float aircraft_scale = 1.0;
@@ -50,8 +54,38 @@ vec3 page_sample(vec3 base, sampler2D page, vec2 offset) {
 	return base;
 }
 
+vec3 far_photo(vec3 base, vec2 position) {
+	vec2 grid = (position + page_origin) / 1932.183;
+	vec2 dx = dFdx(grid) * PHOTO_GRAD;
+	vec2 dy = dFdy(grid) * PHOTO_GRAD;
+	int column = int(floor(grid.x));
+	int half_row = int(floor(grid.y * 2.0));
+	if (column < 0 || column >= 20 || half_row < 0 || half_row >= 56) {
+		return base;
+	}
+	// Only the current half-row and the one above can overlap this point.
+	for (int i = 0; i < 2; i++) {
+		int row = half_row - i;
+		if (row < 0) {
+			break;
+		}
+		float layer = far_grid[(row / 2) * 20 + column][row % 2] - 1.0;
+		if (layer >= 0.0) {
+			vec2 uv = grid - vec2(float(column), float(row) * 0.5);
+			vec2 offset = abs(uv - 0.5) * 1932.183;
+			float edge = max(offset.x, offset.y);
+			vec3 photo = textureGrad(far_pages, vec3(uv, layer), dx, dy).rgb;
+			base = mix(photo, base, smoothstep(959.0, 966.09, edge));
+		}
+	}
+	return base;
+}
+
 vec3 cached_photo(vec3 base, vec2 position) {
 	vec3 mosaic = base;
+	if (has_far_pages) {
+		base = far_photo(base, position);
+	}
 	base = page_sample(base, page_0, position - center_0);
 	base = page_sample(base, page_1, position - center_1);
 	base = page_sample(base, page_2, position - center_2);

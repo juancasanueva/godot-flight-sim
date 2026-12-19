@@ -80,9 +80,11 @@ photos. Open water does not need its own pages. The service returned
 31 PNG tiles at survey edges; their transparent pixels lie over submerged
 terrain in this bake.
 
-The nearest page loads first, at most one per frame. Performance retains
+The nearest page loads first, at most one per frame. On Normal, Performance retains
 two pages, Balanced up to four and Ultra up to eight, with centre search
-radii of 2.0, 3.5 and 4.8 km. Photos blend back to the wider mosaics
+radii of 2.0, 3.5 and 4.8 km. Longer draw distances multiply those radii and
+scale page capacity with area, up to 72 pages on Ultra at Extreme. Pages
+beyond the first eight share a texture array. Photos blend back to the wider mosaics
 between 63% and 95% of that distance and at tile borders. The zoom-16
 pages and northern mosaics favour about a third of a mip more detail
 while retaining anisotropic filtering. This makes more of the existing
