@@ -106,7 +106,7 @@ func select_aircraft(aircraft: String) -> void:
 		dashboard = Viper.new(aircraft, panel, atlas)
 	add_child(dashboard)
 	optics.fit(self, standard.visible)
-	panel.digital = aircraft in ["Eagle", "Flanker", "Raptor", "Felon", "Lightning", "Widow", "Gripen"]
+	panel.digital = aircraft in ["Eagle", "Flanker", "Raptor", "Felon", "Lightning", "Widow", "Gripen", "Typhoon"]
 
 func _toggle(lever: Node3D, x: float, tint: Color) -> void:
 	var mount := Node3D.new()

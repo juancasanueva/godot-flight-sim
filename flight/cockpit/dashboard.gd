@@ -30,6 +30,7 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Widow": _widow(s)
 			"Kurnass": _kurnass(s)
 			"Gripen": _gripen(s)
+			"Typhoon": _typhoon(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 	if kit:
@@ -210,6 +211,17 @@ func _lightning(s: int) -> void:
 		_box(x, -.337, -.588, .029, .025, .004, BODY)
 		_box(x, -.337, -.585, .012, .003, .002, Color("82dacf"))
 	_knob(s*.41, -.37, .012, STEEL)
+
+func _typhoon(s: int) -> void:
+	_box(s*.271, -.301, -.649, .34, .243, .07, BODY)
+	_box(s*.208, -.279, -.608, .197, .201, .030, SEAL)
+	_box(s*.377, -.309, -.608, .133, .143, .030, SEAL)
+	_face(s, false, .208, -.279, .169)
+	_face(s, true, .377, -.309, .113)
+	for i in 6:
+		_box(s*(.139+.027*i), -.389, -.589, .018, .009, .011, STEEL)
+		_box(s*(.322+.022*i), -.219, -.594, .016, .009, .009, Color("86e2cf") if i < 2 else SEAL)
+	_knob(s*.391, -.394, .013, STEEL)
 
 func _gripen(s: int) -> void:
 	_box(s*.27, -.30, -.64, .342, .254, .06, BODY)

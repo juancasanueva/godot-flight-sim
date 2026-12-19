@@ -15,6 +15,7 @@ const CLEARANCE := {
 	"Lightning": Vector2(.94, .72),
 	"Widow": Vector2(.95, .60),
 	"Kurnass": Vector2(.90, .56),
+	"Typhoon": Vector2(.96, .54),
 	"Gripen": Vector2(.88, .54),
 	"Felon": Vector2(1.01, .68),
 	"Hornet": Vector2(1.11, .56), "Tomcat": Vector2(1.0, .66),
@@ -47,7 +48,9 @@ func fit(trim: Node3D) -> void:
 	var run := .33 * seat_height
 	var landing_below_seat := .18 if model in ["Hornet", "Eagle", "Strike"] else .12
 	var rise := seat_height - landing_below_seat
-	_foot = Vector3(-clear.x - run, FLOOR_Y + ROLLER, seat.z - .08)
+	# Board just aft of the Typhoon's foreplane.
+	var offset := .39 if model == "Typhoon" else -.08
+	_foot = Vector3(-clear.x - run, FLOOR_Y + ROLLER, seat.z + offset)
 	ladder.mesh = _stairs(Vector3(run, rise, 0), clear.x - clear.y)
 	for piece in chocks.get_children():
 		piece.free()

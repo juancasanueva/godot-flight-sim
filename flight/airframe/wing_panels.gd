@@ -62,7 +62,8 @@ const HINGES := {
 const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": Vector2(15,24),
 	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32),
 	"Warthog": Vector2(19,30), "Raptor": Vector2(21,27), "Felon": Vector2(20,25), "Lightning": Vector2(20,28),
-	"Widow": Vector2(20,28), "Kurnass": Vector2(21,30), "Gripen": Vector2(19,15)}
+	"Widow": Vector2(20,28), "Kurnass": Vector2(21,30), "Gripen": Vector2(19,15),
+	"Typhoon": Vector2(18,13)}
 
 class WingPanel extends MeshInstance3D:
 	var pivot: Vector3
@@ -82,7 +83,13 @@ var model: String
 
 func fit(body: MeshInstance3D, airframe: String) -> void:
 	model = airframe
-	if model == "Tomcat":
+	if model == "Typhoon":
+		_import_hinge(body, "Brake", Vector3.RIGHT)
+		_import_hinge(body, "Rudder", Vector3(0, 2.188, 1.503))
+		for side in [-1, 1]:
+			_import_hinge(body, "Canard", Vector3.RIGHT, side)
+			_import_hinge(body, "Elevon", Vector3(3.918, .063 * side, .276 * side), side)
+	elif model == "Tomcat":
 		# The sweep rig owns both wing transforms, including their controls.
 		for side in ["PortWing", "StarboardWing"]:
 			var wing := body.get_node_or_null(side) as MeshInstance3D
@@ -103,6 +110,31 @@ func fit(body: MeshInstance3D, airframe: String) -> void:
 				_split(details, stabilators)
 
 
+func _import_hinge(body: MeshInstance3D, kind: String, axis: Vector3, side := 0) -> void:
+	# The GLB already separates these islands at their hinges. Restore body
+	# coordinates once so camouflage and lighting match across the seams.
+	var key := ("" if side == 0 else ("Port" if side < 0 else "Starboard")) + kind
+	var source := body.get_node("../" + model + key) as MeshInstance3D
+	var panel := WingPanel.new()
+	panel.name = key
+	panel.kind = kind
+	panel.side = side
+	panel.pivot = source.position
+	panel.axis = axis.normalized()
+	panel.mesh = ArrayMesh.new()
+	for i in source.mesh.get_surface_count():
+		var arrays := source.mesh.surface_get_arrays(i)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for j in points.size():
+			points[j] += panel.pivot
+		arrays[Mesh.ARRAY_VERTEX] = points
+		panel.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	panel.material_override = body.get_active_material(0)
+	source.free()
+	body.add_child(panel)
+	panels.append(panel)
+
+
 func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0, braking := 0.0) -> void:
 	if panels.is_empty():
 		return
@@ -112,6 +144,7 @@ func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0
 		var roll := differential * travel.x
 		var drop := landing * travel.y
 		match panel.kind:
+			"Brake": panel.hinge(-.94 * braking)
 			"Canard": panel.hinge(.55 * clampf(pitch, -.6, .6) - .55 * braking)
 			"Elevon": panel.hinge(deg_to_rad(drop + roll) - .43 * clampf(pitch, -.6, .6))
 			"Stabilator": panel.hinge(-.55 * clampf(pitch, -.6, .6) + .22 * .46 * differential)

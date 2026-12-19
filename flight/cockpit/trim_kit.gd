@@ -27,6 +27,7 @@ const STATIONS := {
 	"Lightning": ["3f5366", "87e1fa", 34, 222, 138, Type.KEYS],
 	"Widow": ["494b5a", "ffcd8b", 50, 369, 143, Type.ROTARY],
 	"Kurnass": ["525658", "ffab47", 74, 284, 137, Type.GUARDS],
+	"Typhoon": ["374351", "86e2cf", 51, 330, 142, Type.KEYS],
 	"Gripen": ["354a4b", "8fffc8", 56, 312, 151, Type.KEYS],
 }
 
