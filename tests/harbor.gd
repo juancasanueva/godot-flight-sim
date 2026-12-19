@@ -33,6 +33,16 @@ func test() -> void:
 		starts.append(boat.position)
 		check(boat.has_node("Wake"), "Missing wake")
 	check(kinds.has("Ferry") and kinds.has("Cargo"), "Incomplete fleet")
+	check_freighter(fleet.get_node("Cargo_1"), true)
+	check_freighter(fleet.get_node("Cargo_2"), false)
+	for night in [true, false]:
+		harbor.set_night(night)
+		for ship in fleet.get_children():
+			if not ship.name.begins_with("Cargo_"):
+				check(ship.material_override == harbor.paint, "Preserve ferry and cutter paint")
+			for mat in [ship.material_override, ship.get_node("Trail").material_override,
+					ship.get_node("Wake").mesh.material]:
+				check(mat.get_shader_parameter("night") == float(night), "Fleet lighting")
 	harbor._process(1.0)
 	check(absf(harbor.cars[0].origin.z - before.z) > 10, "Stationary traffic")
 	if DisplayServer.get_name() != "headless":
@@ -57,6 +67,33 @@ func test() -> void:
 	print("Harbor: ", "FAILED" if failed else "OK")
 	bay.free()
 	quit(1 if failed else 0)
+
+
+func check_freighter(ship: MeshInstance3D, container: bool) -> void:
+	var bounds := ship.mesh.get_aabb()
+	check(absf(bounds.size.z - 224) < 1 and absf(bounds.size.x - 35) < 1,
+		"Freighter fits the existing wake and reflection")
+	check(bounds.position.y < -3 and bounds.end.y > 38, "Waterline below the bridge")
+	check(ship.mesh.get_surface_count() == 1, "Single freighter surface")
+	check(ship.mesh.resource_path.begins_with("res://models/freighters.glb::"), "Bundled ship model")
+	var arrays := ship.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var port := false
+	var starboard := false
+	var windows := false
+	var boxes := false
+	for i in colors.size():
+		var color := colors[i]
+		if color.a < .1:
+			port = port or (points[i].x < -16 and color.r > color.g)
+			starboard = starboard or (points[i].x > 16 and color.g > color.r)
+		windows = windows or absf(color.a - .5) < .02
+		boxes = boxes or absf(color.a - .9) < .02
+	check(port and starboard and windows, "Navigation lights and cabin windows")
+	check(boxes == container, "Container ship and bulk carrier in the correct lanes")
+	check((ship.get_node("Trail").history[0].origin - ship.position).dot(ship.basis.z) > 0,
+		"Foam trails the stern")
 
 
 func check_ocean_light(ocean: ShaderMaterial) -> void:

@@ -75,33 +75,3 @@ func mast(y: float, z: float) -> void:
 	box(0, y + 3, z, 0.42, 6, 0.42, WHITE)
 	box(0, y + 4, z, 4, 0.36, 0.53, WHITE)
 	box(0, y + 6, z, 0.66, 0.66, 0.66, TAIL)
-
-
-func cargo() -> ArrayMesh:
-	for band in 2:
-		var paint := RED if band == 0 else STEEL
-		var y := -1.0 if band == 0 else 7.0
-		var h := 6.0 if band == 0 else 10.0
-		box(0, y, 15, 35, h, 190, paint)
-		box(0, y, -97, 35, h, 34, paint, 0.06)
-	# Bridge, observation deck, funnel and foremast.
-	box(0, 22, 66, 24, 20, 19, WHITE)
-	for level in 4:
-		box(0, 18 + level * 4, 66, 24.3, 0.91, 19.3, GLASS)
-	box(0, 33, 65, 34, 2.1, 19, GLASS)
-	box(0, 34.4, 65, 35, 0.8, 20, WHITE)
-	box(0, 23, 86, 8, 22, 10, RED)
-	box(0, 35, 86, 8.2, 3, 10.2, STEEL)
-	mast(35, 64)
-	mast(12, -94)
-	var palette := [RED, WHITE, Color(0.021, 0.19, 0.41), Color(0.014, 0.29, 0.26),
-			Color(0.83, 0.39, 0.025), Color(0.42, 0.041, 0.017)]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 285
-	for row in 10:
-		var layers := rng.randi_range(2, 4)
-		for col in 8:
-			for level in layers:
-				box((col - 3.5) * 4, 13.53 + 3.06 * level, -71 + 12.8 * row,
-						3.86, 3, 12.35, palette[rng.randi() % palette.size()])
-	return finish()

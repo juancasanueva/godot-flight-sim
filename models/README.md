@@ -16,6 +16,21 @@ The download and Blender steps below are **only for rebuilding or replacing
 artwork**, not for playing. Some third-party assets are marked noncommercial
 or share-alike. Check the source credits and terms before redistributing.
 
+## Bay freighters
+
+The two ships in `freighters.glb` use one mesh each. Open
+[Freighters.blend](source/Freighters.blend) to inspect them side by side.
+The [builder](freighters.py) centres both meshes at the waterline and
+bakes material colours and finish codes into the vertex colours for the
+[ship shader](../scenery/harbor/freighter.gdshader). Rebuilding overwrites
+the Blender file and GLB, so make permanent changes in the builder.
+
+```sh
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/freighters.py
+godot --headless --import
+godot --headless -s tests/harbor.gd
+```
+
 ## Flight crew
 
 The aircraft exports supply seat and neck pivots. At runtime, the flight rig

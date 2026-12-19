@@ -10,6 +10,7 @@ var road_time := 0.0
 var start_z := PackedFloat32Array()
 var fleet := Node3D.new()
 var paint := ShaderMaterial.new()
+var freight := ShaderMaterial.new()
 var spray := ShaderMaterial.new()
 var wash := ShaderMaterial.new()
 var ocean: ShaderMaterial
@@ -74,11 +75,15 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 
 	fleet.name = "Fleet"
 	add_child(fleet)
-	var cargo := Models.new().cargo()
+	freight.shader = preload("res://scenery/harbor/freighter.gdshader")
+	var ships := preload("res://models/freighters.glb").instantiate()
 	var ferry := Models.new().ferry()
 	var channel := Vector2(2200, 155)
-	_launch("Cargo_1", cargo, Route.new(channel, 6800, 310, 1810, 7.5))
-	_launch("Cargo_2", cargo, Route.new(channel, 6800, 310, 13950, 7.5))
+	_launch("Cargo_1", ships.get_node("MarinStar").mesh,
+			Route.new(channel, 6800, 310, 1810, 7.5), freight)
+	_launch("Cargo_2", ships.get_node("PointReyes").mesh,
+			Route.new(channel, 6800, 310, 13950, 7.5), freight)
+	ships.free()
 	_launch("Ferry_1", ferry, Route.new(channel, 6800, 145, 7710, 14))
 	_launch("Ferry_2", ferry, Route.new(channel, 6800, 145, 870, 14))
 	_launch("Ferry_3", ferry, Route.new(Vector2(3870,-2040), 5200, 440, 940, 14))
@@ -93,12 +98,12 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 	_process(0.0)
 
 
-func _launch(label: String, mesh: Mesh, route: Route) -> void:
+func _launch(label: String, mesh: Mesh, route: Route, coating := paint) -> void:
 	routes.append(route)
 	var hull := MeshInstance3D.new()
 	hull.name = label
 	hull.mesh = mesh
-	hull.material_override = paint
+	hull.material_override = coating
 	hull.visibility_range_end = 14500
 	fleet.add_child(hull)
 	var size := mesh.get_aabb().size
@@ -146,6 +151,7 @@ func _road() -> void:
 
 func set_night(enabled: bool) -> void:
 	paint.set_shader_parameter("night", float(enabled))
+	freight.set_shader_parameter("night", float(enabled))
 	spray.set_shader_parameter("night", float(enabled))
 	wash.set_shader_parameter("night", float(enabled))
 
