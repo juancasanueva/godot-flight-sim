@@ -217,6 +217,28 @@ canopy from the fixed windscreen, rigs the landing gear and lights,
 extends the nose strut and adds the bundled pilot. It writes
 `models/local/felon.glb` and leaves the download unchanged.
 
+## Local Eurofighter Typhoon
+
+The bundled `models/local/typhoon.glb` has four fixed rails under each wing.
+The hangar adds the stores separately. To rebuild from the original download,
+run from the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_typhoon.py -- \
+  "$HOME/Downloads/eurofighter_typhoon_-_fighter_jet_-_free.glb"
+godot --headless --import
+godot --headless -s tests/typhoon_model.gd
+```
+
+Source: [Eurofighter Typhoon - Fighter Jet - Free](https://sketchfab.com/3d-models/eurofighter-typhoon-fighter-jet-free-992bcc8987964ca09d55410330aa8579)
+by [bohmerang](https://sketchfab.com/bohmerang). The adapted model retains
+the original [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+license (**noncommercial, share alike**). The converter aligns the airframe,
+copies a matching rail into the gap on each wing, fits the pilot and rigs the
+canopy, canards, elevons, rudder, dorsal brake and landing gear. It leaves
+the download unchanged.
+
 ## Local Saab JAS 39 Gripen
 
 The bundled `models/local/gripen.glb` includes the original fixed pylons.
