@@ -23,20 +23,19 @@ func setup(game: Node3D) -> void:
 	scene = game
 	flights.name = "CivilFlights"
 	add_child(flights)
-	var regional := Models.new().regional_jet()
+	var regional := preload("res://models/regional.glb").instantiate()
 	for route in ["Marin", "Peninsula"]:
-		var flight := _part(flights, regional, Vector3.ZERO)
+		var flight := _part(flights, regional.get_node("Regional"))
 		flight.name = route
 		flight.visibility_range_end = 14500
-	var body := Models.new().helicopter()
-	var rotor := Models.new().rotor()
+	regional.free()
+	var rescue := preload("res://models/helicopter.glb").instantiate()
 	for orbit in ORBITS:
-		var craft := _part(self, body, Vector3.ZERO)
-		_part(craft, rotor, Vector3(0,2.23,0))
-		var tail := _part(craft, rotor, Vector3(0.22,1.94,8.6))
-		tail.scale *= 0.17
-		tail.rotation.z = PI/2
+		var craft := _part(self, rescue.get_node("Body"))
+		_part(craft, rescue.get_node("MainRotor"))
+		_part(craft, rescue.get_node("TailRotor"))
 		helicopters.append(craft)
+	rescue.free()
 	var gull := Models.new().gull()
 	var shader := ShaderMaterial.new()
 	shader.shader = preload("res://scenery/life/flock.gdshader")
@@ -58,11 +57,13 @@ func setup(game: Node3D) -> void:
 	set_quality(quality)
 	update(0)
 
-func _part(parent: Node3D, shape: Mesh, p: Vector3) -> MeshInstance3D:
+func _part(parent: Node3D, source: MeshInstance3D) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
-	part.mesh = shape
+	part.name = source.name
+	part.mesh = source.mesh
 	part.material_override = scene.harbor.paint
-	part.position = p
+	part.set_instance_shader_parameter("aircraft_normals", true)
+	part.transform = source.transform
 	part.visibility_range_end = 5300
 	parent.add_child(part)
 	return part

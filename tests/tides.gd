@@ -10,6 +10,29 @@ func check(ok: bool, message: String) -> void:
 		push_error(message)
 		failed = true
 
+func check_air_traffic(life, paint: ShaderMaterial) -> void:
+	var jets := "res://models/regional.glb::"
+	var helis := "res://models/helicopter.glb::"
+	check(life.flights.get_child_count() == 2, "Both regional flights")
+	for jet in life.flights.get_children():
+		check(jet.mesh.resource_path.begins_with(jets) and jet.mesh.get_surface_count() == 1,
+				"Bundled regional aircraft")
+		check(jet.material_override == paint, "Regional aircraft lighting")
+	check(life.helicopters.size() == 3, "All helicopter orbits")
+	for craft in life.helicopters:
+		var main := craft.get_node("MainRotor") as MeshInstance3D
+		var tail := craft.get_node("TailRotor") as MeshInstance3D
+		check(main.position.is_equal_approx(Vector3(0, 2.398, 0))
+				and main.basis.y.is_equal_approx(Vector3.UP), "Main shaft alignment")
+		check(tail.position.is_equal_approx(Vector3(0.422, 2.075, 8.506))
+				and tail.basis.x.is_equal_approx(Vector3.RIGHT), "Tail shaft alignment")
+		for part in [craft, main, tail]:
+			check(part.mesh.resource_path.begins_with(helis) and part.mesh.get_surface_count() == 1,
+					"Bundled helicopter and rotors")
+			check(part.material_override == paint, "Helicopter lighting")
+		check(main.mesh != tail.mesh, "Distinct main and tail rotors")
+
+
 func test() -> void:
 	var game = load("res://flight.tscn").instantiate()
 	root.add_child(game)
@@ -20,14 +43,27 @@ func test() -> void:
 		return
 
 	var field = game.airport
+	check_air_traffic(life, game.harbor.paint)
 	game.weather.set_hour(7.0)
 	life.update(0)
 	var first: Vector3 = field.liner.position
 	check(field.liner.visible, "Morning service")
 	var helicopter: Vector3 = life.helicopters[0].position
+	var main = life.helicopters[0].get_child(0)
+	var tail = life.helicopters[0].get_child(1)
+	var hub: Transform3D = main.transform
+	var shaft: Transform3D = tail.transform
 	var gulls: Vector3 = life.flocks[0].position
 	life.update(2)
 	check(life.helicopters[0].position.distance_to(helicopter) > 25, "Helicopter orbit")
+	check(not main.basis.is_equal_approx(hub.basis) and main.position == hub.origin,
+			"Main rotor spins about its hub")
+	check(not tail.basis.is_equal_approx(shaft.basis) and tail.position == shaft.origin,
+			"Tail rotor spins about its shaft")
+	life.update(-2)
+	check(main.transform.is_equal_approx(hub) and tail.transform.is_equal_approx(shaft),
+			"Both rotors rewind with the flight clock")
+	life.update(2)
 	check(life.flocks[0].position.distance_to(gulls) > 6, "Gulls in flight")
 
 	game.weather.set_hour(2.0)

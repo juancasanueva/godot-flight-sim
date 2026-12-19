@@ -1,10 +1,14 @@
 shader_type spatial;
 
 uniform float night;
+instance uniform bool aircraft_normals = false;
 
 void fragment() {
-	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
-	NORMAL = dot(n, VIEW) < 0.0 ? -n : n;
+	// Preserve the curved Blender fuselages. Procedural traffic has no normal array.
+	if (!aircraft_normals) {
+		vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+		NORMAL = dot(n, VIEW) < 0.0 ? -n : n;
+	}
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 0.53;
 	if (COLOR.a < 0.25) {

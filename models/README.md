@@ -16,6 +16,25 @@ The download and Blender steps below are **only for rebuilding or replacing
 artwork**, not for playing. Some third-party assets are marked noncommercial
 or share-alike. Check the source credits and terms before redistributing.
 
+## Civilian air traffic
+
+The two **Bay Air** flights use [Regional.blend](source/Regional.blend).
+The three **Bay Rescue** helicopters use [Helicopter.blend](source/Helicopter.blend).
+Keep the helicopter body at the origin and each rotor centred on its own
+shaft. Godot reads both pivot positions from the export and spins the
+rotors with the flight clock. The builders replace both the editable
+sources and game-ready GLBs.
+
+```sh
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/regional.py
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/helicopter.py
+godot --headless --import
+godot --headless -s tests/tides.gd
+```
+
+For parked aircraft, transfers and runway traffic, see the
+[SFO rebuild instructions](../scenery/airport/README.md#rebuild-the-airport-models).
+
 ## Bay ferries
 
 The four BayLink routes share the **Tideline** catamaran in `ferry.glb`.
