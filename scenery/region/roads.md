@@ -45,6 +45,8 @@ godot --headless --path . -s tests/offline_junctions.gd
 
 The Godot road bake accepts only `mask <mask.csv>` or `pack <routes.bin>`.
 Invalid commands exit with code 2 before opening files.
+If opening a file or writing the mask fails, the command prints the path
+and exits with code 1. Discard any partial mask before retrying.
 
 Each zero-based zoom-15 cell owns the strips whose midpoints fall in it.
 Each record starts with (sample count, half-width in metres), followed by

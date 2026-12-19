@@ -19,7 +19,16 @@ func simplify(ring: PackedVector2Array, height: float) -> bool:
 
 
 func _initialize() -> void:
-	var source := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.READ)
+	var args := OS.get_cmdline_user_args()
+	if args.size() != 1:
+		printerr("Usage: bake_blocks.gd -- <buildings.bin>")
+		quit(2)
+		return
+	var source := FileAccess.open(args[0], FileAccess.READ)
+	if not source:
+		printerr("Cannot open building input: ", args[0])
+		quit(1)
+		return
 	var cells := {}
 	var origins := {}
 	var count := 0

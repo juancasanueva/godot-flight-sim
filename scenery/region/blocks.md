@@ -26,6 +26,10 @@ godot --headless --path . -s scenery/region/bake_blocks.gd -- "$work/buildings.b
 godot --headless --path . -s tests/offline_blocks.gd
 ```
 
+The Godot packer takes exactly one input path and writes to
+`scenery/region/blocks.res`. Missing or extra arguments exit with code 2
+before opening files. An unreadable input exits with code 1.
+
 The `cells` dictionary uses zero-based zoom-15 cell coordinates from the
 northwest. Each packed array repeats a (vertex count, height) pair followed
 by that many (east, south) points in world metres, snapped to 25 cm. The
