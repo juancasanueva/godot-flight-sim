@@ -22,6 +22,8 @@ func test() -> void:
 	var gun := Rounds.new()
 	var pose := Transform3D.IDENTITY
 	for model in Aircraft.PATHS:
+		if model == "Mirage":
+			continue # Unarmed; checked separately after a live burst.
 		gun.reset(model)
 		check(gun.ammo > 0 and gun.muzzle.z < 0 and gun.rate > 0, "Gun profile: " + model)
 		check(gun.ammo == 10 * Rounds.PROFILES[model][2], "Ten belts per sortie: " + model)
@@ -57,6 +59,11 @@ func test() -> void:
 	check(intervals.has(Vector2(0, .1)) and intervals.has(Vector2(1.0/gun.rate, .1)),
 		"Each sweep starts at its own emission time within the tick")
 	check(gun.at_index(0).origin.x * gun.at_index(1).origin.x < 0, "Alternate between fitted pods")
+	gun.reset("Mirage")
+	gun.step(.1, pose, speed, true, trace, strike)
+	check(gun.ammo == 0 and gun.rate == 0 and gun.count == 0 and not gun.latest(),
+		"Mirage has no cannon and inherits no rounds")
+	check(is_equal_approx(gun.elapsed, .1), "Unarmed sorties still advance the replay clock")
 	gun.reset("Warthog")
 	var capacity := gun.ammo
 	for i in ceili(60.0 * capacity / gun.rate) + 60:

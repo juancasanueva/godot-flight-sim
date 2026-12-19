@@ -61,6 +61,8 @@ func fit(gun: Rounds) -> void:
 	kick = 0
 
 func _voice(gun: Rounds, inside: bool) -> AudioStreamWAV:
+	if gun.unarmed:
+		return null
 	# Several pulses per loop keep the noise bed from sounding like a pure tone.
 	var clip := AudioStreamWAV.new()
 	clip.format = AudioStreamWAV.FORMAT_16_BITS

@@ -313,6 +313,7 @@ func test() -> void:
 		_rollover()
 	_prior_routes()
 	_deflection()
+	_unarmed_mirage()
 	game.cannon.release()
 	await create_timer(.14).timeout
 	print("Gun integration: ", "FAILED" if failed else "OK")
@@ -408,3 +409,29 @@ func _deflection() -> void:
 		check(absf(cannon.sight.aim.x - screen.size.x * .5) < 5, "Sortie reset clears prior turn")
 	var ink: Color = cannon.sight.color
 	check(ink.g > .9 and ink.r < .4 and ink.b < .5, "Bright HUD green")
+
+func _unarmed_mirage() -> void:
+	var cannon = game.cannon
+	game.start(game.RANGE, game.FLYING)
+	key(KEY_Z)
+	space(true)
+	ticks(2)
+	cannon.reset("Mirage", true)
+	key(KEY_Z)
+	trigger(true)
+	ticks(2)
+	trigger(false)
+	space(false)
+	check(game.cinema.hint == "Mirage unarmed" and not cannon.armed and not cannon.fitted(),
+		"Z explains why the Mirage stays safe")
+	check(not cannon.sight.visible and cannon.rounds.count == 0 and not cannon.flash.sound.playing,
+		"Switching to the Mirage clears the previous burst and blocks new fire")
+	var combat := preload("res://flight/missions/combat.gd").new()
+	for id in 2:
+		cannon.reset("Mirage", true)
+		combat.begin(game, id)
+		check(cannon.mode == cannon.Weapon.SAFE and not cannon.missile,
+			"Combat missions cannot arm the Mirage")
+	cannon.reset("Falcon", true)
+	key(KEY_Z)
+	check(cannon.mode == cannon.Weapon.GUN and cannon.fitted(), "Switching back restores guns")

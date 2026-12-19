@@ -1,5 +1,6 @@
 extends RefCounted
 ## Arcade tuning: barrel in model space, cadence, belt size and sound pitch.
+const UNARMED := [Vector3.ZERO, 0, 0, 0.0]
 const PROFILES := {
 	"Falcon": [Vector3(-.94,.39,-2.62), 23, 480, 1.07],
 	"Barak": [Vector3(-.97,.30,-2.65), 23, 480, 1.03],
@@ -51,6 +52,8 @@ var rate: int
 var pitch: float
 var muzzle: Vector3
 var model: String
+var unarmed: bool:
+	get: return model == "Mirage"
 
 func _init() -> void:
 	for i in POOL:
@@ -58,7 +61,7 @@ func _init() -> void:
 
 func reset(airframe: String) -> void:
 	model = airframe
-	var profile: Array = PROFILES[model]
+	var profile: Array = UNARMED if unarmed else PROFILES[model]
 	muzzle = profile[0]
 	rate = profile[1]
 	ammo = profile[2] * BELTS_PER_SORTIE
