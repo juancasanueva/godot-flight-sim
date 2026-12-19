@@ -737,7 +737,7 @@ func move_camera(dt: float) -> void:
 			lens = 58.0
 			offset = Basis(Vector3.RIGHT, -.39)
 		elif depression > 0.0:
-			lens = 51.0
+			lens = 60.0  # Keep the Viper's radar and map in view with the higher sightline.
 			offset *= Basis(Vector3.RIGHT, -depression)
 	camera.fov = clampf(lens / minf(aspect / 1.45, 1.0), lens, 94)
 	jet.visible = not inside and (view != 2 or showcase or profile_view)

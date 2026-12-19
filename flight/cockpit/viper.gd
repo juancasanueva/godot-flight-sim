@@ -1,7 +1,7 @@
 extends Node3D
 ## F-16C pilot stations. Authoring origin is the eye, not the aircraft pivot.
 const AIRCRAFT := ["Falcon", "Barak"]
-const LOOK_DOWN := .26
+const LOOK_DOWN := .05  # Keep the forward sightline just above screen center.
 const Instruments := preload("res://flight/cockpit/viper_faces.gd")
 var faces := Instruments.new()
 var caution: StandardMaterial3D

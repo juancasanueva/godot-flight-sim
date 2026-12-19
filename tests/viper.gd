@@ -45,6 +45,8 @@ func test() -> void:
 		game.move_camera(0)
 	key(KEY_Z)
 	var bore: Vector2 = camera.unproject_position(camera.global_position - pit.global_basis.z * 1000)
+	check(bore.y >= screen.size.y * .45 and bore.y <= screen.size.y * .5,
+		"Level F-16 sightline just above screen center")
 	var glass: MeshInstance3D = dash.get_node("CombinerHUD")
 	var clearance := hud_clearance(camera, glass, bore)
 	var short_radius := 0.0
