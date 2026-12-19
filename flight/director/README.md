@@ -73,6 +73,21 @@ pauses the live flight.
     and the Sniper pod stand in for their store families. The [US pack](../../models/README.md#local-us-weapon-pack),
     [A-10 collection](../../models/README.md#a-10-weapon-collection) and
     [F-16 pods](../../models/README.md#block-52-pylons-and-fuel-tanks) supply the artwork.
+  - Eurofighter Typhoon: click a station or step with **[** and **]**.
+    Station **1** is on the pilot's left (screen right). **C** empties the
+    selected station, **0** clears all 13 and **R** restores the mixed loadout.
+    Only installed stores appear.
+    - **1 / 13 · Stubs:** **Q** AIM-9.
+    - **2 / 12 · Outer:** AIM-9, **E** AIM-120, **S** GBU-12 or **Z** small JDAM.
+    - **3 / 11 · Mid:** GBU-12, small JDAM or **X** GBU-24.
+    - **4 / 10 · Inner:** the mid-wing choices plus AIM-120.
+    - **5, 6, 8, 9 · Fuselage:** AIM-120.
+    - **7 · Centre:** GBU-12 or **M** Sniper targeting pod.
+
+    This game layout combines [Typhoon stores](https://www.eurofighter.com/the-aircraft/on-mission)
+    and the [Sniper integration](https://news.lockheedmartin.com/2016-09-28-Lockheed-Martins-Sniper-Advanced-Targeting-Pod-Continues-Platform-Expansion-with-Eurofighter-Typhoon),
+    not a certified configuration for a particular operator. The small JDAM
+    stands in for the GBU-54 family. Artwork comes from the same three packs as the Gripen.
   - A-10 Thunderbolt II with the [A-10 collection](../../models/README.md#a-10-weapon-collection):
     select one pylon by clicking its tile or stepping with **[** and **]**.
     The row follows the nose-on view, with the pilot's left on screen right.

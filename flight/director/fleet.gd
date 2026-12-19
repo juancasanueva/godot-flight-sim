@@ -43,6 +43,8 @@ func restore(game: Node) -> void:
 			us_artwork.WarthogStations = int(us.WarthogStations)
 		if Loadout.Gripen.valid(us.get("Gripen")):
 			us_artwork.Gripen = int(us.Gripen)
+		if Loadout.Typhoon.valid(us.get("Typhoon")):
+			us_artwork.Typhoon = int(us.Typhoon)
 		# Only an explicit zero means Clean. Missing or invalid masks keep the native stores.
 		for kit in Loadout.NATIVE:
 			var raw = us.get(kit.name)
@@ -126,6 +128,8 @@ func remember_artwork(mask: int, tomcat := tomcat_artwork, flanker := flanker_ar
 			us.WarthogStations = selections.WarthogStations
 	if Loadout.Gripen.valid(selections.get("Gripen")):
 		us.Gripen = selections.Gripen
+	if Loadout.Typhoon.valid(selections.get("Typhoon")):
+		us.Typhoon = selections.Typhoon
 	for kit in Loadout.NATIVE:
 		if selections.get(kit.name, kit.full) != kit.full:
 			us[kit.name] = selections[kit.name]

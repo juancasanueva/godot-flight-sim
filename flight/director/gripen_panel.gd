@@ -2,13 +2,12 @@ extends RefCounted
 ## Match the nose-on view: the pilot's left wing is on screen right.
 
 const Hud := preload("res://flight/hud.gd")
-const Stores := preload("res://flight/airframe/gripen_stores.gd")
+const Stores := preload("res://flight/airframe/station_stores.gd")
 const WIDTH := 1096
-const LABELS := ["L TIP", "L OUTER", "L INNER", "CENTRE", "INTAKE", "R INNER", "R OUTER", "R TIP"]
 
 
-static func slot(size: Vector2, index: int, options: Array) -> Rect2:
-	var rect := _cell(index, options)
+static func slot(size: Vector2, index: int, options: Array, count: int) -> Rect2:
+	var rect := _cell(index, options, count)
 	if not rect.has_area():
 		return rect
 	var width := minf(WIDTH, size.x - 32)
@@ -18,10 +17,11 @@ static func slot(size: Vector2, index: int, options: Array) -> Rect2:
 	return rect
 
 
-static func _cell(index: int, options: Array) -> Rect2:
+static func _cell(index: int, options: Array, count: int) -> Rect2:
 	if index >= Stores.FIRST_PYLON:
-		var column := 7 - (index - Stores.FIRST_PYLON)
-		return Rect2(47 + 126 * column, 0, 120, 47)
+		var column := count - 1 - (index - Stores.FIRST_PYLON)
+		var pitch := 1008.0 / count
+		return Rect2(47 + pitch * column, 0, pitch - 6, 47)
 	if index >= Stores.PREVIOUS:
 		return Rect2(0 if index == Stores.PREVIOUS else WIDTH - 38, 0, 38, 47)
 	if index >= Stores.CLEAN:
@@ -39,17 +39,17 @@ static func _label(ui: Control, face: Font, rect: Rect2, y: int, text: String, p
 static func draw(ui: Control, face: Font, kit: Dictionary, mask: int, station: int) -> void:
 	var mouse := ui.get_local_mouse_position()
 	var options: Array = kit.options[station]
-	var origin := slot(ui.size, Stores.PREVIOUS, options).position
+	var origin := slot(ui.size, Stores.PREVIOUS, options, kit.parts.size()).position
 	var width := minf(WIDTH, ui.size.x - 32)
 	var panel := Rect2(origin - Vector2(14, 35), Vector2(width + 28, 190))
 	ui.draw_rect(panel, Color("101b26f5"))
 	ui.draw_rect(panel, Color("53616e"), false, 1)
-	ui.draw_string(face, origin + Vector2(0, -12), "GRIPEN   /   " + LABELS[station],
+	ui.draw_string(face, origin + Vector2(0, -12), kit.name.to_upper() + "   /   " + kit.stations[station],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Hud.GOLD)
-	var hint := "[  ]   Select station     /     * AGM-88 HARM is a game-only option"
+	var hint: String = "[  ]   Select station     /     " + kit.hint
 	ui.draw_string(face, origin + Vector2(0, -12), hint, HORIZONTAL_ALIGNMENT_RIGHT, width, 15, Hud.CLOUD)
 	for i in kit.slot_count:
-		var rect := slot(ui.size, i, options)
+		var rect := slot(ui.size, i, options, kit.parts.size())
 		if not rect.has_area():
 			continue
 		var pylon: int = i - Stores.FIRST_PYLON
@@ -61,8 +61,12 @@ static func draw(ui: Control, face: Font, kit: Dictionary, mask: int, station: i
 		if pylon >= 0:
 			var code := Stores.choice(mask, pylon)
 			var label: String = kit.labels[code] if code in kit.options[pylon] else "Unavailable"
-			_label(ui, face, rect, 17, LABELS[pylon], 12, ink if active else Hud.GOLD)
-			_label(ui, face, rect, 38, label, 13 if rect.size.x < 100 else 16, ink)
+			var compact := rect.size.x < 80
+			var title: String = str(pylon + 1) if compact else kit.stations[pylon]
+			if compact and label == "Unavailable":
+				label = "N/A"
+			_label(ui, face, rect, 17, title, 12, ink if active else Hud.GOLD)
+			_label(ui, face, rect, 38, label, clampi(int(rect.size.x / 6), 11, 16), ink)
 		elif i < kit.labels.size():
 			var cap := Rect2(rect.position + Vector2(7, 7), Vector2(25, 25))
 			ui.draw_rect(cap, Color("101b26"))

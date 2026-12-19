@@ -110,6 +110,18 @@ func test() -> void:
 			inspect_stores(selection, flight, expected)
 			check(selection.masks.Warthog == 9 and selection.masks.Falcon == 2 and fleet.artwork == 33,
 				"Legacy aircraft masks preserved")
+		var warthog := model("WarthogBody", Fleet.Warthog.KIT.parts)
+		selection.toggle(Stores.CLEAN, flight)
+		selection.toggle(Stores.FIRST_PYLON + 2, flight)
+		selection.toggle(Stores.AGM88, flight)
+		selection.preview(warthog)
+		selection.toggle(Fleet.Warthog.CLEAN, warthog)
+		selection.toggle(Fleet.Warthog.MAVERICK, warthog)
+		selection.preview(flight)
+		selection.toggle(Stores.EMPTY, flight)
+		check(selection.selected == 0 and selection.masks.WarthogStations == 128,
+			"Keep station three when switching Gripen and Warthog")
+		warthog.free()
 		for invalid in [null, 3, 9 << 12, 8 << 16, -1, 1 << 32, 1.5, "1"]:
 			var file := FileAccess.open(fleet.path, FileAccess.WRITE)
 			file.store_string(JSON.stringify({"us_artwork": {"Gripen": invalid}}))

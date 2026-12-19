@@ -78,8 +78,7 @@ static func fit(jet: Node3D, prefix: String) -> void:
 	if jet.has_node(PARTS[0]) or not Pack.available():
 		return
 	var eagle := prefix == "Eagle" and _fit_eagle_pylons(jet)
-	if not _pylon and not eagle:
-		_pylon = _make_pylon()
+	if not _shoe and not eagle:
 		_shoe = BoxMesh.new()
 		_shoe.size = Vector3(.068, .06, 1.24)
 		var alloy := StandardMaterial3D.new()
@@ -157,7 +156,7 @@ static func fit(jet: Node3D, prefix: String) -> void:
 				body.basis = axis * body.basis
 			else:
 				support.name = "Pylon"
-				support.mesh = _pylon
+				support.mesh = pylon_mesh()
 				body.position.y = -(.31 + RADII[CODES.find(code)])
 			mount.add_child(support)
 			mount.add_child(body)
@@ -198,6 +197,12 @@ static func pose(jet: Node3D, pivot: Vector2, fold: float, flex: float) -> void:
 				mount.basis = turn * Basis(Vector3.RIGHT, TIP_TILT if i < 2 else 0.0)
 				mount.position = hinge + turn * (rest - hinge)
 				mount.position.y += flex * (absf(rest.x) - 1.54)
+
+
+static func pylon_mesh() -> ArrayMesh:
+	if not _pylon:
+		_pylon = _make_pylon()
+	return _pylon
 
 
 static func _make_pylon() -> ArrayMesh:

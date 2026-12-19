@@ -71,7 +71,9 @@ const KURNASS := {
 const Warthog := preload("res://flight/airframe/warthog_stores.gd")
 const Pylons := preload("res://flight/director/warthog_panel.gd")
 const Gripen := preload("res://flight/airframe/gripen_stores.gd")
-const GripenPanel := preload("res://flight/director/gripen_panel.gd")
+const Typhoon := preload("res://flight/airframe/typhoon_stores.gd")
+const Stations := preload("res://flight/airframe/station_stores.gd")
+const StationPanel := preload("res://flight/director/gripen_panel.gd")
 const NATIVE := [BARAK, FLAGON, KURNASS]
 var station := 0
 const EAGLE := {
@@ -118,6 +120,7 @@ func _paired() -> bool:
 
 
 func preview(jet: Node3D) -> void:
+	var previous: String = kit.name
 	# Earlier exports have no separate artwork. Keep their existing hangar.
 	if jet.has_node("FlankerBody"):
 		kit = FLANKER
@@ -136,6 +139,8 @@ func preview(jet: Node3D) -> void:
 	elif jet.has_node("GripenBody"):
 		kit = Gripen.kit_for(jet)
 		station %= kit.parts.size()
+	elif jet.has_node("TyphoonBody"):
+		kit = Typhoon.kit_for(jet)
 	elif jet.has_node("WarthogBody"):
 		kit = Warthog.KIT
 		if masks.has(kit.name):
@@ -162,7 +167,9 @@ func preview(jet: Node3D) -> void:
 		if kit.name == "Hornet":
 			kit.headings = US.headings.duplicate()
 			kit.headings[0] = "WINGTIP"
-	# Gripen defaults depend on installed artwork. Merely browsing the
+	if previous != kit.name and Typhoon.KIT.name in [previous, kit.name]:
+		station = 0
+	# Station defaults depend on installed artwork. Merely browsing the
 	# hangar must not turn a partial set of assets into a saved selection.
 	if kit in NATIVE and not masks.has(kit.name):
 		selected = kit.full
@@ -174,8 +181,8 @@ func preview(jet: Node3D) -> void:
 func apply(jet: Node3D) -> void:
 	if not available or not _matches(jet):
 		return
-	if kit.name == Gripen.KIT.name:
-		Gripen.apply(jet, selected)
+	if kit.has("options"):
+		Stations.apply_mask(jet, kit, selected)
 		return
 	if kit.name == Warthog.KIT.name:
 		Warthog.apply(jet, selected)
@@ -187,15 +194,15 @@ func apply(jet: Node3D) -> void:
 
 
 func toggle(index: int, jet: Node3D) -> void:
-	if kit.name == Gripen.KIT.name:
-		if index >= Gripen.FIRST_PYLON and index < kit.slot_count:
-			station = index - Gripen.FIRST_PYLON
+	if kit.has("options"):
+		if index >= Stations.FIRST_PYLON and index < kit.slot_count:
+			station = index - Stations.FIRST_PYLON
 			return
 		match index:
-			Gripen.CLEAN: selected = 0
-			Gripen.RESTORE: selected = kit.full
-			Gripen.PREVIOUS, Gripen.NEXT:
-				station = posmod(station + (1 if index == Gripen.PREVIOUS else -1), kit.parts.size())
+			Stations.CLEAN: selected = 0
+			Stations.RESTORE: selected = kit.full
+			Stations.PREVIOUS, Stations.NEXT:
+				station = posmod(station + (1 if index == Stations.PREVIOUS else -1), kit.parts.size())
 				return
 			_:
 				if index not in kit.options[station]:
@@ -247,8 +254,8 @@ func _span() -> int:
 
 
 func slot(size: Vector2, index: int) -> Rect2:
-	if kit.name == Gripen.KIT.name:
-		return GripenPanel.slot(size, index, kit.options[station])
+	if kit.has("options"):
+		return StationPanel.slot(size, index, kit.options[station], kit.parts.size())
 	if kit.name == Warthog.KIT.name:
 		return Pylons.slot(size, index)
 	var origin := floorf((size.x - _span()) * .5)
@@ -275,8 +282,8 @@ func draw(ui: Control, face: Font, open: bool) -> void:
 	ui.draw_string(face, tab.position + Vector2(0,27), title, HORIZONTAL_ALIGNMENT_CENTER, tab.size.x, 18, accent)
 	if not open:
 		return
-	if kit.name == Gripen.KIT.name:
-		GripenPanel.draw(ui, face, kit, selected, station)
+	if kit.has("options"):
+		StationPanel.draw(ui, face, kit, selected, station)
 		return
 	if kit.name == Warthog.KIT.name:
 		Pylons.draw(ui, face, selected, station)
