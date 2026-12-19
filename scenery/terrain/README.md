@@ -1,6 +1,6 @@
 # Bay landscape detail
 
-These are offline USGS zoom-16 aerial insets (approximately 1.89 m per texel
+These are offline USGS zoom-16 aerials (approximately 1.89 m per texel
 at the bridge, versus 3.77 m for the city and 9.43 m for the outer bay).
 They use the [same frame and DEM](../README.md) as the rest of the landscape.
 Detail normals, vegetation and shore shading do not change terrain heights.
@@ -65,15 +65,20 @@ elevation samples, tree populations, outcrops and park landmarks.
 
 ## Local streaming
 
-The **36** JPEGs in `cache/` extend the zoom-16 coverage along Golden Gate
-Park, the southern city and peninsula, west of SFO and on the southern
-approach. They replace coarser imagery in these areas, not the existing
-zoom-16 insets. Same USDA / USGS The National Map Orthoimagery credit,
-service and retrieval date as above. Each `x_y.jpg` is a 4 × 4 mosaic
-starting at zoom-16 tile (10448 + x, 25280 + y), ordered west to east and
-north to south. Original pixel spacing (~1.89 m), JPEG quality 92,
-GPU compression and mipmaps. The two rows at y=74 and 76 overlap to
-meet the edge of the airport inset.
+The **343** JPEGs in `cache/`, the three northern insets above,
+the two [waterfront mosaics](../waterfront/README.md) and the
+[SFO inset](../airport/README.md) together cover land across the fixed Bay,
+including Oakland, the peninsula and the southern edge. Source: USDA / USGS
+The National Map Orthoimagery, same service as above. The original 36 pages
+were retrieved 2026-12-16; the remaining 307 on 2026-12-19.
+
+Each `x_y.jpg` is a 4 × 4 mosaic starting at zoom-16 tile
+(10448 + x, 25280 + y), ordered west to east and north to south. The
+1024 × 1024 pages retain the source pixel spacing (~1.89 m), JPEG quality
+92, GPU compression and mipmaps. Some rows overlap to meet the existing
+photos. Open water does not need its own pages. The service returned
+31 PNG tiles at survey edges; their transparent pixels lie over submerged
+terrain in this bake.
 
 The nearest page loads first, at most one per frame. Performance retains
 two pages, Balanced up to four and Ultra up to eight, with centre search
@@ -84,7 +89,28 @@ while retaining anisotropic filtering. This makes more of the existing
 photo resolution visible, not new survey data. Page slots are shared
 across the two terrain materials.
 At altitude or outside coverage the original mosaics remain available.
-There is no network access at runtime.
+This layer does not use the network at runtime.
+
+### Check or fill coverage
+
+From the project root, run `python3 tests/offline_pages.py` with Python
+3.10+ and ImageMagick 7. The offline check decodes the photos, checks
+import settings and compares coverage with every nonnegative sample in
+the northern, southern and Gate elevation grids.
+
+To fill missing pages, retain the original pages (including the
+`16_54.jpg.import` settings template) and insets. The first command below
+downloads only missing coverage from the USGS service. Use a dedicated
+scratch directory outside the project and reuse it to resume.
+
+```sh
+python3 scenery/terrain/bake_pages.py /path/to/bay-scratch
+python3 tests/offline_pages.py
+godot --headless --import
+```
+
+The bake includes a one-sample shoreline margin and skips pages already
+covered by insets or local JPEGs. USGS may update imagery between runs.
 
 The 30 and 60 m terrain grids now finish transitioning to coarser meshes
 at 10.2 and 19.6 km. Collision still reads the original elevation samples.
