@@ -17,9 +17,13 @@ zoom-12 tiles. All three raster assets are offline. Data accessed 2026-12-16.
   taxiways, lights, buildings, vehicle paths and traffic are artistic.
   Buildings and traffic here are decorative, not collision models.
 
-The terminal ring, concourses, jet bridges, hangars, tower and fictional
-commuter are original Blender art, exported through the local Blender MCP
-addon in a fresh offline background session. To regenerate from the root:
+## Rebuild the airport models
+
+The scenery and aircraft are original Blender art. Run the scripts from
+the project root in fresh offline sessions. `build.py` writes the terminal,
+apron kit and commuter; `airliner.py` writes the runway aircraft and jetway by
+default. Pass `-- --airliner` to skip the jetway or `-- --commuter` to
+build only the teal transfer jet.
 
 ```sh
 blender -b --factory-startup --offline-mode --python-exit-code 1 -P scenery/airport/build.py
@@ -27,6 +31,13 @@ blender -b --factory-startup --offline-mode --python-exit-code 1 -P scenery/airp
 godot --headless --import
 godot --headless -s tests/airport.gd
 ```
+
+The aircraft commands also replace the corresponding editable files in
+`models/source/`. `Airliner.blend` previews a blue and gold livery; the
+game uses UV finish IDs on one surface for airline colors, lights and
+gear retraction. `Commuter.blend` uses six fixed materials and a cabin
+origin 3.57 m above the tires. It serves the eight remote stands, apron
+transfers, coastal flight and escort mission.
 
 This is a fictional arcade environment, not for navigation.
 
@@ -40,7 +51,7 @@ every minute from 07:00–10:00 and 16:00–20:00, and every two minutes
 during the rest of the 06:00–23:00 service day.
 
 The six terminal fingers have 55 parked airliners in seven fictional
-liveries. The new Blender script exports `airliner.glb` and `jetway.glb`.
+liveries. The stands combine `airliner.glb` and `jetway.glb`.
 The aircraft and equipment have separate transforms so different fuselage
 lengths can share the same bridge position. The runway fleet uses the same
 airliner mesh, with lights and retracting wheels.

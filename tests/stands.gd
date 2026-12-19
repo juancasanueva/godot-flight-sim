@@ -23,13 +23,24 @@ func _test() -> void:
 		quit(1)
 		return
 
+	var airliner: Mesh = field.liner.get_child(0).mesh
+	var commuter: Mesh = field.coastal.get_child(0).mesh
+	check(airliner.get_surface_count() == 1, "Gate and runway liveries use one surface")
+	check(absf(airliner.get_aabb().position.y) < 0.02, "Gate wheels meet the apron")
+	check(absf(commuter.get_aabb().position.y + 3.57) < 0.02, "Transfer wheels meet the apron")
+	var finishes := {}
+	for uv in airliner.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]:
+		finishes[roundi(uv.x)] = true
+	for tag in range(15):
+		check(finishes.has(tag), "Missing airliner finish %d" % tag)
+
 	var parked: Array[Vector3] = []
 	var paints := {}
 	for batch: MultiMeshInstance3D in stands.get_children():
 		var fleet := batch.multimesh
 		var equipment: MultiMesh = batch.get_child(0).multimesh
 		check(equipment.instance_count == fleet.instance_count, "Missing ground equipment")
-		check(fleet.mesh != null, "Missing airliner mesh")
+		check(fleet.mesh == airliner, "Gates and runway share one airliner")
 		for i in fleet.instance_count:
 			var pose: Transform3D = stands.poses[parked.size()]
 			var color: Color = stands.paints[parked.size()]

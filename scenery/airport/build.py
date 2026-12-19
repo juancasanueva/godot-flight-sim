@@ -1,7 +1,9 @@
 """Generate original airport art in an empty Blender session via Blender MCP."""
 import bpy
 import math
+import runpy
 from math import sin, cos, pi
+from pathlib import Path
 
 if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a fresh background session")
@@ -161,29 +163,6 @@ for y,r,t,h,m in [(0,13,6,48,2),(48,6,11,12,2),(60,12,16,6,1),(66,17,17,2,0),(68
     column(x,z,y,r,t,h,m)
 export("terminal")
 
-# Small fictional civil twin, local nose -Z.
-def tube(x,y,rows,paint):
-    solid([[(x+r*cos(a*pi/10),y+r*sin(a*pi/10),z) for a in range(20)] for z,r in rows],paint)
-
-
-tube(0,0,[(-18,.12),(-17,1.03),(-15,1.85),(-12,2),(9,2),(14,1.35),(18,.45)],2)
-tube(0,0,[(-16.65,1.29),(-15.8,1.61)],1)
-for s in [-1,1]:
-    for j in range(31):
-        box(s*1.976,-11+j*.63,.36,.09,.28,.4,0,1)
-    for span,z,y,w in [(17,6,-.6,6),(6,16,.55,2.4)]:
-        solid([[(s*x,y+k,z+t) for k,t in [(-.2,-b),(.27,-b),(.2,b),(-.18,b)]]
-               for x,y,b,z in [(1,y,w,z-w*.9),(span,y+1,w*.15,z)]],0)
-    tube(s*6,-1.7,[(-4,.92),(-3.6,1.14),(.32,.82)],5)
-    tube(s*6,-1.7,[(-4.05,.8),(-4,.8)],4)
-    for x,z in [(3,2),(.26,-13)]:
-        column(s*x,z,-3.1,.13,.13,2.6,3)
-        box(s*x,z,-3.15,.42,.88,.84,0,4)
-solid([[(x,y,z+t) for x,t in [(-.3,-b),(-.3,b),(.3,b),(.3,-b)]]
-       for y,z,b in [(1,13,4),(7,17,1.4)]],5)
-export("commuter")
-
-
 # Shared apron kit. Large interiors are culled separately from the shells.
 kit = []
 for a,b in [((275,461),(294,416)), ((248,489),(193,460))]:
@@ -292,3 +271,7 @@ for side in (-1,1):
     box(side*.74,0,-4.05,.44,1.3,.94,0,4)
 kit.append(piece("Cab"))
 export("apron/kit",kit)
+
+# The shared aircraft builder starts a fresh scene, so run it last.
+runpy.run_path(str(Path(__file__).parent / "apron/airliner.py"),
+               init_globals={"BUILD_COMMUTER": True})
