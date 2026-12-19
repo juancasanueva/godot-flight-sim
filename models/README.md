@@ -170,6 +170,27 @@ canopy from the fixed windscreen, rigs the landing gear and lights,
 extends the nose strut and adds the bundled pilot. It writes
 `models/local/felon.glb` and leaves the download unchanged.
 
+## Local Saab JAS 39 Gripen
+
+The bundled `models/local/gripen.glb` includes the original fixed pylons.
+To rebuild it from the download, run from the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_gripen.py -- \
+  "$HOME/Downloads/saab_jas_39_gripen_-_fighter_jet_-_free.glb"
+godot --headless --import
+godot --headless -s tests/gripen_model.gd
+```
+
+Source: [Saab JAS 39 Gripen - Fighter Jet - Free](https://sketchfab.com/3d-models/saab-jas-39-gripen-fighter-jet-free-03d4f4f0f7e94f469299ba7db4c707c4)
+by [bohmerang](https://sketchfab.com/bohmerang). The original GLB credits
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+(**noncommercial, share alike**). The adapted model retains this license.
+The converter aligns the airframe, separates the canopy from the fixed
+windscreen, adjusts HUD transparency, fits the crew and rigs the doors,
+struts, wheels and landing lights. It leaves the download unchanged.
+
 ## Local F-35 Lightning II
 
 Install the single-seat F-35 from the original eight-part GLB. From the
