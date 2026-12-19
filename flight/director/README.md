@@ -57,6 +57,22 @@ pauses the live flight.
     - **Middle:** **W** AIM-9X, **S** AIM-120.
     - **Inner:** **E** AGM-65, **D** GBU-24, **C** AIM-7, **R** AGM-88.
     - Older AIM-7 or AGM-88 selections move to Inner if that station was empty.
+  - JAS 39 Gripen: click one of eight stations or use **[** and **]**.
+    The pilot's left wing is on screen right. Pick a store to replace only
+    that station. **C** empties it, **0** clears all eight and **R** restores
+    the mixed loadout. Only compatible, installed artwork appears.
+    - **Tips:** **Q** AIM-9 or **W** AIM-9X.
+    - **Outer and inner wings:** either Sidewinder, **E** AIM-120, **A** AGM-65,
+      **S** GBU-12, **D** large JDAM or **Z** small JDAM.
+    - **Inner wings:** also **X** GBU-24 and **H** AGM-88 HARM (game only).
+    - **Centre:** GBU-12, either JDAM or GBU-24. **Intake:** **M** targeting pod.
+
+    The [Gripen C-series](https://www.saab.com/products/gripen-c-series) and
+    [station chart](https://milavia.net/aircraft/gripen/gripen_armament.htm)
+    inform this game layout, not a certified loadout. AIM-9X, JDAM variants
+    and the Sniper pod stand in for their store families. The [US pack](../../models/README.md#local-us-weapon-pack),
+    [A-10 collection](../../models/README.md#a-10-weapon-collection) and
+    [F-16 pods](../../models/README.md#block-52-pylons-and-fuel-tanks) supply the artwork.
   - A-10 Thunderbolt II with the [A-10 collection](../../models/README.md#a-10-weapon-collection):
     select one pylon by clicking its tile or stepping with **[** and **]**.
     The row follows the nose-on view, with the pilot's left on screen right.

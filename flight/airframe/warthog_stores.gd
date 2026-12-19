@@ -133,12 +133,18 @@ static func fit(jet: Node3D) -> void:
 	apply(jet, from_legacy())
 
 
-static func _mount(pylon: Node3D, code: int, center: Vector3, pitch: float, cant: float) -> void:
+static func item(code: int) -> MeshInstance3D:
 	var art: Dictionary = _art[MATERIALS[code - 1]]
 	var store := MeshInstance3D.new()
 	store.mesh = art.mesh
+	store.basis = art.axes
+	return store
+
+
+static func _mount(pylon: Node3D, code: int, center: Vector3, pitch: float, cant: float) -> void:
+	var store := item(code)
 	store.name = "Store%d" % pylon.get_child_count()
 	store.set_meta("store_code", code)
-	store.basis = Basis(Vector3.RIGHT, deg_to_rad(pitch)) * Basis(Vector3.BACK, deg_to_rad(cant)) * art.axes
+	store.basis = Basis(Vector3.RIGHT, deg_to_rad(pitch)) * Basis(Vector3.BACK, deg_to_rad(cant)) * store.basis
 	store.position = center - store.basis * store.get_aabb().get_center()
 	pylon.add_child(store)
