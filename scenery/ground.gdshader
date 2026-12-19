@@ -21,6 +21,7 @@ uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 
 #include "res://sky/cover.gdshaderinc"
+#include "res://scenery/region/glow.gdshaderinc"
 #include "res://scenery/lights/streets.gdshaderinc"
 
 varying float altitude;
@@ -164,7 +165,7 @@ void fragment() {
 	float wet_road = 0.0;
 	if (night > 0.0 || wetness > 0.0) {
 		vec2 road_uv = street_uv(p);
-		float road = texture(streets, road_uv).r;
+		float road = max(texture(streets, road_uv).r, regional_light(p));
 		wet_road = wetness * smoothstep(0.013, 0.54, road);
 		ALBEDO *= 1.0 - 0.29 * wet_road;
 		EMISSION = street_light(p, road);

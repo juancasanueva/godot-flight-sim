@@ -222,7 +222,7 @@ func _draw() -> void:
 	if not keyboard and focus == MOUSE_SENSITIVITY:
 		hint = "Adjust pointer speed for Mouse Stick and Mouse Aim."
 	if not keyboard and (focus == WORLD or hover == WORLD):
-		hint = ["Original Bay limits. No network or disk tiles.",
+		hint = ["Offline Bay  •  USGS imagery  •  © OpenStreetMap contributors",
 			"Extend flight with previously downloaded tiles. No network.",
 			"Cache nearby Mapzen terrain, USGS imagery and OpenFreeMap tiles."][values[WORLD]]
 	if keyboard:

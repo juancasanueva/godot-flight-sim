@@ -5,6 +5,9 @@ needed at runtime. The original grid covers about 38.6 × 38.6 km, plus the [sou
 Golden Gate Bridge midpoint (37.8199° N, 122.4783° W); +X is east, +Z south,
 and +Y up, in meters. Approximate bounds: X −11.3 to +27.3 km, Z −19.6 to +34.5 km.
 
+The [offline region](region/README.md) adds aerial pages, buildings, streets,
+traffic, lighting and vegetation around the original detailed areas.
+
 ## Data and processing
 
 All tile indices below are inclusive, XYZ Web Mercator, arranged west to east

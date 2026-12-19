@@ -1,6 +1,7 @@
 extends Node3D
 ## San Francisco Bay in meters: east +X, south +Z, Golden Gate midpoint at zero.
 
+const Region := preload("res://scenery/region/region.gd")
 const Stream := preload("res://scenery/world/stream.gd")
 var stream: Stream
 const PIXEL := 30.19036
@@ -19,6 +20,8 @@ const CITY := preload("res://scenery/city.jpg")
 
 var _detail := preload("res://scenery/terrain/detail.gd").new()
 var _pages := preload("res://scenery/terrain/pages.gd").new()
+var _region: Region
+var _elapsed := 0.0
 var _quality := 1
 var _aircraft := Vector3.ONE * 100000.0
 var _aircraft_scale := 1.0
@@ -30,15 +33,66 @@ var facades: ShaderMaterial
 var ground := ShaderMaterial.new()
 var peninsula := ShaderMaterial.new()
 var _tiles := Tiles.new()
-var _south := SOUTH.get_image()
-var _heights: Image = RELIEF.get_image()
-var _fine: Image = GATE.get_image()
+var _relief := ReliefSampler.new()
+
+
+# Shared read-only CPU data. A worker calling a method on the Bay node itself
+# would lock the node against destruction during a reload or replay cut.
+class ReliefSampler:
+	var _south := SOUTH.get_image()
+	var _heights: Image = RELIEF.get_image()
+	var _fine: Image = GATE.get_image()
+
+
+	func _sample(x: int, y: int, source: Image) -> float:
+		var c := source.get_pixel(x, y)
+		return (c.r * 256.0 + c.g) * (255.0 / 16.0) - 16.0
+
+
+	func height_at(x: float, z: float) -> float:
+		var map := Vector2(x,z) + ORIGIN
+		return sample_region(map, map / PIXEL - Vector2.ONE * .5)
+
+
+	func sample_region(map: Vector2, pixel: Vector2) -> float:
+		var p := pixel.clamp(Vector2.ZERO, Vector2(1279,1791))
+		if p.y >= 1281:
+			return maxf(0, _bilinear(_south, p - Vector2(0,1280)))
+		if p.y >= 1279:
+			var seam := _bilinear(_heights, Vector2(p.x,1279))
+			return maxf(0,lerpf(seam,_bilinear(_south,Vector2(p.x,1)),maxf(0,p.y-1280)))
+		# Match the shader's texel centres and blend before clipping to sea level.
+		var local := map - FINE_START
+		var edge := local.min(FINE_SIZE - local)
+		var weight := smoothstep(0.0, FEATHER, minf(edge.x, edge.y))
+		var height := 0.0
+		if weight < 1:
+			height = _bilinear(_heights, p)
+		if weight > 0:
+			var q := local / (PIXEL / 8.0) - Vector2(0.5, 0.5)
+			q = q.clamp(Vector2.ZERO, Vector2(_fine.get_size()) - Vector2.ONE)
+			height = lerpf(height, _bilinear(_fine, q), weight)
+		return maxf(0.0, height)
+
+
+	func _bilinear(source: Image, p: Vector2) -> float:
+		var i := floori(p.x)
+		var j := floori(p.y)
+		var east := mini(i + 1, source.get_width() - 1)
+		var south := mini(j + 1, source.get_height() - 1)
+		var a := lerpf(_sample(i, j, source), _sample(east, j, source), p.x - i)
+		var b := lerpf(_sample(i, south, source), _sample(east, south, source), p.x - i)
+		return lerpf(a, b, p.y - j)
 
 
 func _ready() -> void:
 	_landscape()
 	_peninsula()
 	_city()
+	_region = Region.new()
+	add_child(_region)
+	for material in [ground, peninsula]:
+		material.set_shader_parameter("regional_streets", preload("res://scenery/region/glow.png"))
 	for airport in [false, true]:
 		preload("res://scenery/terrain/freeways.gd").new().build(self, airport)
 	for cars in find_children("FreewayTraffic", "MultiMeshInstance3D", true, false):
@@ -46,12 +100,17 @@ func _ready() -> void:
 
 
 func set_traffic_time(seconds: float) -> void:
+	_elapsed = seconds
 	for paint in _traffic:
 		paint.set_shader_parameter("elapsed", seconds)
 
 
 func set_street_weather(wetness: float, night: float) -> void:
 	ground.set_shader_parameter("wetness", wetness)
+	peninsula.set_shader_parameter("night", night)
+	var hour = facades.get_shader_parameter("hour") if facades else null
+	if _region:
+		_region.sync(_elapsed, wetness, night, 12.0 if hour == null else hour)
 	street.set_shader_parameter("wetness", wetness)
 	street.set_shader_parameter("night", night)
 	for surface in freeway_materials:
@@ -83,11 +142,6 @@ func set_aircraft_focus(world_position: Vector3) -> void:
 		material.set_shader_parameter("aircraft_focus", _aircraft)
 
 
-func _sample(x: int, y: int, source: Image = _heights) -> float:
-	var c := source.get_pixel(x, y)
-	return (c.r * 256.0 + c.g) * (255.0 / 16.0) - 16.0
-
-
 func height_at(x: float, z: float) -> float:
 	var map := Vector2(x,z) + ORIGIN
 	var p := map / PIXEL - Vector2.ONE * .5
@@ -96,43 +150,11 @@ func height_at(x: float, z: float) -> float:
 			return stream.height_at(x,z)
 	elif p.x < 0 or p.y < 0 or p.x >= 1279 or p.y >= 1791:
 		return 0.0
-	return _sample_region(map,p)
+	return _relief.sample_region(map, p)
 
 
 func _regional_height(x: float, z: float) -> float:
-	var map := Vector2(x,z) + ORIGIN
-	return _sample_region(map, map / PIXEL - Vector2.ONE * .5)
-
-
-func _sample_region(map: Vector2, pixel: Vector2) -> float:
-	var p := pixel.clamp(Vector2.ZERO, Vector2(1279,1791))
-	if p.y >= 1281:
-		return maxf(0, _bilinear(_south, p - Vector2(0,1280)))
-	if p.y >= 1279:
-		var seam := _bilinear(_heights, Vector2(p.x,1279))
-		return maxf(0,lerpf(seam,_bilinear(_south,Vector2(p.x,1)),maxf(0,p.y-1280)))
-	# Match the shader's texel centres and blend before clipping to sea level.
-	var local := map - FINE_START
-	var edge := local.min(FINE_SIZE - local)
-	var weight := smoothstep(0.0, FEATHER, minf(edge.x, edge.y))
-	var height := 0.0
-	if weight < 1:
-		height = _bilinear(_heights, p)
-	if weight > 0:
-		var q := local / (PIXEL / 8.0) - Vector2(0.5, 0.5)
-		q = q.clamp(Vector2.ZERO, Vector2(_fine.get_size()) - Vector2.ONE)
-		height = lerpf(height, _bilinear(_fine, q), weight)
-	return maxf(0.0, height)
-
-
-func _bilinear(source: Image, p: Vector2) -> float:
-	var i := floori(p.x)
-	var j := floori(p.y)
-	var east := mini(i + 1, source.get_width() - 1)
-	var south := mini(j + 1, source.get_height() - 1)
-	var a := lerpf(_sample(i, j, source), _sample(east, j, source), p.x - i)
-	var b := lerpf(_sample(i, south, source), _sample(east, south, source), p.x - i)
-	return lerpf(a, b, p.y - j)
+	return _relief.height_at(x, z)
 
 
 func _landscape() -> void:
@@ -163,6 +185,7 @@ func _process(_delta: float) -> void:
 		_tiles.update(camera.global_position, _aircraft, _aircraft_scale)
 		_detail.update(camera.global_position, _quality)
 		_pages.update(camera.global_position, _quality)
+		_region.update(camera.global_position, _quality, _relief.height_at)
 		furniture.update(self, camera.global_position, _quality)
 
 

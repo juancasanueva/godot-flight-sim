@@ -454,10 +454,13 @@ hills and Pacific.
   not current photogrammetry. The [terrain insets](scenery/terrain/README.md)
   add ~1.89 m/texel detail around Marin, the Presidio and downtown; the
   relief inset from southern Marin past Twin Peaks samples at ~3.77 m, with a ~30 m
-  grid elsewhere. A local cache adds 36 imagery pages along selected flight
-  corridors. Ultra keeps up to eight of these 1.89 m/texel pages nearby;
-  finer source imagery is not included. Groves follow aerial canopy color; tree detail, coastal ground
-  cover and imagery budgets depend on the graphics preset.
+  grid elsewhere. The [offline Bay](scenery/region/README.md) includes
+  343 aerial pages and six insets covering land across the fixed map at
+  ~1.89 m/texel up close. It adds 418,032 textured buildings with estimated
+  heights, about 8,417 km of roads, moving traffic, night lighting and
+  image-derived trees. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+  via Geofabrik. Quality controls nearby detail; Ultra keeps up to eight
+  local photo pages around the camera. No online cache is required.
 - [Waterfront](scenery/waterfront/README.md): Alcatraz, the Bay Bridge,
   Ferry Building, piers, marinas, port cranes and moving road traffic.
 - [Street lights](scenery/lights/README.md) follow DataSF road centerlines.
