@@ -37,7 +37,7 @@ func run() -> void:
 		"Water and sky must share a moving cloud field")
 	for region in ["CityFreeway", "AirportFreeway"]:
 		var cars := bay.get_node_or_null(region + "/FreewayTraffic") as MultiMeshInstance3D
-		check(cars != null and cars.multimesh.instance_count > 100, region + " traffic")
+		check(cars != null and cars.multimesh.instance_count > 1150, region + " traffic")
 		if cars:
 			var paths: Texture2D = cars.material_override.get_shader_parameter("routes")
 			check(paths.get_height() >= 7 and cars.custom_aabb.size.y > 10, "Missing elevated lanes")

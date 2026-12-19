@@ -40,7 +40,7 @@ func test() -> void:
 	for batch in coast.get_node("Traffic").get_children():
 		count += batch.multimesh.instance_count
 		reach = reach.merge(batch.custom_aabb)
-	check(count > 20000 and reach.size.x > 10000 and reach.size.z > 10000, "Sparse traffic")
+	check(count > 30000 and reach.size.x > 10000 and reach.size.z > 10000, "Sparse traffic")
 	check_side_streets(coast, bay)
 	coast._process(2.0)
 	check(coast.traffic.get_shader_parameter("elapsed") == 2.0, "Traffic clock stalled")

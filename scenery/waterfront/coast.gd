@@ -93,7 +93,7 @@ func _signal(a: Vector2, b: Vector2) -> float:
 func _capacity(lane: Array) -> int:
 	var length: float = lane[0].distance_to(lane[1])
 	# Signals can release five vehicles within one 16-second green.
-	return ceili(length / 64.0) if lane[4] < 0 else mini(5, ceili(length / 82.0))
+	return ceili(length / 38.0) if lane[4] < 0 else mini(5, ceili(length / 51.0))
 
 
 func _streets(bay: Node3D, sectors: Dictionary) -> void:

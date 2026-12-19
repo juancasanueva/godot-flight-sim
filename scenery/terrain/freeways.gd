@@ -62,7 +62,7 @@ func _traffic(road: MeshInstance3D) -> void:
 		for direction in [-1, 1]:
 			var lanes := 3 if _widths[row] >= 13 else (2 if _widths[row] >= 9 else 1)
 			for lane in lanes:
-				var count := ceili(length / (46.0 + lane * 8.0))
+				var count := ceili(length / (28.0 + lane * 4.0))
 				var speed: float = direction * (26.0 - lane * 2.8)
 				var offset: float = direction * (2.05 + lane * 3.9)
 				var phase := rng.randf()

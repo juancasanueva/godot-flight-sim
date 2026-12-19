@@ -13,8 +13,8 @@ The main volumes have oriented contact boxes stored in glTF extras. Small
 details, cable runs, vehicles and ramps are decorative. Terrain, shorelines
 and the aerial photographs can disagree, especially around docks.
 
-San Francisco traffic follows 5,652 straight blocks. The city has 23,200
-moving car instances at peak density, plus 332 on the Bay Bridge decks.
+San Francisco traffic follows 5,652 straight blocks. The city and Bay Bridge
+decks have 32,897 moving car instances combined at peak density.
 The [district kit](../buildings/README.md) draws the pavement, parking,
 crosswalks and corner furniture along the same lines. Cars follow the terrain
 or fixed bridge decks. Street queues use staggered signals and wrap at block
