@@ -11,7 +11,7 @@ const RESET := Rect2(50,782,184,60)
 const CANCEL := Rect2(246,782,206,60)
 const PANEL := Rect2(0,0,770,900)
 const TITLES := ["Graphics preset","3D resolution","Adaptive target","Performance overlay","Stick sensitivity","Airport radio","Sun date  /  PST",
-	"Aircraft paint","Cinematic focus","Photo resolution","Flight controls","Mouse sensitivity"]
+	"Aircraft paint","Cinematic focus","Photo resolution","Flight controls","Mouse sensitivity","World scenery"]
 var strong := FontVariation.new()
 var was_hud := false
 var original := []
@@ -59,6 +59,8 @@ func done(keep: bool) -> void:
 		if not save():
 			message = "Could not save preferences. Try again or cancel."
 			return
+		# Network access starts only on confirmation, never on a preview.
+		game.bay.set_world_mode(values[WORLD])
 		if values[FLIGHT_CONTROLS] != original[FLIGHT_CONTROLS]:
 			game.mouse_aim.reset()
 		if values[7] != original[7] and not game.fleet.remember_paint(game.effects.trim.airframe, values[7]):
@@ -86,7 +88,7 @@ func apply_rect() -> Rect2:
 func row(i: int) -> Rect2:
 	if keyboard:
 		return Rect2(50+int(i/10)*507,189+53*(i%10),478,47)
-	return Rect2(50,181+45*i,671,43)
+	return Rect2(50,177+42*i,671,40)
 
 func binding_rect(i: int) -> Rect2:
 	return screen(row(i))
@@ -187,7 +189,7 @@ func _draw() -> void:
 		"On" if metrics else "Off", "%d%%" % (10*values[4]), "On" if values[5] else "Off", date_label(),
 		get_parent().effects.livery_name(values[7]), ["Off","Soft","Shallow"][values[8]],
 		"Native" if values[9] == 1 else "2× dimensions", CONTROL_MODES[values[FLIGHT_CONTROLS]],
-		"%d%%" % (10 * values[MOUSE_SENSITIVITY])]
+		"%d%%" % (10 * values[MOUSE_SENSITIVITY]), ["Bay only","Cache only","Online"][values[WORLD]]]
 	for i in (keys.size() if keyboard else values.size()):
 		var box := row(i)
 		var selected := focus == i
@@ -219,6 +221,10 @@ func _draw() -> void:
 			"Point the circle where you want to fly. The turn stops automatically."][values[FLIGHT_CONTROLS]]
 	if not keyboard and focus == MOUSE_SENSITIVITY:
 		hint = "Adjust pointer speed for Mouse Stick and Mouse Aim."
+	if not keyboard and (focus == WORLD or hover == WORLD):
+		hint = ["Original Bay limits. No network or disk tiles.",
+			"Extend flight with previously downloaded tiles. No network.",
+			"Download and cache nearby Mapzen and OpenFreeMap tiles."][values[WORLD]]
 	if keyboard:
 		hint = "Click an action or press Enter to rebind.   Tab   Flight & graphics      Home   Reset all"
 	label(Vector2(50,750),hint if message.is_empty() else message,17,INFO if message.is_empty() else GOLD)

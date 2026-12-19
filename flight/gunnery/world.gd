@@ -29,8 +29,8 @@ static func trace(game: Node, a: Vector3, b: Vector3) -> Dictionary:
 	if a == b:
 		return hit
 	var bounds := AABB(a, Vector3.ZERO).expand(b).grow(.005)
-	if bounds.position.y < 800: # Highest sample in the three relief maps is 786.125 m.
-		_terrain(hit, game.bay, a, b)
+	# Streamed mountains can exceed the highest local relief sample.
+	_terrain(hit, game.bay, a, b)
 	_buildings(hit, game.obstacles, a, b, bounds)
 	_waterfront(hit, game.coast, a, b, bounds)
 	_bridge(hit, game.bridge, a, b)

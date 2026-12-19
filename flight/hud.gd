@@ -57,6 +57,8 @@ func _draw() -> void:
 	var y := size.y
 	var pad := 58.0
 	var mode = game.cinema
+	if game.bay.stream:
+		label_at(Vector2(x,y-10),"Terrain: Mapzen   •   OpenFreeMap © OpenMapTiles   •   Data from OpenStreetMap",12,CLOUD,false,true)
 	if mode.photo or mode.replay or (mode.tracking and game.state == game.FLYING):
 		if mode.hint_time > 0:
 			label_at(Vector2(x,65),mode.hint,18,GOLD,true,true)

@@ -1,6 +1,8 @@
 extends Node3D
 ## San Francisco Bay in meters: east +X, south +Z, Golden Gate midpoint at zero.
 
+const Stream := preload("res://scenery/world/stream.gd")
+var stream: Stream
 const PIXEL := 30.19036
 const SPAN := 1280.0 * PIXEL
 const GATE_UV := Vector2(0.293824, 0.508361092)
@@ -66,6 +68,15 @@ func set_quality(index: int) -> void:
 		material.set_shader_parameter("aircraft_scale", _aircraft_scale)
 
 
+func set_world_mode(mode: int) -> void:
+	if stream and (mode == 0 or stream.source.online != (mode == 2)):
+		stream.free()
+		stream = null
+	if mode != 0 and not stream:
+		stream = Stream.new(Vector2.ONE * PIXEL * .5 - ORIGIN, PIXEL * 256, _regional_height, mode == 2)
+		add_child(stream)
+
+
 func set_aircraft_focus(world_position: Vector3) -> void:
 	_aircraft = world_position
 	for material in [ground, peninsula]:
@@ -78,10 +89,23 @@ func _sample(x: int, y: int, source: Image = _heights) -> float:
 
 
 func height_at(x: float, z: float) -> float:
-	var map := Vector2(x, z) + ORIGIN
-	var p := map / PIXEL - Vector2(0.5, 0.5)
-	if p.x < 0 or p.y < 0 or p.x >= 1279 or p.y >= 1791:
+	var map := Vector2(x,z) + ORIGIN
+	var p := map / PIXEL - Vector2.ONE * .5
+	if stream:
+		if p.x < 0 or p.y < 0 or p.x >= 1280 or p.y >= 1792:
+			return stream.height_at(x,z)
+	elif p.x < 0 or p.y < 0 or p.x >= 1279 or p.y >= 1791:
 		return 0.0
+	return _sample_region(map,p)
+
+
+func _regional_height(x: float, z: float) -> float:
+	var map := Vector2(x,z) + ORIGIN
+	return _sample_region(map, map / PIXEL - Vector2.ONE * .5)
+
+
+func _sample_region(map: Vector2, pixel: Vector2) -> float:
+	var p := pixel.clamp(Vector2.ZERO, Vector2(1279,1791))
 	if p.y >= 1281:
 		return maxf(0, _bilinear(_south, p - Vector2(0,1280)))
 	if p.y >= 1279:
@@ -132,6 +156,9 @@ func _landscape() -> void:
 func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera:
+		if stream:
+			var focus := camera.global_position if _aircraft.y == 100000.0 else _aircraft
+			stream.update(camera.global_position, focus, _quality)
 		_tiles.update(camera.global_position, _aircraft, _aircraft_scale)
 		_detail.update(camera.global_position, _quality)
 		_pages.update(camera.global_position, _quality)

@@ -4,6 +4,7 @@ signal sea_state_changed
 
 var sunlight := DirectionalLight3D.new()
 var atmosphere := ShaderMaterial.new()
+var sea := MeshInstance3D.new()
 var ocean := ShaderMaterial.new()
 var cloud_tops := ShaderMaterial.new()
 var _cloud_layer := MeshInstance3D.new()
@@ -99,7 +100,6 @@ func _ready() -> void:
 
 	ocean.shader = preload("res://sky/ocean.gdshader")
 	ocean.set_shader_parameter("field", field)
-	var sea := MeshInstance3D.new()
 	var surface := PlaneMesh.new()
 	surface.size = Vector2(140000, 140000)
 	surface.subdivide_width = 319
@@ -370,6 +370,10 @@ func shower_at(world: Vector3) -> float:
 	return storm*lerpf(0.15,1.0,front_at(world))*(0.17 + 0.06*band + 0.77*smoothstep(0.39,0.69,core))
 
 func visibility_at(eye: Vector3) -> void:
+	# Both shaders place vertices relative to the camera. Move their CPU
+	# culling bounds too, without adding the camera offset a second time.
+	sea.position = Vector3(eye.x, 0, eye.z)
+	_cloud_layer.position = eye
 	# Below cloud base the sky owns every cloud pixel. Do not schedule
 	# a full-resolution depth pass only to discard the whole screen.
 	_cloud_layer.visible = eye.y > 1350.0

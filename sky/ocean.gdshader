@@ -32,16 +32,17 @@ void vertex() {
 	// world space, not on the moving grid, to avoid dragging waves along.
 	vec2 u = VERTEX.xz / 70000.0;
 	vec2 warp = u*u*u;
-	VERTEX.xz = CAMERA_POSITION_WORLD.xz + 520.0*u + 69480.0*sign(u)*warp*warp;
-	VERTEX.y = surface_height(VERTEX.xz, CAMERA_POSITION_WORLD);
-	vec2 map = VERTEX.xz + gate_uv * span;
-	if (quality > 0 && in_bay(map) && length(VERTEX.xz-CAMERA_POSITION_WORLD.xz)<940.0) {
+	VERTEX.xz = CAMERA_POSITION_WORLD.xz - MODEL_MATRIX[3].xz + 520.0*u + 69480.0*sign(u)*warp*warp;
+	world = VERTEX + MODEL_MATRIX[3].xyz;
+	VERTEX.y = surface_height(world.xz, CAMERA_POSITION_WORLD);
+	vec2 map = world.xz + gate_uv * span;
+	if (quality > 0 && in_bay(map) && length(world.xz-CAMERA_POSITION_WORLD.xz)<940.0) {
 		float depth = -bed(map);
 		float crest = smoothstep(0.35,1.0,cos(front(depth)));
 		VERTEX.y += crest * smoothstep(0.0,2.0,depth) * (1.0-smoothstep(3.0,9.0,depth))
 				* (0.46+0.35*storm);
 	}
-	world = VERTEX;
+	world.y = VERTEX.y;
 }
 
 vec2 ripple(vec2 p) {

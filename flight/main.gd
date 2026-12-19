@@ -542,6 +542,12 @@ func _physics_process(dt: float) -> void:
 		return
 	if benchmark or state != FLYING or (hangar and hangar.visible) or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
 		return
+	if bay.stream and not bay.stream.covered(plane.position) and plane.position.y <= 5800:
+		# Never treat missing terrain as open water. Retry remains available.
+		var status := "Waiting for terrain" if bay.stream.source.online else "Terrain not cached — F2 for Online"
+		cinema.notice(status + "    /    R   Retry flight")
+		cinema.hint_time = .15
+		return
 	var stick := Vector3(
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
 		held(KEY_DOWN) - held(KEY_UP), held(KEY_E) - held(KEY_Q))
@@ -584,7 +590,7 @@ func _physics_process(dt: float) -> void:
 			p.y = bay.height_at(p.x, p.z)
 		var sea := not runway.hard_contact and p.y == 0.0
 		impact.ignite(p, plane.yaw, sea, wind.velocity, weather.night_amount)
-	elif p.x < -9900 or p.x > 21000 or p.z < -16000 or p.z > 30000 or p.y > 5800:
+	elif p.y > 5800 or (not bay.stream and (p.x < -9900 or p.x > 21000 or p.z < -16000 or p.z > 30000)):
 		state = LIMIT
 	if state == FLYING:
 		book.advance(plane,runway,dt)

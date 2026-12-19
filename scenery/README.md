@@ -57,6 +57,32 @@ projects tilted rock strata on steep slopes and darkens wet stone near
 the water. Check heights, shadows and grid transitions with
 `godot --headless --path . -s tests/relief.gd` after import.
 
+## World streaming
+
+The optional streamer leaves all 35 bundled zoom-12 tiles intact. It requests
+[Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/)
+([source acknowledgements](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))
+at zoom 12 and [OpenFreeMap](https://openfreemap.org/) vector tiles at zoom 14.
+© [OpenMapTiles](https://openmaptiles.org/), data from
+[OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL).
+No satellite imagery is downloaded. The online mode shares nearby tile
+coordinates with these services, including those near a detached camera.
+
+A single worker builds triangle grids and simplified roads and buildings.
+Loaded neighbours share border samples, with the local relief taking priority.
+Flight and ground impacts sample the same triangles. At Balanced quality the
+window is 7 × 7 elevation tiles and 5 × 5 vector tiles per viewpoint, excluding
+local coverage and duplicates. Late responses outside the window do not
+spawn geometry. Three concurrent requests, 12-second timeouts and a 30-second
+retry delay bound network work. The oldest files in `user://world-v1` are
+evicted at 256 MiB or 4,096 tiles. Close the game before clearing this folder.
+
+Ground without a loaded tile is not safe to enter; the aircraft waits for
+elevation. Detail can arrive later. Streamed buildings have no collision,
+inland water is not mapped separately, and the ocean covers negative elevations.
+Long flights accrue projection scale error and floating-point jitter.
+There is no wrapping at the Mercator limits. The ceiling stays at 5,800 m.
+
 ## Limits
 
 The projection uses a constant scale at the bridge, not geodesic distances.
@@ -66,4 +92,4 @@ are visible in the imagery. [Building geometry](buildings/README.md) comes
 from historical DataSF footprints with LiDAR-derived median heights and
 custom landmarks. Facades and roof details are artistic approximations.
 Only the terrain contributes to `height_at`, which returns sea level over
-water and beyond the map; structures use their own collision outlines.
+water and beyond loaded coverage; local structures use their own collision outlines.

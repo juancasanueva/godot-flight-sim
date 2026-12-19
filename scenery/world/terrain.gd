@@ -15,6 +15,9 @@ const HEADER := [
 var _arrays: Array = []
 var _heights := PackedFloat32Array()
 var _step := 0.0
+# A tile outside a rectangle can share at most one side with its interior.
+var _border := ""
+var _midpoints := PackedFloat32Array()
 
 var arrays: Array:
 	get:
@@ -25,7 +28,10 @@ func build(data: PackedByteArray, size: float, edges: Dictionary) -> bool:
 	if not _arrays.is_empty() or size <= 0 or not is_finite(size):
 		return false
 	for side in edges:
-		if side not in SIDES or edges[side].size() != WIDTH:
+		if side is int:
+			if side < 0 or side > 3:
+				return false
+		elif side not in SIDES or edges[side].size() not in [WIDTH, PIXELS + 1]:
 			return false
 
 	# Bound the decoded surface before passing network or cached bytes to PNG.
@@ -39,11 +45,24 @@ func build(data: PackedByteArray, size: float, edges: Dictionary) -> bool:
 
 	_step = size / STEPS
 	_sample_grid(image.get_data(), 3 if image.get_format() == Image.FORMAT_RGB8 else 4)
-	# Later overrides own shared corners. Stitch before computing the normals.
+	# Corner-only neighbours take precedence over the raw DEM, but
+	# complete sides (especially the bundled region) take priority.
+	for corner in 4:
+		if edges.has(corner):
+			var index := (corner % 2 + (corner >> 1) * WIDTH) * STEPS
+			_heights[index] = edges[corner] if edges[corner] > 0 else SEABED
 	for side in edges:
+		if side is int:
+			continue
+		var fine: bool = edges[side].size() == PIXELS + 1
 		for i in WIDTH:
-			var h: float = edges[side][i]
+			var h: float = edges[side][i * 2 if fine else i]
 			_heights[_edge_index(side, i)] = h if h > 0 else SEABED
+		if fine:
+			_border = side
+			for i in STEPS:
+				var h: float = edges[side][i * 2 + 1]
+				_midpoints.append(h if h > 0 else SEABED)
 	_build_mesh()
 	return true
 
@@ -78,8 +97,25 @@ func height_at(x: float, z: float) -> float:
 	var sw := _heights[i + WIDTH]
 	# Barycentric weights on the same NE-SW diagonal as the index buffer.
 	if u + v <= 1:
-		return maxf(0, _heights[i] * (1 - u - v) + ne * u + sw * v)
-	return maxf(0, _heights[i + WIDTH + 1] * (u + v - 1) + ne * (1 - v) + sw * (1 - u))
+		var h := _heights[i] * (1 - u - v) + ne * u + sw * v
+		if _border == "west" and col == 0:
+			h += _correction(row, 1-u-v, v)
+		elif _border == "north" and row == 0:
+			h += _correction(col, 1-u-v, u)
+		return maxf(0, h)
+	var h := _heights[i + WIDTH + 1] * (u + v - 1) + ne * (1 - v) + sw * (1 - u)
+	if _border == "east" and col == STEPS - 1:
+		h += _correction(row, 1-v, u+v-1)
+	elif _border == "south" and row == STEPS - 1:
+		h += _correction(col, 1-u, u+v-1)
+	return maxf(0, h)
+
+
+func _correction(segment: int, a: float, b: float) -> float:
+	# Splitting the edge at M moves twice the smaller endpoint weight to M.
+	var start := _heights[_edge_index(_border,segment)]
+	var end := _heights[_edge_index(_border,segment+1)]
+	return minf(a,b) * (2 * _midpoints[segment] - start - end)
 
 
 func _sample_grid(rgb: PackedByteArray, channels: int) -> void:
@@ -122,6 +158,38 @@ func _build_mesh() -> void:
 				indices.append(i + 1)
 				indices.append(i + WIDTH + 1)
 				indices.append(i + WIDTH)
+
+	# Split only the 128 boundary triangles. Keep one vertex per local
+	# relief pixel without quadrupling every streamed tile's triangle count.
+	for j in _midpoints.size():
+		var a := _edge_index(_border,j)
+		var b := _edge_index(_border,j+1)
+		var cell := j * STEPS if _border in ["west","east"] else j
+		var third := a + 1
+		match _border:
+			"east":
+				cell += STEPS - 1
+				third = b - 1
+			"north": third = a + WIDTH
+			"south":
+				cell += STEPS * (STEPS - 1)
+				third = b - WIDTH
+		if _border in ["west","south"]:
+			var swap := a
+			a = b
+			b = swap
+		var m := vertices.size()
+		var p := (vertices[a] + vertices[b]) * .5
+		p.y = _midpoints[j]
+		vertices.append(p)
+		var normal := (normals[a] + normals[b]).normalized()
+		normals.append(normal)
+		colors.append(_color(p.y,normal))
+		var k := cell * 6 + (3 if _border in ["east","south"] else 0)
+		indices[k] = a
+		indices[k+1] = m
+		indices[k+2] = third
+		indices.append_array(PackedInt32Array([m,b,third]))
 
 	_arrays.resize(Mesh.ARRAY_MAX)
 	_arrays[Mesh.ARRAY_VERTEX] = vertices

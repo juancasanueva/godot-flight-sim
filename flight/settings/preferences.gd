@@ -15,11 +15,12 @@ const TARGETS := [0,60,90,120,45,30]
 # Append options so older saves keep their indexes and inherit new defaults.
 const FLIGHT_CONTROLS := 10
 const MOUSE_SENSITIVITY := 11
+const WORLD := 12
 enum FlightMode { RATE, LEVEL, MOUSE_STICK, MOUSE_AIM }
 const CONTROL_MODES := ["Rate-based", "Auto-level", "Mouse Stick", "Mouse Aim"]
-const DEFAULTS := [1,10,1,0,10,1,264,0,0,1,0,10]
+const DEFAULTS := [1,10,1,0,10,1,264,0,0,1,0,10,0]
 const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365],[0,3],[0,2],[1,2],
-	[FlightMode.RATE, FlightMode.MOUSE_AIM],[3,20]]
+	[FlightMode.RATE, FlightMode.MOUSE_AIM],[3,20],[0,2]]
 var path := "user://bay-settings.json"
 var values := DEFAULTS.duplicate()
 var keys := ACTIONS.keys()
@@ -100,6 +101,7 @@ func restore() -> void:
 			if not data.has("key_layout"):
 				_restore_light_and_target(bindings.has(str(KEY_U)))
 	apply()
+	get_parent().bay.set_world_mode(values[WORLD])
 
 func _restore_light_and_target(had_target: bool) -> void:
 	# Unversioned profiles stored lighting under T and, if present, targets under U.

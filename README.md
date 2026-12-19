@@ -1,6 +1,6 @@
 # Bay Flight
 
-An offline, arcade-style San Francisco free flight built with Godot 4.8 Forward+.
+An offline-first San Francisco flight simulator built with Godot 4.8 Forward+.
 The starting view is live, not a prerender.
 
 ![Golden Gate at sunrise](docs/headlands.png)
@@ -212,6 +212,23 @@ manual landing, point slightly into the wind to stay over the centerline
 and straighten just before touchdown. Assistance does this for you.
 
 [Rain on the canopy](docs/rain_glass.png) · [Wet rollout](docs/rollout.png) · [Flight map](docs/tour_map.png) · [Strait circuit](docs/sightseeing.png)
+
+## Fly beyond the Bay
+
+Press **F2 → Flight & graphics → World scenery → Online → Apply & save**.
+Fly east past Oakland or south past SFO. The simulator keeps the bundled Bay
+and loads nearby elevation, roads and buildings as you fly. No account is
+needed. Online sends tile coordinates to AWS and OpenFreeMap and saves up
+to 256 MiB in `user://world-v1`. The selection persists between launches.
+
+**Cache only** reuses downloaded scenery without contacting either service.
+If terrain is missing, flight waits rather than letting you fly through a
+mountain. Switch to Online to fetch it, or press **R** to restart the route.
+**Bay only** is the original offline experience and the default.
+
+Outside the Bay, ground colors are procedural, buildings and roads are visual
+only, and the flight chart stays regional. This is a flat map, not a globe.
+See [streaming limits and credits](scenery/README.md#world-streaming).
 
 ## Settings
 
@@ -460,7 +477,7 @@ hills and Pacific.
   major waterfront structures, the bridge deck and main towers
   trigger contact; thin cables and trees do not. On a crash, the camera
   pulls back to show fire and smoke on land or spray and foam at sea.
-  Press **Space** to retry immediately. Leaving the scenery boundary or
+  Press **Space** to retry immediately. Leaving the regional boundary in **Bay only** or
   exceeding 5,800 m ends the flight without an explosion.
 
 ## Verification
