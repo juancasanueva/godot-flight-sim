@@ -24,10 +24,13 @@ func test() -> void:
 	check(parked.has_node("TyphoonBody") and room.loadout.available, "Typhoon with compatible stores")
 	for i in [3, 9]:
 		var rail := parked.get_node(Stores.KIT.parts[i]) as Node3D
-		for label in ["AIM-120", "GBU-12", "GBU-24"]:
+		for label in ["AIM-120", "GBU-12"]:
 			var store := rail.get_node(label) as MeshInstance3D
 			var bounds := (rail.transform * store.transform) * store.get_aabb()
 			check(bounds.end.z < 1.24, label + " tail clears the deployed main gear")
+		# The GBU-24 fins fit alongside the strut until 1.50 m aft in rail space.
+		var bomb := rail.get_node("GBU-24") as MeshInstance3D
+		check((bomb.transform * bomb.get_aabb()).end.z < 1.50, "GBU-24 fins clear the main strut")
 	check(parked.has_node("TyphoonPylon7/GBU-12/Adapter"), "Centre bomb clears the belly on a shoe")
 	await shot("typhoon")
 	key(KEY_2)

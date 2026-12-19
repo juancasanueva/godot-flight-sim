@@ -2,7 +2,7 @@ extends "res://tests/barak_loadout.gd"
 ## Exercise every station without requiring an imported Typhoon.
 
 const Stores := preload("res://flight/airframe/typhoon_stores.gd")
-const STUB := [0, 1]
+const STUB := [0, 1, 2]
 const OUTER := [0, 1, 3, 5, 7]
 const MID := [0, 5, 7, 8]
 const INNER := [0, 3, 5, 7, 8]
@@ -20,7 +20,7 @@ func aircraft() -> Node3D:
 	var collection := ResourceLoader.exists(Stores.Warthog.COLLECTION)
 	var pack := ResourceLoader.exists(Stores.Pack.PATH)
 	var pod := ResourceLoader.exists(Stores.Block52.POD_SCENE)
-	var installed := [true, collection, false, pack, false, collection, false, collection, pack, false, pod]
+	var installed := [true, collection, pack, pack, false, collection, false, collection, pack, false, pod]
 	if not (pack or collection or pod):
 		check(jet.get_child_count() == 1, "No loadout without artwork")
 		for part in Stores.KIT.parts:
@@ -32,7 +32,44 @@ func aircraft() -> Node3D:
 		var root_node := jet.get_node("TyphoonPylon%d" % (i + 1))
 		var fitted := []
 		for item in root_node.get_children():
-			fitted.append(item.get_meta("store_code"))
+			var code: int = item.get_meta("store_code")
+			fitted.append(code)
+			if code == Stores.AIM120 and i in [1, 11]:
+				var bounds: AABB = item.transform * item.get_aabb()
+				check(absf(bounds.end.z - 1.224) < .001,
+					"AIM-120 tail is flush with the rear of pylon %d" % (i + 1))
+			if code == Stores.AIM120 and i in [4, 5, 7, 8]:
+				var pose: Transform3D = root_node.transform * item.transform
+				var centre: Vector3 = pose * item.get_aabb().get_center()
+				var axis := pose.basis.x.normalized()
+				var braces := [Vector3(.9264, -.3900, -1.4428), Vector3(.9518, -.3715, -.6976)]
+				if i in [5, 7]:
+					braces = [Vector3(1.0295, -.2249, 3.561), Vector3(1.0217, -.1828, 4.306)]
+				for brace: Vector3 in braces:
+					if i < 6:
+						brace.x = -brace.x
+					check((brace - centre).cross(axis).length() < .001,
+						"AIM-120 passes through both brace centres on station %d" % (i + 1))
+			if code == Stores.GBU24 and i in [3, 9]:
+				# Only the two suspension lugs rise into the narrow rail.
+				var front := INF
+				var rear := -INF
+				for point: Vector3 in item.transform * item.mesh.get_faces():
+					if absf(point.x) < .04 and point.y > .019:
+						front = minf(front, point.z)
+						rear = maxf(rear, point.z)
+				var pylon_midpoint := (-1.713 + 1.296) * .5
+				check(rear - front > .77 and absf((front + rear) * .5 - pylon_midpoint) < .002,
+					"GBU-24 lugs straddle the centre of pylon %d" % (i + 1))
+			elif code in [Stores.GBU12, Stores.GBU24]:
+				var centre: Vector3 = item.transform * item.get_aabb().get_center()
+				var expected_z := -.45
+				if i in [3, 9]:
+					expected_z = -.91
+				elif i == 6:
+					expected_z = .19
+				check(absf(centre.z - expected_z) < .005,
+					"%s sits forward on station %d" % [item.name, i + 1])
 		check(fitted == OPTIONS[i].filter(func(code): return code and installed[code]),
 			"Only compatible, installed stores on pylon %d" % (i + 1))
 		for code in OPTIONS[i]:
@@ -104,10 +141,12 @@ func test() -> void:
 			verify(selection, flight, expected)
 			check(selection.masks.Gripen == 2 and selection.masks.Warthog == 9, "Keep other masks")
 		var last := preview.get_node("TyphoonPylon13")
-		last.get_child(0).free()
+		for item in last.get_children():
+			if item.get_meta("store_code") == Stores.AIM9:
+				item.free()
 		selection.preview(preview)
-		check(selection.kit.options[12] == [0] and selection.selected >> 48 == 1,
-			"Missing artwork is not offered but its saved choice survives")
+		check(selection.kit.options[12] == [0, Stores.AIM9X] and selection.selected >> 48 == Stores.AIM9,
+			"Missing AIM-9 keeps its saved choice and leaves AIM-9X available")
 		for name in ["Gripen", "Warthog"]:
 			var parts := Fleet.Loadout.Gripen.KIT.parts if name == "Gripen" else Fleet.Warthog.KIT.parts
 			var other := model(name + "Body", parts)

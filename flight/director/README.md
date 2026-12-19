@@ -76,7 +76,7 @@ pauses the live flight.
     Station **1** is on the pilot's left (screen right). **C** empties the
     selected station, **0** clears all 13 and **R** restores the mixed loadout.
     Only installed stores appear.
-    - **1 / 13 · Stubs:** **Q** AIM-9.
+    - **1 / 13 · Stubs:** **Q** AIM-9 (default) or **W** AIM-9X.
     - **2 / 12 · Outer:** AIM-9, **E** AIM-120, **S** GBU-12 or **Z** small JDAM.
     - **3 / 11 · Mid:** GBU-12, small JDAM or **X** GBU-24.
     - **4 / 10 · Inner:** the mid-wing choices plus AIM-120.
