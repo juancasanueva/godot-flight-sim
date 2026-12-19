@@ -1,5 +1,7 @@
 extends "res://tests/cockpit_systems.gd"
 
+const Field := preload("res://flight/gunnery/range.gd")
+
 func test() -> void:
 	screen.size = Vector2i(1600, 900)
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -42,12 +44,22 @@ func test() -> void:
 		game.plane.roll = 0.0
 		game.move_camera(0)
 	key(KEY_Z)
-	key(KEY_Z)
-	game._process(0)
 	var bore: Vector2 = camera.unproject_position(camera.global_position - pit.global_basis.z * 1000)
-	check(game.cannon.sight.targets.ring_center.distance_to(bore) < 3, "Ring follows the forward sightline")
-	key(KEY_Z)
-	key(KEY_Z)
+	var glass: MeshInstance3D = dash.get_node("CombinerHUD")
+	var clearance := hud_clearance(camera, glass, bore)
+	var short_radius := 0.0
+	for mode in ["short", "long", "maverick"]:
+		key(KEY_Z)
+		game._process(0)
+		var lock = game.cannon.sight.targets
+		check(lock.ring_center.distance_to(bore) < 3, mode + " ring follows the forward sightline")
+		check(lock.radius > 0 and lock.radius + 4 < clearance, mode + " ring fits inside the HUD")
+		if mode == "short":
+			short_radius = lock.radius
+		elif mode == "long":
+			check(lock.radius > short_radius, "Long ring stays larger than short")
+		check_ring_edge(camera, game.cannon.missile, lock, mode)
+		await shot(mode)
 	key(KEY_Z)
 	game.dragging = true
 	for view in [["center",0,.45], ["left",1.20,.83], ["right",-1.2,.83], ["down",0,1.10]]:
@@ -76,6 +88,37 @@ func test() -> void:
 	check(pit.dashboard.has_node("CombinerHUD") and not pit.switches.visible, "Remount Falcon")
 	print("F-16C cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+func hud_clearance(camera: Camera3D, glass: MeshInstance3D, bore: Vector2) -> float:
+	var corners: Array[Vector2] = []
+	for corner in [Vector2(-1,-1), Vector2(-1,1), Vector2(1,1), Vector2(1,-1)]:
+		var p: Vector2 = corner * glass.mesh.size * .5
+		corners.append(camera.unproject_position(glass.to_global(Vector3(p.x, p.y, 0))))
+	var clearance := INF
+	for i in 4:
+		var edge := corners[(i + 1) % 4] - corners[i]
+		clearance = minf(clearance, absf(edge.normalized().cross(bore - corners[i])))
+	return clearance
+
+func check_ring_edge(camera: Camera3D, missile, ring, mode: String) -> void:
+	var field := Field.new()
+	screen.add_child(field)
+	var target := Field.Target.new()
+	field.add_child(target)
+	field.targets.append(target)
+	target.mesh = BoxMesh.new()
+	target.add_child(target.fire)
+	target.add_child(target.glow)
+	target.kind = Field.TANK if mode == "maverick" else Field.DRONE
+	var lock := preload("res://flight/gunnery/target_lock.gd").new()
+	for gap in [-2, 2]:
+		var point: Vector2 = ring.ring_center + Vector2.RIGHT * (ring.radius + gap)
+		target.global_position = camera.project_position(point, 1000)
+		lock.update(field, camera, camera.global_position, 0, Vector2(screen.size), 1,
+			missile, false, game.panel.view_depression("Falcon"))
+		check(lock.locked == 0 and lock.acquired == (gap < 0) and lock.shoot == (gap < 0),
+			mode + " acquisition and SHOOT agree with the drawn ring")
+	field.free()
 
 func check_finishes(dash: Node3D) -> void:
 	var finishes := {"Panel": ["Powder coat", "Cast magnesium", "Glare shield"],
