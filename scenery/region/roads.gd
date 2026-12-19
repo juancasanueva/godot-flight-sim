@@ -2,6 +2,7 @@ extends RefCounted
 ## Worker builds CPU arrays only. Each mounted fleet owns its own route atlas.
 
 const SAMPLES := 17
+const TRAFFIC_REACH := 3300.0
 const SOURCE := preload("res://scenery/region/roads.res")
 var _cells: Dictionary = SOURCE.get_meta("cells")
 var _car := preload("res://scenery/harbor/models.gd").new().car()
@@ -231,7 +232,7 @@ func mount(parent: Node3D, data: Batch) -> void:
 	fleet.multimesh = cars
 	fleet.material_override = paint
 	fleet.custom_aabb = pavement.get_aabb().grow(4)
-	fleet.visibility_range_end = 3300
+	fleet.visibility_range_end = TRAFFIC_REACH
 	fleet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fleet.sync(_elapsed, _night)
 	clock.connect(fleet.sync)

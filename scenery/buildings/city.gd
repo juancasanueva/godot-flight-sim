@@ -236,6 +236,7 @@ class Patch:
 		if site:
 			batch.name = site
 			batch.visibility_range_end = 11000
+		bay.register_scenery(batch)
 		if courts:
 			batch.set_meta("courts", courts)
 		batch.set_meta("prisms", obstacles)

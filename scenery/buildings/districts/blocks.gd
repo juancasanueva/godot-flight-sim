@@ -163,6 +163,7 @@ func install(bay: Node3D) -> void:
 				var far: MultiMeshInstance3D = bay._scatter(distant, batch.poses, batch.colors, 5400)
 				far.set_meta("district", "StreetFar")
 				far.visibility_range_begin = LIMITS.Street
+				bay.register_scenery(far)
 				far.material_override = street
 				far.extra_cull_margin = 320
 				far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -180,6 +181,7 @@ func install(bay: Node3D) -> void:
 		model.rotation.y = -GRID
 		model.material_override = finish
 		model.visibility_range_end = 9500
+		bay.register_scenery(model)
 		var prisms := []
 		var levels := [[8.0,4,64]] if name == "CoitTower" else [[25,24,57],[19,57,76],[7,76,96]]
 		for level in levels:

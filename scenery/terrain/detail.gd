@@ -14,6 +14,7 @@ var _groves: Dictionary[MultiMeshInstance3D, int] = {}
 var _trees: Array[ArrayMesh] = []
 var _previous := Vector3.INF
 var _quality := -1
+var _distance_scale := 1.0
 var _grass: MultiMeshInstance3D
 var _rocks: MultiMeshInstance3D
 
@@ -135,11 +136,12 @@ static func _tree(level: int, species: int) -> ArrayMesh:
 	return surface.commit()
 
 
-func update(camera: Vector3, quality: int) -> void:
-	if quality == _quality and camera.distance_squared_to(_previous) < 60 * 60:
+func update(camera: Vector3, quality: int, distance_scale := 1.0) -> void:
+	if quality == _quality and distance_scale == _distance_scale and camera.distance_squared_to(_previous) < 60 * 60:
 		return
 	_previous = camera
 	_quality = quality
+	_distance_scale = distance_scale
 	var scale: float = [0.69, 1.0, 1.36][quality]
 	for grove in _groves:
 		var distance := camera.distance_to(grove.get_aabb().get_center()) / scale
@@ -147,7 +149,7 @@ func update(camera: Vector3, quality: int) -> void:
 		var mesh := _trees[_groves[grove] + level]
 		if grove.multimesh.mesh != mesh:
 			grove.multimesh.mesh = mesh
-		grove.visibility_range_end = 5100 * scale
+		grove.visibility_range_end = 5100 * scale * distance_scale
 		grove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if level == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	# Cover is wrapped around the view in the shader. Skip both draws when
 	# clear of the headlands, even when looking down from a high altitude.

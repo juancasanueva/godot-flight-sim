@@ -33,6 +33,7 @@ func build(bay: Node3D, airport: bool) -> void:
 	road.name = "AirportFreeway" if airport else "CityFreeway"
 	road.mesh = _surface.commit()
 	road.visibility_range_end = 10500
+	bay.register_scenery(road)
 	bay.add_child(road)
 	var box := BoxMesh.new()
 	var concrete := ShaderMaterial.new()
@@ -42,10 +43,11 @@ func build(bay: Node3D, airport: bool) -> void:
 	box.material = concrete
 	var structures: MultiMeshInstance3D = bay._scatter(box, _hardware, _colors, 8000)
 	structures.reparent(road)
-	_traffic(road)
+	bay.register_scenery(structures)
+	_traffic(bay, road)
 
 
-func _traffic(road: MeshInstance3D) -> void:
+func _traffic(bay: Node3D, road: MeshInstance3D) -> void:
 	# Equal arc-length samples let the shader move the fleet at road
 	# speed through bends and overpasses without per-frame CPU uploads.
 	const SAMPLES := 512
@@ -87,6 +89,7 @@ func _traffic(road: MeshInstance3D) -> void:
 	batch.material_override = paint
 	batch.custom_aabb = road.get_aabb().grow(4)
 	batch.visibility_range_end = 3700
+	bay.register_scenery(batch)
 	road.add_child(batch)
 
 

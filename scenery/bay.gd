@@ -23,6 +23,8 @@ var _pages := preload("res://scenery/terrain/pages.gd").new()
 var _region: Region
 var _elapsed := 0.0
 var _quality := 1
+var distance_scale := 1.0
+var _static_ranges: Dictionary[GeometryInstance3D, float] = {}
 var _aircraft := Vector3.ONE * 100000.0
 var _aircraft_scale := 1.0
 var furniture: Node3D
@@ -131,6 +133,22 @@ func set_quality(index: int) -> void:
 		material.set_shader_parameter("aircraft_scale", _aircraft_scale)
 
 
+# Only register permanent scenery, not individual streamed tiles. Keep the
+# original endpoint so selecting another preset never compounds the scale.
+func register_scenery(node: GeometryInstance3D) -> void:
+	_static_ranges[node] = node.visibility_range_end
+	node.visibility_range_end *= distance_scale
+
+
+func set_draw_distance(scale: float) -> void:
+	if distance_scale == scale:
+		return
+	distance_scale = scale
+	for node in _static_ranges:
+		if is_instance_valid(node):
+			node.visibility_range_end = _static_ranges[node] * scale
+
+
 func set_world_mode(mode: int) -> void:
 	if stream and (mode == 0 or stream.source.online != (mode == 2)):
 		stream.free()
@@ -186,13 +204,13 @@ func _process(_delta: float) -> void:
 	if camera:
 		if stream:
 			var focus := camera.global_position if _aircraft.y == 100000.0 else _aircraft
-			stream.update(camera.global_position, focus, _quality)
+			stream.update(camera.global_position, focus, _quality, distance_scale)
 			stream.sync_lighting(ground, facades)
 		_tiles.update(camera.global_position, _aircraft, _aircraft_scale)
-		_detail.update(camera.global_position, _quality)
-		_pages.update(camera.global_position, _quality)
-		_region.update(camera.global_position, _quality, _relief.height_at)
-		furniture.update(self, camera.global_position, _quality)
+		_detail.update(camera.global_position, _quality, distance_scale)
+		_pages.update(camera.global_position, _quality, distance_scale)
+		_region.update(camera.global_position, _quality, _relief.height_at, distance_scale)
+		furniture.update(self, camera.global_position, _quality, distance_scale)
 
 
 func _city() -> void:
@@ -241,4 +259,5 @@ func _peninsula() -> void:
 			tile.mesh = patch
 			tile.custom_aabb = AABB(Vector3(-1933,-16,-1933), Vector3(3866,900,3866))
 			tile.visibility_range_end = 21000
+			register_scenery(tile)
 			add_child(tile)

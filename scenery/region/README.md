@@ -20,7 +20,8 @@ The same detail remains inside the Bay when flying beyond it in other modes.
 The fixed grid is 40 × 56 cells of about 966 m. One worker builds CPU arrays
 nearest first. The main thread uploads at most one cell per frame, drops stale
 results and evicts cells outside a radius of ~2.4, 3.4 or 4.3 km depending on
-quality. Distant stands thin out gradually; only near trees cast shadows. Moving
+quality on Normal. Extended, Far and Extreme multiply that radius by 1.5, 2
+and 3 respectively. Distant stands thin out gradually; only near trees cast shadows. Moving
 the camera abruptly can briefly reveal only the underlying aerials.
 
 ## Data and rebuilding

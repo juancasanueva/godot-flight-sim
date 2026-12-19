@@ -15,6 +15,7 @@ var _resident: Dictionary[Vector2i, Node3D] = {}
 var _queue: Array[Vector2i] = []
 var _previous := Vector3.INF
 var _quality := -1
+var _distance_scale := 1.0
 var _job: Job
 var _task := -1
 
@@ -47,8 +48,9 @@ func _exit_tree() -> void:
 		_job = null
 
 
-func update(camera: Vector3, quality: int, height_at: Callable) -> void:
-	if quality != _quality or camera.distance_squared_to(_previous) > 140 * 140:
+func update(camera: Vector3, quality: int, height_at: Callable, distance_scale := 1.0) -> void:
+	if quality != _quality or distance_scale != _distance_scale or camera.distance_squared_to(_previous) > 140 * 140:
+		_distance_scale = distance_scale
 		_plan(camera, quality)
 	if _task != -1:
 		if not WorkerThreadPool.is_task_completed(_task):
@@ -72,8 +74,8 @@ func _plan(camera: Vector3, quality: int) -> void:
 	_wanted.clear()
 	var map := (Vector2(camera.x, camera.z) + Trees.ORIGIN) / Trees.STEP
 	var center := Vector2i(map.floor())
-	var radius := 2 + quality
-	var reach := (radius + 0.5) * Trees.STEP
+	var reach := (2.5 + quality) * _distance_scale * Trees.STEP
+	var radius := ceili((2.5 + quality) * _distance_scale - 0.5)
 	for z in range(center.y - radius, center.y + radius + 1):
 		for x in range(center.x - radius, center.x + radius + 1):
 			var cell := Vector2i(x, z)
@@ -113,6 +115,9 @@ func _mount(job: Job) -> void:
 
 
 func _detail(tile: Node3D, distance: float) -> void:
+	var fleet := tile.get_node_or_null("Traffic")
+	if fleet:
+		fleet.visibility_range_end = Roads.TRAFFIC_REACH * _distance_scale
 	var forest := tile.get_node_or_null("Trees")
 	if forest:
 		trees.detail(forest, distance)

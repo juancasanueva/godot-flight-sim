@@ -45,6 +45,7 @@ func _mill(bay: Node3D, label: String, pixel: Vector2, scale: float) -> void:
 	mill.position = _position(bay, pixel)
 	mill.scale = Vector3.ONE * scale
 	mill.visibility_range_end = 5100
+	bay.register_scenery(mill)
 	var mesh := ArrayMesh.new()
 	mill.mesh = mesh
 	# Octagonal shingle siding, balcony, flared cap and four lattice sails.

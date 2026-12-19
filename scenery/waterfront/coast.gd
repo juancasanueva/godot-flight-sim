@@ -23,6 +23,7 @@ func setup(bay: Node3D) -> void:
 	for part: MeshInstance3D in shore.get_children():
 		part.material_override = paint
 		part.visibility_range_end = 16000 if part.name.ends_with("Span") else 8400
+		bay.register_scenery(part)
 		var metadata: Dictionary = part.get_meta("extras", {})
 		var boxes := []
 		for row in JSON.parse_string(metadata.get("solids", "[]")):
@@ -149,5 +150,6 @@ func _streets(bay: Node3D, sectors: Dictionary) -> void:
 		batch.material_override = traffic
 		batch.custom_aabb = bounds.grow(5)
 		batch.visibility_range_end = 3150
+		bay.register_scenery(batch)
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		streets.add_child(batch)

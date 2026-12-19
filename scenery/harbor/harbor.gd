@@ -71,7 +71,7 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 	spray.set_shader_parameter("field", weather.ocean.get_shader_parameter("field"))
 	wash.shader = preload("res://scenery/harbor/trail.gdshader")
 	wash.set_shader_parameter("field", ocean.get_shader_parameter("field"))
-	_road()
+	_road(bay)
 
 	fleet.name = "Fleet"
 	add_child(fleet)
@@ -123,11 +123,12 @@ func _launch(label: String, mesh: Mesh, route: Route, coating := paint) -> void:
 	preload("res://scenery/harbor/trail.gd").new().setup(hull, wash, route)
 
 
-func _road() -> void:
+func _road(bay: Node3D) -> void:
 	var road := MultiMeshInstance3D.new()
 	road.name = "Traffic"
 	road.rotation.y = 0.10
 	road.visibility_range_end = 5200
+	bay.register_scenery(road)
 	road.material_override = paint
 	road.multimesh = traffic
 	add_child(road)

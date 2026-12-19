@@ -16,11 +16,13 @@ const TARGETS := [0,60,90,120,45,30]
 const FLIGHT_CONTROLS := 10
 const MOUSE_SENSITIVITY := 11
 const WORLD := 12
+const DRAW_DISTANCE := 13
+const DISTANCE_SCALES := [1.0, 1.5, 2.0, 3.0]
 enum FlightMode { RATE, LEVEL, MOUSE_STICK, MOUSE_AIM }
 const CONTROL_MODES := ["Rate-based", "Auto-level", "Mouse Stick", "Mouse Aim"]
-const DEFAULTS := [1,10,1,0,10,1,264,0,0,1,0,10,0]
+const DEFAULTS := [1,10,1,0,10,1,264,0,0,1,0,10,0,0]
 const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365],[0,3],[0,2],[1,2],
-	[FlightMode.RATE, FlightMode.MOUSE_AIM],[3,20],[0,2]]
+	[FlightMode.RATE, FlightMode.MOUSE_AIM],[3,20],[0,2],[0,3]]
 var path := "user://bay-settings.json"
 var values := DEFAULTS.duplicate()
 var keys := ACTIONS.keys()
@@ -76,6 +78,7 @@ func restore() -> void:
 		get_parent().monitor.configure()
 		return
 	var options = data.get("options")
+	values[DRAW_DISTANCE] = DEFAULTS[DRAW_DISTANCE]
 	if options is Array:
 		for i in mini(options.size(),values.size()):
 			if options[i] is float and options[i] >= RANGES[i][0] and options[i] <= RANGES[i][1]:
@@ -101,7 +104,13 @@ func restore() -> void:
 			if not data.has("key_layout"):
 				_restore_light_and_target(bindings.has(str(KEY_U)))
 	apply()
-	get_parent().bay.set_world_mode(values[WORLD])
+	apply_scenery()
+
+func apply_scenery() -> void:
+	# Don't expand a live download window while the user is browsing options.
+	var bay = get_parent().bay
+	bay.set_draw_distance(DISTANCE_SCALES[values[DRAW_DISTANCE]])
+	bay.set_world_mode(values[WORLD])
 
 func _restore_light_and_target(had_target: bool) -> void:
 	# Unversioned profiles stored lighting under T and, if present, targets under U.

@@ -32,6 +32,11 @@ func test() -> void:
 	check(menu.target == 60, "reset enables 60 FPS adaptation")
 	menu.restore()
 	check(menu.target == 0, "saved Off overrides the default")
+	if menu.TITLES.size() != 14:
+		check(false, "Missing Scenery draw distance in Flight & graphics")
+		quit(1)
+		return
+	draw_distance(menu)
 	key(KEY_SPACE)
 	var pos: Vector3 = game.plane.position
 	key(KEY_F2)
@@ -143,6 +148,89 @@ func test() -> void:
 	DirAccess.remove_absolute(menu.path)
 	print("Settings: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+func draw_distance(menu: Control) -> void:
+	var index: int = menu.DRAW_DISTANCE
+	var legacy_options: Array = menu.values.slice(0, index)
+	var bay = game.bay
+	var freeway = bay.find_child("CityFreeway", true, false)
+	var tower = bay.find_child("CoitTower", true, false)
+	var cars = bay.find_child("FreewayTraffic", true, false)
+	var traffic := game.coast.get_node("Traffic").get_child(0) as MultiMeshInstance3D
+	var street: MultiMeshInstance3D
+	var shell: MeshInstance3D
+	for node in bay.get_children():
+		if node.get_meta("district", "") == "StreetFar":
+			street = node
+		if node is MeshInstance3D and node.has_meta("prisms"):
+			shell = node
+	var base := shell.visibility_range_end
+	check(index == 13 and menu.TITLES[index] == "Scenery draw distance", "Append after World scenery")
+	check(bay.distance_scale == 1.0, "Default distance")
+	key(KEY_F2)
+	key(KEY_UP)
+	check(menu.focus == index and menu.row(index).end.y < 735, "Last row clears the hint")
+	key(KEY_LEFT)
+	check(menu.values[index] == 3 and bay.distance_scale == 1.0, "No extra downloads before Apply")
+	key(KEY_ESCAPE)
+	check(menu.values[index] == 0, "Cancel pending distance")
+	for scale in [1.5, 2.0, 3.0, 1.0]:
+		key(KEY_F2)
+		var row: Rect2 = menu.binding_rect(index)
+		click(row.end - Vector2(30, row.size.y * 0.5))
+		key(KEY_ENTER)
+		bay._process(0.0)
+		check(bay.distance_scale == scale and game.presentation.quality == 1, "Apply independently of preset")
+		check(freeway.visibility_range_end == 10500 * scale and tower.visibility_range_end == 9500 * scale,
+			"Extend roads and landmarks without drift")
+		check(cars.visibility_range_end == 3700 * scale, "Freeway traffic scaling")
+		check(bay._region._distance_scale == scale and bay._pages._distance_scale == scale, "Live scenery update")
+		check(street.visibility_range_begin == 2400 and street.visibility_range_end == 5400 * scale, "Keep street LOD handoff")
+		check(shell.visibility_range_end == base * scale and traffic.visibility_range_end == 3150 * scale,
+			"Extend city and waterfront ranges without compounding")
+		var before := FileAccess.get_file_as_string(menu.path)
+		key(KEY_F2)
+		key(KEY_HOME)
+		key(KEY_ESCAPE)
+		check(FileAccess.get_file_as_string(menu.path) == before and bay.distance_scale == scale, "Cancel reset")
+		menu.values[index] = 0
+		menu.restore()
+		check(bay.distance_scale == scale, "Restore saved distance")
+	key(KEY_F2)
+	key(KEY_UP)
+	key(KEY_LEFT)
+	key(KEY_UP)
+	key(KEY_RIGHT)
+	key(KEY_ENTER)
+	bay._process(0.0)
+	check(bay.stream != null and not bay.stream.source.online and bay.stream._distance_scale == 3.0,
+		"Apply Cache only and Extreme together")
+	key(KEY_F2)
+	key(KEY_RIGHT)
+	key(KEY_ENTER)
+	check(bay.distance_scale == 3.0, "Changing quality preserves distance")
+	key(KEY_F2)
+	key(KEY_HOME)
+	key(KEY_ENTER)
+	check(bay.distance_scale == 1.0 and bay.stream == null, "Reset to Normal and Bay only")
+	var profile = JSON.parse_string(FileAccess.get_file_as_string(menu.path))
+	for invalid in [4, -1, "Extended", null]:
+		profile.options[index] = invalid
+		var file := FileAccess.open(menu.path, FileAccess.WRITE)
+		var content := JSON.stringify(profile)
+		file.store_string(content)
+		file.close()
+		menu.restore()
+		check(FileAccess.get_file_as_string(menu.path) == content and bay.distance_scale == 1.0,
+			"Reject unknown distance without rewriting the profile")
+	# Profiles written before draw distance ended with the world mode.
+	var old := FileAccess.open(menu.path, FileAccess.WRITE)
+	old.store_string(JSON.stringify({"options":legacy_options}))
+	old.close()
+	menu.values[index] = 3
+	menu.restore()
+	check(menu.values[index] == 0 and bay.distance_scale == 1.0 and menu.target == 0, "Legacy profile keeps existing reach")
+
 
 func fly(ticks: int, keys := [], hz := 60) -> void:
 	for pressed in [true, false]:

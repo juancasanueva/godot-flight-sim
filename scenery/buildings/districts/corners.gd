@@ -31,8 +31,8 @@ func _ready() -> void:
 	_mesh = model.finish()
 
 
-func update(bay: Node3D, camera: Vector3, quality: int) -> void:
-	var reach: float = [460, 750, 1050][quality]
+func update(bay: Node3D, camera: Vector3, quality: int, distance_scale := 1.0) -> void:
+	var reach: float = [460, 750, 1050][quality] * distance_scale
 	bay.street.set_shader_parameter("furniture_range", reach)
 	var best := reach + 760
 	var next: Vector2i
@@ -41,6 +41,7 @@ func update(bay: Node3D, camera: Vector3, quality: int) -> void:
 		var center := Vector3(key.x*1000 + 500, 60, key.y*1000 + 500)
 		var distance := camera.distance_to(center)
 		if _active.has(key):
+			_active[key].visibility_range_end = 2100 * distance_scale
 			if distance > reach + 860:
 				_active[key].queue_free()
 				_active.erase(key)
@@ -50,7 +51,7 @@ func update(bay: Node3D, camera: Vector3, quality: int) -> void:
 			found = true
 	if found:
 		var batch = cells[next]
-		var node: MultiMeshInstance3D = bay._scatter(_mesh, batch.poses, batch.colors, 2100)
+		var node: MultiMeshInstance3D = bay._scatter(_mesh, batch.poses, batch.colors, 2100 * distance_scale)
 		node.reparent(self)
 		node.material_override = bay.street
 		node.set_instance_shader_parameter("furniture", true)
