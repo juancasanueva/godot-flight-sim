@@ -12,6 +12,9 @@ const PHOTO := Vector3i(0, 0, 100)
 const MAX_ACTIVE := 3
 const MAX_METADATA := 256 * 1024
 const RETRY_MS := 30000
+# Cover both disjoint Ultra/Extreme windows, including photos. Otherwise
+# repeated near misses can starve the far end of a sparse cache.
+const MAX_COOLDOWNS := 2 * (9 * 9 + 15 * 15) * 2
 
 var online := false
 var _cache := Cache.new()
@@ -134,6 +137,6 @@ func invalidate(key: Vector3i) -> void:
 
 
 func _cool_down(key: Vector3i) -> void:
-	if _retry_at.size() >= 512:
+	if _retry_at.size() >= MAX_COOLDOWNS:
 		_retry_at.erase(_retry_at.keys()[0])
 	_retry_at[key] = Time.get_ticks_msec() + RETRY_MS

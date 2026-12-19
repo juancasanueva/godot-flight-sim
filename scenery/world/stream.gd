@@ -36,6 +36,7 @@ var _origin: Vector2
 var _width: float
 var _regional: Callable
 var _last_focus := []
+var _distance_scale := 1.0
 var _next_request := 0
 var _job: Build
 var _task := -1
@@ -136,11 +137,16 @@ func height_at(x: float, z: float) -> float:
 	return tile.height_at(offset.x, offset.y)
 
 
-func update(camera: Vector3, aircraft: Vector3, quality: int) -> void:
+func update(camera: Vector3, aircraft: Vector3, quality: int, distance_scale := 1.0) -> void:
 	var focus := [key_at(aircraft, DETAIL), key_at(camera, DETAIL), quality]
-	if focus != _last_focus:
+	var resized := distance_scale != _distance_scale
+	if focus != _last_focus or resized:
 		_last_focus = focus
+		_distance_scale = distance_scale
 		_plan(focus[0], focus[1], quality)
+		if resized:
+			for key in _streets:
+				_streets[key].set_distance_scale(_distance_scale)
 		_next_request = 0
 	if _task != -1 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
@@ -197,13 +203,18 @@ func sync_lighting(ground: ShaderMaterial, facades: ShaderMaterial) -> void:
 
 func _plan(jet: Vector3i, camera: Vector3i, quality: int) -> void:
 	_wanted.clear()
+	# Scale from the centre of the focus tile to the outer edge. Even the
+	# widest detail window (15 tiles across) fits the existing DEM horizon.
+	var detail_radius := floori((mini(quality + 1, 2) + 0.5) * _distance_scale)
+	var horizon := quality + 2
 	# Prioritize ground under the aircraft, then both viewpoints, then the
 	# horizon. Never request detail whose DEM is not in the same window.
-	for radius in range(quality + 3):
-		_ring(_parent(jet), radius)
-		if camera != jet:
-			_ring(_parent(camera), radius)
-		if radius <= mini(quality + 1, 2):
+	for radius in range(maxi(detail_radius, horizon) + 1):
+		if radius <= horizon:
+			_ring(_parent(jet), radius)
+			if camera != jet:
+				_ring(_parent(camera), radius)
+		if radius <= detail_radius:
 			_ring(jet, radius)
 			if camera != jet:
 				_ring(camera, radius)
@@ -381,7 +392,7 @@ func _publish() -> void:
 	add_child(instance)
 	resident[key] = instance
 	if _job.routes:
-		_job.routes.mount(instance)
+		_job.routes.mount(instance, _distance_scale)
 		_job.routes.sync(_elapsed, _night)
 		_streets[key] = _job.routes
 	if _job.canopy:

@@ -87,9 +87,11 @@ brighten at dusk and reflect on wet pavement. Traffic is simulated locally,
 not a live feed. Both modes use the same cached tile formats and sources.
 
 Loaded neighbours share border samples, with the local relief taking priority.
-Flight and ground impacts sample the same triangles. At Balanced quality the
-window is 7 × 7 elevation tiles and 5 × 5 vector tiles per viewpoint, excluding
-local coverage and duplicates. Late responses outside the window do not
+Flight and ground impacts sample the same triangles. At Balanced quality,
+the elevation window stays at 7 × 7 tiles per viewpoint. **Scenery draw
+distance** changes the window for imagery and vector detail from 5 × 5
+tiles on Normal to 7 × 7, 11 × 11 or 15 × 15 on Extended, Far or Extreme.
+Local coverage and duplicates are excluded. Late responses outside the window do not
 spawn geometry or paint other tiles. Three concurrent requests (at most
 two for imagery), 12-second timeouts and a 30-second
 retry delay bound network work. The oldest files in `user://world-v1` are

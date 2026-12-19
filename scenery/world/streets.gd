@@ -21,6 +21,7 @@ var _cars := PackedColorArray()
 var _bounds := AABB()
 
 var _lights: MultiMeshInstance3D
+var _fleet: MultiMeshInstance3D
 var _paint: ShaderMaterial
 var _glow: ShaderMaterial
 
@@ -103,7 +104,7 @@ func _finish_route() -> void:
 	_lengths.clear()
 
 
-func mount(tile: Node3D) -> void:
+func mount(tile: Node3D, distance_scale := 1.0) -> void:
 	_finish_route()
 	_arms.clear()
 	if not _lamps.is_empty() or not _junctions.is_empty():
@@ -112,8 +113,14 @@ func mount(tile: Node3D) -> void:
 		_junctions.clear()
 	if not _cars.is_empty():
 		_mount_traffic(tile)
+		set_distance_scale(distance_scale)
 		_rows.clear()
 		_cars.clear()
+
+
+func set_distance_scale(scale: float) -> void:
+	if _fleet:
+		_fleet.visibility_range_end = 4000.0 * scale
 
 
 func _batch(tile: Node3D, label: String, mesh: Mesh, count: int, material: ShaderMaterial) -> MultiMeshInstance3D:
@@ -154,14 +161,13 @@ func _mount_traffic(tile: Node3D) -> void:
 	_paint = ShaderMaterial.new()
 	_paint.shader = preload("res://scenery/terrain/motorway.gdshader")
 	_paint.set_shader_parameter("routes", ImageTexture.create_from_image(atlas))
-	var fleet := _batch(tile, "Traffic", _car, _cars.size(), _paint)
-	fleet.custom_aabb = _bounds.grow(5.0)
-	fleet.visibility_range_end = 4000
+	_fleet = _batch(tile, "Traffic", _car, _cars.size(), _paint)
+	_fleet.custom_aabb = _bounds.grow(5.0)
 	for i in _cars.size():
 		var lane := _cars[i]
 		lane.r = (lane.r + 0.5) / rows
-		fleet.multimesh.set_instance_transform(i, Transform3D.IDENTITY)
-		fleet.multimesh.set_instance_custom_data(i, lane)
+		_fleet.multimesh.set_instance_transform(i, Transform3D.IDENTITY)
+		_fleet.multimesh.set_instance_custom_data(i, lane)
 
 
 func sync(elapsed: float, night: float) -> void:
