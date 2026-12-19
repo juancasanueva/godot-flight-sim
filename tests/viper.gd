@@ -88,8 +88,36 @@ func test() -> void:
 	check(depression > 0 and pit.view_depression("Barak") == depression, "Same F-16 pilot framing")
 	pit.select_aircraft("Falcon")
 	check(pit.dashboard.has_node("CombinerHUD") and not pit.switches.visible, "Remount Falcon")
+	await check_gun_view("Falcon")
+	if ResourceLoader.exists("res://models/local/barak.glb"):
+		game._switch_aircraft("Barak")
+		await check_gun_view("Barak")
 	print("F-16C cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+func check_gun_view(model: String) -> void:
+	var cannon = game.cannon
+	var fx = cannon.flash
+	game.move_camera(0)
+	key(KEY_Z)
+	cannon.trigger(true)
+	cannon.advance(.01, game.jet.transform, Vector3.ZERO)
+	cannon.trigger(false)
+	cannon.present(game, true)
+	var burst: Vector3 = game.jet.to_local(fx.lamp.global_position)
+	var spill: float = fx.lamp.light_energy
+	check(fx.lamp.light_energy > 0 and burst.x < 0 and burst.y < 0
+		and game.camera.is_position_behind(fx.cloud.global_position), model + " muzzle behind pilot on left")
+	var streak: Vector3 = game.jet.to_local(fx.ribbon.get_aabb().get_center())
+	check(streak.x < 0 and streak.y < 0 and streak.z < 0, model + " tracers pass below the left window")
+	await shot(model + "-gun")
+	key(KEY_I)
+	cannon.present(game, false)
+	var source: Vector3 = game.jet.to_local(fx.lamp.global_position)
+	check(fx.lamp.light_energy > spill, model + " cockpit receives only indirect gun light")
+	check(source.distance_to(cannon.rounds.muzzle + Vector3.FORWARD * .65) < .01,
+		model + " exterior flash stays at the aircraft gun")
+	key(KEY_I)
 
 func hud_clearance(camera: Camera3D, glass: MeshInstance3D, bore: Vector2) -> float:
 	var corners: Array[Vector2] = []

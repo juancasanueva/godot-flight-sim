@@ -116,10 +116,14 @@ func present(game: Node, moving: bool) -> void:
 		missiles.present(t, game.camera)
 	impacts.draw_hits(rounds.hits,t)
 	var inside: bool = live and game.instruments and not game.profile_view and not reel.tracking
+	var eye_offset := Vector3.ZERO
+	if inside and rounds.model in game.panel.Viper.AIRCRAFT:
+		# The cockpit camera is at the aircraft origin, not at the pilot's seat.
+		eye_offset = game.effects.trim.helmet.global_position - game.jet.global_position
 	flash.visible = game.state != game.CRASH or reel.replay
 	flash.rotor.visible = rounds.model == "Warthog" and game.jet.visible
 	flash.present(rounds,t,game.jet.transform,game.camera,inside,game.weather.night_amount,
-		moving and (armed or reel.replay) and not reel.movie and not reel.scrubbing)
+		moving and (armed or reel.replay) and not reel.movie and not reel.scrubbing, eye_offset)
 	sight.visible = armed and live and game.show_hud and not reel.tracking
 	if sight.visible:
 		sight.update_sight(game,self)

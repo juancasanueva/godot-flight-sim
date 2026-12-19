@@ -2,6 +2,7 @@ extends Node3D
 ## Draw from the round journal rather than emitting on render frames. This
 ## keeps the same burst in a live pass, a paused close-up and an export.
 const Rounds := preload("res://flight/gunnery/rounds.gd")
+const TRACER_DURATION := .024
 var tracers := MeshInstance3D.new()
 var ribbon := ImmediateMesh.new()
 var lamp := OmniLight3D.new()
@@ -93,7 +94,7 @@ func _strip(start: Vector3, end: Vector3, across: Vector3, alpha: float) -> void
 		ribbon.surface_add_vertex((end if tip else start) + across*(2*edge-1))
 
 func present(gun: Rounds, t: float, pose: Transform3D, camera: Camera3D, inside: bool,
-		night: float, audible: bool) -> void:
+		night: float, audible: bool, eye_offset := Vector3.ZERO) -> void:
 	if ribbon.get_surface_count():
 		ribbon.clear_surfaces()
 	var drawing := false
@@ -112,7 +113,12 @@ func present(gun: Rounds, t: float, pose: Transform3D, camera: Camera3D, inside:
 			ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 			drawing = true
 		var tip := shot.point(t)
-		var tail := shot.point(t-.024)
+		var tail := shot.point(t-TRACER_DURATION)
+		if eye_offset != Vector3.ZERO:
+			# Start at the cockpit-relative port, then rejoin the recorded world path.
+			var flight_time := t - shot.time
+			tip -= eye_offset * (1.0 - smoothstep(TRACER_DURATION, .1, flight_time))
+			tail -= eye_offset * (1.0 - smoothstep(TRACER_DURATION, .1, flight_time - TRACER_DURATION))
 		var width := clampf(.047+.00145*camera.position.distance_to(tip), .055, 2.5)
 		var edge := (tip-tail).cross(camera.position-tip).normalized()
 		var alpha := (1.0-smoothstep(2.4,2.8,t-shot.time))*(.64 if i%3 else 1.0)
@@ -129,8 +135,10 @@ func present(gun: Rounds, t: float, pose: Transform3D, camera: Camera3D, inside:
 		rotor.rotate_object_local(Vector3.BACK, (last+minf(1.0,age*gun.rate))*TAU/7)
 	cloud.visible = hot > 0
 	lamp.light_energy = kick*(1.3+night*10)
+	if eye_offset != Vector3.ZERO:
+		lamp.light_energy *= .15  # Only reflected light reaches the instruments from aft.
 	if hot > 0:
-		var source := pose * gun.at_index(last).port
+		var source := pose * gun.at_index(last).port - eye_offset
 		lamp.position = source - pose.basis.z*.65
 		cloud.position = lamp.position + pose.basis.y*age*2.8 + pose.basis.z*age*11
 		cloud.basis = camera.basis.scaled(Vector3.ONE * (3.4+age*10))
