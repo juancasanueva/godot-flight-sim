@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://scenery/world/streetlight.gdshaderinc"
+
 uniform float night = 0.0;
 uniform float hour = 12.0;
 uniform float wetness = 0.0;
@@ -90,12 +92,14 @@ void fragment() {
 		ROUGHNESS = mix(0.89, 0.23 + wear * 0.15, wetness);
 		if (night > 0.0 && radius >= 2.0) {
 			// Signed across / along metres; match the lamp row in streets.gd.
+			float nearby = bulb_visibility(length(VERTEX));
 			float y = mod(UV.y + 9.0, 76.0);
-			float verge = (y < 38.0 ? 1.0 : -1.0) * (radius - 0.6);
+			// Local Bay pools sit 1 m from the edge; streamed bulbs sit 0.6 m in.
+			float verge = (y < 38.0 ? 1.0 : -1.0) * (radius - mix(1.0, 0.6, nearby));
 			vec2 delta = vec2(verge - UV.x, 19.0 - mod(y, 38.0));
-			vec2 spread = delta / vec2(8.0, 10.0 + wetness * 3.0);
+			vec2 spread = delta / vec2(8.0, 10.0 + wetness * mix(7.0, 3.0, nearby));
 			float pool = exp(-dot(spread, spread));
-			pool *= 1.0 - smoothstep(13.0, 19.0, abs(delta.y));
+			pool *= 1.0 - nearby * smoothstep(13.0, 19.0, abs(delta.y));
 			float glint = 0.0;
 			if (wetness > 0.0) {
 				// Map the nearest lamp into view space using the ribbon's
@@ -109,7 +113,11 @@ void fragment() {
 				float spec = max(0.0, dot(reflect(-VIEW, NORMAL), normalize(lamp)));
 				glint = wetness * pow(spec, 25.0) * (1.0 + wear);
 			}
-			EMISSION = night * vec3(1.0, 0.56, 0.22) * (0.025 + pool * (0.29 + glint));
+			// As the bulbs fade, hand off to the same amber pavement response
+			// as region/roads.gdshader, without a new cutoff at the tile edge.
+			vec2 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
+			vec3 tint = mix(BAY_AMBER, streetlight_tint(world), nearby);
+			EMISSION = night * tint * (0.28 * (0.055 + pool) + pool * glint);
 		}
 	} else if (horizontal > 0.5) {
 		vec3 finish;
