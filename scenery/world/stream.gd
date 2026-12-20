@@ -239,6 +239,7 @@ func sync_lighting(ground: ShaderMaterial, facades: ShaderMaterial) -> void:
 	var time = ground.get_shader_parameter("cloud_time")
 	var front = ground.get_shader_parameter("front_cycle")
 	var haze = ground.get_shader_parameter("distance_haze")
+	_material.set_shader_parameter("distance_haze", haze)
 	for page: Aerial in _pages.values():
 		page.material.set_shader_parameter("field", field)
 		page.material.set_shader_parameter("sun", sun)
@@ -423,7 +424,11 @@ func _publish() -> void:
 		return
 	if _job.tile:
 		_terrain[key] = _job.tile
-		_pages[key] = Aerial.new(_width)
+		var page := Aerial.new(_width)
+		# Match resident terrain before the mesh is visible, even between
+		# the 100 ms lighting ticks. The shared facades hold the last tint.
+		page.material.set_shader_parameter("distance_haze", _material.get_shader_parameter("distance_haze"))
+		_pages[key] = page
 	# A forest can have no roads or buildings. Its root still owns the
 	# vegetation and may be enriched by a later aerial tile.
 	var instance: Node3D

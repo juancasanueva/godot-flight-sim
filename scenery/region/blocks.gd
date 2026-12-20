@@ -56,6 +56,7 @@ func mount(parent: Node3D, data) -> void:
 	parent.add_child(instance)
 
 
-func light(night: float, hour: float) -> void:
+func light(night: float, hour: float, haze = null) -> void:
 	_material.set_shader_parameter("night", night)
 	_material.set_shader_parameter("hour", hour)
+	_material.set_shader_parameter("distance_haze", haze)

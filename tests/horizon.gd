@@ -105,9 +105,50 @@ func _run() -> void:
 		if absf(delta) > 0.006:
 			push_error("Cloud grain pops at %d m" % base)
 			failed = true
+	await _check_skyline(city, sky, camera, view)
 	view.free()
 	print("Survey horizon: ", "FAILED" if failed else "OK")
 	quit(int(failed))
+
+
+func _check_skyline(city: Node3D, sky: Node3D, camera: Camera3D, view: SubViewport) -> void:
+	# A long wall near Montparnasse crosses a depression between its end
+	# points. The rendered ground here is 20.5 m, the baked wall foot 25.5 m.
+	var wall := Vector3(-3870.27, 23.0, 2638.19)
+	var tile := city.get_node("Skyline_13_17") as MeshInstance3D
+	city.set_draw_distance(1.5)
+	camera.fov = 4
+	for scenario in [[10, 7], [3000, 7], [23500, 7], [4000, 22], [22200, 22]]:
+		var distance_m: int = scenario[0]
+		var hour: int = scenario[1]
+		# Isolate the front wall so the back wall cannot mask a gap.
+		camera.far = 12 if distance_m == 10 else 60000
+		var target := wall if distance_m == 10 else wall + Vector3.UP * 35
+		camera.position = target + Vector3(0.6, 0, -0.8) * distance_m
+		if distance_m > 10:
+			camera.position.y = 1050
+		camera.look_at(target)
+		if hour == 22:
+			camera.rotate_y(deg_to_rad(2))
+		var pixel := Vector2i(camera.unproject_position(target))
+		sky.seek_weather(0, hour, 0, true)
+		city.facades.set_shader_parameter("hour", hour)
+		city.set_street_weather(0, sky.night_amount)
+		var images: Array[Image] = []
+		for shown in [false, true]:
+			tile.visible = shown
+			for i in 5:
+				await RenderingServer.frame_post_draw
+			images.append(view.get_texture().get_image())
+		var contrast := 0.0
+		for y in range(pixel.y - 6, pixel.y + 6):
+			for x in range(pixel.x - 6, pixel.x + 6):
+				contrast = maxf(contrast, absf(images[0].get_pixel(x, y).get_luminance()
+						- images[1].get_pixel(x, y).get_luminance()))
+		print("Skyline contrast at ", distance_m, " m: ", contrast)
+		if (distance_m < 9500 and contrast < 0.02) or (distance_m > 21500 and contrast > 0.02):
+			push_error("Unexpected visibility of Paris tower at %d m" % distance_m)
+			failed = true
 
 
 func _contrast(frame: Image, edge: int, x: int) -> float:

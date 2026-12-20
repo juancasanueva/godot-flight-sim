@@ -36,8 +36,8 @@ func _init() -> void:
 	name = "Region"
 
 
-func sync(elapsed: float, wetness: float, night: float, hour: float) -> void:
-	_blocks.light(night, hour)
+func sync(elapsed: float, wetness: float, night: float, hour: float, haze = null) -> void:
+	_blocks.light(night, hour, haze)
 	_roads.sync(elapsed, night, wetness)
 
 

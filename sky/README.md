@@ -74,7 +74,7 @@ shares that weight. Only the shadow ray interpolates the broad cloud cover;
 the visible volumes retain their full noise detail. Backlit, translucent
 edges catch a silver lining that warms at sunset.
 
-Haze thins rapidly above the marine layer. Land and water fade toward
+Haze thins rapidly above the marine layer. Land, buildings and water fade toward
 the same haze color from 9.5 to 21.5 km in horizontal distance, before
 the survey boundary. This leaves nearby terrain clear even at altitude.
 Run `godot --display-driver wayland --path . -s tests/horizon.gd` to

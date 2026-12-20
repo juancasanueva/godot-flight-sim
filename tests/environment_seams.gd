@@ -23,11 +23,27 @@ func test() -> void:
 	stream._pages[Vector3i(658, 1582, 12)] = page
 	stream.sync_lighting(sky.ground, game.bay.facades)
 	var tint = sky.ocean.get_shader_parameter("distance_haze")
-	for surface in [sky.ground, sky.peninsula, page.material]:
+	for surface in [sky.ground, sky.peninsula, page.material, game.bay.facades, stream._material]:
 		check(tint != null and surface.get_shader_parameter("distance_haze") == tint,
-			"Local and streamed terrain share the ocean haze")
+			"Local and streamed terrain and buildings share the ocean haze")
 	check(page.material.get_shader_parameter("cloud_time") == sky.drift and
 		page.material.get_shader_parameter("front_cycle") == expected, "Streamed land follows the same front")
+
+	# A turn can expose a newly published tile between lighting updates.
+	var key := Vector3i(658, 1583, 12)
+	var focus := Vector3i(key.x * 4, key.y * 4, 14)
+	stream._plan(focus, focus, 1)
+	var dem := Image.create_empty(256, 256, false, Image.FORMAT_RGB8)
+	dem.fill(Color8(130, 168, 0))
+	stream._job = Stream.Build.new()
+	stream._job.key = key
+	stream._job.elevation(dem.save_png_to_buffer(), 7728, {})
+	stream._next_lighting = Time.get_ticks_msec() + 1000
+	stream._publish()
+	stream.sync_lighting(sky.ground, game.bay.facades)
+	var incoming: ShaderMaterial = stream.resident[key].material_override
+	check(incoming.get_shader_parameter("distance_haze") == tint,
+		"New terrain must match the horizon on its first visible frame")
 
 	sky.set_weather(0)
 	sky.set_hour(7)

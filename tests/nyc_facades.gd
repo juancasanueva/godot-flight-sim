@@ -10,7 +10,7 @@ func _initialize() -> void:
 	_test.call_deferred()
 
 
-func _wall(width: float, seed: float) -> MeshInstance3D:
+func _wall(width: float, seed: float, foot := NAN) -> MeshInstance3D:
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(width, 110)
 	var arrays := mesh.get_mesh_arrays()
@@ -18,6 +18,8 @@ func _wall(width: float, seed: float) -> MeshInstance3D:
 	var style := PackedVector2Array()
 	for i in uv.size():
 		uv[i] *= mesh.size
+		if not is_nan(foot):
+			uv[i].y = foot if arrays[Mesh.ARRAY_VERTEX][i].y < 0 else mesh.size.y
 		style.append(Vector2(seed, mesh.size.y))
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	arrays[Mesh.ARRAY_TEX_UV2] = style
@@ -69,5 +71,23 @@ func _test() -> void:
 			push_error("Facade changed when a coplanar part was added at frame %d" % i)
 			quit(1)
 			return
+	# A buried edge can bridge a dip, but an elevated section must leave
+	# the opening beneath it clear. Look five metres below the wall.
+	a.visible = false
+	b.visible = false
+	camera.position = a.position + Vector3(0, -60, 20)
+	camera.rotation = Vector3.ZERO
+	# Keep the original bounds in view, before the shader extends the base.
+	camera.fov = 50
+	var empty := await _sample()
+	for foot in [0.0, -1.0]:
+		var wall := _wall(10, -0.5, foot)
+		wall.material_override.set_shader_parameter("paris", true)
+		var covered := (await _sample()).get_data() != empty.get_data()
+		if covered != (foot < 0):
+			push_error("Unexpected wall below Paris foundation with foot %s" % foot)
+			quit(1)
+			return
+		wall.visible = false
 	print("NYC facade flyby: OK")
 	quit()

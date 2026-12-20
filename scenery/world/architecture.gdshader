@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "res://scenery/world/streetlight.gdshaderinc"
+#include "res://sky/horizon.gdshaderinc"
 
 uniform float night = 0.0;
 uniform float hour = 12.0;
@@ -18,6 +19,13 @@ varying flat float radius;
 
 void vertex() {
 	if (avenues && UV2.x != 0.0) {
+		// Long Paris tower walls can cross a dip up to 5.12 m below the
+		// sampled corners. Extend only the buried edge, not raised parts
+		// (UV.y == 0). Move the texture origin with it to keep floors fixed.
+		if (paris && UV2.y >= 40.0 && NORMAL.y < 0.5 && UV.y < 0.0) {
+			VERTEX.y -= 6.0;
+			UV.y -= 6.0;
+		}
 		// NYC building parts can share a face but have different finishes.
 		// Give each footprint a stable depth priority along the eye ray.
 		// The batches are unscaled; moving along the ray keeps edges aligned.
@@ -237,5 +245,9 @@ void fragment() {
 			light = mix(light, vec3(1.25, 0.81, 0.39), office * seed);
 		}
 		EMISSION = light * mix(average, lit, detail) * windows * night * (0.34 + 0.54 * office);
+	}
+	if (seed != 0.0) {
+		vec3 offset = mat3(INV_VIEW_MATRIX) * VERTEX;
+		haze_land(length(offset.xz), ALBEDO, EMISSION, SPECULAR);
 	}
 }

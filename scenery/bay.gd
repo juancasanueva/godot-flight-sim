@@ -122,9 +122,12 @@ func set_traffic_time(seconds: float) -> void:
 func set_street_weather(wetness: float, night: float) -> void:
 	ground.set_shader_parameter("wetness", wetness)
 	peninsula.set_shader_parameter("night", night)
+	var haze = ground.get_shader_parameter("distance_haze")
+	if facades:
+		facades.set_shader_parameter("distance_haze", haze)
 	var hour = facades.get_shader_parameter("hour") if facades else null
 	if _region:
-		_region.sync(_elapsed, wetness, night, 12.0 if hour == null else hour)
+		_region.sync(_elapsed, wetness, night, 12.0 if hour == null else hour, haze)
 	if stream:
 		stream.sync_streets(_elapsed, wetness, night)
 	street.set_shader_parameter("wetness", wetness)

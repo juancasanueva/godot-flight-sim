@@ -1,5 +1,7 @@
 shader_type spatial;
 
+#include "res://sky/horizon.gdshaderinc"
+
 // UV contains height above the local ground and building height, in metres.
 // Vertex color stores linear paint and a stable, per-building style selector.
 uniform float night = 0.0;
@@ -125,4 +127,5 @@ void fragment() {
 	NORMAL = normalize(NORMAL + (tangent*bend.x + up*bend.y) * curtain * spec * detail);
 	ROUGHNESS = mix(0.85, 0.22 - 0.12 * curtain + (blinds-0.5)*0.07*detail, spec);
 	METALLIC = spec * (0.23 + 0.41 * curtain);
+	haze_land(distance(world.xz, CAMERA_POSITION_WORLD.xz), ALBEDO, EMISSION, SPECULAR);
 }
