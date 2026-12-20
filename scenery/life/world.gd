@@ -1,6 +1,9 @@
 extends Node3D
 ## Presentation only: no obstacles, flight controls or mission state.
 const Models := preload("res://scenery/life/models.gd")
+const Wildfire := preload("res://scenery/life/wildfire.gd")
+var wildfires: Array[Wildfire] = []
+var _fire_time := 0.0
 var helicopters: Array[Node3D] = []
 var flocks: Array[MultiMeshInstance3D] = []
 var flights := Node3D.new()
@@ -54,6 +57,11 @@ func setup(game: Node3D) -> void:
 		flock.multimesh = birds
 		add_child(flock)
 		flocks.append(flock)
+	for site in Wildfire.SITES:
+		var fire := Wildfire.new()
+		add_child(fire)
+		fire.setup(game.bay, game.weather, site)
+		wildfires.append(fire)
 	set_quality(quality)
 	update(0)
 
@@ -75,9 +83,16 @@ func set_quality(index: int) -> void:
 	scene.weather.ocean.set_shader_parameter("quality", quality)
 	for flock in flocks:
 		flock.visibility_range_end = [650,1300,2200][quality]
+	for fire in wildfires:
+		fire.set_quality(quality)
 
 func update(dt: float) -> void:
 	elapsed += dt
+	# Photo mode freezes motion, not the photographer's weather and light controls.
+	if not scene.cinema.photo or scene.cinema.replay:
+		_fire_time = elapsed
+	for fire in wildfires:
+		fire.update(scene.weather, _fire_time)
 	_circuit(flights.get_child(0), Vector3(2600, 730, 2500), 4600, -2.35, 108)
 	_circuit(flights.get_child(1), Vector3(7900, 1380, 11200), 8100, -1.6, -142)
 	var hour: float = scene.weather.hour
