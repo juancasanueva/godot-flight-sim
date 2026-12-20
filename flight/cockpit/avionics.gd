@@ -108,9 +108,9 @@ func _route(game: Node) -> void:
 		guidance = "G%d" % (game.book.gate + 1)
 		for i in range(game.book.gate, gates.size()):
 			route.append(flat(gates[i]))
-	elif game.route in [6, 9] and not game.book.finished:
-		guidance = "SFO"
-		route.append(game.runway.THRESHOLD + game.runway.axis * 240)
+	elif game.runway.arrival and not game.book.finished:
+		guidance = game.runway.code
+		route.append(game.runway.threshold + game.runway.axis * 240)
 	elif game.route == game.RECOVERY and not game.deck.landed:
 		guidance = "CV"
 		route.append(flat(Deck.CENTER) + Vector2(game.deck.lane(Deck.AIM), Deck.AIM))
@@ -130,6 +130,10 @@ func _chart() -> void:
 	overlay.draw_line(project(-gate), project(gate), GOLD, 2, true)
 	var locations := {"GG": Vector2.ZERO, "SF": City.HOME, "SFO": Field.STRIPS[0][0],
 		"CV": flat(Deck.CENTER)}
+	for site in preload("res://scenery/airport/sites.gd").FIELDS:
+		locations[site.code] = site.strips[0][0]
+		for strip in site.strips:
+			overlay.draw_line(project(strip[0]), project(strip[1]), Color.WHITE, 2, true)
 	for name_tag in locations:
 		var point := project(locations[name_tag])
 		overlay.draw_circle(point, 2.5, CYAN)

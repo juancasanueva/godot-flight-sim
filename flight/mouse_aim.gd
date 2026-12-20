@@ -101,7 +101,7 @@ func steer(game: Node, manual: Vector3, throttle: float) -> Vector3:
 	# Both glide assists need a neutral stick. A fresh mouse movement
 	# takes control back, just as a deliberate keyboard input would.
 	var p: Vector3 = plane.position
-	var approach: bool = slow_down and (deck.nearby(p) or (p.z > 19000 and p.y < 240))
+	var approach: bool = slow_down and (deck.nearby(p) or (p.y < 240 and game.runway.near_field(p)))
 	if manual != Vector3.ZERO or approach or deck.restrained or deck.launching or deck.arresting or deck.landed:
 		deflection = Vector2.ZERO
 		direction = Vector3.ZERO

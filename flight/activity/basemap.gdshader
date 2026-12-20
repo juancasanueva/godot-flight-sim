@@ -23,5 +23,9 @@ void fragment() {
 	vec3 land = aerial * vec3(0.62,0.73,0.80) + vec3(0.02,0.045,0.06);
 	float missing = smoothstep(0.85,0.99,min(aerial.r,min(aerial.g,aerial.b)));
 	land = mix(land,vec3(0.21,0.30,0.29) + 0.12*smoothstep(0.0,300.0,metres),missing);
-	COLOR = vec4(mix(water,land,smoothstep(0.0,1.5,metres)),1.0);
+	// The wider airport page includes margins beyond the offline mosaic.
+	vec2 border = vec2(min(uv.x,1.0-uv.x),south ? 1.0-uv.y : uv.y);
+	float covered = smoothstep(-0.002, 0.002, min(border.x,border.y));
+	vec3 chart = mix(water,land,smoothstep(0.0,1.5,metres));
+	COLOR = vec4(mix(vec3(0.055,0.12,0.18),chart,covered),1.0);
 }

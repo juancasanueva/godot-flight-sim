@@ -215,8 +215,8 @@ func drive(camera: Camera3D, bay: Node3D, input: Vector3, fast: bool, dt: float)
 	var motion := camera.basis.x*input.x + Vector3.UP*input.y + camera.basis.z*input.z
 	var p := camera.position + motion.normalized()*(150.0 if fast else 24.0)*dt
 	if not bay.stream:
-		p.x = clampf(p.x,-9900,21000)
-		p.z = clampf(p.z,-16000,30000)
+		p.x = clampf(p.x,-9900,26500)
+		p.z = clampf(p.z,-16000,34900)
 	p.y = clampf(p.y,bay.height_at(p.x,p.z)+1.4,6500)
 	camera.position = p
 

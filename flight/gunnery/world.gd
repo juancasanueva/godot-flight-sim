@@ -41,7 +41,7 @@ static func trace(game: Node, a: Vector3, b: Vector3) -> Dictionary:
 		_box(hit, local_a, local_b, game.deck.island, Basis.IDENTITY, "metal")
 	if bounds.position.y <= Field.PAVEMENT and bounds.end.y >= Field.PAVEMENT and a.y != b.y:
 		var t := inverse_lerp(a.y, b.y, Field.PAVEMENT)
-		if Field.runway(a.lerp(b, t)) >= 0:
+		if Field.strip_index(a.lerp(b, t)) >= 0:
 			_record(hit, t, Vector3.UP, "concrete")
 	if not hit.is_empty():
 		hit.position = a.lerp(b, hit.fraction)

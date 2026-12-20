@@ -126,9 +126,13 @@ func _draw() -> void:
 			var prompt := "W   Accelerate      ↓   Lift off"
 			if game.runway.landed:
 				prompt = "LANDED    /    S   Brake" if plane.speed > 0 else "LANDED    /    W   Go again"
+			if game.runway.code != "SFO":
+				prompt = game.runway.code + "    /    " + prompt
 			label_at(Vector2(x,y-112),prompt,18,GOLD,true,true)
-		elif game.route in [6,9] and plane.position.y < 240:
+		elif game.runway.arrival and plane.position.y < 240:
 			var help := "Hold S   Assisted landing" if not game.runway.assist else "LANDING ASSIST    /    Steer to cancel"
+			if game.route >= game.REGIONAL:
+				help = game.runway.code + "    /    " + help
 			label_at(Vector2(x,y-112),help,18,GOLD,true,true)
 			var knots := roundi(game.runway.crosswind(game.presentation.wind)*1.94384)
 			if knots != 0:
@@ -161,9 +165,11 @@ func _draw() -> void:
 	if game.state == game.READY:
 		label_at(Vector2(size.x-pad-210,86),"Shift + F2    Benchmark",16,CLOUD)
 	var contact := "Water impact" if game.state == game.CRASH and game.impact.water else "Ground contact"
-	var titles := [game.STARTS[game.route][2],"","Flight paused",contact,"Flight area limit"]
+	var titles := [game.start_name(game.route),"","Flight paused",contact,"Flight area limit"]
 	var location := "SAN FRANCISCO    /    CUSTOM" if game.route == game.CUSTOM else "SAN FRANCISCO    /    %02d   —   %02d" % [game.route+1,game.CUSTOM]
-	if game.missions.id >= 0:
+	if game.route >= game.REGIONAL:
+		location = game.start_name(game.route).to_upper()
+	elif game.missions.id >= 0:
 		location = game.missions.board.TITLES[game.missions.id].to_upper()
 	label_at(Vector2(pad,y-155),location,17,GOLD,true)
 	label_at(Vector2(pad-3,y-78),titles[game.state],60,CLOUD,true)

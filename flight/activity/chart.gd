@@ -7,6 +7,8 @@ const Runway := preload("res://flight/runway.gd")
 const Book := preload("res://flight/activity/logbook.gd")
 const MAP := Rect2(36,102,951,766)
 const LAUNCH := Rect2(1022,804,538,62)
+const SWITCH := Rect2(1022,30,260,52)
+const PAGE_BUTTON := -3
 const NW := Vector2(-11000,-5400)
 const METERS := 40.0
 const GOLD := Color("ffc462")
@@ -21,6 +23,9 @@ const OFFSETS := [Vector2(7,-36),Vector2(-20,-26),Vector2(4,-37),Vector2(-32,14)
 const FLY_BUTTON := -2
 var surface := ColorRect.new()
 var selected := 0
+var regional := false
+var northwest := NW
+var metres := METERS
 var heading := 0.0
 var custom := Vector3.ZERO
 var starts: Array[Vector3] = []
@@ -37,10 +42,8 @@ func _ready() -> void:
 	mat.set_shader_parameter("peninsula",South)
 	mat.set_shader_parameter("north_height",Bay.RELIEF)
 	mat.set_shader_parameter("south_height",Bay.SOUTH)
-	var uv := (NW + Bay.ORIGIN)/Bay.SPAN
-	var extent := MAP.size * METERS/Bay.SPAN
-	mat.set_shader_parameter("bounds",Vector4(uv.x,uv.y,extent.x,extent.y))
 	surface.material = mat
+	_page(false)
 	surface.show_behind_parent = true
 	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(surface)
@@ -50,9 +53,23 @@ func _ready() -> void:
 	bold.variation_embolden = 0.88
 	hide()
 
+func _page(airports: bool) -> void:
+	regional = airports
+	northwest = Vector2(-17500,-4000) if regional else NW
+	metres = 52.0 if regional else METERS
+	var uv := (northwest + Bay.ORIGIN)/Bay.SPAN
+	var extent := MAP.size * metres/Bay.SPAN
+	surface.material.set_shader_parameter("bounds",Vector4(uv.x,uv.y,extent.x,extent.y))
+
+func _switch_page() -> void:
+	_page(not regional)
+	selected = get_parent().REGIONAL if regional else 0
+	hover = -1
+
 func open() -> void:
 	var game := get_parent()
 	selected = game.route
+	_page(selected >= game.REGIONAL)
 	starts.clear()
 	for i: int in game.CUSTOM:
 		var pos: Vector3 = game.STARTS[i][0]
@@ -71,7 +88,7 @@ func open() -> void:
 	queue_redraw()
 
 func project(point: Vector2) -> Vector2:
-	return MAP.position + (point-NW)/METERS
+	return MAP.position + (point-northwest)/metres
 
 func location(p: Vector3) -> Vector2:
 	return project(Vector2(p.x,p.z))
@@ -80,12 +97,27 @@ func pin(index: int) -> Vector2:
 	return location(starts[index])+OFFSETS[index]
 
 func row(i: int) -> Rect2:
+	if regional:
+		return Rect2(1022,145+i*59,538,54)
 	return Rect2(1022,141+i*32,538,31)
+
+func airport_pin(site: Dictionary) -> Rect2:
+	var center := project(site.strips[0][0]) - Vector2(0, 29)
+	return Rect2(center - Vector2(40,16), Vector2(80,32))
 
 func hit(p: Vector2) -> int:
 	var game := get_parent()
 	if LAUNCH.has_point(p):
 		return FLY_BUTTON
+	if SWITCH.has_point(p):
+		return PAGE_BUTTON
+	if regional:
+		for i in Runway.Sites.FIELDS.size():
+			if airport_pin(Runway.Sites.FIELDS[i]).has_point(p) or row(i*2).has_point(p):
+				return game.REGIONAL + i*2
+			if row(i*2+1).has_point(p):
+				return game.REGIONAL + i*2 + 1
+		return -1
 	for i: int in game.CUSTOM:
 		if row(i).has_point(p) or p.distance_to(pin(i)) <= 19:
 			return i
@@ -106,11 +138,13 @@ func handle(event: InputEvent) -> void:
 			if event.button_index == MOUSE_BUTTON_LEFT:
 				if hover == FLY_BUTTON:
 					launch()
+				elif hover == PAGE_BUTTON:
+					_switch_page()
 				elif hover >= 0:
 					selected = hover
 					if event.double_click:
 						launch()
-				elif MAP.has_point(p):
+				elif MAP.has_point(p) and not regional:
 					var world: Vector2 = NW + (p-MAP.position)*METERS
 					if world.x >= -9400 and world.x <= 20500:
 						selected = game.CUSTOM
@@ -122,10 +156,23 @@ func handle(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_ESCAPE,KEY_M: hide()
 			KEY_ENTER,KEY_SPACE: launch()
-			KEY_UP,KEY_DOWN: selected = wrapi(selected + (1 if event.keycode == KEY_DOWN else -1),0,game.CUSTOM)
-			KEY_LEFT,KEY_RIGHT: heading = wrapf(heading + (5 if event.keycode == KEY_RIGHT else -5),0,360)
-			KEY_0: selected = 9
-			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9: selected = event.keycode-KEY_1
+			KEY_TAB:
+				if not event.echo:
+					_switch_page()
+			KEY_UP,KEY_DOWN:
+				var step := 1 if event.keycode == KEY_DOWN else -1
+				if regional:
+					selected = wrapi(selected + step,game.REGIONAL,game.REGIONAL + Runway.Sites.FIELDS.size()*2)
+				else:
+					selected = wrapi(selected + step,0,game.CUSTOM)
+			KEY_LEFT,KEY_RIGHT:
+				if selected == game.CUSTOM:
+					heading = wrapf(heading + (5 if event.keycode == KEY_RIGHT else -5),0,360)
+				elif not event.echo:
+					_switch_page()
+			KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9:
+				_page(false)
+				selected = 9 if event.keycode == KEY_0 else event.keycode-KEY_1
 	queue_redraw()
 
 func launch() -> void:
@@ -146,27 +193,56 @@ func layout_map() -> void:
 	queue_redraw()
 
 func backdrop() -> void:
-	for i in range(-2,6):
+	for i in range(-2,8 if regional else 6):
 		var c := project(Vector2(i,i)*5000)
-		if c.x > MAP.position.x:
+		if c.x > MAP.position.x and c.x < MAP.end.x:
 			draw_line(Vector2(c.x,102),Vector2(c.x,868),Color(1,1,1,0.095))
-		if c.y > 102:
+		if c.y > 102 and c.y < 868:
 			draw_line(Vector2(36,c.y),Vector2(987,c.y),Color(1,1,1,0.095))
-	var edge := project(Vector2(20500,0)).x
+	var edge := project(Vector2(26500 if regional else 20500,0)).x
 	draw_rect(Rect2(edge,102,987-edge,766),Color(0.04,0.08,0.15,0.6))
-	draw_rect(Rect2(36,102,40,766),Color(0.04,0.08,0.15,0.6))
+	draw_rect(Rect2(36,102,project(Vector2(-9400,0)).x-36,766),Color(0.04,0.08,0.15,0.6))
 	draw_rect(MAP,Color(0.6,0.8,0.94,0.3),false,1)
 	label(Vector2(90,158),"M A R I N",16,WHITE,true)
 	label(Vector2(117,628),"P A C I F I C",15,MUTED,true)
-	label(Vector2(284,359),"SAN FRANCISCO",17,WHITE,true)
-	label(Vector2(679,377),"OAKLAND",15,WHITE,true)
-	label(Vector2(647,594),"S F    B A Y",15,WHITE,true)
-	label(Vector2(368,793),"SFO",18,WHITE,true)
+	if regional:
+		label(project(Vector2(2500,5300)),"SAN FRANCISCO",17,WHITE,true,true)
+		label(project(Vector2(15600,17200)),"S F    B A Y",15,WHITE,true,true)
+		label(project(Runway.THRESHOLD),"SFO",18,WHITE,true)
+	else:
+		label(Vector2(284,359),"SAN FRANCISCO",17,WHITE,true)
+		label(Vector2(679,377),"OAKLAND",15,WHITE,true)
+		label(Vector2(647,594),"S F    B A Y",15,WHITE,true)
+		label(Vector2(368,793),"SFO",18,WHITE,true)
 	draw_colored_polygon([Vector2(937,143),Vector2(929,169),Vector2(937,164),Vector2(945,169)],WHITE)
 	label(Vector2(937,135),"N",14,WHITE,true,true)
-	draw_line(Vector2(79,822),Vector2(204,822),WHITE,3)
+	draw_line(Vector2(79,822),Vector2(79+5000/metres,822),WHITE,3)
 	label(Vector2(79,811),"5 km",15)
-	label(Vector2(737,842),"USGS    /    USDA     •     AERIAL",13,MUTED,true)
+	label(Vector2(410 if regional else 737,842),"USGS    /    USDA     •     AERIAL",13,MUTED,true)
+
+func airports() -> void:
+	var first: int = get_parent().REGIONAL
+	for i in Runway.Sites.FIELDS.size():
+		var site: Dictionary = Runway.Sites.FIELDS[i]
+		var index := first + i*2
+		var active := selected in [index,index+1]
+		var box := airport_pin(site)
+		var tint := GOLD if active else TEAL
+		for strip in site.strips:
+			draw_line(project(strip[0]),project(strip[1]),tint,3,true)
+		draw_rect(box,INK)
+		draw_rect(box,tint,false,2)
+		label(box.get_center()+Vector2(0,6),site.code,17,tint,true,true)
+		for j in 2:
+			var chosen := selected == index+j
+			var slot := row(i*2+j)
+			var end := Runway.departure_end(site) if j == 0 else 0
+			var kind := "DEPART" if j == 0 else "APPROACH"
+			draw_rect(slot,Color("2a3945") if chosen or hover == index+j else Color("172838"))
+			var base := slot.position + Vector2(16,34)
+			label(base,site.code,17,GOLD if chosen else TEAL,true)
+			label(base + Vector2(88,0),site.title,20,GOLD if chosen else WHITE,chosen)
+			label(base + Vector2(325,0),kind + "   /   " + site.strips[0][3+end],16,GOLD if chosen else MUTED,true)
 
 func routes() -> void:
 	var game := get_parent()
@@ -205,7 +281,6 @@ func _draw() -> void:
 	if not visible:
 		return
 	var game := get_parent()
-	var book = game.book
 	var area := surface.get_rect()
 	draw_rect(Rect2(0,0,size.x,area.position.y),INK)
 	draw_rect(Rect2(0,area.end.y,size.x,size.y-area.end.y),INK)
@@ -215,12 +290,24 @@ func _draw() -> void:
 	for i in 3:
 		draw_line(Vector2(40+12*i,68),Vector2(54+12*i,40),GOLD,7,true)
 	label(Vector2(103,67),"Flight map",34,WHITE,true)
-	label(Vector2(320,64),"SAN FRANCISCO BAY     /     SELECT A ROUTE OR CLICK THE MAP",16,MUTED,true)
+	var hint := "SELECT AN AIRPORT OR APPROACH" if regional else "SELECT A ROUTE OR CLICK THE MAP"
+	label(Vector2(320,64),"SAN FRANCISCO BAY     /     " + hint,16,MUTED,true)
+	draw_rect(SWITCH,Color("355468") if hover == PAGE_BUTTON else Color("203447"))
+	label(SWITCH.get_center()+Vector2(0,6),"Tab   /   Routes" if regional else "Tab   /   Airports",19,TEAL,true,true)
 	label(Vector2(1414,63),game.settings.hints("M   /   ESC    Close"),17,TEAL,true)
 	backdrop()
-	routes()
-	label(Vector2(1024,126),"DEPARTURES",16,GOLD,true)
+	label(Vector2(1024,126),"REGIONAL AIRPORTS" if regional else "DEPARTURES",16,GOLD,true)
 	label(Vector2(1347,126),"↑  ↓    Select       Enter    Fly",16,MUTED)
+	if regional:
+		airports()
+	else:
+		routes()
+		departures()
+	footer()
+
+func departures() -> void:
+	var game := get_parent()
+	var book = game.book
 	for i: int in game.CUSTOM:
 		var box := row(i)
 		var chosen: bool = selected == i
@@ -241,6 +328,10 @@ func _draw() -> void:
 		if book.best.has(tag):
 			kind = ("BEST   %.1f s" if i >= 10 else "BEST   %d pts") % book.best[tag]
 		label(baseline+Vector2(386,0),kind,14,col,true)
+
+func footer() -> void:
+	var game := get_parent()
+	var book = game.book
 	draw_line(Vector2(1022,632),Vector2(1560,632),Color("3c5060"))
 	label(Vector2(1023,662),"CURRENT FLIGHT",15,TEAL,true)
 	var stats := "%.1f km    /    %02d:%02d    /    %d kt peak    /    %d ft high"
@@ -248,7 +339,7 @@ func _draw() -> void:
 	label(Vector2(1023,738),"COMPLETED ACTIVITIES",15,TEAL,true)
 	label(Vector2(1023,769),"%d flights    /    %.1f km    /    %d kt best" % [book.flights,book.total_m/1000,book.fastest*1.94384],18)
 	draw_rect(LAUNCH,Color("ffe1a1") if hover == FLY_BUTTON else GOLD)
-	var name_text: String = game.STARTS[selected][2]
+	var name_text: String = game.start_name(selected)
 	if selected == game.CUSTOM:
 		name_text = "Custom    %03d°    •    ←  →  Heading" % heading
 	label(Vector2(1045,844),"Fly    /    "+name_text,22,INK,true)

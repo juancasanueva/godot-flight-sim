@@ -74,7 +74,7 @@ func advance(plane: RefCounted, strip: RefCounted, dt: float) -> void:
 	peak = maxf(peak,plane.speed)
 	highest = maxf(highest,p.y)
 	assisted = assisted or strip.assist
-	if route in [6,9] and strip.landed:
+	if route in [6,9] and strip.landed and strip.code == "SFO":
 		var offset := Vector2(p.x,p.z) - CENTER
 		var axis := CENTER.direction_to(LINE)
 		var accuracy := absf(offset.cross(axis)) * 1.15

@@ -68,7 +68,7 @@ const DISPLAY := [
 ]
 const MAP := [
 	["M", "Flight map • 13–14 Carrier • 15 Range"],
-	["↑ / ↓   or   1–9, 0", "Select a departure"],
+	["Tab   •   ↑ / ↓", "Routes or airports • select a start"],
 	["Click pin / row", "Select  •  double-click to fly"],
 	["Click land / water", "Place a custom start"],
 	["← / →   or   wheel", "Adjust custom heading by 5°"],

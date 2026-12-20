@@ -314,6 +314,7 @@ click **Close**, to return to the previous view.
 | 0 | Start Rain at dusk, the SFO landing challenge |
 | O | Start a sightseeing circuit or switch between the two tours |
 | M | Flight map, carrier launches and approaches, records or custom starts |
+| Tab in flight map | Switch between the route list and regional airports |
 | K | Cycle graphics presets |
 | N | Toggle synthetic airport radio near SFO |
 | Left / Right or A / D | Bank and turn; F2 changes how release works |
@@ -359,6 +360,14 @@ The field also accepts gentle manual touchdowns. See [SFO](scenery/airport/READM
 undimmed map to place an airborne start. Adjust the heading with the wheel
 or left/right. Esc returns without restarting. The [activity guide](flight/activity/README.md)
 explains checkpoint tours, scoring and local records.
+
+**Regional airports:** Press **M**, then **Tab** to fly from Oakland (KOAK),
+NAS Alameda (KNGZ, reactivated for the game), Half Moon Bay (KHAF) or
+San Carlos (KSQL). Click an airport code for departure, or select a departure
+or approach with **↑ / ↓** and press **Enter**. Use **W + Down** to take off,
+or hold **S** from an approach start to land and brake. **R** retries the
+same start. The southern fields depart northward and approach from the north.
+All runways accept manual landings; only the SFO challenges award points.
 
 **Weapons practice:** Press **M** and double-click **15 · SF Bay range**.
 Every flight starts safe with the sight hidden. Press **Z** to cycle through

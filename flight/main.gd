@@ -26,6 +26,7 @@ const STARTS := [
 	[Vector3.ZERO,0.0,"Custom start"],
 ]
 const CUSTOM := RANGE + 1
+const REGIONAL := CUSTOM + 1
 const HOURS := [7.0, 12.0, 17.5, 23.0]
 var pad := preload("res://flight/pilot/controller.gd").new()
 var audio := preload("res://flight/pilot/soundscape.gd").new()
@@ -139,6 +140,16 @@ func _ready() -> void:
 		benchmark = Benchmark.new()
 		benchmark.begin(self,true)
 
+# Each field adds a departure/approach pair after the original route IDs.
+func _regional_site(index: int) -> int:
+	return floori((index - REGIONAL) / 2.0)
+
+func start_name(index: int) -> String:
+	if index < REGIONAL:
+		return STARTS[index][2]
+	var site: Dictionary = runway.Sites.FIELDS[_regional_site(index)]
+	return site.code + (" approach" if (index - REGIONAL) % 2 == 1 else " departure")
+
 func start(index: int, mode := READY, mission := -1) -> void:
 	panel.switches.reset(index == RANGE)
 	if cinema.replay:
@@ -166,6 +177,8 @@ func start(index: int, mode := READY, mission := -1) -> void:
 		deck.start(plane, index == RECOVERY)
 	elif index == CUSTOM:
 		plane.spawn(chart.custom,chart.heading)
+	elif index >= REGIONAL:
+		runway.start(plane, (index - REGIONAL) % 2 == 1, _regional_site(index))
 	elif index in [5,6,9]:
 		runway.start(plane,index != 5)
 	else:
@@ -173,7 +186,7 @@ func start(index: int, mode := READY, mission := -1) -> void:
 	carrier.advance(deck, plane.position, 0)
 	book.begin(plane,index)
 	effects.trim.pedals = 0.0
-	effects.trim.extension = 1.0 if index in [5,6,9,LAUNCH,RECOVERY] else 0.0
+	effects.trim.extension = 1.0 if runway.rolling or runway.arrival or index in [LAUNCH,RECOVERY] else 0.0
 	effects.vapor.clear()
 	instruments = false
 	sway = Vector2.ZERO
@@ -594,7 +607,7 @@ func _physics_process(dt: float) -> void:
 			p.y = bay.height_at(p.x, p.z)
 		var sea := not runway.hard_contact and p.y == 0.0
 		impact.ignite(p, plane.yaw, sea, wind.velocity, weather.night_amount)
-	elif p.y > 5800 or (not bay.stream and (p.x < -9900 or p.x > 21000 or p.z < -16000 or p.z > 30000)):
+	elif p.y > 5800 or (not bay.stream and (p.x < -9900 or p.x > 26500 or p.z < -16000 or p.z > 34900)):
 		state = LIMIT
 	if state == FLYING:
 		book.advance(plane,runway,dt)
@@ -650,7 +663,7 @@ func _process(dt: float) -> void:
 	move_camera(dt)
 	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo and not panel.switches.cold)
 	var inbound := subject.position.z > Deck.CENTER.z - 165 or subject.position.y < 40
-	effects.gear_down = (subject.position.z > 19000 and subject.position.y < 190) or (inbound and deck.nearby(subject.position))
+	effects.gear_down = (subject.position.y < 190 and runway.near_field(subject.position)) or (inbound and deck.nearby(subject.position))
 	effects.trim.on_deck = deck.on_deck(subject.position)
 	# The exposure already contains the integrated effect clocks and wake.
 	var visual_dt := 0.0 if cinema.replay else dt
