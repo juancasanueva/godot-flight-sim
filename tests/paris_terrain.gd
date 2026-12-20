@@ -60,6 +60,18 @@ func _run() -> void:
 		check(lights != null and lights.visible and lights.multimesh.instance_count > 10, "Street lighting")
 		check(traffic and traffic.material_override.get_shader_parameter("elapsed") == 15.5, "Replay clock")
 		check(city.facades.get_shader_parameter("wetness") == 0.75, "Wet pavement")
+
+	camera.position = Geo.world(2.295, 48.8565, 200)
+	key = Vector2i((Vector2(camera.position.x, camera.position.z) - Geo.BOUNDS.position) / (Geo.WIDTH / 4))
+	path = "Cell_%d_%d/Trees" % [key.x, key.y]
+	var count := 0
+	for frame in 500:
+		await process_frame
+		if city.has_node(path):
+			for batch in city.get_node(path).get_children():
+				count += batch.multimesh.instance_count
+			break
+	check(count > 500, "Dense canopy in the Champ de Mars cell")
 	camera.free()
 	city.free()
 	quit(int(failed))

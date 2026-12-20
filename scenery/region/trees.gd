@@ -83,8 +83,8 @@ func mount(parent: Node3D, stands: Array) -> void:
 
 func detail(parent: Node3D, distance: float) -> void:
 	var level := 0 if distance < 730 else (1 if distance < 1250 else 2)
+	var fraction := 1.0 - 0.60 * smoothstep(1250.0, 3400.0, distance)
 	for batch in parent.get_children():
-		var fraction := 1.0 - 0.75 * smoothstep(1250.0, 3400.0, distance)
 		batch.multimesh.visible_instance_count = ceili(batch.multimesh.instance_count * fraction)
 		var index: int = batch.get_meta("species") * 3 + level
 		if batch.multimesh.mesh != _meshes[index]:

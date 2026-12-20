@@ -118,15 +118,18 @@ func build(image: Image, height_at: Callable, key: Vector3i) -> Variant:
 		if cover == Cover.BLOCKED:
 			continue
 		var p := _point(index)
-		var density := 0.80 if cover == Cover.WOOD else (0.18 if cover == Cover.PARK else 0.0)
+		var density := 0.96 if cover == Cover.WOOD else (0.50 if cover == Cover.PARK else 0.0)
 		if image:
 			var pixel := p / (_side * _pitch) * Vector2(image.get_size())
 			var rgb := image.get_pixel(int(pixel.x), int(pixel.y))
 			if rgb.b > rgb.g and rgb.b > rgb.r + 0.05:
 				continue
-			if rgb.g > rgb.r + 0.03 and rgb.g > rgb.b + 0.06:
-				# Dark crowns carry stronger evidence than bright lawns.
-				density += 0.22 if rgb.g < 0.52 else 0.05
+			# Small JPEG previews mute the green of narrow park strips.
+			# Prefer dark crowns and leave more gaps on sunlit lawns.
+			if rgb.g > rgb.r + 0.01 and rgb.g > rgb.b + 0.035:
+				var vivid := rgb.g > rgb.r + 0.03 and rgb.g > rgb.b + 0.06
+				var crown := 0.60 if vivid else 0.35
+				density += crown if rgb.g < 0.52 else 0.24
 		# Late imagery may add trees; don't reroll the rest of the stand.
 		rng.seed = hash(seed_value + index)
 		if rng.randf() >= density:

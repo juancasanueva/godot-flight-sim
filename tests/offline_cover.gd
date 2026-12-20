@@ -24,7 +24,8 @@ func _initialize() -> void:
 		trees.detail(parent, 3000.0)
 		for batch in parent.get_children():
 			var visible: int = batch.multimesh.visible_instance_count
-			assert(visible > 0 and visible <= ceili(batch.multimesh.instance_count * .5))
+			assert(visible >= ceili(batch.multimesh.instance_count * .4)
+					and visible <= ceili(batch.multimesh.instance_count * .5))
 		trees.detail(parent, 300.0)
 		for batch in parent.get_children():
 			assert(batch.multimesh.visible_instance_count == batch.multimesh.instance_count)

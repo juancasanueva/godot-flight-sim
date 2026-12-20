@@ -68,7 +68,7 @@ func _initialize() -> void:
 	check(canopy.build(null, ground, KEY) == null, "No evidence, no trees")
 	var neighborhood = canopy.build(photo, ground, KEY)
 	var points := positions(neighborhood)
-	check(not points.is_empty(), "Neighborhood trees identified from imagery")
+	check(points.size() > 1024, "Dense trees on the green half of the photo")
 	for p in points:
 		check(p.x < SIZE / 2, "Ignore blue water in imagery")
 	check(neighborhood == canopy.build(photo, ground, KEY), "Cache rebuild reproduces exact buffers")
@@ -81,6 +81,21 @@ func _initialize() -> void:
 	check(MVT.new().decode(park, SIZE, parks.record, true), "Decode park")
 	var sparse := positions(parks.build(null, ground, KEY))
 	check(dense.size() > sparse.size() and sparse.size() > 0, "Forests denser than parks without photos")
+	check(sparse.size() > 1800 and dense.size() > 3700, "Substantial park and woodland cover")
+	photo.fill(Color8(130, 170, 104))
+	var lawn := positions(canopy.build(photo, ground, KEY))
+	check(lawn.size() > 800 and lawn.size() < sparse.size(), "Open green areas retain gaps")
+	var richer := positions(parks.build(photo, ground, KEY))
+	check(richer.size() > sparse.size(), "Green imagery enriches mapped parks")
+	var retained := {}
+	for p in richer:
+		retained[p] = true
+	for p in sparse:
+		check(retained.has(p), "Photo arrival must not relocate existing park trees")
+	photo.fill(Color8(95, 100, 89))
+	check(positions(canopy.build(photo, ground, KEY)).size() > 1000, "Muted aerial greens")
+	photo.fill(Color8(95, 95, 95))
+	check(canopy.build(photo, ground, KEY) == null, "No planting on neutral pavement")
 
 	photo.fill(GREEN)
 	for exclusion in [layer("building", ""), layer("water", "lake"), layer("aeroway", "runway")]:

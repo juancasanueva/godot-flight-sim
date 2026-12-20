@@ -27,6 +27,8 @@ custom model footprints. The north and south packs together hold 1,727,549
 building parts, not unique buildings. The permanent skyline covers 267
 districts. Nearby detail, vehicle routes and inferred vegetation use the
 same worker pipeline as New York. Traffic and tree locations are approximate.
+The park and woodland masks select candidate positions. Green aerial patches
+add trees even where the park outline is missing; exclusions take priority.
 
 The [landmark reserves](../landmarks/reserves.gd) exclude both surveyed
 parts of the Luxor obelisk and the slab across Notre-Dame's west façade.
