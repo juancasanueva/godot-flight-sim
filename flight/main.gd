@@ -391,7 +391,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			dragging = event.pressed
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if dragging or mouse_aim.accepts(self) else Input.MOUSE_MODE_VISIBLE
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and state != FLYING and not cinema.photo and not cinema.replay:
-			if hud.visible and hud.hangar_rect.has_point(event.position):
+			if hud.visible and hud.city_rect.has_point(event.position):
+				prepare_overlay()
+				get_tree().change_scene_to_file.call_deferred("res://flight/destinations/picker.tscn")
+			elif hud.visible and hud.hangar_rect.has_point(event.position):
 				_open_hangar()
 			elif hud.visible and hud.missions_rect.has_point(event.position):
 				missions.open()

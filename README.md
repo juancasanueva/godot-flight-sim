@@ -1,7 +1,7 @@
 # Bay Flight
 
 An offline-first San Francisco flight simulator built with Godot 4.8 Forward+.
-The starting view is live, not a prerender.
+Choose a city on the globe to open the live flight screen.
 
 ![Golden Gate at sunrise](docs/headlands.png)
 
@@ -21,6 +21,14 @@ aircraft, the carrier, weapons, range targets and scenery. Godot extracts
 the textures from the models on first import. You do not need Blender,
 the original downloads, a map account or a network connection to play.
 See the [model credits and rebuild instructions](models/README.md).
+
+On launch, drag the globe to rotate it and scroll to zoom. Click a marker
+or a city card to focus it, then click **Continue** or press **Enter**.
+San Francisco is the only destination so far. The picker works offline;
+its coastline geometry is adapted from Omarchy Elsewhen's `world.json`.
+Click **← Change city** under **Bay Flight** to return to the globe.
+If you're flying, press **Esc** first to pause. Leaving ends the current
+flight. The command-line benchmark skips the picker.
 
 Press **I** in flight for the [3D cockpit](flight/cockpit/README.md).
 For a guided start at SFO, press **Shift+6** and click **BATT**, **AVIO**,
