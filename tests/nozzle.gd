@@ -71,14 +71,19 @@ func check_jet(jet: Node3D, model: String) -> void:
 	plane.spawn(Vector3(0, 900, 0), 0)
 	var idle: float = effects.glow.get_shader_parameter("nozzle_scale")
 	var dry := 0.0
-	for power in [0.7, 1.0, 0.7]:
+	for power in [0.0, 0.7, 1.0, 0.7]:
 		plane.throttle = power
 		effects.update(plane, false, null, 0.0, false)
 		var aperture: float = effects.glow.get_shader_parameter("nozzle_scale")
+		var reheat := 1.0 if model != "Warthog" and power == 1.0 else 0.0
+		check(effects.shimmer.get_shader_parameter("afterburner") == reheat,
+			model + ": extended heat distortion tracks reheat, not dry thrust")
 		if model == "Warthog":
 			check(idle == 1.0 and aperture == idle, "Fixed turbofan outlet")
 			check(not effects.glow.get_shader_parameter("luminous") and effects.spill.light_energy == 0
 				and effects.shimmer.get_shader_parameter("thrust") > 0, "Heat haze without reheat")
+		elif power == 0.0:
+			check(aperture == idle, model + ": idle pose")
 		elif power == 1.0:
 			check(aperture > idle, model + ": full thrust opens the nozzle")
 		else:

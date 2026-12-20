@@ -59,7 +59,8 @@ func test() -> void:
 	var phase: float = glow.get_shader_parameter("airflow_time")
 	effects.update(plane, false, camera, 1.0, false)
 	check(wake.elapsed == age and effects.trim.mist.visible and
-		glow.get_shader_parameter("airflow_time") == phase, "Photo mode freezes airflow")
+		glow.get_shader_parameter("airflow_time") == phase and
+		effects.shimmer.get_shader_parameter("airflow_time") == phase, "Photo mode freezes airflow")
 	wake.clear()
 	check(wake.history.is_empty() and wake.elapsed == 0 and
 		wake.mesh.get_surface_count() == 0, "Replay reset")

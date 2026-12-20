@@ -494,7 +494,9 @@ hills and Pacific.
   Look for scheduled airliners, helicopters, sailboats and gulls. Wakes
   drift in the current. Reflections use simplified geometry, not a second
   render of the city. Water motion does not change the collision plane.
-  The chase camera reacts to speed and bank, with wind noise, exhaust shimmer and fading wingtip vapor.
+  The chase camera reacts to speed and bank, with wind noise and fading wingtip vapor.
+  Watch the background behind the engines from the side: above 70% throttle
+  the reheat wake lengthens and ripples more strongly. The A-10 has only dry exhaust shimmer.
 - The sky integrates single scattering through exponential molecular and aerosol
   density layers. Two moving cloud decks share a [weather system](sky/README.md) with sun shafts, rain and lightning. A second pass
   shows their tops from altitude. Look away from the low sun during rain

@@ -63,10 +63,14 @@ func _fit(body: MeshInstance3D, names: Array) -> void:
 		rims.append(rim)
 
 
+func reheat(power: float) -> float:
+	return 0.0 if fixed else smoothstep(.7, 1, power)
+
+
 func pose(power: float, glow: ShaderMaterial) -> void:
 	# Contract under dry thrust, then open into reheat. No elapsed time:
 	# a paused replay and the hangar can seek to the same aperture.
-	var scale := .93 - .17 * smoothstep(0, .7, power) + .24 * smoothstep(.7, 1, power)
+	var scale := .93 - .17 * smoothstep(0, .7, power) + .24 * reheat(power)
 	if fixed:
 		scale = 1.0
 	for rim in rims:

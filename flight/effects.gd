@@ -106,12 +106,14 @@ func _ready() -> void:
 
 	var distortion := MeshInstance3D.new()
 	var cone := CylinderMesh.new()
-	cone.top_radius = 1.37
+	# Bound the longest wake. The shader shortens it towards the rim at dry power.
+	cone.top_radius = 1.95
 	cone.bottom_radius = 0.43 * width
-	cone.height = 9.0
+	cone.height = 15.0
 	cone.cap_top = false
 	cone.cap_bottom = false
 	shimmer.shader = preload("res://flight/haze.gdshader")
+	shimmer.set_shader_parameter("outlet_aspect", shape.size.y / shape.size.x)
 	# Refract the background before compositing the translucent wake and glow.
 	shimmer.render_priority = -2
 	cone.material = shimmer
@@ -125,6 +127,7 @@ func _ready() -> void:
 		# the second under the first also hides both for hangar inspection.
 		var twin := plume.duplicate() as MeshInstance3D
 		twin.position = Vector3.RIGHT * (-2.0 * outlet.x)
+		twin.get_child(0).set_instance_shader_parameter("turbulence_phase", 37.0)
 		plume.add_child(twin)
 	# One short-range pool of reflected light, centered between twin
 	# plumes. In the rotated distortion mesh, +Y points down the wake.
@@ -163,6 +166,7 @@ func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night:
 	var heat := smoothstep(0.55, 1.0, power)
 	var flicker := 1.0 + .07 * sin(airflow_time * 32) + .05 * sin(airflow_time * 53)
 	shimmer.set_shader_parameter("thrust", (0.43 + power) * flicker)
+	shimmer.set_shader_parameter("afterburner", nozzles.reheat(power))
 	glow.set_shader_parameter("airflow_time", airflow_time)
 	glow.set_shader_parameter("heat", heat)
 	glow.set_shader_parameter("flicker", flicker)
