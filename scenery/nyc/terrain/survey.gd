@@ -4,8 +4,6 @@ extends RefCounted
 const Block := preload("res://scenery/nyc/terrain/block.gd")
 const Geo := preload("res://scenery/nyc/geo.gd")
 const MVT := Block.MVT
-const SIDE := Block.SIDE
-const GRID := SIDE / 64.0
 const SITES := [
 	[-74.04450, 40.68925, 56], [-74.01338, 40.71274, 39],
 	[-73.98566, 40.74844, 44], [-73.97537, 40.75162, 33],
@@ -24,9 +22,15 @@ var towers := PackedVector3Array()
 var buildings := PackedVector3Array()
 var roads := PackedVector2Array()
 var relief := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
-var cover := Block.Canopy.new(SIDE)
+var cover: Block.Canopy
+var _geo: GDScript
+var _landmarks: Array
+var _bridges: Array
+var _side: float
+var _grid: float
 var records: Array
 var water := PackedInt32Array()
+var rivers_only := false
 var lights := Image.create_empty(64, 64, false, Image.FORMAT_L8)
 var count := 0
 var _bins: Array[PackedInt32Array] = []
@@ -36,10 +40,19 @@ var _spans := []
 var _decks: Array[PackedVector2Array] = []
 
 
+func _init(geo: GDScript = Geo, landmarks := SITES, bridges := BRIDGES) -> void:
+	_geo = geo
+	_landmarks = landmarks
+	_bridges = bridges
+	_side = geo.WIDTH / 4.0
+	_grid = _side / 64.0
+	cover = Block.Canopy.new(_side)
+
+
 func _reserve_bridges(bounds: Rect2) -> void:
-	for span in BRIDGES:
-		var a := Geo.project(span[0], span[1])
-		var b := Geo.project(span[2], span[3])
+	for span in _bridges:
+		var a: Vector2 = _geo.project(span[0], span[1])
+		var b: Vector2 = _geo.project(span[2], span[3])
 		if not Rect2(a, Vector2.ZERO).expand(b).intersects(bounds):
 			continue
 		a -= tile.origin
@@ -57,21 +70,21 @@ func _reserve_bridges(bounds: Rect2) -> void:
 func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 	water.resize(64 * 64)
 	_bins.resize(Block.BINS * Block.BINS)
-	tile = Block.new(index)
-	var bounds := Rect2(tile.origin, Vector2.ONE * SIDE).grow(120.0)
+	tile = Block.new(index, _geo)
+	var bounds := Rect2(tile.origin, Vector2.ONE * _side).grow(120.0)
 	for zone in zones:
 		if zone.bounds.intersects(bounds):
 			_reserved.append(zone)
-	for site in SITES:
-		var p := Geo.project(site[0], site[1])
+	for site in _landmarks:
+		var p: Vector2 = _geo.project(site[0], site[1])
 		if bounds.has_point(p):
 			_sites.append([p - tile.origin, site[2]])
 	_reserve_bridges(bounds)
-	var key := Geo.TILES.position * 4 + index
+	var key: Vector2i = _geo.TILES.position * 4 + index
 	var path := dir.path_join("%d-%d." % [key.x, key.y])
 	var decoder := MVT.new()
 	var data := FileAccess.get_file_as_bytes(path + "pbf")
-	if data.is_empty() or not decoder.decode(data, SIDE, _collect, true) or not decoder.cover_valid:
+	if data.is_empty() or not decoder.decode(data, _side, _collect, true) or not decoder.cover_valid:
 		return false
 	var image := Image.new()
 	var bytes := FileAccess.get_file_as_bytes(path + "jpg")
@@ -116,7 +129,7 @@ func _collect(kind: int, path: PackedVector2Array, props: Dictionary) -> void:
 		cover.record(kind, path, {"layer": "building"})
 	else:
 		cover.record(kind, path, props)
-	if props.layer == "water":
+	if props.layer == "water" and (not rivers_only or props.get("class") == "river"):
 		_fill(path)
 	elif props.layer == "building" and path.size() <= 128:
 		_footprint(path, props)
@@ -159,8 +172,8 @@ func _footprint(path: PackedVector2Array, props: Dictionary) -> void:
 	var header := Vector3(ring.size(), height, base)
 	var skyline := height >= 40
 	var address := ~towers.size() if skyline else buildings.size()
-	var first := Block.bin_at(bounds.position)
-	var last := Block.bin_at(bounds.end)
+	var first := Block.bin_at(bounds.position, _side)
+	var last := Block.bin_at(bounds.end, _side)
 	for y in range(first.y, last.y + 1):
 		for x in range(first.x, last.x + 1):
 			_bins[y * Block.BINS + x].append(address)
@@ -191,9 +204,9 @@ func _street(path: PackedVector2Array, props: Dictionary) -> void:
 	roads.append_array(path)
 	var color := Color.WHITE * minf(width * 0.09, 1.0)
 	for i in range(1, path.size()):
-		var n := ceili(path[i-1].distance_to(path[i]) / (GRID * 0.5))
+		var n := ceili(path[i-1].distance_to(path[i]) / (_grid * 0.5))
 		for j in n:
-			var p := Vector2i((path[i-1].lerp(path[i], float(j) / n) / GRID).floor())
+			var p := Vector2i((path[i-1].lerp(path[i], float(j) / n) / _grid).floor())
 			if Rect2i(0,0,64,64).has_point(p):
 				lights.set_pixelv(p, color)
 
@@ -203,13 +216,13 @@ func _street(path: PackedVector2Array, props: Dictionary) -> void:
 func _fill(path: PackedVector2Array) -> void:
 	var signum := -1 if Geometry2D.is_polygon_clockwise(path) else 1
 	for y in 64:
-		var row := (y + 0.5) * GRID
+		var row := (y + 0.5) * _grid
 		var crossings := PackedFloat32Array()
 		for i in path.size():
 			var a := path[i-1]
 			var b := path[i]
 			if (a.y > row) != (b.y > row):
-				crossings.append(lerpf(a.x, b.x, inverse_lerp(a.y, b.y, row)) / GRID)
+				crossings.append(lerpf(a.x, b.x, inverse_lerp(a.y, b.y, row)) / _grid)
 		crossings.sort()
 		for i in range(0, crossings.size(), 2):
 			for x in range(maxi(0, roundi(crossings[i])), mini(64, roundi(crossings[i + 1]))):
@@ -226,7 +239,7 @@ func terrain(dem: Image) -> void:
 			var h := maxf(2.5, rgb.r8 * 256 + rgb.g8 - 32768 + rgb.b8 / 256.0)
 			if water[y * 64 + x] > 0:
 				h = -4
-			if liberty.distance_to((Vector2(x,y) + Vector2.ONE * 0.5) * GRID) < 48:
+			if _geo == Geo and liberty.distance_to((Vector2(x,y) + Vector2.ONE * 0.5) * _grid) < 48:
 				h = 2.5
 			var code := roundi((h + 16) * 16)
 			relief.set_pixelv(p, Color8(code >> 8, code & 255, 0, lights.get_pixelv(p).r8))

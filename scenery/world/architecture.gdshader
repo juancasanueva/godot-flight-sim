@@ -7,6 +7,7 @@ uniform float night = 0.0;
 uniform float hour = 12.0;
 uniform float wetness = 0.0;
 uniform bool avenues = false;
+uniform bool paris = false;
 
 // UV is in local metres. UV2 is constant across the whole footprint:
 // signed finish (pitched / flat or zero for streets), then exposed height.
@@ -87,7 +88,17 @@ vec3 flat_roof(vec2 p, float seed, float pixel) {
 	return mix(base, glass, opening * rooflight);
 }
 
+// Standing seams run down the zinc sheets. Match the top storey to
+// this finish so the dormers sit in a dark band above the stone cornice.
+vec3 zinc(vec2 p, float seed, float pixel) {
+	vec3 base = mix(vec3(0.095, 0.11, 0.14), vec3(0.31, 0.33, 0.37), seed);
+	float seam = smoothstep(0.42, 0.50, abs(fract(p.x / 0.65) - 0.5));
+	float ridge = 1.0 - smoothstep(0.1, 0.25 + pixel, abs(p.y));
+	return base * (1.0 + 0.26 * seam * (1.0 - smoothstep(0.04, 0.35, pixel)) + 0.18 * ridge);
+}
+
 void fragment() {
+	bool stone = paris && building.y >= 10.0 && building.y < 34.0;
 	float seed = abs(building.x);
 	vec2 footprint = fwidth(UV);
 	float pixel = max(footprint.x, footprint.y);
@@ -105,7 +116,7 @@ void fragment() {
 			dash *= step(5.5, radius) * step(mod(UV.y, 9.0), 3.2);
 			float center = 1.0 - smoothstep(0.06, 0.16, abs(x - 0.14));
 			float visibility = 1.0 - smoothstep(0.18, 1.5, pixel);
-			ALBEDO = mix(ALBEDO, vec3(0.89, 0.59, 0.09), center * visibility * step(4.0, radius));
+			ALBEDO = mix(ALBEDO, (paris ? vec3(0.8) : vec3(0.89, 0.59, 0.09)), center * visibility * step(4.0, radius));
 			ALBEDO = mix(ALBEDO, vec3(0.73, 0.74, 0.72), max(edge, dash) * visibility);
 		}
 		ALBEDO *= 1.0 - wetness * 0.35;
@@ -141,7 +152,10 @@ void fragment() {
 		}
 	} else if (horizontal > 0.5) {
 		vec3 finish;
-		if (building.x > 0.0) {
+		if (stone) {
+			finish = zinc(UV, seed, pixel);
+			ROUGHNESS = 0.56;
+		} else if (building.x > 0.0) {
 			finish = shingles(UV, seed, pixel);
 			// Tilt the lighting on either side of the ridge. Recover the roof's
 			// across-slope direction in view space, not relative to the camera.
@@ -160,14 +174,17 @@ void fragment() {
 		ALBEDO = finish * (1.0 + 0.3 * stains * (1.0 - smoothstep(2.0, 6.0, pixel)));
 	} else {
 		float height = building.y;
-		float office = smoothstep(17.0, 46.0, height);
+		float office = stone ? 0.0 : smoothstep(17.0, 46.0, height);
 		float curtain = smoothstep(0.32, 0.79, seed) * office;
 		float floors = max(1.0, round(height / mix(3.1, 3.8, office)));
 		vec2 pitch = vec2(mix(3.4, 2.3, office), height / floors);
+		if (stone) { pitch.x = 2.85; }
 		vec2 cells = UV / pitch;
 		vec2 inset = abs(fract(cells) - 0.5);
 		vec2 edge = mix(vec2(0.21 + 0.095 * seed, 0.27), vec2(0.39, 0.33), office);
 		edge = mix(edge, vec2(0.475, 0.43), curtain);
+		bool attic = stone && cells.y >= floors - 1.0;
+		if (stone) { edge = attic ? vec2(0.17, 0.24) : vec2(0.21, 0.35); }
 		// Once a row or column is subpixel, replace it with its average
 		// coverage rather than letting it flicker during motion.
 		vec2 keep = 1.0 - smoothstep(vec2(0.2), vec2(0.85), footprint / pitch);
@@ -180,6 +197,10 @@ void fragment() {
 		float tint = sample_cell(vec2(seed, 0.67));
 		vec3 paint = mix(vec3(0.32, 0.24, 0.19), COLOR.rgb * 1.13, tint);
 		paint = mix(paint, vec3(0.31, 0.34, 0.36), smoothstep(0.61, 0.86, seed));
+		if (stone) {
+			paint = mix(vec3(0.38, 0.31, 0.24), vec3(0.67, 0.60, 0.49), tint);
+			if (attic) { paint = zinc(UV, seed, pixel); }
+		}
 		paint *= 1.0 - 0.31 * keep.y * smoothstep(0.425, 0.48, inset.y);
 		vec3 glass = mix(vec3(0.043, 0.058, 0.078), vec3(0.065, 0.134, 0.19), curtain);
 		glass *= 1.0 + detail * (room - 0.5) * 0.93;
@@ -188,6 +209,16 @@ void fragment() {
 		float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		glass += vec3(0.08, 0.13, 0.18) * fresnel;
 		ALBEDO = mix(paint, glass, windows) * shade;
+		if (stone && !attic) {
+			// Continuous wrought-iron balconies at the piano nobile and
+			// below the attic. Filter the balusters at flight distances.
+			float storey = floor(cells.y);
+			if (storey == 2.0 || storey == floors - 2.0) {
+				float rail = 1.0 - smoothstep(0.015, 0.06, abs(fract(cells.y) - 0.32));
+				float bars = mix(0.27, step(0.73, fract(UV.x * 5.0)), 1.0 - smoothstep(0.02, 0.1, pixel));
+				ALBEDO *= 1.0 - 0.79 * max(rail, bars * step(fract(cells.y), 0.32)) * keep.y;
+			}
+		}
 		ROUGHNESS = mix(0.89, 0.26 - 0.12 * curtain, windows);
 		METALLIC = windows * (0.19 + 0.38 * curtain);
 

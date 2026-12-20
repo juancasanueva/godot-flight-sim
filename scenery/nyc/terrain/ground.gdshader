@@ -2,7 +2,7 @@ shader_type spatial;
 
 uniform sampler2D relief : filter_linear, repeat_disable;
 uniform sampler2D region : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D manhattan : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D core_photo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D micro : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
@@ -10,6 +10,9 @@ uniform float night = 0.0;
 uniform float wetness = 0.0;
 uniform vec2 origin;
 uniform vec2 span;
+uniform vec2 core_origin;
+uniform vec2 core_size;
+uniform vec2 tile_span;
 #include "res://sky/cover.gdshaderinc"
 
 varying vec3 world;
@@ -34,13 +37,13 @@ void fragment() {
 	vec2 dx = dFdx(UV) * 0.8;
 	vec2 dy = dFdy(UV) * 0.8;
 	vec3 aerial = textureGrad(region, UV, dx, dy).rgb;
-	// z16 Manhattan inset inside the z14 mosaic, feathered over 90 m.
-	vec2 inset = (UV * vec2(112.0, 96.0) - vec2(40.0, 24.0)) / vec2(24.0, 32.0);
-	vec2 edge = min(inset, 1.0 - inset) * vec2(24.0, 32.0);
+	// z16 city inset inside the z14 mosaic, feathered over 90 m.
+	vec2 inset = (UV * tile_span - core_origin) / core_size;
+	vec2 edge = min(inset, 1.0 - inset) * core_size;
 	float blend = smoothstep(0.0, 0.2, min(edge.x, edge.y));
 	if (blend > 0.0) {
-		vec2 ratio = vec2(112.0 / 24.0, 3.0);
-		aerial = mix(aerial, textureGrad(manhattan, inset, dx * ratio, dy * ratio).rgb, blend);
+		vec2 ratio = tile_span / core_size;
+		aerial = mix(aerial, textureGrad(core_photo, inset, dx * ratio, dy * ratio).rgb, blend);
 	}
 
 	vec3 grain = texture(micro, world.xz / 82.0).rgb - 0.5;

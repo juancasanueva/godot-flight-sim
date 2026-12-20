@@ -3,7 +3,6 @@ extends "res://scenery/world/vectors.gd"
 ## format and route batches as streamed tiles. No rendering calls here.
 
 const Heights := preload("res://scenery/nyc/terrain/heights.gd")
-const SIDE := Heights.STEP * 64.0
 const BINS := 16
 
 var cell: Vector2i
@@ -11,10 +10,10 @@ var origin: Vector2
 var stands: Variant
 
 
-func _init(index: Vector2i) -> void:
+func _init(index: Vector2i, geo: GDScript = Heights.Geo) -> void:
 	cell = index
-	origin = Heights.Geo.BOUNDS.position + Vector2(cell) * SIDE
-	_size = SIDE
+	_size = geo.WIDTH / 4.0
+	origin = geo.BOUNDS.position + Vector2(cell) * _size
 
 
 func build_tile(records: Array, heights: Heights) -> void:
@@ -47,7 +46,7 @@ func build_tile(records: Array, heights: Heights) -> void:
 			_road(roads[j - 1], roads[j], absf(header.y))
 		i = end + 1
 	if records.size() > 2 and not records[2].is_empty():
-		canopy = Canopy.new(SIDE)
+		canopy = Canopy.new(_size)
 		canopy._mask = records[2]
 		var preview := Image.new()
 		preview.load_jpg_from_buffer(records[3])
@@ -55,14 +54,14 @@ func build_tile(records: Array, heights: Heights) -> void:
 	finish()
 
 
-static func bin_at(point: Vector2) -> Vector2i:
-	return Vector2i(point * (BINS / SIDE)).clamp(Vector2i.ZERO, Vector2i.ONE * (BINS - 1))
+static func bin_at(point: Vector2, side: float) -> Vector2i:
+	return Vector2i(point * (BINS / side)).clamp(Vector2i.ZERO, Vector2i.ONE * (BINS - 1))
 
 
 # The same clipped rings and minimum-height offsets drive collision, even
 # before the resident low-rise meshes have been built after a replay cut.
 static func contact(records: Array, point: Vector2, height: float, start: Vector2, heights: Heights) -> bool:
-	var bin := bin_at(point)
+	var bin := bin_at(point, heights.step * 64.0)
 	var i := bin.y * BINS + bin.x
 	var offsets: PackedInt32Array = records[5]
 	for j in range(offsets[i], offsets[i + 1]):

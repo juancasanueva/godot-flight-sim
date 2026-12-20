@@ -7,6 +7,9 @@ const Cache := preload("res://scenery/world/cache.gd")
 const PLANET := "https://tiles.openfreemap.org/planet"
 const TERRARIUM := "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/%d/%d.png"
 const IMAGERY := "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/%d/%d/%d"
+const IGN := "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" + \
+	"&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg" + \
+	"&TILEMATRIX=%d&TILECOL=%d&TILEROW=%d"
 # Distinct cache addresses for photos at the same XYZ as geometry.
 const PHOTO := Vector3i(0, 0, 100)
 const MAX_ACTIVE := 3
@@ -17,6 +20,7 @@ const RETRY_MS := 30000
 const MAX_COOLDOWNS := 2 * (9 * 9 + 15 * 15) * 2
 
 var online := false
+var french_ortho := false
 var _cache := Cache.new()
 var _active := {}
 var _retry_at := {}
@@ -33,7 +37,7 @@ func request_tile(key: Vector3i) -> bool:
 	if _active.has(key) or now < _retry_at.get(key, 0):
 		return false
 	_retry_at.erase(key)
-	var data := _cache.read(key)
+	var data := _cache.read(_cache_key(key))
 	if not data.is_empty():
 		received.emit(key, data)
 		return true
@@ -54,8 +58,16 @@ func request_tile(key: Vector3i) -> bool:
 	return true
 
 
+# The same coordinate can be requested by different imagery providers.
+# Share elevation and vector tiles but never reuse a USGS photo as IGN.
+func _cache_key(key: Vector3i) -> Vector3i:
+	return key + PHOTO if french_ortho and key.z >= PHOTO.z else key
+
+
 func _tile_url(key: Vector3i) -> String:
 	if key.z >= PHOTO.z:
+		if french_ortho:
+			return IGN % [key.z - PHOTO.z, key.x, key.y]
 		return IMAGERY % [key.z - PHOTO.z, key.y, key.x]
 	if key.z == 12:
 		return TERRARIUM % [key.x, key.y]
@@ -107,7 +119,7 @@ func _complete(result: int, code: int, _headers: PackedStringArray, body: Packed
 			_template = ""
 		_fail(key)
 		return
-	_cache.store(key, body)
+	_cache.store(_cache_key(key), body)
 	_active.erase(key)
 	received.emit(key, body)
 
@@ -132,7 +144,7 @@ func _fail(key: Vector3i) -> void:
 
 
 func invalidate(key: Vector3i) -> void:
-	_cache.invalidate(key)
+	_cache.invalidate(_cache_key(key))
 	_cool_down(key)
 
 

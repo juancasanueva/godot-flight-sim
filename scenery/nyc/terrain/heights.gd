@@ -4,22 +4,24 @@ extends RefCounted
 
 const Geo := preload("res://scenery/nyc/geo.gd")
 const Airfields := preload("res://scenery/airport/airfield_ground.gd")
-const STEP := Geo.WIDTH / 256.0
-const SIZE := Geo.TILES.size * 256
-const FIRST := Geo.BOUNDS.position + Vector2.ONE * (STEP * 0.5)
-
 var image: Image
+var step: float
+var size: Vector2i
+var first: Vector2
 
 
-func _init(data: PackedByteArray, fields: Array) -> void:
-	image = Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8, data)
+func _init(data: PackedByteArray, fields: Array, geo: GDScript = Geo) -> void:
+	step = geo.WIDTH / 256.0
+	size = geo.TILES.size * 256
+	first = geo.BOUNDS.position + Vector2.ONE * (step * 0.5)
+	image = Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data)
 	for zone in Airfields.new(fields).zones:
-		var box := zone.bounds.grow(Airfields.BLEND + 2.0 * STEP)
-		var start := Vector2i(((box.position - FIRST) / STEP).floor()).max(Vector2i.ZERO)
-		var end := Vector2i(((box.end - FIRST) / STEP).ceil()).min(SIZE)
+		var box := zone.bounds.grow(Airfields.BLEND + 2.0 * step)
+		var start := Vector2i(((box.position - first) / step).floor()).max(Vector2i.ZERO)
+		var end := Vector2i(((box.end - first) / step).ceil()).min(size)
 		for y in range(start.y, end.y):
 			for x in range(start.x, end.x):
-				var weight := Airfields.influence(zone, FIRST + Vector2(x, y) * STEP, STEP)
+				var weight := Airfields.influence(zone, first + Vector2(x, y) * step, step)
 				if weight > 0.0:
 					var c := image.get_pixel(x, y)
 					var code := roundi(lerpf(c.r8 * 256 + c.g8, (Airfields.GRADE + 16) * 16, weight))
@@ -27,11 +29,11 @@ func _init(data: PackedByteArray, fields: Array) -> void:
 
 
 func sample(x: float, z: float) -> float:
-	var p := ((Vector2(x, z) - FIRST) / STEP).clamp(Vector2.ZERO, Vector2(SIZE - Vector2i.ONE))
+	var p := ((Vector2(x, z) - first) / step).clamp(Vector2.ZERO, Vector2(size - Vector2i.ONE))
 	var i := int(p.x)
 	var j := int(p.y)
-	var east := mini(i + 1, SIZE.x - 1)
-	var south := mini(j + 1, SIZE.y - 1)
+	var east := mini(i + 1, size.x - 1)
+	var south := mini(j + 1, size.y - 1)
 	var a := image.get_pixel(i, j).lerp(image.get_pixel(east, j), p.x - i)
 	var b := image.get_pixel(i, south).lerp(image.get_pixel(east, south), p.x - i)
 	var h := a.lerp(b, p.y - j)

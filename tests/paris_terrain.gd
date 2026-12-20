@@ -1,0 +1,59 @@
+extends SceneTree
+## Mount the shipped survey without a network or persistent world cache.
+
+const Geo := preload("res://scenery/paris/geo.gd")
+const City := preload("res://scenery/paris/terrain/city.gd")
+var failed := false
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		failed = true
+		push_error(message)
+
+
+func _run() -> void:
+	var city := City.new()
+	root.add_child(city)
+	check(not city.stream and city._survey.size() == 1024, "Full offline survey")
+	check(city.map_texture.get_size() == Vector2(Geo.TILES.size * 256), "Chart extent")
+	check(city.elevation.get_size() == city.map_texture.get_size(), "Wave texture alignment")
+	check(city.find_children("Skyline_*", "MeshInstance3D", false, false).size() > 50, "Persistent skyline")
+	check(city.contact(Geo.world(2.235086, 48.88901, 100)), "La Défense collision before streaming")
+	check(not city.contact(Geo.world(2.2945, 48.8583, 10)), "Eiffel Tower reserve")
+	for point in [Geo.project(2.2911, 48.8599), Geo.project(2.3097, 48.8637)]:
+		check(city.height_at(point.x, point.y) == 0.0, "Navigable Seine: %s" % point)
+	for point in [Geo.project(2.3461, 48.8556), Geo.project(2.3567, 48.8515)]:
+		check(city.height_at(point.x, point.y) > 0.0, "River island: %s" % point)
+	var summit := Geo.project(2.34306, 48.88670)
+	check(city.height_at(summit.x, summit.y) > 85.0, "Montmartre is not carved by fountains")
+	var louvre := Geo.project(2.33586, 48.86061)
+	check(city.height_at(louvre.x, louvre.y) > 10.0, "Louvre reflecting pools above river level")
+	var camera := Camera3D.new()
+	camera.position = Geo.world(2.295, 48.8738, 200)
+	root.add_child(camera)
+	var key := Vector2i((Vector2(camera.position.x, camera.position.z) - Geo.BOUNDS.position) / (Geo.WIDTH / 4))
+	var path := "Cell_%d_%d" % [key.x, key.y]
+	for frame in 500:
+		await process_frame
+		if city.has_node(path):
+			break
+	var block := city.get_node_or_null(path) as MeshInstance3D
+	check(block and block.mesh.get_surface_count() == 1, "Buildings and roads around the Arc")
+	if block:
+		var traffic := block.get_node_or_null("Traffic") as MultiMeshInstance3D
+		var lights := block.get_node_or_null("Streetlights") as MultiMeshInstance3D
+		check(block.has_node("Trees"), "Mapped canopy")
+		check(traffic != null and traffic.multimesh.instance_count > 500, "Champs-Élysées traffic")
+		city.set_traffic_time(15.5)
+		city.set_street_weather(0.75, 1.0)
+		check(lights != null and lights.visible and lights.multimesh.instance_count > 10, "Street lighting")
+		check(traffic and traffic.material_override.get_shader_parameter("elapsed") == 15.5, "Replay clock")
+		check(city.facades.get_shader_parameter("wetness") == 0.75, "Wet pavement")
+	camera.free()
+	city.free()
+	quit(int(failed))

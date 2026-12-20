@@ -8,7 +8,13 @@ const Block := preload("res://scenery/nyc/terrain/block.gd")
 const Trees := preload("res://scenery/region/trees.gd")
 
 var fields: Array = []
-var map_texture: Texture2D = preload("res://scenery/nyc/terrain/map.jpg")
+var map_texture: Texture2D
+var _geo: GDScript
+var _pack: String
+var _core: String
+var _inset: Rect2i
+var _bounds: Rect2
+var _side: float
 var elevation: Texture2D
 var _heights: Heights
 var _trees := Trees.new()
@@ -23,29 +29,43 @@ var _job: Block
 var _night := 0.0
 
 
+func _init(geo: GDScript = Geo, pack := "res://scenery/nyc/terrain/",
+		core := "manhattan.jpg", inset := Rect2i(40, 24, 24, 32)) -> void:
+	_geo = geo
+	_bounds = geo.BOUNDS
+	_side = geo.WIDTH / 4.0
+	_pack = pack
+	_core = core
+	_inset = inset
+	map_texture = load(pack + "map.jpg")
+
+
 func _ready() -> void:
-	var data := load("res://scenery/nyc/terrain/blocks.res")
+	var data := load(_pack + "blocks.res")
 	_survey = data.get_meta("cells")
-	_heights = Heights.new(data.get_meta("terrain"), fields)
+	_heights = Heights.new(data.get_meta("terrain"), fields, _geo)
 	elevation = ImageTexture.create_from_image(_heights.image)
 	peninsula = ground
 	ground.shader = preload("res://scenery/nyc/terrain/ground.gdshader")
 	ground.set_shader_parameter("relief", elevation)
-	ground.set_shader_parameter("region", preload("res://scenery/nyc/terrain/region.jpg"))
-	ground.set_shader_parameter("manhattan", preload("res://scenery/nyc/terrain/manhattan.jpg"))
+	ground.set_shader_parameter("region", load(_pack + "region.jpg"))
+	ground.set_shader_parameter("core_photo", load(_pack + _core))
+	ground.set_shader_parameter("core_origin", Vector2(_inset.position))
+	ground.set_shader_parameter("core_size", Vector2(_inset.size))
+	ground.set_shader_parameter("tile_span", Vector2(_geo.TILES.size * 16))
 	ground.set_shader_parameter("micro", preload("res://scenery/terrain/micro.png"))
-	ground.set_shader_parameter("origin", Geo.BOUNDS.position)
-	ground.set_shader_parameter("span", Geo.BOUNDS.size)
+	ground.set_shader_parameter("origin", _bounds.position)
+	ground.set_shader_parameter("span", _bounds.size)
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2.ONE * Geo.WIDTH
+	mesh.size = Vector2.ONE * _geo.WIDTH
 	mesh.subdivide_width = 255
 	mesh.subdivide_depth = 255
 	mesh.material = ground
-	for y in Geo.TILES.size.y:
-		for x in Geo.TILES.size.x:
+	for y in _geo.TILES.size.y:
+		for x in _geo.TILES.size.x:
 			var patch := MeshInstance3D.new()
 			patch.mesh = mesh
-			var center := Geo.BOUNDS.position + (Vector2(x,y) + Vector2.ONE * 0.5) * Geo.WIDTH
+			var center: Vector2 = _bounds.position + (Vector2(x,y) + Vector2.ONE * 0.5) * _geo.WIDTH
 			patch.position = Vector3(center.x, 0, center.y)
 			patch.extra_cull_margin = 250.0
 			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -55,7 +75,7 @@ func _ready() -> void:
 	facades.shader = preload("res://scenery/world/architecture.gdshader")
 	facades.set_shader_parameter("avenues", true)
 	street = facades
-	var skyline: Dictionary = load("res://scenery/nyc/terrain/towers.res").get_meta("meshes")
+	var skyline: Dictionary = load(_pack + "towers.res").get_meta("meshes")
 	for key in skyline:
 		var towers := _instance(key, skyline[key])
 		towers.name = "Skyline_%d_%d" % [key.x, key.y]
@@ -65,7 +85,7 @@ func _ready() -> void:
 
 func _instance(key: Vector2i, mesh: Mesh) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
-	var p := Geo.BOUNDS.position + Vector2(key) * Block.SIDE
+	var p := _bounds.position + Vector2(key) * _side
 	node.position = Vector3(p.x, 0, p.y)
 	node.mesh = mesh
 	node.material_override = facades
@@ -74,7 +94,7 @@ func _instance(key: Vector2i, mesh: Mesh) -> MeshInstance3D:
 
 
 func height_at(x: float, z: float) -> float:
-	if Geo.BOUNDS.has_point(Vector2(x, z)):
+	if _bounds.has_point(Vector2(x, z)):
 		return _heights.sample(x, z)
 	return stream.height_at(x, z) if stream else 0.0
 
@@ -84,7 +104,7 @@ func set_world_mode(mode: int) -> void:
 		stream.free()
 		stream = null
 	if mode != 0 and not stream:
-		stream = Stream.new(Geo.BOUNDS.position, Geo.WIDTH, _heights.sample, mode == 2, Geo.TILES)
+		stream = Stream.new(_bounds.position, _geo.WIDTH, _heights.sample, mode == 2, _geo.TILES)
 		stream.trees = _trees
 		add_child(stream)
 
@@ -117,7 +137,7 @@ func _process(_delta: float) -> void:
 			_mount(_job)
 		_job = null
 	if not _queue.is_empty():
-		_job = Block.new(_queue.pop_front())
+		_job = Block.new(_queue.pop_front(), _geo)
 		_task = WorkerThreadPool.add_task(_job.build_tile.bind(_survey[_job.cell], _heights))
 
 
@@ -132,10 +152,10 @@ func _plan(camera: Vector3, reach: float) -> void:
 	_radius = reach
 	_wanted.clear()
 	_queue.clear()
-	var p := Vector2(camera.x, camera.z) - Geo.BOUNDS.position
+	var p := Vector2(camera.x, camera.z) - _bounds.position
 	for cell in _survey:
-		var start := Vector2(cell) * Block.SIDE
-		var nearest := p.clamp(start, start + Vector2.ONE * Block.SIDE)
+		var start := Vector2(cell) * _side
+		var nearest := p.clamp(start, start + Vector2.ONE * _side)
 		var distance := Vector2(p.distance_to(nearest), camera.y).length()
 		if distance <= reach:
 			_wanted[cell] = distance
@@ -179,9 +199,9 @@ func _cell_detail(cell: Vector2i) -> void:
 
 
 func contact(p: Vector3) -> bool:
-	var offset := Vector2(p.x, p.z) - Geo.BOUNDS.position
-	var cell := Vector2i((offset / Block.SIDE).floor())
+	var offset := Vector2(p.x, p.z) - _bounds.position
+	var cell := Vector2i((offset / _side).floor())
 	if p.y > 650.0 or not _survey.has(cell):
 		return false
-	var start := Vector2(cell) * Block.SIDE
-	return Block.contact(_survey[cell], offset - start, p.y, Geo.BOUNDS.position + start, _heights)
+	var start := Vector2(cell) * _side
+	return Block.contact(_survey[cell], offset - start, p.y, _bounds.position + start, _heights)
