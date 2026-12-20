@@ -9,8 +9,8 @@ func _initialize() -> void:
 		printerr("Expected -- <tile directory>")
 		quit(2)
 		return
-	var area := stitch(Rect2i(8284, 5620, 32, 32), "jpg")
-	var core := stitch(Rect2i(33180, 22532, 32, 24), "core")
+	var area := stitch(Rect2i(8284, 5620, 32, 32), "jpg", "IGN")
+	var core := stitch(Rect2i(33180, 22532, 32, 24), "core", "IGN")
 	if not area or not core:
 		quit(1)
 		return

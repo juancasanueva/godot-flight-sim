@@ -21,7 +21,7 @@ func _initialize() -> void:
 	quit(result)
 
 
-func stitch(bounds: Rect2i, suffix: String) -> Image:
+func stitch(bounds: Rect2i, suffix: String, provider := "USGS") -> Image:
 	var dir := OS.get_cmdline_user_args()[0]
 	var result := Image.create_empty(bounds.size.x * 256, bounds.size.y * 256, false, Image.FORMAT_RGB8)
 	for y in range(bounds.position.y, bounds.end.y):
@@ -30,11 +30,11 @@ func stitch(bounds: Rect2i, suffix: String) -> Image:
 			var tile := Image.new()
 			var data := FileAccess.get_file_as_bytes(path)
 			if data.is_empty():
-				printerr("Missing aerial tile: ", path)
+				printerr("Missing %s tile: " % provider, path)
 				return null
 			var err := tile.load_png_from_buffer(data) if data[0] == 137 else tile.load_jpg_from_buffer(data)
 			if err != OK or tile.get_size() != Vector2i(256, 256):
-				printerr("Invalid aerial tile: ", path)
+				printerr("Invalid %s tile: " % provider, path)
 				return null
 			# The National Map returns transparent PNGs offshore. Avoid black rectangles on charts.
 			if tile.detect_alpha() != Image.ALPHA_NONE:
