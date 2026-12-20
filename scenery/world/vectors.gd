@@ -50,6 +50,11 @@ func build(data: PackedByteArray, size: float, height_at: Callable) -> bool:
 		return false
 	if not decoder.cover_valid:
 		canopy = null
+	finish()
+	return true
+
+
+func finish() -> void:
 	if not _vertices.is_empty():
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = _vertices
@@ -58,7 +63,6 @@ func build(data: PackedByteArray, size: float, height_at: Callable) -> bool:
 		arrays[Mesh.ARRAY_TEX_UV] = _uv
 		arrays[Mesh.ARRAY_TEX_UV2] = _styles
 		arrays[Mesh.ARRAY_INDEX] = _indices
-	return true
 
 
 func _path(kind: int, path: PackedVector2Array, props: Dictionary) -> void:

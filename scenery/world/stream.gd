@@ -1,5 +1,5 @@
 extends Node3D
-## A small moving window in the Bay's fixed-scale Mercator projection.
+## A moving window around a bundled region in fixed-scale Mercator.
 ## Keys are XYZ tile addresses, stored as Vector3i(column, row, zoom).
 
 const Terrain := preload("res://scenery/world/terrain.gd")
@@ -33,6 +33,7 @@ var _ready_bytes := {}
 var _pages := {}
 var _next_lighting := 0
 var _material := ShaderMaterial.new()
+var _local_tiles: Rect2i
 var _origin: Vector2
 var _width: float
 var _regional: Callable
@@ -111,7 +112,8 @@ class Build:
 				stands = canopy.build(preview, sample, key)
 
 
-func _init(origin: Vector2, width: float, regional: Callable, online: bool) -> void:
+func _init(origin: Vector2, width: float, regional: Callable, online: bool, local_tiles := BAY) -> void:
+	_local_tiles = local_tiles
 	_origin = origin
 	_width = width
 	_regional = regional
@@ -130,13 +132,13 @@ func _exit_tree() -> void:
 func key_at(p: Vector3, zoom: int) -> Vector3i:
 	var scale := 4 if zoom == DETAIL else 1
 	var cell := Vector2i(((Vector2(p.x,p.z) - _origin) / (_width / scale)).floor())
-	cell += BAY.position * scale
+	cell += _local_tiles.position * scale
 	return Vector3i(cell.x, cell.y, zoom)
 
 
 func _corner(key: Vector3i) -> Vector2:
 	var scale := 4 if key.z == DETAIL else 1
-	return _origin + Vector2(Vector2i(key.x,key.y) - BAY.position * scale) * (_width / scale)
+	return _origin + Vector2(Vector2i(key.x,key.y) - _local_tiles.position * scale) * (_width / scale)
 
 
 func _parent(key: Vector3i) -> Vector3i:
@@ -144,12 +146,12 @@ func _parent(key: Vector3i) -> Vector3i:
 
 
 func _local(key: Vector3i) -> bool:
-	return BAY.has_point(Vector2i(key.x, key.y))
+	return _local_tiles.has_point(Vector2i(key.x, key.y))
 
 
 func covered(p: Vector3) -> bool:
 	var key := key_at(p, DEM)
-	return _local(key) or _terrain.has(key) or Airfields.extension(Vector2(p.x, p.z))
+	return _local(key) or _terrain.has(key) or (_local_tiles == BAY and Airfields.extension(Vector2(p.x, p.z)))
 
 
 func has_terrain(p: Vector3) -> bool:
@@ -157,7 +159,7 @@ func has_terrain(p: Vector3) -> bool:
 
 
 func _approach(key: Vector3i) -> bool:
-	if key.y != BAY.end.y * (4 if key.z == DETAIL else 1):
+	if _local_tiles != BAY or key.y != BAY.end.y * (4 if key.z == DETAIL else 1):
 		return false
 	var size := _width / (4 if key.z == DETAIL else 1)
 	var tile := Rect2(_corner(key), Vector2.ONE * size)

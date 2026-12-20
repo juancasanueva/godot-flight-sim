@@ -6,6 +6,7 @@ render_mode cull_disabled;
 uniform float night = 0.0;
 uniform float hour = 12.0;
 uniform float wetness = 0.0;
+uniform bool avenues = false;
 
 // UV is in local metres. UV2 is constant across the whole footprint:
 // signed finish (pitched / flat or zero for streets), then exposed height.
@@ -88,6 +89,18 @@ void fragment() {
 	if (seed == 0.0) {
 		float wear = mottling(UV / 4.0) * (1.0 - smoothstep(1.5, 6.0, pixel));
 		ALBEDO = COLOR.rgb * vec3(0.52, 0.54, 0.58) * (1.0 + 0.22 * wear);
+		// New York's local road survey uses signed across/along coordinates.
+		// Fade markings before they become subpixel on high-altitude passes.
+		if (avenues && radius >= 3.0) {
+			float x = abs(UV.x);
+			float edge = 1.0 - smoothstep(0.06, 0.17, abs(radius - x - 0.45));
+			float dash = 1.0 - smoothstep(0.06, 0.17, abs(x - 3.2));
+			dash *= step(5.5, radius) * step(mod(UV.y, 9.0), 3.2);
+			float center = 1.0 - smoothstep(0.06, 0.16, abs(x - 0.14));
+			float visibility = 1.0 - smoothstep(0.18, 1.5, pixel);
+			ALBEDO = mix(ALBEDO, vec3(0.89, 0.59, 0.09), center * visibility * step(4.0, radius));
+			ALBEDO = mix(ALBEDO, vec3(0.73, 0.74, 0.72), max(edge, dash) * visibility);
+		}
 		ALBEDO *= 1.0 - wetness * 0.35;
 		ROUGHNESS = mix(0.89, 0.23 + wear * 0.15, wetness);
 		if (night > 0.0 && radius >= 2.0) {
@@ -175,6 +188,16 @@ void fragment() {
 		float occupied = mix(0.47 - 0.23 * late, 0.66 - 0.53 * late, office);
 		float lit = smoothstep(0.97 - occupied, 1.03 - occupied, room);
 		vec3 light = mix(vec3(1.4, 0.68, 0.24), vec3(0.73, 1.04, 1.35), office);
-		EMISSION = light * mix(occupied * 0.6, lit, detail) * windows * night * (0.34 + 0.54 * office);
+		float average = occupied * 0.6;
+		if (avenues && office > 0.0 && night > 0.0) {
+			// A Manhattan skyline stays legible beyond individual window range.
+			// Keep groups of occupied floors until even those become subpixel.
+			float band = sample_cell(vec2(seed * 43.0, floor(cells.y / 3.0)));
+			float district = smoothstep(0.18, 0.88, tint);
+			float strip = 1.0 - smoothstep(0.62, 1.9, footprint.y / pitch.y);
+			average *= mix(1.0, (0.08 + 0.82 * district) * mix(1.0, 0.15 + band * 1.8, strip), office);
+			light = mix(light, vec3(1.25, 0.81, 0.39), office * seed);
+		}
+		EMISSION = light * mix(average, lit, detail) * windows * night * (0.34 + 0.54 * office);
 	}
 }
