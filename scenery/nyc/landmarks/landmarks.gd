@@ -80,7 +80,7 @@ func set_night(on: bool) -> void:
 
 
 static func _cars_per_lane(data: Dictionary) -> int:
-	return int(data.profile[6] / 65.0)
+	return int(data.profile[6] / 38.0)
 
 
 static func _deck(profile: Array, x: float) -> float:

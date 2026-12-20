@@ -172,6 +172,7 @@ func _cell_detail(cell: Vector2i) -> void:
 	var distance: float = _wanted[cell]
 	tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if distance < 1800 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_resident[cell][1].set_distance_scale(distance_scale)
+	_resident[cell][1].set_traffic_distance(distance)
 	var grove := tile.get_node_or_null("Trees")
 	if grove:
 		_trees.detail(grove, distance)

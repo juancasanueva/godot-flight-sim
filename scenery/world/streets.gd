@@ -25,6 +25,14 @@ var _fleet: MultiMeshInstance3D
 var _paint: ShaderMaterial
 var _glow: ShaderMaterial
 
+var _car_limit: int
+var _spacing: Vector2
+
+
+func _init(car_limit := MAX_CARS, spacing := Vector2(48, 78)) -> void:
+	_car_limit = car_limit
+	_spacing = spacing
+
 
 func begin_path() -> void:
 	_finish_route()
@@ -46,7 +54,7 @@ func record(p: Vector2, q: Vector2, radius: float, hp: float, hq: float) -> void
 		_lamps.append(Vector3(point.x, lerpf(hp, hq, offset / length) + 6.0, point.y))
 	_distance += length
 
-	if radius < 2.5 or _cars.size() >= MAX_CARS:
+	if radius < 2.5 or _cars.size() >= _car_limit:
 		return
 	var start := Vector3(p.x, hp + 0.05, p.y)
 	# A path may leave the clipped tile and return elsewhere. Never connect
@@ -76,7 +84,7 @@ func _finish_route() -> void:
 	if _path.is_empty():
 		return
 	var length := _lengths[-1]
-	if length >= 40.0 and _cars.size() < MAX_CARS:
+	if length >= 40.0 and _cars.size() < _car_limit:
 		# The motorway shader samples at constant speed. Resample by metres,
 		# not by vertex index (the source may have very uneven spacing).
 		var row := _rows.size() / SAMPLES
@@ -92,13 +100,13 @@ func _finish_route() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(_path[0])
 		var speed := 23.0 if _radius >= 6.0 else (14.0 if _radius >= 4.0 else 9.0)
-		var count := maxi(1, floori(length / (48.0 if _radius >= 4.0 else 78.0)))
+		var count := maxi(1, floori(length / (_spacing.x if _radius >= 4.0 else _spacing.y)))
 		for direction: float in [1.0, -1.0]:
 			var rate := direction * speed * rng.randf_range(0.85, 1.05) / length
 			var lane := direction * minf(1.7, _radius * 0.5)
 			var phase := rng.randf()
 			for i in count:
-				if _cars.size() < MAX_CARS:
+				if _cars.size() < _car_limit:
 					_cars.append(Color(row, (phase + i) / count, rate, lane))
 	_path.clear()
 	_lengths.clear()
@@ -121,6 +129,14 @@ func mount(tile: Node3D, distance_scale := 1.0) -> void:
 func set_distance_scale(scale: float) -> void:
 	if _fleet:
 		_fleet.visibility_range_end = 4000.0 * scale
+
+
+func set_traffic_distance(distance: float) -> void:
+	if not _fleet:
+		return
+	var cars := _fleet.multimesh
+	var far_count := mini(cars.instance_count, MAX_CARS)
+	cars.visible_instance_count = roundi(lerpf(cars.instance_count, far_count, smoothstep(1000, 3400, distance)))
 
 
 func _batch(tile: Node3D, label: String, mesh: Mesh, count: int, material: ShaderMaterial) -> MultiMeshInstance3D:
@@ -163,6 +179,16 @@ func _mount_traffic(tile: Node3D) -> void:
 	_paint.set_shader_parameter("routes", ImageTexture.create_from_image(atlas))
 	_fleet = _batch(tile, "Traffic", _car, _cars.size(), _paint)
 	_fleet.custom_aabb = _bounds.grow(5.0)
+	if _cars.size() > MAX_CARS:
+		# A shorter visible prefix at distance must still cover the whole
+		# district, not just the first few streets in source order.
+		var rng := RandomNumberGenerator.new()
+		rng.seed = _cars.size()
+		for i in range(_cars.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp := _cars[i]
+			_cars[i] = _cars[j]
+			_cars[j] = tmp
 	for i in _cars.size():
 		var lane := _cars[i]
 		lane.r = (lane.r + 0.5) / rows

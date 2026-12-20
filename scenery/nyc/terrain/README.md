@@ -25,13 +25,17 @@ Accessed 2026-12-20. XYZ ranges are inclusive.
 
 The compiler clips building parts to tile boundaries and reserves custom
 landmarks, bridge decks and [airport grading zones](../airports/sites.gd).
-It stores 1,540,374 parts, not that many unique buildings. Heights and base
+It stores 1,540,309 parts, not that many unique buildings. Bridge reserves
+exclude intersecting footprints from the skyline, local meshes and collision
+index, including parts whose centres lie outside the decks. Heights and base
 offsets come from the vector tiles; unknown heights default to 8 m. The
 432 Park Avenue collision test uses the same indexed paths as the renderer.
 Parts 40 m or taller are also baked as permanent skyline meshes. Near the
 camera one worker builds lower blocks, roads, route samples and trees;
 only the main thread uploads them. A sudden view change can briefly expose
 the underlying imagery. Car paths are decorative, not a lane-level simulation.
+Near the camera each district allows up to 1,536 vehicles with 38 m and
+51 m target spacing. Distant districts thin to 192 cars by 3.4 km.
 Generic crossings use approximate deck elevations.
 
 The relief raster packs sixteenths of a metre above −16 m into RG, airport

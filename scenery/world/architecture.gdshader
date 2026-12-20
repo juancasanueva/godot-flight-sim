@@ -16,6 +16,13 @@ varying flat float side;
 varying flat float radius;
 
 void vertex() {
+	if (avenues && UV2.x != 0.0) {
+		// NYC building parts can share a face but have different finishes.
+		// Give each footprint a stable depth priority along the eye ray.
+		// The batches are unscaled; moving along the ray keeps edges aligned.
+		vec3 eye = transpose(mat3(MODELVIEW_MATRIX)) * (-MODELVIEW_MATRIX[3].xyz);
+		VERTEX += (eye - VERTEX) * (0.00005 * abs(UV2.x));
+	}
 	building = UV2;
 	horizontal = NORMAL.y;
 	side = dot(NORMAL.xz, vec2(17.0, 29.0));

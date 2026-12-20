@@ -33,7 +33,8 @@ func build_tile(records: Array, heights: Heights) -> void:
 			ring.append(Vector2(p.x, p.y))
 			i += 1
 		_building(ring, {"render_height": header.y, "render_min_height": header.z})
-	streets = Streets.new()
+	# Match SF's freeway and city headways without raising the online tile budget.
+	streets = Streets.new(1536, Vector2(38, 51))
 	var deck := func(x: float, z: float) -> float: return maxf(5.5, sample.call(x, z))
 	i = 0
 	while i < roads.size():

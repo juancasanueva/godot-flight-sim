@@ -53,7 +53,7 @@ func check_traffic() -> void:
 	var lights: MultiMeshInstance3D = tile.get_node("Streetlights")
 	var paint: ShaderMaterial = traffic.material_override
 	check(paint.shader == preload("res://scenery/terrain/motorway.gdshader"), "Moving lights shader")
-	check(traffic.multimesh.instance_count >= 2, "Traffic in both directions")
+	check(traffic.multimesh.instance_count == 16, "Two 200 m segments at 48 m spacing in both directions")
 	check(lights.multimesh.instance_count == 11, "Regular lamp spacing across segment boundaries")
 	var routes: ImageTexture = paint.get_shader_parameter("routes")
 	check(routes.get_width() == 17 and routes.get_height() > 0, "Route atlas")

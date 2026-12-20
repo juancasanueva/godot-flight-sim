@@ -33,6 +33,25 @@ var _bins: Array[PackedInt32Array] = []
 var _reserved := []
 var _sites := []
 var _spans := []
+var _decks: Array[PackedVector2Array] = []
+
+
+func _reserve_bridges(bounds: Rect2) -> void:
+	for span in BRIDGES:
+		var a := Geo.project(span[0], span[1])
+		var b := Geo.project(span[2], span[3])
+		if not Rect2(a, Vector2.ZERO).expand(b).intersects(bounds):
+			continue
+		a -= tile.origin
+		b -= tile.origin
+		_spans.append([a, b, span[4]])
+		# Include the tower supports outside the deck and a short runout at
+		# each abutment. A large building may cross even if its centre doesn't.
+		var axis := a.direction_to(b)
+		var side: Vector2 = axis.orthogonal() * (span[4] * 0.5 + 6.0)
+		a -= axis * 6.0
+		b += axis * 6.0
+		_decks.append(PackedVector2Array([a + side, b + side, b - side, a - side]))
 
 
 func compile(index: Vector2i, dir: String, zones: Array) -> bool:
@@ -47,11 +66,7 @@ func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 		var p := Geo.project(site[0], site[1])
 		if bounds.has_point(p):
 			_sites.append([p - tile.origin, site[2]])
-	for span in BRIDGES:
-		var a := Geo.project(span[0], span[1])
-		var b := Geo.project(span[2], span[3])
-		if Rect2(a, Vector2.ZERO).expand(b).intersects(bounds):
-			_spans.append([a - tile.origin, b - tile.origin, span[4]])
+	_reserve_bridges(bounds)
 	var key := Geo.TILES.position * 4 + index
 	var path := dir.path_join("%d-%d." % [key.x, key.y])
 	var decoder := MVT.new()
@@ -81,6 +96,11 @@ func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 		var rgb := image.get_pixel(i % 128, i / 128)
 		if rgb.g < 0.44 and rgb.g > rgb.r + 0.025 and rgb.g > rgb.b + 0.05:
 			cover._mask[i] = Block.Canopy.Cover.WOOD
+	records = [buildings, roads, cover._mask, image.save_jpg_to_buffer(0.82), towers, _collision_index()]
+	return true
+
+
+func _collision_index() -> PackedInt32Array:
 	# One cumulative offset table followed by the lists for each 116 m bin.
 	var index_data := PackedInt32Array()
 	index_data.resize(_bins.size() + 1)
@@ -88,8 +108,7 @@ func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 		index_data[i] = index_data.size()
 		index_data.append_array(_bins[i])
 	index_data[_bins.size()] = index_data.size()
-	records = [buildings, roads, cover._mask, image.save_jpg_to_buffer(0.82), towers, index_data]
-	return true
+	return index_data
 
 
 func _collect(kind: int, path: PackedVector2Array, props: Dictionary) -> void:
@@ -131,6 +150,9 @@ func _footprint(path: PackedVector2Array, props: Dictionary) -> void:
 	center /= ring.size()
 	for site in _sites:
 		if center.distance_to(site[0]) < site[1]:
+			return
+	for deck in _decks:
+		if not Geometry2D.intersect_polygons(ring, deck).is_empty():
 			return
 	var height := float(props.get("render_height", 8))
 	var base := float(props.get("render_min_height", 0))

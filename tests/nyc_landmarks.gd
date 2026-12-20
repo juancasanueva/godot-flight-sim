@@ -50,7 +50,7 @@ func _test() -> void:
 	if traffic is MultiMeshInstance3D:
 		var before: Transform3D = traffic.multimesh.get_instance_transform(0)
 		city.advance(0.5)
-		check(traffic.multimesh.instance_count > 100, "bridge traffic population")
+		check(traffic.multimesh.instance_count > 1200, "Busy traffic on all six bridges")
 		if DisplayServer.get_name() != "headless":
 			check(before != traffic.multimesh.get_instance_transform(0), "bridge traffic moves")
 	else:

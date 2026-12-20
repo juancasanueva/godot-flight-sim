@@ -1,0 +1,73 @@
+extends SceneTree
+## Run with a renderer: an oblique flyby of overlapping NYC building parts.
+## A mixed depth result changes with the camera, even at constant lighting.
+
+func _initialize() -> void:
+	if DisplayServer.get_name() == "headless":
+		print("NYC facade pixel comparison requires a display")
+		quit()
+		return
+	_test.call_deferred()
+
+
+func _wall(width: float, seed: float) -> MeshInstance3D:
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(width, 110)
+	var arrays := mesh.get_mesh_arrays()
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var style := PackedVector2Array()
+	for i in uv.size():
+		uv[i] *= mesh.size
+		style.append(Vector2(seed, mesh.size.y))
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = style
+	var node := MeshInstance3D.new()
+	node.mesh = ArrayMesh.new()
+	node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scenery/world/architecture.gdshader")
+	mat.set_shader_parameter("avenues", true)
+	node.material_override = mat
+	node.position = Vector3(12520, 112, 13944)
+	root.add_child(node)
+	return node
+
+
+func _sample() -> Image:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	var size := Vector2i.ONE * mini(48, image.get_height() / 10)
+	return image.get_region(Rect2i((image.get_size() - size) / 2, size))
+
+
+func _test() -> void:
+	# TAA would blend the comparison frames together.
+	root.use_taa = false
+	var camera := Camera3D.new()
+	camera.near = 0.045
+	camera.far = 60000.0
+	root.add_child(camera)
+	root.add_child(DirectionalLight3D.new())
+	var a := _wall(78, -0.003845)
+	var b := _wall(90, -0.714767)
+	for i in 8:
+		camera.position = a.position + Vector3(120.0 + i * 0.42, 3.8, 84.5)
+		camera.look_at(a.position)
+		a.visible = false
+		var reference := await _sample()
+		a.visible = true
+		var both := await _sample()
+		b.visible = false
+		var other := await _sample()
+		b.visible = true
+		if reference.get_data() == other.get_data():
+			push_error("Expected two distinct facade finishes")
+			quit(1)
+			return
+		if reference.get_data() != both.get_data():
+			push_error("Facade changed when a coplanar part was added at frame %d" % i)
+			quit(1)
+			return
+	print("NYC facade flyby: OK")
+	quit()

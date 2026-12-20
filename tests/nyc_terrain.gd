@@ -31,10 +31,28 @@ func _run() -> void:
 	check(city.contact(tower), "432 Park Avenue solid before local batches load")
 	check(not city.contact(tower + Vector3.UP * 400.0), "Clear above tower")
 	check(not city.contact(Geo.world(-73.98566, 40.74844, 80)), "Empire State model reserve")
+	check_bridges(city)
 	await check_detail(city)
 	await check_stream(city)
 	city.free()
 	quit(int(failed))
+
+
+func check_bridges(city: City) -> void:
+	var landmarks := preload("res://scenery/nyc/landmarks/landmarks.gd").new()
+	root.add_child(landmarks)
+	landmarks.setup(city)
+	for span in landmarks._bridges:
+		var data: Dictionary = span.get_meta("extras")
+		var hits := 0
+		for x in range(0, int(data.profile[6]), 3):
+			var deck := landmarks._deck(data.profile, x)
+			for lane in [-0.48, 0.0, 0.48]:
+				var p := span.transform * Vector3(x, deck, lane * data.width)
+				if city.contact(p):
+					hits += 1
+		check(hits == 0, "%s: %d deck samples intersect buildings" % [span.name, hits])
+	landmarks.free()
 
 
 func check_detail(city: City) -> void:
@@ -54,17 +72,29 @@ func check_detail(city: City) -> void:
 		var traffic := block.get_node_or_null("Traffic") as MultiMeshInstance3D
 		var lights := block.get_node_or_null("Streetlights") as MultiMeshInstance3D
 		check(block.has_node("Trees"), "Mapped canopy")
-		check(traffic != null and traffic.multimesh.instance_count > 10, "Street traffic")
+		check(traffic != null and traffic.multimesh.instance_count >= 1000, "Busy Midtown traffic")
 		check(lights != null and lights.multimesh.instance_count > 10, "Street lighting")
 		city.set_traffic_time(15.5)
 		city.set_street_weather(0.75, 1.0)
 		if traffic and lights:
+			var routes: Texture2D = traffic.material_override.get_shader_parameter("routes")
+			check(routes.get_height() > 300, "Traffic spread across Midtown streets")
 			check(traffic.material_override.get_shader_parameter("elapsed") == 15.5, "Replay clock")
 			check(lights.visible and lights.material_override.get_shader_parameter("night") == 1.0, "After dark")
 			check(city.facades.get_shader_parameter("wetness") == 0.75, "Wet pavement")
 			check(city.facades.get_shader_parameter("avenues") == true, "Lane paint enabled locally")
 			city.set_street_weather(0, 0)
 			check(not lights.visible, "Dawn turns street lighting off")
+			var near := camera.position
+			camera.position.y = 3400.0
+			await process_frame
+			await process_frame
+			var distant := traffic.multimesh.visible_instance_count
+			check(distant > 0 and distant < 400, "Distant fleet is thinned, not hidden")
+			camera.position = near
+			await process_frame
+			await process_frame
+			check(traffic.multimesh.visible_instance_count >= 1000, "Street density recovers on descent")
 	camera.position = Geo.world(-74.18, 40.7, 500)
 	await process_frame
 	await process_frame
