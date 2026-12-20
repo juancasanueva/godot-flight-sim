@@ -115,3 +115,11 @@ vehicles are visual details, not a ground handling simulation.
 
 Run `godot --headless -s tests/airfield_life.gd` to check the campus meshes,
 lighting, parked fleets and traffic circuits.
+
+## Runway surfaces
+
+The thresholds have reciprocal numbers and red entry boards; parallel
+taxiways use yellow lines and blue lamps. The southern approaches use short
+terrain extensions beyond the surveyed imagery. Run the headless scripts
+`tests/airfield_ground.gd` and `tests/airfield_pavement.gd` for terrain
+clearance, visibility, runway contact and lighting checks.

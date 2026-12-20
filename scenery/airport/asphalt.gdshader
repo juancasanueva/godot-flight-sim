@@ -1,6 +1,7 @@
 shader_type spatial;
 uniform float span;
 uniform bool taxi;
+uniform bool apron = false;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform float night;
 uniform float wetness;
@@ -14,7 +15,7 @@ void vertex() {
 // Project the mirrored bulbs (37 cm below the plane), then broaden their
 // footprints along the runway to suggest ripples in shallow standing water.
 vec3 reflections(vec2 m, vec3 ray, float breakup) {
-	if (taxi && span < 100.0) { return vec3(0.0); }
+	if (apron || (taxi && span < 100.0)) { return vec3(0.0); }
 	vec2 reflected = m + ray.xz*0.37/max(-ray.y,0.5);
 	float along = reflected.y+0.5*span;
 	float dx = taxi ? reflected.x : abs(reflected.x)-30.0;
@@ -37,7 +38,11 @@ void fragment() {
 	float panel = step(0.984,fract(m.y/6.0))*0.041;
 	vec3 asphalt = vec3(0.133,0.141,0.152) + texture_grain*0.075 - panel;
 	float aa = max(fwidth(m.x),0.015);
-	if (taxi) {
+	if (apron) {
+		vec2 slab = fract(world.xz / 8.0);
+		float joint = step(0.988, max(slab.x,slab.y));
+		ALBEDO = vec3(0.29,0.29,0.27) + (texture(grain,world.xz*0.02).b-0.5)*0.085 - joint*0.05;
+	} else if (taxi) {
 		float stripe = 1.0-smoothstep(0.12,0.12+aa,x);
 		ALBEDO = mix(asphalt*1.35,vec3(0.98,0.56,0.055),stripe);
 	} else {
