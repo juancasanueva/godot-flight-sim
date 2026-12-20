@@ -506,8 +506,9 @@ hills and Pacific.
   major waterfront structures, the bridge deck and main towers
   trigger contact; thin cables and trees do not. On a crash, the camera
   pulls back to show fire and smoke on land or spray and foam at sea.
-  Press **Space** to retry immediately. Leaving the regional boundary in **Bay only** or
-  exceeding 5,800 m ends the flight without an explosion.
+  Press **Space** to retry immediately. Leaving the regional boundary in **Bay only**
+  ends the flight without an explosion. At 5,800 m the aircraft levels off
+  automatically. You can keep flying, turn or descend, but can't climb higher.
 
 ## Verification
 

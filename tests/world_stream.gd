@@ -137,12 +137,11 @@ func _run() -> void:
 		await process_frame
 	check(not stream.resident.has(EAST) and not stream.resident.has(vector), "Evict distant terrain and roads")
 	check(game.plane.position == Vector3(350000,2000,350000), "Do not fly through missing tiles")
-	game.plane.position = Vector3(0,5900,0)
-	await physics_frame
-	await physics_frame
-	check(game.state == game.LIMIT, "Keep altitude limit")
+	game.set_physics_process(false)
+	check_ceiling(game, menu.FlightMode.RATE)
 	bay.set_world_mode(0)
 	check(bay.stream == null and bay.height_at(position.x, position.z) == 0, "Restore local bounds")
+	check_ceiling(game, menu.FlightMode.LEVEL)
 	cache.invalidate(EAST)
 	cache.invalidate(vector)
 	cache.invalidate(photo)
@@ -154,3 +153,29 @@ func _run() -> void:
 	await process_frame
 	print("World streaming: ", "FAILED" if failed else "OK")
 	quit(int(failed))
+
+
+func check_ceiling(game: Node, mode: int) -> void:
+	game.settings.values[game.settings.FLIGHT_CONTROLS] = mode
+	game.start(0, game.FLYING)
+	var plane = game.plane
+	plane.position = Vector3(0, 5790, 0)
+	plane.pitch = .45
+	# Keep pulling after reaching the ceiling, then turn and push over.
+	game.pad.axes.assign({JOY_AXIS_LEFT_Y: 1.0})
+	for tick in 60:
+		game._physics_process(1.0 / 60)
+	check(game.state == game.FLYING and plane.position.y == 5800, "Keep flying at the ceiling")
+	check(is_zero_approx(plane.pitch) and is_zero_approx(plane.climb), "Level nose and momentum")
+	var level: Vector3 = plane.position
+	var course: float = plane.yaw
+	game.pad.axes.assign({JOY_AXIS_LEFT_X: 1.0})
+	for tick in 30:
+		game._physics_process(1.0 / 60)
+	check(plane.position.y == 5800 and level.distance_to(plane.position) > 70, "Continue forward on release")
+	check(plane.yaw != course, "Turn at the ceiling")
+	game.pad.axes.assign({JOY_AXIS_LEFT_Y: -1.0})
+	for tick in 20:
+		game._physics_process(1.0 / 60)
+	game.pad.axes.clear()
+	check(plane.position.y < 5800 and plane.climb < 0, "Descend from the ceiling without a restart")

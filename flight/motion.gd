@@ -16,6 +16,7 @@ const PITCH_RAMP := .222
 const RATE_RESPONSE := .03
 const MAX_PULL_ACCEL := 84.0
 const PATH_RESPONSE := .15
+const FLIGHT_CEILING := 5800.0
 var _rate_axes := [false, false]
 var _bank_pressure := 0.0
 var _pitch_hold := 0.0
@@ -179,6 +180,19 @@ func _steer(dt: float, stick: Vector3) -> void:
 		var rolling := smoothstep(.2, BANK_RATE, absf(_rates.x))
 		turn = 9.81 * lift * cos(pitch) * (1.0 - .8 * rolling) / maxf(speed, 1.0)
 	yaw += (turn - stick.z * 0.23) * dt
+
+func limit_altitude() -> void:
+	if position.y < FLIGHT_CEILING:
+		return
+	position.y = FLIGHT_CEILING
+	# Stop only the climb. Keep bank, heading and any nose-down input,
+	# even if the lagging flight path is still carrying us upward.
+	if pitch > 0:
+		pitch = 0
+		_rates.y = 0
+		_diagonal = Vector3.ZERO
+	if _path.y > 0:
+		_path = -attitude().z
 
 func step(dt: float, stick: Vector3, thrust: float) -> void:
 	if dt <= 0:
