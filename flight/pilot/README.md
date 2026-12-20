@@ -6,7 +6,9 @@ Y toggles cockpit, Start acts as Esc. The most recently active controller
 wins. Center dead zone is 14%. Raw joysticks may require an OS mapping
 for buttons or twist. Vibration requires a supported controller.
 
-**CH Combatstick:** In flight, select a weapon with **Z**. Hold the trigger
+**CH Combatstick:** In flight, press **button 2** (formerly restart) or **Z**
+to cycle through guns, short-range missiles, long-range missiles, Maverick
+and weapons safe. **R** still restarts the route. Hold the trigger
 for a gun burst, or pull once per missile when **SHOOT** appears. The trigger
 does nothing with weapons safe. Hold the small hat to look around in cockpit
 or chase view; release to recenter. In photo mode it works like right drag.

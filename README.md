@@ -416,8 +416,9 @@ The [USS Enterprise](models/README.md#carrier-and-deck-kit) stays on station.
 
 **Controller:** Left stick steers, right stick X adjusts yaw and triggers
 or shoulders adjust power. A starts or pauses, Back opens the map, the
-D-pad selects a route and A launches it. On a **CH Combatstick**, use **Z**
-to select a weapon, the trigger to fire and the small hat to look around.
+D-pad selects a route and A launches it. On a **CH Combatstick**, use
+**button 2** or **Z** to cycle weapons, the trigger to fire and the small
+hat to look around.
 Release the hat to recenter in flight. See [input and audio](flight/pilot/README.md)
 for joystick mapping, rumble and sound effects.
 

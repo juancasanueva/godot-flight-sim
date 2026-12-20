@@ -25,7 +25,15 @@ func test() -> void:
 	button(JOY_BUTTON_A, false)
 	ticks(2)
 	check(game.state == game.FLYING and gun.count == 0, "Safe trigger does not pause")
-	game.start(game.RANGE, game.FLYING)
+	var elapsed: float = gun.elapsed
+	var weapon = game.cannon.Weapon
+	for mode in [weapon.GUN, weapon.SHORT, weapon.LONG, weapon.MAVERICK, weapon.SAFE]:
+		button(JOY_BUTTON_B, true)
+		button(JOY_BUTTON_B, false)
+		check(game.cannon.mode == mode and gun.elapsed == elapsed, "Combatstick cycles weapons without restarting")
+	button(JOY_BUTTON_B, true, 1)
+	button(JOY_BUTTON_B, false, 1)
+	check(gun.elapsed == 0 and game.state == game.FLYING, "Gamepad B still restarts the route")
 	key(KEY_Z)
 	button(JOY_BUTTON_A, true)
 	ticks(8)

@@ -80,10 +80,10 @@ const PAD := [
 	["Right stick X", "Yaw  •  axis 2"],
 	["RT, RB / LT, LB", "Throttle up / down"],
 	["Gamepad A / Start", "Start, pause or resume flight"],
-	["B", "Restart route"],
+	["Gamepad B", "Restart route"],
 	["X / Y", "Cycle camera / cockpit"],
 	["Back / D-pad", "Toggle map / select route"],
-	["CH trigger / hat", "Fire / look around"],
+	["CH trigger / 2 / hat", "Fire / cycle weapons / look"],
 ]
 
 var bold := FontVariation.new()
