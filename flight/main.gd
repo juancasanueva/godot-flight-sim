@@ -59,6 +59,7 @@ var monitor := preload("res://flight/settings/monitor.gd").new()
 var controls := preload("res://flight/controls.gd").new()
 var hud := preload("res://flight/hud.gd").new()
 var effects := preload("res://flight/effects.gd").new()
+var contrails := preload("res://flight/contrails.gd").new()
 var cannon := preload("res://flight/gunnery/cannon.gd").new()
 var mouse_aim := preload("res://flight/mouse_aim.gd").new()
 var impact := preload("res://flight/impact.gd").new()
@@ -110,6 +111,8 @@ func _ready() -> void:
 	add_child(life)
 	life.setup(self)
 	_attach_aircraft()
+	add_child(contrails)
+	contrails.setup(airport.apron.stands.finish)
 	add_child(formation)
 	camera.far = 60000
 	camera.near = 0.25
@@ -161,6 +164,7 @@ func start(index: int, mode := READY, mission := -1) -> void:
 	cannon.reset(effects.trim.airframe, route == RANGE)
 	formation.clear(self)
 	cinema.reset()
+	contrails.clear()
 	audio.reset()
 	runway.reset()
 	deck.reset()
@@ -250,6 +254,7 @@ func _switch_aircraft(airframe: String) -> void:
 		formation.wingmen.pattern = pattern
 	# Previous replay samples carry the former airframe's wake and wheels.
 	cinema.clear_recording()
+	contrails.clear()
 	cannon.reset(effects.trim.airframe, route == RANGE)
 
 
@@ -595,6 +600,7 @@ func _physics_process(dt: float) -> void:
 	cannon.advance(dt,jet.transform,(plane.position-previous)/dt)
 	formation.advance(self, dt)
 	cinema.record(plane,self)
+	contrails.elapsed += dt
 	var p := plane.position
 	if deck.hard_contact or runway.hard_contact or clearance < 2.0 or obstacles.contact(p, bridge) or coast.contact(p):
 		state = CRASH
@@ -673,6 +679,7 @@ func _process(dt: float) -> void:
 	effects.vapor.wind = presentation.wind
 	effects.vapor.humidity = clampf(.65 * weather.storm + .35 * weather.precipitation_at(subject.position), 0.0, 1.0)
 	effects.update(subject, moving, camera, visual_dt, weather.night_amount > 0.5)
+	contrails.present(cinema, effects, camera, weather.night_amount)
 	effects.trim.animate(subject, visual_dt if moving else 0.0)
 	cannon.present(self,moving)
 	audio.update(self, subject, moving, weather.storm, dt, deck.launching or deck.arresting)
