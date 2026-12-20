@@ -27,8 +27,12 @@ custom model footprints. The north and south packs together hold 1,727,547
 building parts, not unique buildings. The permanent skyline covers 267
 districts. Nearby detail, vehicle routes and inferred vegetation use the
 same worker pipeline as New York. Traffic and tree locations are approximate.
-The park and woodland masks select candidate positions. Green aerial patches
-add trees even where the park outline is missing; exclusions take priority.
+The park and woodland masks select candidate positions. The [grove bake](groves.gd)
+samples the original mosaics at those same positions, picking up boulevard
+strips, shaded crowns and greenery outside mapped parks that the 128 px
+district previews miss. Only candidate indices are stored in `groves.res`.
+Road, building, water and airfield exclusions take priority at bake and load
+time. The 12,000-tree district limit and distance thinning still apply.
 
 The [landmark reserves](../landmarks/reserves.gd) exclude both surveyed
 parts of the Luxor obelisk and the slab across Notre-Dame's west façade.
@@ -57,6 +61,7 @@ tiles=$(mktemp -d)
 bash scenery/paris/terrain/download.sh "$tiles"
 godot --headless --path . -s scenery/paris/terrain/photos.gd -- "$tiles"
 godot --headless --path . -s scenery/paris/terrain/bake.gd -- "$tiles"
+godot --headless --path . -s scenery/paris/terrain/groves.gd
 godot --headless --path . --import
 godot --headless --path . -s tests/paris_terrain.gd
 godot --headless --path . -s tests/paris_stream.gd
@@ -64,4 +69,5 @@ godot --headless --path . -s tests/paris_stream.gd
 
 Reuse the scratch directory for retries. Fresh downloads follow the latest
 planet version, so counts may vary. Repeat the bake after changing airport
-layouts or landmark and bridge reserves.
+layouts or landmark and bridge reserves. Regenerate the groves after either
+the district packs or the aerial mosaics change; this step works offline.
