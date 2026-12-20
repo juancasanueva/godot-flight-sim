@@ -12,6 +12,9 @@ func check(ok: bool, message: String) -> void:
 		push_error(message)
 
 func test() -> void:
+	# Keep pixel probes on the same rays even when a window manager tiles the test.
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	root.add_child(sky)
 	root.add_child(Camera3D.new())
 	sky.set_process(false)
@@ -71,10 +74,9 @@ func check_storm_light() -> void:
 	camera.rotation.y = deg_to_rad(-350)
 	for mode in [2,1,0]:
 		for hour in [7,23]:
-			frame = await storm_frame(hour,mode)
-			var seam := 0.0
-			for x in range(10,20):
-				seam += absf(frame.get_pixel(x,31).get_luminance() - frame.get_pixel(x,33).get_luminance()) / 10.0
+			sky.seek_weather(0,hour,mode,false)
+			sky.rain.visible = false
+			var seam := await horizon_step(camera,Vector2(10,20)/64)
 			check(seam < (0.08 if hour == 7 else 0.02),
 				"Sky blends into sea fog in mode %d at %d:00" % [mode,hour])
 	camera.rotation.y = deg_to_rad(-210)
@@ -82,7 +84,23 @@ func check_storm_light() -> void:
 	check(core > 0.18 and core < 0.43, "Noon rain core scatters daylight but remains shaded")
 	var shower := await noon_core(1)
 	check(shower > core, "Ordinary rain is lighter than a thunderstorm in the same column")
+	await check_storm_horizon(camera)
 	await check_sunward_horizon(camera)
+
+func check_storm_horizon(camera: Camera3D) -> void:
+	# Paris has no coastal ridges. Cross the rain/cloud overlap, then look
+	# through a thinner bank where the sun lights the distant haze.
+	for eye in [Vector3(0,1450,-4000),Vector3(9000,3500,0)]:
+		camera.position = eye
+		for hour in [7,23]:
+			sky.seek_weather(0,hour,2,true)
+			sky.rain.visible = false
+			var heading := Vector3(sky.direction.x,0,sky.direction.z).normalized()
+			for side in [1,-1]:
+				camera.look_at(camera.position + heading.rotated(Vector3.UP,deg_to_rad(15))*100*side)
+				var seam := await horizon_step(camera,Vector2(0.25,0.75),true)
+				check(seam < (0.02 if hour == 7 else 0.01),
+					"Storm horizon from %s at %s, side %d: %.3f" % [eye,hour,side,seam])
 
 func check_sunward_horizon(camera: Camera3D) -> void:
 	# The strongest discontinuity is just beside the sun, outside its halo.
@@ -104,7 +122,7 @@ func check_sunward_horizon(camera: Camera3D) -> void:
 		var seam := await horizon_step(camera)
 		check(seam < 0.025, "Coastal ridge horizon at %s: %.3f" % [hour,seam])
 
-func horizon_step(camera: Camera3D) -> float:
+func horizon_step(camera: Camera3D, span := Vector2.ZERO, in_cloud := false) -> float:
 	for i in 6:
 		await process_frame
 	var frame := root.get_texture().get_image()
@@ -113,11 +131,15 @@ func horizon_step(camera: Camera3D) -> float:
 		/ (2.0 * tan(deg_to_rad(camera.fov * 0.5)))))
 	var seam := 0.0
 	# Stay close to the far edge. Lower rows already reflect the sun.
-	for column in range(x-10,x+11):
+	# Average across the bank: cloud detail varies per ray, but a seam
+	# shifts the entire row in the same direction.
+	var start := roundi(span.x*frame.get_width()) if span != Vector2.ZERO else x-10
+	var end := roundi(span.y*frame.get_width()) if span != Vector2.ZERO else x+11
+	for column in range(start,end):
 		var above := frame.get_pixel(column,y-2).get_luminance()
 		var below := frame.get_pixel(column,y+2).get_luminance()
-		seam += absf(above-below) / 21.0
-	return seam
+		seam += (above-below) if in_cloud else absf(above-below)
+	return absf(seam) / (end-start)
 
 func check_cells() -> void:
 	sky.seek_weather(0,12,2,false)
@@ -128,13 +150,20 @@ func check_cells() -> void:
 	check(column and sky.shower_at(cell) > 0.9, "A wet core connects both decks and rises above the upper deck")
 	sky.visibility_at(cell + Vector3.UP*3500)
 	var interior := sky.env.fog_density
+	check_storm_haze()
 	sky.visibility_at(Vector3(9000,3500,0))
+	check_storm_haze()
 	check(sky.cloud_amount == 0 and sky.env.fog_density*10 < interior, "Clear air beside the thunderhead")
 	for mode in [0,1]:
 		sky.seek_weather(0,12,mode,false)
 		check(sky.drops.get_shader_parameter("storm") == sky.storm, "Clear and ordinary rain reset streak mode")
 		check(sky.cloud_at(cell + Vector3.UP*3500) == 0 and not sky.bolt.visible,
 			"Fair and rain skies keep the gap between decks")
+
+func check_storm_haze() -> void:
+	for material in [sky.atmosphere, sky.cloud_tops, sky.curtain, sky.ocean]:
+		check(material.get_shader_parameter("distance_haze") == sky.env.fog_light_color,
+			"Storm haze follows the camera into and out of a wet core")
 
 func check_strike() -> void:
 	sky.set_weather(2)

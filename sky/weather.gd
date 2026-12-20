@@ -231,7 +231,6 @@ func update_lighting(flash := 0.0) -> void:
 	for material in [atmosphere, ocean, cloud_tops, curtain]:
 		material.set_shader_parameter("storm", storm)
 		material.set_shader_parameter("flash", flash)
-		material.set_shader_parameter("distance_haze", haze)
 
 func set_weather(index: int) -> void:
 	var previous := condition
@@ -419,6 +418,10 @@ func _apply_visibility() -> void:
 	atmosphere.set_shader_parameter("sun_scatter",sunlight.light_energy * env.fog_sun_scatter * opacity)
 	var mist := Color("b9cada").lerp(Color("344366"),night_amount)
 	env.fog_light_color = haze.lerp(mist, cloud_amount*0.75)
+	# Entering or leaving a tower changes the fog even with a fixed sun.
+	var tint := env.fog_light_color if condition == 2 else haze
+	for material in [atmosphere, ocean, cloud_tops, curtain]:
+		material.set_shader_parameter("distance_haze", tint)
 
 func cloud_at(world: Vector3) -> float:
 	var density := _cloud(world)

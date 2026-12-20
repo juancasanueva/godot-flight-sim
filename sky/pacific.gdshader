@@ -152,7 +152,12 @@ void sky() {
 			// daylight and sunset colours return above the horizon.
 			air = mix(air,lit_haze,horizon_fog);
 		}
-		vec4 bank = clouds(air,eye,d,32.0);
+		// Above storm base the depth pass draws the whole bank over rain.
+		// Splitting at the far plane would put rain in front on sky rays.
+		vec4 bank = vec4(0.0);
+		if (storm <= 0.9 || eye.y <= 1.35) {
+			bank = clouds(air,eye,d,32.0);
+		}
 		COLOR = bank.rgb + (1.0-bank.a)*air;
 		// Overlap the near grid for a forward-scattering halo. Sample the same
 		// projected holes along each sightline so the rays follow the sun.

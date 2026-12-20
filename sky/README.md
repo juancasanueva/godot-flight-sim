@@ -57,7 +57,11 @@ separately drifting volumes at 1.35–2.9 and 4.1–5.25 km. Fair weather and
 rain skip the gap. Thunderstorms spend the same combined sample budget
 on one continuous volume from 1.35 to 6.8 km, fading into haze at 16–22 km
 range. Convective towers bridge the decks and spread west into an ice cap.
-At or below 1.35 km the depth pass is culled. Inside a bank,
+At or below 1.35 km the depth pass is culled. Above that height in a
+thunderstorm, the depth pass also draws clouds on rays that miss terrain.
+This keeps rain behind the same full-resolution clouds on both sides of
+the horizon. The sky, ocean and rain follow the camera's fog color as it
+enters or leaves a tower. Inside a bank,
 samples cluster near the camera so the nearest wisps stay visible on long
 horizontal sightlines. Low-deck samples skip fine erosion only where its
 maximum contribution would still leave clear air.
@@ -115,7 +119,8 @@ Run `godot -s tests/harbor.gd` on a Vulkan display to check the reflected
 silhouette and verify that exhaust light only reaches nearby water.
 
 Run `godot --headless -s tests/storm_cells.gd` for thunderhead interiors,
-localized lightning and the evolving front.
+localized lightning and the evolving front. Omit `--headless` on a Vulkan
+display to check the day and night horizon below and inside a storm.
 Run `godot --headless -s tests/sky_live.gd` for depth-pass culling during replay
 and `godot --headless -s tests/fronts.gd` for the front, both cloud decks,
 weather replay and adaptive sample limits. Set `BAY_CAPTURE` to an existing
