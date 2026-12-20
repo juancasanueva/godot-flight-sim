@@ -1,10 +1,48 @@
 extends "res://scenery/harbor/models.gd"
-## Lightweight ramp silhouettes. Tires at y=0, nose towards -Z.
+## Regional aircraft and lightweight fallbacks. Tires at y=0, nose towards -Z.
+
+const Fleet := preload("res://flight/airframe/aircraft.gd")
+const Leg := preload("res://flight/airframe/rig.gd")
+const GROUND_OFFSET := Vector3.UP * 2.0
 
 const GREY := Color(0.36, 0.41, 0.47)
 const SHEET_METAL := Color(0.59, 0.62, 0.65)
 const NAVY := Color(0.025, 0.09, 0.19)
 const CANOPY := Color(0.032, 0.09, 0.13)
+
+
+static func fighter(variant: String) -> Node3D:
+	if not ResourceLoader.exists(Fleet.PATHS[variant]):
+		return null
+	var model := Fleet.create(variant)
+	if model.has_node(variant + "Body"):
+		return model
+	# The player factory can substitute a Falcon for an invalid rig.
+	model.free()
+	return null
+
+
+class Eagle extends Node3D:
+	var legs: Array[Leg] = []
+
+	func setup(model: Node3D) -> void:
+		add_child(model)
+		model.position = GROUND_OFFSET
+		for part: MeshInstance3D in model.get_children():
+			part.visibility_range_end = 6000
+		var trim := Node3D.new()
+		model.add_child(trim)
+		for label in Fleet.LEGS:
+			var leg := Leg.new()
+			trim.add_child(leg)
+			leg.attach(model, trim, label)
+			legs.append(leg)
+
+	func update_gear() -> void:
+		# Use height, not elapsed time: replay and clock jumps can seek mid-leg.
+		var extension := 1.0 - smoothstep(25.0, 100.0, position.y)
+		for leg in legs:
+			leg.deploy(extension)
 
 
 func aircraft(naval: bool) -> ArrayMesh:

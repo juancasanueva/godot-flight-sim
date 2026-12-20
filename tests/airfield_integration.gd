@@ -22,6 +22,29 @@ func check() -> void:
 	var g := Pilot.new()
 	root.add_child(g)
 	var codes := ["KOAK", "KNGZ", "KHAF", "KSQL"]
+	var alameda: Vector2 = g.airport.Sites.FIELDS[1].ramp
+	var paths := [g.airport.Fleet.STRIKE, g.airport.Fleet.EAGLE]
+	var center := g.airport.world(alameda, 4)
+	# End a flight in the prefetch band without ever creating the apron.
+	g.camera.global_position = center + Vector3.RIGHT * 9999
+	var early := preload("res://scenery/airport/field.gd").new()
+	root.add_child(early)
+	early.setup(null)
+	early.set_hour(8)
+	assert(not early.has_node("KNGZ/Details"))
+	for path in paths:
+		assert(ResourceLoader.load_threaded_get_status(path) in [
+			ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED])
+	early.free()
+	for path in paths:
+		assert(ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE)
+	for distance in [9000, 5999, 9000, 5999]:
+		g.camera.global_position = center + Vector3.RIGHT * distance
+		g.airport.set_hour(8)
+		if distance < 6000:
+			assert(g.airport.get_node("KNGZ/Details").is_visible_in_tree())
+			for path in paths:
+				assert(ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE)
 	assert(g.airport.get_node("KSFO").ends.size() == 8)
 	for i in 8:
 		g.start(0)

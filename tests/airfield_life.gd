@@ -38,13 +38,42 @@ func _test() -> void:
 		if site.code == "KOAK":
 			check(planes.get_child(0).multimesh.instance_count == planes.multimesh.instance_count, "Missing jetways")
 		elif site.code == "KNGZ":
-			check(planes.multimesh.mesh.get_aabb().size.z > 15, "Expected naval jets")
+			_check_eagles(life, planes)
 		else:
 			check(planes.multimesh.mesh.get_aabb().size.z < 12, "Expected light aircraft")
 		_check_circuit(life, site.strips[mini(site.strips.size() - 1, 1)])
 		life.free()
 	print("Regional airport activity: ", "FAILED" if failed else "OK")
 	quit(int(failed))
+
+
+func _check_eagles(life: Node3D, parked: MultiMeshInstance3D) -> void:
+	var fleet := preload("res://flight/airframe/aircraft.gd")
+	var strike := fleet.create("Strike")
+	var eagle := fleet.create("Eagle")
+	check(parked.multimesh.instance_count == 28 and parked.multimesh.mesh == strike.get_node("StrikeBody").mesh
+			and parked.material_override == null, "Park both rows with the original Strike Eagle mesh and paint")
+	for part in ["StrikeCanopy", "NoseWheel", "PortWheel", "StarboardWheel"]:
+		var batch := parked.get_parent().get_node_or_null(part) as MultiMeshInstance3D
+		check(batch != null and batch.multimesh.instance_count == 28 and batch.material_override == null
+				and batch.multimesh.mesh == strike.get_node(part).mesh, "Parked F-15E " + part)
+	for id in ["Traffic", "Traffic1", "Traffic2", "Traffic3"]:
+		var flight := life.get_node(id) as Node3D
+		var body := flight.find_child("EagleBody", true, false) as MeshInstance3D
+		check(body != null and body.mesh == eagle.get_node("EagleBody").mesh and body.material_override == null,
+				"Use the textured F-15EX for " + id)
+	var first := life.get_node("Traffic") as Node3D
+	life.advance(0, true)
+	var wheels := first.find_children("Wheel", "MeshInstance3D", true, false)
+	check(wheels.size() == 3, "All three F-15EX landing legs")
+	for wheel: MeshInstance3D in wheels:
+		check(wheel.is_visible_in_tree() and absf((wheel.global_transform * wheel.get_aabb()).position.y
+				- first.global_position.y) < .01, "Tires touch the taxiway")
+	life.advance(420, true)
+	for wheel in wheels:
+		check(not wheel.is_visible_in_tree(), "Retract gear above the airfield")
+	strike.free()
+	eagle.free()
 
 
 func _check_circuit(life: Node3D, strip: Array) -> void:

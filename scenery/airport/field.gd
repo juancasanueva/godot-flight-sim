@@ -8,6 +8,7 @@ const STRIPS := [
 ]
 const Sites := preload("res://scenery/airport/sites.gd")
 const Life := preload("res://scenery/airport/airfield_life.gd")
+const Fleet := preload("res://flight/airframe/aircraft.gd")
 const Surface := preload("res://scenery/airport/airfield_pavement.gd")
 const PAVEMENT := 4.18
 const LINER := preload("res://scenery/airport/commuter.glb")
@@ -25,6 +26,7 @@ var clock := 0.0
 var pavement: Array[ShaderMaterial] = []
 var satellites: Array[Surface] = []
 var _details: Dictionary[int, Life] = {}
+var _incoming_eagles: Array[String] = []
 var _night := false
 var bulbs: Array[Transform3D] = []
 var colors := PackedColorArray()
@@ -209,8 +211,17 @@ func _regional_services(day: bool) -> void:
 		if distance >= 6000.0 * 6000.0:
 			if _details.has(i):
 				_details[i].visible = false
+			elif site.code == "KNGZ" and distance < 10000.0 * 10000.0 and _incoming_eagles.is_empty():
+				# Give the two large scenes 4 km of lead time on approach.
+				for path in [Fleet.STRIKE, Fleet.EAGLE]:
+					if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK:
+						_incoming_eagles.append(path)
 			continue
 		if not _details.has(i):
+			# Keep the loader cache alive through the aircraft factory calls.
+			var _scenes: Array[Resource]
+			if site.code == "KNGZ":
+				_scenes = _collect_eagles()
 			var life := Life.new()
 			life.name = "Details"
 			satellites[i].add_child(life)
@@ -219,3 +230,16 @@ func _regional_services(day: bool) -> void:
 			_details[i] = life
 		_details[i].visible = true
 		_details[i].advance(schedule,day)
+
+
+func _collect_eagles() -> Array[Resource]:
+	var scenes: Array[Resource] = []
+	for path in _incoming_eagles:
+		scenes.append(ResourceLoader.load_threaded_get(path))
+	_incoming_eagles.clear()
+	return scenes
+
+
+func _exit_tree() -> void:
+	# A flight can end before the player reaches the inner radius.
+	_collect_eagles()

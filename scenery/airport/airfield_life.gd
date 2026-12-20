@@ -13,7 +13,7 @@ var _paint := ShaderMaterial.new()
 var _stands: Stands
 var _gates: ShaderMaterial
 var _circuit: Circuit
-var _flights: Array[MeshInstance3D] = []
+var _flights: Array[Node3D] = []
 
 
 func setup(site: Dictionary) -> void:
@@ -45,6 +45,7 @@ func setup(site: Dictionary) -> void:
 		service.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(x, 0, position_z)))
 
 	var mesh: Mesh
+	var fighter: Node3D
 	if airline:
 		_stands = Stands.new()
 		_stands.name = "Parked"
@@ -59,21 +60,35 @@ func setup(site: Dictionary) -> void:
 			var p := Vector3(-152 + 100 * i, 0, face + 13)
 			buses.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI / 2), p))
 	else:
-		mesh = Aircraft.new().aircraft(naval)
-		_park(mesh, naval, site.size.x)
+		var strike: Node3D
+		if naval:
+			strike = Aircraft.fighter("Strike")
+			fighter = Aircraft.fighter("Eagle")
+			if not fighter:
+				fighter = strike
+		if not fighter:
+			mesh = Aircraft.new().aircraft(naval)
+		_park(mesh, naval, site.size.x, strike if strike else fighter)
+		if strike and strike != fighter:
+			strike.free()
 
 	var strip: Array = site.strips[1] if site.strips.size() > 1 else first
 	_circuit = Circuit.new(strip, airline or naval)
 	for i in (4 if airline or naval else 2):
-		var flight := MeshInstance3D.new()
+		var flight: Node3D = Aircraft.Eagle.new() if fighter else MeshInstance3D.new()
 		flight.name = "Traffic" if i == 0 else "Traffic%d" % i
-		flight.mesh = mesh
-		flight.visibility_range_end = 6000
-		flight.material_override = _stands.finish if airline else _paint
-		if airline:
-			flight.set_instance_shader_parameter("airline", Stands.PAINT[i])
 		add_child(flight)
+		if fighter:
+			flight.setup(fighter.duplicate(0))
+		else:
+			flight.mesh = mesh
+			flight.visibility_range_end = 6000
+			flight.material_override = _stands.finish if airline else _paint
+			if airline:
+				flight.set_instance_shader_parameter("airline", Stands.PAINT[i])
 		_flights.append(flight)
+	if fighter:
+		fighter.free()
 	advance(0, true)
 
 
@@ -94,25 +109,49 @@ func _gate_markings(width: float, face: float) -> void:
 	_ramp.add_child(ground)
 
 
-func _park(mesh: Mesh, naval: bool, width: float) -> void:
+func _park(mesh: Mesh, naval: bool, width: float, fighter: Node3D) -> void:
 	var parked := Node3D.new()
 	parked.name = "Parked"
 	_ramp.add_child(parked)
 	var count := 14 if naval else 18
-	var planes := _batch(parked, "Fighters" if naval else "Trainers", mesh, count * (2 if naval else 1), 4000)
-	var lines := _batch(_ramp, "StandLines", Buildings.new().stand(naval), planes.instance_count, 2600)
-	for i in planes.instance_count:
+	var total := count * (2 if naval else 1)
+	var lines := _batch(_ramp, "StandLines", Buildings.new().stand(naval), total, 2600)
+	var poses: Array[Transform3D] = []
+	for i in total:
 		var x := (i % count - (count - 1) / 2.0) * width * 0.88 / count
 		var z := (-60.0 if i < count else 72.0) if naval else -8.0
 		var yaw := PI + (0.32 if i % 2 else -0.32)
-		planes.set_instance_transform(i, Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0, z)))
+		poses.append(Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0, z)))
 		lines.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(x, 0.04, z)))
+	if fighter:
+		_park_eagles(parked, fighter, poses)
+	else:
+		var planes := _batch(parked, "Fighters" if naval else "Trainers", mesh, total, 4000)
+		for i in total:
+			planes.set_instance_transform(i, poses[i])
 
 
-func _batch(parent: Node3D, label: String, mesh: Mesh, count: int, distance: float) -> MultiMesh:
+func _park_eagles(parked: Node3D, model: Node3D, poses: Array[Transform3D]) -> void:
+	# One batch per imported part preserves the original materials and LODs
+	# without putting 28 independent flight rigs on the apron.
+	for part: MeshInstance3D in model.get_children():
+		if part.name in [&"Pilot", &"Helmet", &"RearPilot", &"RearHelmet"]:
+			continue
+		var body := part.name.ends_with("Body")
+		var label := "Fighters" if body else String(part.name)
+		var planes := _batch(parked, label, part.mesh, poses.size(), 4000, false)
+		if body:
+			parked.move_child(parked.get_node("Fighters"), 0)
+		var local := part.transform.translated(Aircraft.GROUND_OFFSET)
+		for i in poses.size():
+			planes.set_instance_transform(i, poses[i] * local)
+
+
+func _batch(parent: Node3D, label: String, mesh: Mesh, count: int, distance: float, painted := true) -> MultiMesh:
 	var batch := MultiMeshInstance3D.new()
 	batch.name = label
-	batch.material_override = _paint
+	if painted:
+		batch.material_override = _paint
 	batch.visibility_range_end = distance
 	batch.multimesh = MultiMesh.new()
 	batch.multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -128,6 +167,8 @@ func advance(schedule: float, day: bool) -> void:
 		jet.visible = day
 		if day:
 			jet.transform = _circuit.pose(schedule + 60.0 + i * 600.0 / _flights.size())
+			if jet is Aircraft.Eagle:
+				jet.update_gear()
 
 
 func set_night(on: bool) -> void:

@@ -107,7 +107,10 @@ the remaining visible portions of 07/25 and 13/31 in the bundled USGS
 
 Each satellite airport has its own lamp batch. Pavement is visible up to
 18 km away. Within 6 km the apron loads and flight activity follows SFO's
-06:00–23:00 clock. Oakland has ten gates; Alameda has two rows of fighters.
+06:00–23:00 clock. Oakland has ten gates. Alameda parks 28 F-15E Strike
+Eagles in two rows and flies four F-15EXs with retractable landing gear.
+On approach the existing F-15 scenes start loading at 10 km. At 6 km the
+apron batches the parked aircraft by mesh and starts the taxi circuit.
 Half Moon Bay has a beacon instead of a tower. Both smaller fields use
 single-engine trainers. Traffic is decorative and shares the strip with
 the player at single-runway fields. Stand markings and ground support
