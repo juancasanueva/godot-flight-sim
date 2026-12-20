@@ -13,7 +13,7 @@ S4. “New selectable departure locations.” Check map launch, flight bounds, r
 - T2 S1,S2 delegated parallel terrain, southern extension and regional clearance — complete 24e44af.
 - T3 S2 inline pavement, lights, signs and markings across five sites — complete d5a2432.
 - T4 S3 delegated parallel airport-specific infrastructure, aircraft and traffic — complete 11bf10c.
-- T5 S2,S4 delegated parallel landings, flight bounds, map and starts — verified; local commit pending.
+- T5 S2,S4 delegated parallel landings, flight bounds, map and starts — complete 6944b23.
 
 ## Log
 L1. “Is this area in Oakland an airport? Can we get airport data from some source like the Atlas game? and detail the airports in our local map? with runways, buildings, planes, etc”
@@ -25,3 +25,5 @@ L6. T2 24e44af: 439 changed lines, 993 cumulative including docs and generated U
 L7. T2 review through 24e44af granted and approved; acknowledgement consumed. Four informational findings, no blocking correction. T3 risk item 3: SFO and regional fields share pavement, contact indices and rain presentation.
 L8. T3 d5a2432: 365 changed lines (1,358 cumulative including UIDs); high_risk from 24e44af. Awaiting native consent. T5 staged and verified, not published.
 L9. T3 d5a2432 granted and approved; acknowledgement consumed. Two warnings and one suggestion were informational. T5 risk item 3: airport choices share the flight map with the mission planner and use existing approach and landing logic. T5 tests cover keyboard, joystick, mouse, retry, SFO scoring and manual touchdown.
+L10. T5 6944b23: 450 changed lines (1,808 cumulative including UIDs); high_risk from d5a2432. Feature implemented and verified locally. Pending native consent for flight integration only. No publishing authorized.
+L11. T5 6944b23 granted and approved; acknowledgement consumed. Two warnings and one suggestion were informational. All five work units are verified locally (1,793 authored changed lines through T5, excluding generated UIDs). No outstanding blocking corrections. Publication remains a separate decision.
