@@ -1,5 +1,6 @@
 // Planar proxies keep reflections visible off screen without a second camera.
 uniform sampler2D skyline : filter_linear, repeat_disable;
+uniform bool river_fleet = false;
 uniform vec4 vessels[10]; // (center.xz, stern direction.xz), in fleet order
 uniform int quality = 1;
 uniform vec3 aircraft_origin;
@@ -100,6 +101,7 @@ vec4 shipping(vec3 p, vec3 ray, float darkness) {
 		vec2 velocity = vec2(dot(ray.xz,side),dot(ray.xz,ship.zw));
 		vec2 inv = mix(vec2(-1.0),vec2(1.0),step(vec2(0.0),velocity))/max(abs(velocity),vec2(0.0001));
 		vec2 hull = i<2 ? vec2(17.5,110.0) : (i<6 ? vec2(7.5,26.0) : vec2(2.4,10.0));
+		if (river_fleet) { hull = vec2(1.95,6.76); }
 		vec2 near = local*inv - hull*abs(inv);
 		vec2 far = local*inv + hull*abs(inv);
 		float t = max(0.0,max(near.x,near.y));
@@ -124,9 +126,10 @@ vec4 shipping(vec3 p, vec3 ray, float darkness) {
 		float y = p.y+ray.y*t;
 		float z = velocity.y*t-local.y;
 		float height = i<2 ? (abs(z-65.0)<15.0 ? 35.0 : 21.0) : (i<6 ? 11.0 : 25.0-2.2*abs(z));
+		if (river_fleet) { height = 4.7; }
 		if (y < 0.0 || y > height) { continue; }
 		vec3 paint = vec3(0.59,0.62,0.63);
-		if (i<2 && y<23.0) {
+		if (!river_fleet && i<2 && y<23.0) {
 			paint = y<12.0 ? vec3(0.071,0.12,0.17) : vec3(0.38,0.062,0.025);
 		}
 		float lamp = step(0.66,fract(y*0.3))*step(0.48,paint.b);

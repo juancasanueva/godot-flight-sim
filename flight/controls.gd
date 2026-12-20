@@ -100,7 +100,7 @@ func _ready() -> void:
 		["3 / 4", starts[2][2] + " / " + starts[3][2]],
 		["5", starts[4][2]],
 		["6 / 7", starts[5][2] + " / " + starts[6][2]],
-		["Shift + 6", ("JFK" if get_parent().nyc else "SFO") + " cold start • click or use 1–4"],
+		["Shift + 6", get_parent().panel.switches.field_name + " cold start • click or use 1–4"],
 		["8 / 9", starts[7][2] + " / " + starts[8][2]],
 		["0  (zero)", starts[9][2]],
 		["O", "Start or switch sightseeing tour"],
@@ -161,7 +161,7 @@ func _draw() -> void:
 	group(1074, 112, "FLIGHT MAP", MAP)
 	group(1074, 374, "GAMEPAD & JOYSTICK", PAD)
 	var display := DISPLAY
-	if get_parent().nyc:
+	if get_parent().regional_city:
 		display = DISPLAY.duplicate()
 		display[0] = ["F3 / Shift + M", "Open flight map"]
 	group(1074, 666, "DISPLAY & AUDIO", display)

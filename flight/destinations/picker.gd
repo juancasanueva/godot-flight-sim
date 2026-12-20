@@ -17,6 +17,13 @@ const CITIES := [
 		"art": preload("res://flight/destinations/nyc.svg"),
 		"scene": "res://flight/destinations/new_york.tscn",
 	},
+	{
+		"name": "Paris",
+		"region": "Île-de-France, France",
+		"coordinates": Vector2(2.3522, 48.8566),
+		"art": preload("res://flight/destinations/paris.svg"),
+		"scene": "res://flight/destinations/paris.tscn",
+	},
 ]
 const GOLD := Color("ffbf56")
 const INK := Color("081422")
@@ -60,7 +67,7 @@ func _layout() -> void:
 	var center := size * .5
 	globe.position = center - Vector2(770, 450)
 	globe.size = Vector2(900, 900)
-	cities.size = Vector2(492, minf(572, list.get_child_count() * 294 - 16))
+	cities.size = Vector2(492, minf(572, list.get_child_count() * 196 - 16))
 	cities.position = center + Vector2(166, -cities.size.y * .5)
 	launch.position = cities.position + Vector2(0, cities.size.y + 28)
 	launch.size = Vector2(cities.size.x, 70)
@@ -77,7 +84,7 @@ func _box(fill: Color, edge: Color) -> StyleBoxFlat:
 func _add_city(index: int) -> void:
 	var city: Dictionary = CITIES[index]
 	var row := Button.new()
-	row.custom_minimum_size.y = 278
+	row.custom_minimum_size.y = 180
 	row.text = city.name
 	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.toggle_mode = true
@@ -85,7 +92,7 @@ func _add_city(index: int) -> void:
 	row.add_theme_font_override("font", bold)
 	row.add_theme_color_override("font_pressed_color", Color.WHITE)
 	row.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
-	row.add_theme_font_size_override("font_size", 29)
+	row.add_theme_font_size_override("font_size", 25)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 		var edge := Color("435870")
 		if "pressed" in state:
@@ -93,7 +100,7 @@ func _add_city(index: int) -> void:
 		elif state in ["focus", "hover"]:
 			edge = Color.WHITE
 		var style := _box(Color("1d3249") if "hover" in state else Color("122539"), edge)
-		style.content_margin_top = 143
+		style.content_margin_top = 76
 		style.content_margin_left = 25
 		row.add_theme_stylebox_override(state, style)
 	list.add_child(row)
@@ -101,20 +108,21 @@ func _add_city(index: int) -> void:
 	art.texture = city.art
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.position = Vector2(7, 7)
-	art.size = Vector2(478, 168)
+	art.size = Vector2(478, 103)
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(art)
 	var subtitle := Label.new()
 	subtitle.text = city.region
-	subtitle.position = Vector2(26, 230)
-	subtitle.add_theme_font_size_override("font_size", 19)
+	subtitle.position = Vector2(26, 147)
+	subtitle.add_theme_font_size_override("font_size", 16)
 	subtitle.add_theme_color_override("font_color", MUTED)
 	subtitle.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(subtitle)
 	row.draw.connect(func():
 		if row.button_pressed:
-			row.draw_circle(Vector2(446, 225), 15, GOLD, true, -1, true)
-			row.draw_polyline(PackedVector2Array([Vector2(439,225), Vector2(444,230), Vector2(453,220)]), INK, 3, true)
+			row.draw_circle(Vector2(446, 144), 15, GOLD, true, -1, true)
+			row.draw_polyline(PackedVector2Array([Vector2(439,144), Vector2(444,149), Vector2(453,139)]), INK, 3, true)
 	)
 	row.pressed.connect(_select.bind(index))
 

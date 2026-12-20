@@ -191,7 +191,7 @@ func _draw() -> void:
 		"On" if metrics else "Off", "%d%%" % (10*values[4]), "On" if values[5] else "Off", date_label(),
 		get_parent().effects.livery_name(values[7]), ["Off","Soft","Shallow"][values[8]],
 		"Native" if values[9] == 1 else "2× dimensions", CONTROL_MODES[values[FLIGHT_CONTROLS]],
-		"%d%%" % (10 * values[MOUSE_SENSITIVITY]), ["NYC only" if get_parent().get("nyc") else "Bay only","Cache only","Online"][values[WORLD]],
+		"%d%%" % (10 * values[MOUSE_SENSITIVITY]), [_region() + " only","Cache only","Online"][values[WORLD]],
 		DISTANCE_NAMES[values[DRAW_DISTANCE]]]
 	for i in (keys.size() if keyboard else values.size()):
 		var box := row(i)
@@ -226,9 +226,10 @@ func _draw() -> void:
 		hint = "Adjust pointer speed for Mouse Stick and Mouse Aim."
 	var scenery_row := hover if hover in [WORLD, DRAW_DISTANCE] else focus
 	if not keyboard and scenery_row == WORLD:
-		hint = [("Offline NYC" if get_parent().get("nyc") else "Offline Bay") + "  •  USGS imagery  •  © OpenStreetMap contributors",
+		var photos := "IGN" if get_parent().get("paris") else "USGS"
+		hint = ["Offline %s  •  %s imagery  •  © OpenStreetMap contributors" % [_region(), photos],
 			"Extend flight with previously downloaded tiles. No network.",
-			"Cache nearby Mapzen terrain, USGS imagery and OpenFreeMap tiles."][values[WORLD]]
+			"Cache nearby Mapzen terrain, %s imagery and OpenFreeMap tiles." % photos][values[WORLD]]
 	if not keyboard and scenery_row == DRAW_DISTANCE:
 		hint = "Applies on save. Longer views use more memory and online data."
 	if keyboard:
@@ -237,3 +238,8 @@ func _draw() -> void:
 	button(RESET,"Reset all")
 	button(CANCEL,"Esc    Cancel")
 	button(APPLY,"Apply & save",true)
+
+func _region() -> String:
+	if get_parent().get("paris"):
+		return "Paris"
+	return "NYC" if get_parent().get("nyc") else "Bay"

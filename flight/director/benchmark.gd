@@ -35,7 +35,9 @@ var forward: Vector3
 var finished := false
 
 func begin(game: Node, batch := false) -> void:
-	if game.get("nyc"):
+	if game.get("paris"):
+		labels = ["Pont Alexandre III", "Arc de Triomphe", "Cloud deck", "CDG in rain"]
+	elif game.get("nyc"):
 		labels = ["Brooklyn Bridge", "Midtown", "Cloud deck", "JFK in rain"]
 	automated = batch
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

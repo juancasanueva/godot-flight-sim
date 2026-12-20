@@ -29,6 +29,9 @@ const CUSTOM := RANGE + 1
 const REGIONAL := CUSTOM + 1
 const HOURS := [7.0, 12.0, 17.5, 23.0]
 var nyc := false
+var paris := false
+var regional_city: bool:
+	get: return landmarks != null
 var starts := STARTS
 var regional_fields := preload("res://scenery/airport/sites.gd").FIELDS
 var flight_bounds := Rect2(-9900, -16000, 36400, 50900)
@@ -101,7 +104,7 @@ func _ready() -> void:
 	add_child(bay)
 	weather.light_ground(bay.ground, bay.peninsula)
 	bay.street.set_shader_parameter("field", bay.ground.get_shader_parameter("field"))
-	if nyc:
+	if regional_city:
 		weather.atmosphere.set_shader_parameter("coastal_ridges", false)
 		bridge.hide()
 		carrier.hide()
@@ -114,11 +117,11 @@ func _ready() -> void:
 	add_child(harbor)
 	harbor.setup(bay, weather)
 	add_child(coast)
-	if not nyc:
+	if not regional_city:
 		coast.setup(bay)
 	add_child(beacon)
 	add_child(carrier)
-	if not nyc:
+	if not regional_city:
 		carrier.setup(deck, weather.ocean.get_shader_parameter("field"))
 	add_child(airport)
 	airport.setup(bay)
@@ -168,14 +171,14 @@ func start_name(index: int) -> String:
 	return site.code + (" approach" if (index - REGIONAL) % 2 == 1 else " departure")
 
 func start(index: int, mode := READY, mission := -1) -> void:
-	panel.switches.reset(not nyc and index == RANGE)
+	panel.switches.reset(not regional_city and index == RANGE)
 	if cinema.replay:
 		cinema.leave(self)
 	route = index
 	state = mode
 	impact.clear()
 	mouse_aim.reset()
-	cannon.reset(effects.trim.airframe, not nyc and route == RANGE)
+	cannon.reset(effects.trim.airframe, not regional_city and route == RANGE)
 	formation.clear(self)
 	cinema.reset()
 	contrails.clear()
@@ -191,7 +194,7 @@ func start(index: int, mode := READY, mission := -1) -> void:
 	missions.reset()
 	if mission >= 0:
 		missions.begin(mission)
-	elif not nyc and index in [LAUNCH, RECOVERY]:
+	elif not regional_city and index in [LAUNCH, RECOVERY]:
 		deck.start(plane, index == RECOVERY)
 	elif index == CUSTOM:
 		plane.spawn(chart.custom,chart.heading)
@@ -201,11 +204,11 @@ func start(index: int, mode := READY, mission := -1) -> void:
 		runway.start(plane,index != 5)
 	else:
 		plane.spawn(starts[index][0], starts[index][1])
-	if not nyc:
+	if not regional_city:
 		carrier.advance(deck, plane.position, 0)
 	book.begin(plane,index)
 	effects.trim.pedals = 0.0
-	effects.trim.extension = 1.0 if runway.rolling or runway.arrival or (not nyc and index in [LAUNCH,RECOVERY]) else 0.0
+	effects.trim.extension = 1.0 if runway.rolling or runway.arrival or (not regional_city and index in [LAUNCH,RECOVERY]) else 0.0
 	effects.vapor.clear()
 	instruments = false
 	sway = Vector2.ZERO
@@ -250,7 +253,7 @@ func _attach_aircraft() -> void:
 	jet.add_child(effects)
 	effects.trim.environment(weather, bay)
 	effects.trim.strip_test = runway.strip_index
-	if nyc:
+	if regional_city:
 		effects.trim.glass.set_shader_parameter("bay", bay.map_texture)
 		effects.trim.glass.set_shader_parameter("gate_uv", -flight_bounds.position / flight_bounds.size)
 		effects.trim.glass.set_shader_parameter("regional_size", flight_bounds.size)
@@ -275,7 +278,7 @@ func _switch_aircraft(airframe: String) -> void:
 	# Previous replay samples carry the former airframe's wake and wheels.
 	cinema.clear_recording()
 	contrails.clear()
-	cannon.reset(effects.trim.airframe, not nyc and route == RANGE)
+	cannon.reset(effects.trim.airframe, not regional_city and route == RANGE)
 
 
 func _open_hangar() -> void:
@@ -326,7 +329,7 @@ func _look_around(delta: Vector2) -> void:
 	orbit.y = clampf(orbit.y + delta.y * 0.004, -1.04 if instruments else -0.65, 1.13 if instruments else 1.15)
 
 func _briefing() -> void:
-	if nyc:
+	if regional_city:
 		prepare_overlay()
 		chart.open()
 	else:
@@ -616,13 +619,13 @@ func _physics_process(dt: float) -> void:
 	effects.trim.pedals = move_toward(effects.trim.pedals, stick.z, dt * 5.0)
 	var previous := plane.position
 	var wind := Wind.new(weather, previous)
-	if nyc or not deck.drive(plane, dt, stick, throttle):
+	if regional_city or not deck.drive(plane, dt, stick, throttle):
 		if not runway.rolling:
 			plane.roll += wind.roll_rate * dt
 			plane.pitch += wind.pitch_rate * dt
 		runway.step(plane, dt, stick, throttle, wind.velocity)
 	plane.limit_altitude()
-	if not nyc:
+	if not regional_city:
 		deck.contact(plane, previous)
 		carrier.advance(deck, plane.position, dt)
 	place_jet()
@@ -654,7 +657,7 @@ func _physics_process(dt: float) -> void:
 	missions.advance(dt)
 
 func _contact(p: Vector3) -> bool:
-	if nyc:
+	if regional_city:
 		return landmarks.contact(p) or bay.contact(p)
 	return obstacles.contact(p, bridge) or coast.contact(p)
 
@@ -670,7 +673,7 @@ func sync_lights() -> void:
 	bay.facades.set_shader_parameter("night", darkness)
 	var night := darkness > 0.5
 	if last_night < 0 or night != (last_night > 0.5):
-		if nyc:
+		if regional_city:
 			landmarks.set_night(night)
 		else:
 			coast.set_night(night)
@@ -709,8 +712,8 @@ func _process(dt: float) -> void:
 	move_camera(dt)
 	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo and not panel.switches.cold)
 	var inbound := subject.position.z > Deck.CENTER.z - 165 or subject.position.y < 40
-	effects.gear_down = (subject.position.y < 190 and runway.near_field(subject.position)) or (not nyc and inbound and deck.nearby(subject.position))
-	effects.trim.on_deck = not nyc and deck.on_deck(subject.position)
+	effects.gear_down = (subject.position.y < 190 and runway.near_field(subject.position)) or (not regional_city and inbound and deck.nearby(subject.position))
+	effects.trim.on_deck = not regional_city and deck.on_deck(subject.position)
 	# The exposure already contains the integrated effect clocks and wake.
 	var visual_dt := 0.0 if cinema.replay else dt
 	if cinema.replay and cinema.current:
@@ -729,7 +732,7 @@ func _process(dt: float) -> void:
 			Input.start_joy_vibration(pad.device,minf(bump*0.42,1),minf(bump*0.18,1),0.07)
 	if not cinema.replay:
 		life.update(dt)
-		if nyc:
+		if regional_city:
 			landmarks.seek(life.elapsed)
 	presentation.update(visual_dt)
 	bay.set_aircraft_focus(jet.global_position)
@@ -786,7 +789,7 @@ func move_camera(dt: float) -> void:
 	var showcase := state == READY and not profile_view and not inside
 	var turn := orbit.x
 	if showcase:
-		var angle: float = 0.02 if nyc or route >= REGIONAL else [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16, 0.055, 0.04, 0.15, -0.5, 0.05, 0.0, 0.05][route]
+		var angle: float = 0.02 if regional_city or route >= REGIONAL else [0.375, -0.024, 0.17, 0.77, -0.02, 0.19, 0.055, 0.1, -0.16, 0.055, 0.04, 0.15, -0.5, 0.05, 0.0, 0.05][route]
 		turn += angle + 0.10 * sin(clock * 0.14)
 	if profile_view:
 		turn += 1.49

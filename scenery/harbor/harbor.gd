@@ -68,6 +68,14 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 	fleet.name = "Fleet"
 	add_child(fleet)
 	freight.shader = preload("res://scenery/harbor/freighter.gdshader")
+	_populate_fleet()
+	# A replay can capture the new weather before the next simulation tick.
+	weather.sea_state_changed.connect(func(): seek(elapsed, road_time))
+	poses.resize(routes.size())
+	_process(0.0)
+
+
+func _populate_fleet() -> void:
 	var ships := preload("res://models/freighters.glb").instantiate()
 	var catamaran := preload("res://models/ferry.glb").instantiate()
 	var ferry: Mesh = catamaran.get_node("Tideline").mesh
@@ -82,10 +90,6 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 	for i in 4:
 		var sail := yachts.new().cutter([Color.CORAL, Color.DEEP_SKY_BLUE, Color.GOLD, Color.RED][i])
 		_launch("Sail_%d" % (i+1), sail, lanes[6+i])
-	# A replay can capture the new weather before the next simulation tick.
-	weather.sea_state_changed.connect(func(): seek(elapsed, road_time))
-	poses.resize(routes.size())
-	_process(0.0)
 
 
 func _shore(bay: Node3D) -> void:

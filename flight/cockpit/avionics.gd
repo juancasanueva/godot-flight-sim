@@ -67,7 +67,7 @@ func sync(game: Node, powered: bool, radar_on: bool, range_km: int) -> void:
 	center = flat(game.plane.position)
 	yaw = game.plane.yaw
 	km = range_km
-	if game.get("nyc") and regional_fields.is_empty():
+	if game.get("regional_city") and regional_fields.is_empty():
 		regional_fields = game.regional_fields
 		bounds = game.flight_bounds
 		surface.material.set_shader_parameter("bay", game.bay.map_texture)

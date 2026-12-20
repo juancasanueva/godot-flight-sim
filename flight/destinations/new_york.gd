@@ -1,4 +1,4 @@
-extends "res://flight/main.gd"
+extends "res://flight/destinations/regional.gd"
 ## Keep each visit scene-local: changing destination discards the survey,
 ## routes and traffic without changing the next flight's coordinates.
 const Geo := preload("res://scenery/nyc/geo.gd")
@@ -8,17 +8,9 @@ func _ready() -> void:
 	panel.switches.field_name = "JFK"
 	flight_bounds = Geo.BOUNDS
 	regional_fields = preload("res://scenery/nyc/airports/sites.gd").fields()
-	airport.use_airports(regional_fields)
-	runway.use_airports(regional_fields)
-	bay.free()
-	var city := preload("res://scenery/nyc/terrain/city.gd").new()
-	city.fields = regional_fields
-	bay = city
-	harbor.free()
-	harbor = preload("res://scenery/nyc/harbor.gd").new()
-	landmarks = preload("res://scenery/nyc/landmarks/landmarks.gd").new()
-	book = preload("res://flight/activity/logbook.gd").new("user://nyc-logbook")
-	book.home = "KJFK"
+	configure_region(preload("res://scenery/nyc/terrain/city.gd").new(),
+		preload("res://scenery/nyc/harbor.gd").new(),
+		preload("res://scenery/nyc/landmarks/landmarks.gd").new(), "user://nyc-logbook")
 	book.tours = [
 		[Geo.world(-74.025,40.710,310), Geo.world(-74.018,40.730,360),
 			Geo.world(-74.010,40.756,375), Geo.world(-73.996,40.782,390),
@@ -50,10 +42,6 @@ func _ready() -> void:
 		[Geo.project(-74.0024,40.7059),Geo.project(-73.9965,40.702)],
 		[Geo.project(-73.972,40.767),Geo.project(-74.011,40.748)],
 	]
-	for site in regional_fields:
-		var strip: Array = site.strips[0]
-		var normal: Vector2 = strip[0].direction_to(strip[1]).orthogonal()
-		cinema.spots.append([strip[0] + normal * 85,strip[1] - normal * 85])
 	life.orbits = [
 		[Geo.world(-74.037,40.690,240),1240.0],
 		[Geo.world(-73.980,40.764,590),2210.0],

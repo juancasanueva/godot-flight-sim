@@ -120,7 +120,7 @@ func _draw() -> void:
 			var heading := wrapf(rad_to_deg(atan2(target.x,-target.z)),0,360)
 			var line := "GATE  %02d / %02d      •      %03d°      %.2f km      •      %.1f s"
 			label_at(Vector2(x,134),line % [book.gate+1,book.points().size(),heading,target.length()/1000,book.seconds],18,GOLD,true,true)
-		var guidance := "" if game.nyc else deck_prompt(game)
+		var guidance := "" if game.regional_city else deck_prompt(game)
 		if guidance:
 			label_at(Vector2(x,y-112),guidance,18,GOLD,true,true)
 		elif game.runway.rolling:
@@ -139,7 +139,7 @@ func _draw() -> void:
 			if knots != 0:
 				var cue := "CROSSWIND    %d KT FROM %s" % [absi(knots), "LEFT" if knots > 0 else "RIGHT"]
 				label_at(Vector2(x,y-84),cue,15,CLOUD,true,true)
-		elif not game.nyc and game.route == game.RANGE and game.missions.id < 0:
+		elif not game.regional_city and game.route == game.RANGE and game.missions.id < 0:
 			if game.cannon.rounds.elapsed < 4.0:
 				var guns := "Space / left mouse   Fire    •    T   Next target" if game.cannon.armed else "Z   Cycle weapons"
 				if game.cannon.rounds.unarmed:
@@ -171,7 +171,7 @@ func _draw() -> void:
 		label_at(Vector2(size.x-pad-210,86),"Shift + F2    Benchmark",16,CLOUD)
 	var contact := "Water impact" if game.state == game.CRASH and game.impact.water else "Ground contact"
 	var titles := [game.start_name(game.route),"","Flight paused",contact,"Flight area limit"]
-	var city := "NEW YORK" if game.nyc else "SAN FRANCISCO"
+	var city := "PARIS" if game.paris else ("NEW YORK" if game.nyc else "SAN FRANCISCO")
 	var location := city + "    /    " + ("CUSTOM" if game.route == game.CUSTOM else "%02d   —   %02d" % [game.route+1,game.CUSTOM])
 	if game.route >= game.REGIONAL:
 		location = game.start_name(game.route).to_upper()
@@ -195,7 +195,7 @@ func _draw() -> void:
 	draw_rect(missions_rect, INK if hot else Color("101b26bf"))
 	draw_rect(missions_rect, GOLD, false, 1.5)
 	var shortcut := "Shift + M" if KEY_F3 in game.settings.keys else "F3"
-	label_at(missions_rect.get_center()+Vector2(0,7),game.settings.hints("M    Flight map" if game.nyc else shortcut+"    Missions"),19,GOLD,true,true)
+	label_at(missions_rect.get_center()+Vector2(0,7),game.settings.hints("M    Flight map" if game.regional_city else shortcut+"    Missions"),19,GOLD,true,true)
 
 	controls_rect = Rect2(size.x-pad-222,y-65,222,44)
 	var hover := controls_rect.has_point(get_local_mouse_position())

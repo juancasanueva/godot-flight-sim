@@ -107,7 +107,7 @@ func _reflection(ocean: ShaderMaterial, p: Vector3) -> void:
 func _runway(p: Vector3, speed: float) -> void:
 	var airport = game.airport
 	var sky = game.weather
-	var sample_at: Vector3 = p if game.nyc else airport.world(airport.STRIPS[0][0],0)
+	var sample_at: Vector3 = p if game.regional_city else airport.world(airport.STRIPS[0][0],0)
 	for site in game.regional_fields:
 		if Vector2(p.x,p.z).distance_squared_to(site.ramp) < 5000.0*5000.0:
 			sample_at = p

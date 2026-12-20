@@ -1,6 +1,6 @@
 # Bay Flight
 
-An offline-first San Francisco and New York flight simulator built with Godot 4.8 Forward+.
+An offline-first San Francisco, New York and Paris flight simulator built with Godot 4.8 Forward+.
 Choose a city on the globe to open the live flight screen.
 
 ![Golden Gate at sunrise](docs/headlands.png)
@@ -24,14 +24,14 @@ See the [model credits and rebuild instructions](models/README.md).
 
 On launch, drag the globe to rotate it and scroll to zoom. Click a marker
 or a city card to focus it, then click **Continue** or press **Enter**.
-Both destinations and the picker work offline;
+All three destinations and the picker work offline;
 its coastline geometry is adapted from Omarchy Elsewhen's `world.json`.
 Click **← Change city** under **Bay Flight** to return to the globe.
 If you're flying, press **Esc** first to pause. Leaving ends the current
 flight. The command-line benchmark skips the picker.
 
 Press **I** in flight for the [3D cockpit](flight/cockpit/README.md).
-For a guided start at SFO or JFK, press **Shift+6** and click **BATT**, **AVIO**,
+For a guided start at SFO, JFK or CDG, press **Shift+6** and click **BATT**, **AVIO**,
 then **START**. Wait for **IDLE**, then click **BRAKE** to release it.
 Press **6** instead to skip the checklist.
 
@@ -52,7 +52,25 @@ landmarks](models/nyc/README.md) ship with the game. Buildings and traffic are r
 photogrammetry or live traffic. **F2 → NYC only** keeps flight offline.
 Choose **Cache only** to reuse saved surroundings or **Online** to load
 new scenery beyond the bundled area as you fly. This setting is shared by
-both cities, but sightseeing records are separate.
+all three cities, but sightseeing records are separate.
+
+## Paris
+
+Choose **Paris → Continue** for an Eiffel Tower flyby from the Trocadéro side.
+**M** opens the chart. Fly down the Champs-Élysées toward the Arc de Triomphe,
+follow the Seine past the Louvre and Notre-Dame, or pick the historic axis tour.
+Use **M → Tab** for departures and approaches at Charles de Gaulle (LFPG),
+Orly (LFPO) and Le Bourget (LFPB). **6 / 7** start on the runway or on final
+at CDG. **0** puts you on final in rain at dusk.
+
+**F2 → Paris only** uses the [51.5 km square survey](scenery/paris/terrain/README.md)
+with IGN aerials, OpenStreetMap streets and buildings, local traffic and trees.
+The [Blender models](models/paris/README.md) include six landmarks, ten bridge
+spans and three flyovers. Ten river boats run between the quays, with lights,
+wakes and reflections. Try night or stormy weather from the same route.
+Scenery is reconstructed for flight, not a street-level replica: roofs and
+façades are procedural, the river and runways are graded, airport taxiways
+are approximate and traffic is simulated.
 
 ## San Francisco missions
 
@@ -241,24 +259,24 @@ and straighten just before touchdown. Assistance does this for you.
 
 [Rain on the canopy](docs/rain_glass.png) · [Wet rollout](docs/rollout.png) · [Flight map](docs/tour_map.png) · [Strait circuit](docs/sightseeing.png)
 
-## Fly beyond the Bay
+## Fly beyond the bundled area
 
 Press **F2 → Flight & graphics → World scenery → Online → Apply & save**.
-Fly east past Oakland or south past SFO. The simulator keeps the bundled Bay
+Fly east past Oakland or south past SFO. The simulator keeps the selected local region
 and loads nearby elevation, aerial photographs, roads and textured buildings as
 you fly. Trees fill wooded areas and parks. Cars move along roads, and at dusk
 streetlights and vehicle lights come on. Rain adds reflections to the pavement.
-No account is needed. Online sends tile coordinates to AWS, USGS
-and OpenFreeMap and saves up
+No account is needed. Online sends tile coordinates to AWS, OpenFreeMap and
+the local imagery provider (IGN in Paris, USGS in the US) and saves up
 to 256 MiB in `user://world-v1`. The selection persists between launches.
 
 **Cache only** reuses downloaded scenery, including the data for trees, lights
 and traffic, without contacting any service.
 If terrain is missing, flight waits rather than letting you fly through a
 mountain. Switch to Online to fetch it, or press **R** to restart the route.
-**Bay only** is the original offline experience and the default.
+The default is offline: **Bay only**, **NYC only** or **Paris only**.
 
-Outside the Bay, ground uses procedural colors until imagery arrives or if
+Outside each bundled region, ground uses procedural colors until imagery arrives or if
 it is unavailable. Buildings and roads are visual only, and the flight chart
 stays regional. This is a flat map, not a globe.
 See [streaming limits and credits](scenery/README.md#world-streaming).
@@ -536,11 +554,15 @@ hills and Pacific.
   major waterfront structures, the bridge deck and main towers
   trigger contact; thin cables and trees do not. On a crash, the camera
   pulls back to show fire and smoke on land or spray and foam at sea.
-  Press **Space** to retry immediately. Leaving the regional boundary in **Bay only**
+  Press **Space** to retry immediately. Leaving the regional boundary in offline mode
   ends the flight without an explosion. At 5,800 m the aircraft levels off
   automatically. You can keep flying, turn or descend, but can't climb higher.
 
 ## Verification
+
+Run `godot --headless --path . -s tests/paris_flight.gd` to exercise city selection,
+charted routes, Seine navigation, airport traffic, landings and return to the globe.
+The Paris terrain and model guides above cover survey and asset verification.
 
 After import, run `godot --headless -s tests/flight.gd` for motion,
 `godot --headless -s tests/wind.gd` for cloud turbulence and crosswind landings, and
