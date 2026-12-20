@@ -3,6 +3,7 @@ extends Node3D
 ## Keys are XYZ tile addresses, stored as Vector3i(column, row, zoom).
 
 const Terrain := preload("res://scenery/world/terrain.gd")
+const Airfields := preload("res://scenery/airport/airfield_ground.gd")
 const Vectors := preload("res://scenery/world/vectors.gd")
 const Source := preload("res://scenery/world/source.gd")
 const Aerial := preload("res://scenery/world/aerial.gd")
@@ -42,6 +43,28 @@ var _job: Build
 var _task := -1
 
 
+# A cached or online DEM replaces, rather than covers, a southern fallback.
+# Grade its samples before Terrain stitches the border and builds its mesh.
+class Approach extends Terrain:
+	var corner: Vector2
+
+	func _sample_grid(rgb: PackedByteArray, channels: int) -> void:
+		super._sample_grid(rgb, channels)
+		var airfields := Airfields.new()
+		for zone in airfields.zones:
+			var bounds := zone.bounds.grow(300.0)
+			if not bounds.intersects(Rect2(corner, Vector2.ONE * STEPS * _step)):
+				continue
+			var first := Vector2i(((bounds.position - corner) / _step).floor()).max(Vector2i.ZERO)
+			var end := Vector2i(((bounds.end - corner) / _step).ceil()).min(Vector2i.ONE * WIDTH)
+			for y in range(first.y, end.y):
+				for x in range(first.x, end.x):
+					var p := corner + Vector2(x, y) * _step
+					var weight := Airfields.influence(zone, p, _step)
+					var i := y * WIDTH + x
+					_heights[i] = lerpf(_heights[i], Airfields.GRADE, weight)
+
+
 # Only immutable tile data crosses the worker boundary. Build one at a time
 # so the next DEM always sees its already-stitched neighbours.
 class Build:
@@ -65,7 +88,8 @@ class Build:
 				stands = canopy.build(preview, _sampler(size, parent), key - Source.PHOTO)
 
 	func elevation(data: PackedByteArray, size: float, edges: Dictionary) -> void:
-		tile = Terrain.new()
+		if not tile:
+			tile = Terrain.new()
 		valid = tile.build(data, size, edges)
 		if valid:
 			arrays = tile.arrays
@@ -125,7 +149,23 @@ func _local(key: Vector3i) -> bool:
 
 func covered(p: Vector3) -> bool:
 	var key := key_at(p, DEM)
-	return _local(key) or _terrain.has(key)
+	return _local(key) or _terrain.has(key) or Airfields.extension(Vector2(p.x, p.z))
+
+
+func has_terrain(p: Vector3) -> bool:
+	return _terrain.has(key_at(p, DEM))
+
+
+func _approach(key: Vector3i) -> bool:
+	if key.y != BAY.end.y * (4 if key.z == DETAIL else 1):
+		return false
+	var size := _width / (4 if key.z == DETAIL else 1)
+	var tile := Rect2(_corner(key), Vector2.ONE * size)
+	for patch: Rect2i in Airfields.EXTENSIONS:
+		var start := Airfields.FIRST + Vector2(patch.position) * Airfields.PIXEL
+		if tile.intersects(Rect2(start, Vector2(patch.size) * Airfields.PIXEL)):
+			return true
+	return false
 
 
 func height_at(x: float, z: float) -> float:
@@ -251,7 +291,7 @@ func _ring(center: Vector3i, radius: int) -> void:
 			if maxi(absi(x), absi(y)) != radius:
 				continue
 			var key := center + Vector3i(x,y,0)
-			if key.z == DETAIL and not _wanted.has(_parent(key)):
+			if key.z == DETAIL and (not _wanted.has(_parent(key)) or _approach(key)):
 				continue
 			if key.z == DEM and _local(key):
 				continue
@@ -314,6 +354,10 @@ func _build(key: Vector3i, data: PackedByteArray) -> void:
 		_job.canopy = _waiting_cover.get(key - Source.PHOTO)
 		_task = WorkerThreadPool.add_task(_job.photo.bind(data, _width / 4, _terrain[_ground_key(key)]))
 	elif key.z == DEM:
+		if _approach(key):
+			var approach := Approach.new()
+			approach.corner = _corner(key)
+			_job.tile = approach
 		_task = WorkerThreadPool.add_task(_job.elevation.bind(data, _width, _edges(key)))
 	else:
 		_job.preview = _pages[_parent(key)].previews.get(_cell(key))

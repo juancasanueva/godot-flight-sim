@@ -6,6 +6,7 @@ const SURVEY := preload("res://scenery/region/blocks.res")
 var _cells: Dictionary = SURVEY.get_meta("cells")
 var _origins: Dictionary = SURVEY.get_meta("origins")
 var _material := ShaderMaterial.new()
+var _airfields := preload("res://scenery/airport/airfield_ground.gd").new()
 
 
 class Batch extends "res://scenery/world/vectors.gd":
@@ -39,7 +40,10 @@ func _init() -> void:
 func build(cell: Vector2i, height_at: Callable) -> Variant:
 	if not _cells.has(cell):
 		return null
-	return Batch.new().extrude(_cells[cell], _origins[cell], height_at)
+	var records := _airfields.filter(cell, _cells[cell])
+	if records.is_empty():
+		return null
+	return Batch.new().extrude(records, _origins[cell], height_at)
 
 
 func mount(parent: Node3D, data) -> void:

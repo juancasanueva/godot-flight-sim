@@ -9,12 +9,15 @@ S3. “Textured terminals, control towers and hangars.” “Parked aircraft, je
 S4. “New selectable departure locations.” Check map launch, flight bounds, retry, takeoff and landing, retain existing starts.
 
 ## Tasks
-- T1 S1 inline shared runway and apron catalog, sources and tests — active.
-- T2 S1,S2 delegated parallel terrain, southern extension and regional clearance — pending.
-- T3 S2 inline pavement, lights, signs and markings across five sites — pending.
-- T4 S3 delegated parallel airport-specific infrastructure, aircraft and traffic — pending.
-- T5 S2,S4 delegated parallel landings, flight bounds, map and starts — pending.
+- T1 S1 inline shared runway and apron catalog, sources and tests — complete ccd0377.
+- T2 S1,S2 delegated parallel terrain, southern extension and regional clearance — verified; local commit pending.
+- T3 S2 inline pavement, lights, signs and markings across five sites — verified; local commit pending.
+- T4 S3 delegated parallel airport-specific infrastructure, aircraft and traffic — complete 11bf10c.
+- T5 S2,S4 delegated parallel landings, flight bounds, map and starts — verified; local commit pending.
 
 ## Log
 L1. “Is this area in Oakland an airport? Can we get airport data from some source like the Atlas game? and detail the airports in our local map? with runways, buildings, planes, etc”
 L2. “yes” to “Shall we implement all five airports?” FAA-derived runway data via AirNav, existing projected SFO geometry, Alameda historic imagery. T2/T4/T5 have independent multi-file edit surfaces after T1. Parent owns catalog, field integration, git, final checks.
+L3. T1 RED missing sites, GREEN tests/airfield_sites.gd eight lengths; 84 lines, medium under_budget. T2–T5 start against ccd0377; shared catalog owns all thresholds and ramps.
+L4. T4 RED missing activity script → GREEN tests/airfield_life.gd (repeated by parent), 470 lines including four campus variants and tests, medium under_budget. T2/T3/T5 share field detection, terrain sampling and landing behavior (risk item 3). Integration RED missing fields and details → GREEN. Vulkan survey caught rectangular southern margins; added end-cap coverage test (RED → GREEN) and masked chart margins.
+L5. T2 1,666 failing terrain samples → zero; T5 map selection RED → flight GREEN. Seven focused airfield scripts pass including verifier probes. 33 earlier Godot regressions and offline_airfield_guard.py passed; 8 baseline comparisons matched ede43b4. Separate verification: S1–S4 met; 1,224 runway samples, 13,275 trees across 20 cells, eight regional starts, and 16 original starts checked. Final Vulkan inspection: map, departure, four airports and night approach rendered without script or shader errors. Re-run local tests with an isolated XDG_DATA_HOME. Artwork approximates airport layouts; southern margins are synthetic, not additional aerial coverage.

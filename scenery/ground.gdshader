@@ -152,6 +152,8 @@ void fragment() {
 	land = mix(land, vec3(0.133, 0.209, 0.043) * (1.0 + 0.15 * stripes), course.r * 0.69);
 	land = mix(land, vec3(0.225, 0.344, 0.081), course.g);
 	land = mix(land, vec3(0.51, 0.445, 0.32), course.b);
+	float graded = texture(relief, UV).b;
+	land = mix(land, vec3(0.205, 0.192, 0.093), graded * 0.92);
 	vec3 fine = close_grain(micro, vec3(p.x, altitude, p.y), grit);
 	fine *= 0.16 + 0.64 * detail + 0.2 * rock;
 	land *= 1.0 + fine.b * 0.74;
@@ -165,7 +167,7 @@ void fragment() {
 	float wet_road = 0.0;
 	if (night > 0.0 || wetness > 0.0) {
 		vec2 road_uv = street_uv(p);
-		float road = max(texture(streets, road_uv).r, regional_light(p));
+		float road = max(texture(streets, road_uv).r, regional_light(p)) * (1.0 - graded);
 		wet_road = wetness * smoothstep(0.013, 0.54, road);
 		ALBEDO *= 1.0 - 0.29 * wet_road;
 		EMISSION = street_light(p, road);

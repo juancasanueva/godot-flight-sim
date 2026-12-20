@@ -17,6 +17,15 @@ The same detail remains inside the Bay when flying beyond it in other modes.
   (5,723,137 candidates). Runtime skips water and terrain
   below 1.5 m. Trees, buildings and cars are visual detail, not collision data.
 
+The [satellite fields](../airport/sites.gd) use the same 4 m datum as SFO.
+Before scenery loads, [grading](../airport/airfield_ground.gd) levels the
+shared CPU and GPU elevation data without rewriting the source rasters. The
+regional builders omit trees, building footprints and road paths that enter
+these reserves. Two narrow fallback grids continue the Half Moon Bay and
+San Carlos approaches south of the photo mosaic. Cached or streamed terrain
+replaces each grid when available; the overlapping detail tiles are excluded
+so their buildings and traffic cannot appear on the runways.
+
 The fixed grid is 40 × 56 cells of about 966 m. One worker builds CPU arrays
 nearest first. The main thread uploads at most one cell per frame, drops stale
 results and evicts cells outside a radius of ~2.4, 3.4 or 4.3 km depending on

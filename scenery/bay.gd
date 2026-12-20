@@ -8,13 +8,12 @@ const PIXEL := 30.19036
 const SPAN := 1280.0 * PIXEL
 const GATE_UV := Vector2(0.293824, 0.508361092)
 const ORIGIN := GATE_UV * SPAN
-const RELIEF := preload("res://scenery/relief.png")
+const Airfields := preload("res://scenery/airport/airfield_ground.gd")
 const GATE := preload("res://scenery/relief/gate.png")
 const Tiles := preload("res://scenery/relief/tiles.gd")
 const FINE_START := Vector2(Tiles.FINE.position) * (SPAN / 40.0)
 const FINE_SIZE := Vector2(Tiles.FINE.size) * (SPAN / 40.0)
 const FEATHER := 150.0
-const SOUTH := preload("res://scenery/airport/south.png")
 const BAY := preload("res://scenery/bay.jpg")
 const CITY := preload("res://scenery/city.jpg")
 
@@ -35,15 +34,24 @@ var facades: ShaderMaterial
 var ground := ShaderMaterial.new()
 var peninsula := ShaderMaterial.new()
 var _tiles := Tiles.new()
-var _relief := ReliefSampler.new()
+var _extensions: Array[MeshInstance3D] = []
+static var _relief := ReliefSampler.new()
+# Shared by the map, shoreline and terrain. Keep the original photo UVs;
+# only the peninsula mesh needs the additional approach rows.
+static var RELIEF := ImageTexture.create_from_image(_relief._heights)
+static var SOUTH := ImageTexture.create_from_image(_relief._south.get_region(Rect2i(0, 0, 1280, 512)))
 
 
 # Shared read-only CPU data. A worker calling a method on the Bay node itself
 # would lock the node against destruction during a reload or replay cut.
 class ReliefSampler:
-	var _south := SOUTH.get_image()
-	var _heights: Image = RELIEF.get_image()
+	var _south := preload("res://scenery/airport/south.png").get_image()
+	var _heights := preload("res://scenery/relief.png").get_image()
 	var _fine: Image = GATE.get_image()
+
+
+	func _init() -> void:
+		Airfields.new().grade(_heights, _south)
 
 
 	func _sample(x: int, y: int, source: Image) -> float:
@@ -57,7 +65,9 @@ class ReliefSampler:
 
 
 	func sample_region(map: Vector2, pixel: Vector2) -> float:
-		var p := pixel.clamp(Vector2.ZERO, Vector2(1279,1791))
+		var p := pixel.clamp(Vector2.ZERO, Vector2(1279, 1791))
+		if pixel.y > 1791 and Airfields.extension(map - ORIGIN):
+			p.y = pixel.y
 		if p.y >= 1281:
 			return maxf(0, _bilinear(_south, p - Vector2(0,1280)))
 		if p.y >= 1279:
@@ -153,6 +163,8 @@ func set_world_mode(mode: int) -> void:
 	if stream and (mode == 0 or stream.source.online != (mode == 2)):
 		stream.free()
 		stream = null
+		for patch in _extensions:
+			patch.visible = true
 	if mode != 0 and not stream:
 		stream = Stream.new(Vector2.ONE * PIXEL * .5 - ORIGIN, PIXEL * 256, _regional_height, mode == 2)
 		if _region:
@@ -169,6 +181,9 @@ func set_aircraft_focus(world_position: Vector3) -> void:
 func height_at(x: float, z: float) -> float:
 	var map := Vector2(x,z) + ORIGIN
 	var p := map / PIXEL - Vector2.ONE * .5
+	if p.y >= 1791 and Airfields.extension(Vector2(x, z)):
+		if not stream or not stream.has_terrain(Vector3(x, 0, z)):
+			return _relief.sample_region(map, p)
 	if stream:
 		if p.x < 0 or p.y < 0 or p.x >= 1280 or p.y >= 1792:
 			return stream.height_at(x,z)
@@ -205,6 +220,8 @@ func _process(_delta: float) -> void:
 		if stream:
 			var focus := camera.global_position if _aircraft.y == 100000.0 else _aircraft
 			stream.update(camera.global_position, focus, _quality, distance_scale)
+			for patch in _extensions:
+				patch.visible = not stream.has_terrain(patch.position)
 			stream.sync_lighting(ground, facades)
 		_tiles.update(camera.global_position, _aircraft, _aircraft_scale)
 		_detail.update(camera.global_position, _quality, distance_scale)
@@ -241,7 +258,7 @@ func _peninsula() -> void:
 	var material := peninsula
 	material.shader = preload("res://scenery/airport/south.gdshader")
 	_pages.setup(self, material)
-	material.set_shader_parameter("south", SOUTH)
+	material.set_shader_parameter("south", ImageTexture.create_from_image(_relief._south))
 	material.set_shader_parameter("north", RELIEF)
 	material.set_shader_parameter("wide", preload("res://scenery/airport/peninsula.jpg"))
 	material.set_shader_parameter("detail", preload("res://scenery/airport/sfo.jpg"))
@@ -261,3 +278,18 @@ func _peninsula() -> void:
 			tile.visibility_range_end = 21000
 			register_scenery(tile)
 			add_child(tile)
+	for area: Rect2i in Airfields.EXTENSIONS:
+		var extension := PlaneMesh.new()
+		extension.size = Vector2(area.size) * PIXEL
+		extension.subdivide_width = area.size.x - 1
+		extension.subdivide_depth = area.size.y - 1
+		extension.material = material
+		var tile := MeshInstance3D.new()
+		var center := Vector2(area.get_center()) * PIXEL + Airfields.FIRST
+		tile.position = Vector3(center.x, 0, center.y)
+		tile.mesh = extension
+		tile.extra_cull_margin = 64
+		tile.visibility_range_end = 21000
+		register_scenery(tile)
+		_extensions.append(tile)
+		add_child(tile)

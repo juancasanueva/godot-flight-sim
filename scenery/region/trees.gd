@@ -8,6 +8,7 @@ const STEP := 30.19036 * 32.0
 const ORIGIN := Vector2(0.293824, 0.508361092) * STEP * 40.0
 
 var _pixels := MAP.get_image().get_data()
+var _airfields := preload("res://scenery/airport/airfield_ground.gd").new()
 var _meshes: Array[Mesh] = []
 
 
@@ -23,6 +24,7 @@ func build(cell: Vector2i, height_at: Callable) -> Variant:
 	rng.seed = 1873 + cell.y * 40 + cell.x
 	var populated := false
 	var start := Vector2(cell) * STEP - ORIGIN
+	var nearby := _airfields.near_cell(cell)
 	# An odd stride permutes this power-of-two grid. A shorter visible
 	# prefix thins the whole forest instead of cutting off the last rows.
 	for i in SAMPLES * SAMPLES:
@@ -35,6 +37,13 @@ func build(cell: Vector2i, height_at: Callable) -> Variant:
 			continue
 		var uv := Vector2(col, row) + Vector2(0.25, 0.25) + Vector2(code & 1, (code >> 1) & 1) * 0.5
 		var p := start + uv * (STEP / SAMPLES)
+		var reserved := false
+		for zone in nearby:
+			if zone.distance_to(p) <= 8:
+				reserved = true
+				break
+		if reserved:
+			continue
 		var ground: float = height_at.call(p.x, p.y)
 		if ground < 1.5:
 			continue

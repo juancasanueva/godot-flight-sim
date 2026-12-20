@@ -15,7 +15,8 @@ varying vec2 world;
 varying float altitude;
 
 float height(vec2 p) {
-	vec2 height_rg = textureLod(south,p,0.0).rg;
+	vec2 dem_uv = vec2(p.x, p.y * 512.0 / float(textureSize(south, 0).y));
+	vec2 height_rg = textureLod(south,dem_uv,0.0).rg;
 	if (p.y < 1.0/512.0) {
 		height_rg = textureLod(north,vec2(p.x,1.0),0.0).rg;
 	}
@@ -35,6 +36,9 @@ void fragment() {
 	vec2 edge = min(uv, 1.0-uv);
 	vec3 land = mix(texture(wide, UV).rgb, texture(detail,uv).rgb, smoothstep(0.0,0.024,min(edge.x,edge.y)));
 	land = cached_photo(land, world);
+	vec2 dem_uv = vec2(UV.x, UV.y * 512.0 / float(textureSize(south, 0).y));
+	float graded = max(texture(south, dem_uv).b, smoothstep(1.0, 1.004, UV.y));
+	land = mix(land, vec3(0.205, 0.192, 0.093), graded * 0.92);
 	float grit = texture(micro,world/105.0).b - 0.5;
 	vec3 fine = close_grain(micro, vec3(world.x, altitude, world.y), grit);
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(fine.x, 0.0, fine.y) * 0.28);
@@ -44,7 +48,7 @@ void fragment() {
 		ALBEDO *= cloud_light(vec3(world.x, altitude, world.y), sun, cloud_time);
 	}
 	if (night > 0.0) {
-		EMISSION = street_light(world, regional_light(world));
+		EMISSION = street_light(world, regional_light(world) * (1.0 - graded));
 	}
 	ROUGHNESS = 0.9;
 }

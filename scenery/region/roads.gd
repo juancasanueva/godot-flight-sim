@@ -5,6 +5,7 @@ const SAMPLES := 17
 const TRAFFIC_REACH := 3300.0
 const SOURCE := preload("res://scenery/region/roads.res")
 var _cells: Dictionary = SOURCE.get_meta("cells")
+var _airfields := preload("res://scenery/airport/airfield_ground.gd").new()
 var _car := preload("res://scenery/harbor/models.gd").new().car()
 var _asphalt := ShaderMaterial.new()
 var _elapsed := 0.0
@@ -81,7 +82,9 @@ func _joints(paths: PackedVector2Array) -> Dictionary[Vector2, Joint]:
 func build(cell: Vector2i, height_at: Callable) -> Variant:
 	if not _cells.has(cell):
 		return null
-	var paths: PackedVector2Array = _cells[cell]
+	var paths := _airfields.filter(cell, _cells[cell])
+	if paths.is_empty():
+		return null
 	var joints := _joints(paths)
 	var data := Batch.new()
 	var rng := RandomNumberGenerator.new()
