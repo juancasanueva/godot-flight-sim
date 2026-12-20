@@ -50,6 +50,5 @@ func _ready() -> void:
 	life.colonies = [Geo.world(2.292,48.860,54),Geo.world(2.316,48.864,45),
 		Geo.world(2.333,48.859,72),Geo.world(2.369,48.842,55),
 		Geo.world(2.254,48.864,95),Geo.world(2.425,48.830,96)]
-	life.fire_sites = {"Meudon":Geo.project(2.217,48.799),
-		"Vincennes":Geo.project(2.442,48.832),"SaintCloud":Geo.project(2.201,48.833)}
+	life.fire_sites = {}
 	super()

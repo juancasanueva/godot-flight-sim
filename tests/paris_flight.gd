@@ -22,6 +22,7 @@ func test() -> void:
 	check(game.paris and not game.nyc and game.state == game.READY, "Paris ready")
 	check(not city.stream and game.start_name(0) == "Eiffel Tower", "Offline Eiffel flyby")
 	check(not game.bridge.visible and not game.carrier.visible, "No SF landmarks")
+	check(game.life.wildfires.is_empty(), "No ambient wildfires in Paris")
 	check(game.life.helicopters.size() == 3 and game.harbor.routes.size() == 10, "River activity")
 	check(game.landmarks.get_child_count() > 0, "City landmarks")
 	for lane in game.harbor.routes:
