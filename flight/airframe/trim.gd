@@ -369,8 +369,10 @@ func animate(plane: RefCounted, dt: float) -> void:
 		for material in paints:
 			material.set_shader_parameter("sun", sky.direction)
 			material.set_shader_parameter("cloud_time", sky.drift)
+			material.set_shader_parameter("front_cycle", sky.front_cycle)
 		glass.set_shader_parameter("sun", sky.direction)
 		glass.set_shader_parameter("drift", sky.drift)
+		glass.set_shader_parameter("front_cycle", sky.front_cycle)
 		glass.set_shader_parameter("storm", sky.storm)
 		glass.set_shader_parameter("night", sky.night_amount)
 

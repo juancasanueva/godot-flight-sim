@@ -14,6 +14,10 @@ func _ready() -> void:
 	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glow.disable_fog = true
+	glow.emission_enabled = true
+	glow.emission = Color(0.78,0.86,1.0)
+	glow.emission_energy_multiplier = 14.0
 	material_override = glow
 	add_child(rumble)
 	visible = false
@@ -33,15 +37,28 @@ func _ready() -> void:
 	thunder.data = samples
 	rumble.stream = thunder
 
-func strike(camera: Camera3D) -> void:
+func strike(camera: Camera3D, cell_at := Callable()) -> void:
 	var ahead := -camera.global_basis.z
 	ahead.y = 0
 	if ahead.length_squared() < 0.001:
 		ahead = Vector3.FORWARD
-	ahead = ahead.normalized().rotated(Vector3.UP,rng.randf_range(-0.49,0.49))
-	global_position = camera.global_position + ahead*rng.randf_range(4900,7400)
-	global_position.y = 1820
-	draw_at(global_position, camera)
+	ahead = ahead.normalized()
+	# Prefer a core in view. From the dry side of a front, also search
+	# across the flanks rather than discharging into a clear patch.
+	var source := Vector3.ZERO
+	var best := -1.0
+	for i in 20:
+		var arc := 0.49 if i < 12 else PI
+		var ray := ahead.rotated(Vector3.UP,rng.randf_range(-arc,arc))
+		var point := camera.global_position + ray*rng.randf_range(3400,8400)
+		point.y = 1820
+		var score: float = cell_at.call(point) if cell_at.is_valid() else 1.0
+		if score > best:
+			best = score
+			source = point
+		if best > 0.93 or (i == 11 and best > 0.7):
+			break
+	draw_at(source, camera)
 	delay = 1.6
 
 func draw_at(point: Vector3, camera: Camera3D) -> void:
@@ -54,24 +71,26 @@ func draw_at(point: Vector3, camera: Camera3D) -> void:
 	rng.seed = hash(point)
 	channel.clear_surfaces()
 	channel.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	trace(Vector3.ZERO, right, 48, 5.4, rng.randf_range(-9,9))
+	trace(Vector3.ZERO, right, 48, 10.0, rng.randf_range(-9,9))
+	# The same channel forks upward through the cloud, visible from aloft.
+	trace(Vector3.ZERO, right, 50, 8.0, rng.randf_range(-12,12), 39.0)
 	channel.surface_end()
 	rng.state = saved
 
-func trace(start: Vector3, right: Vector3, steps: int, width: float, drift: float) -> void:
+func trace(start: Vector3, right: Vector3, steps: int, width: float, drift: float, rise := -39.0) -> void:
 	var p := start
 	for i in steps:
-		var q := p + Vector3.DOWN*39.0 + right*(drift+rng.randf_range(-39,39))
+		var q := p + Vector3.UP*rise + right*(drift+rng.randf_range(-39,39))
 		var w := right * width
 		for point in [p-w,p+w,q+w,p-w,q+w,q-w]:
 			channel.surface_add_vertex(point)
-		if width > 3 and i in [9,20,29]:
-			trace(q,right,rng.randi_range(7,14),1.8,rng.randf_range(22,37)*(-1 if i==20 else 1))
+		if width > 5 and i in [9,20,29]:
+			trace(q,right,rng.randi_range(7,14),5.0,rng.randf_range(22,37)*(-1 if i==20 else 1),rise)
 		p = q
 
 func illuminate(flash: float, dt: float) -> void:
 	visible = flash > 0.035
-	glow.albedo_color = Color(4.0,4.5,6.0,flash)
+	glow.albedo_color = Color(1.0,1.0,1.0,flash)
 	if delay > 0:
 		delay -= dt
 		if delay <= 0 and rumble.stream:

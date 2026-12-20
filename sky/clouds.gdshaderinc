@@ -21,7 +21,12 @@ float cloud_density(vec3 p, bool high, bool detail, float bias) {
 		vec3 q = p*vec3(0.34,1.8,0.73);
 		float f = noise3(q)*0.58 + noise3(q*2.35)*0.29 + noise3(q*6.9)*0.13;
 		if (detail) { f += (noise3(q*16.0)-0.5)*0.07; }
-		return max(f - 0.536 + storm*0.135 - 0.17*(1.0-profile),0.0)*profile*7.0;
+		// Thin the cirrus on the dry side so towers are visible in relief.
+		float cover = storm*0.135;
+		if (storm > 0.9) {
+			cover = -0.07 + 0.125*front_strength(p.xz-vec2(0.014,0.011)*drift);
+		}
+		return max(f - 0.536 + cover - 0.17*(1.0-profile),0.0)*profile*7.0;
 	}
 	float h = (p.y-1.35)/1.55;
 	float profile = smoothstep(0.0, 0.15, h) * (1.0-smoothstep(0.35,1.0,h));
@@ -44,6 +49,45 @@ float cloud_density(vec3 p, bool high, bool detail, float bias) {
 // Also used by canopy reflections.
 float cloud(vec3 p, bool high, bool detail) {
 	return cloud_density(p, high, detail, high ? 0.0 : cover_bias(p));
+}
+
+// Coordinates follow the low-level flow. Trace the overhanging ice cap
+// back to its parent shower, keeping the column rooted at cloud base.
+float tower_density(vec3 p, bool detail) {
+	float cap = smoothstep(4.7,5.8,p.y);
+	float curl = (noise3(p*1.35)-0.5)*smoothstep(1.55,3.8,p.y);
+	p.xz += vec2(1.1,-0.72)*curl;
+	p.x += cap*0.85;
+	float cell = rain_band(p.xz)*mix(0.15,1.0,front_strength(p.xz));
+	if (cell < 0.2) { return 0.0; }
+	vec3 q = p*vec3(0.81,1.05,0.81);
+	float lobes = 0.62*noise3(q) + 0.26*noise3(q*2.7);
+	lobes += detail ? 0.12*noise3(q*7.9) : 0.06;
+	float profile = smoothstep(1.35,1.75,p.y)*(1.0-smoothstep(6.25,6.8,p.y));
+	float threshold = 0.65 - cap*0.17 + smoothstep(5.5,6.8,p.y)*0.43;
+	return max(0.0,cell - threshold + (lobes-0.5)*0.56)*profile*5.0;
+}
+
+float storm_density(vec3 p, bool detail) {
+	float v = tower_density(p,detail);
+	if (p.y < 2.9) {
+		v = max(v,cloud(p,false,detail));
+	} else if (p.y > 4.1 && p.y < 5.25) {
+		// Subtract the low wind before applying the upper deck's shear.
+		v = max(v,cloud(p+vec3(0.014,0.0,0.011)*drift,true,detail));
+	}
+	return v;
+}
+
+float storm_shadow(vec3 p, float density) {
+	float span = min((6.8-p.y)/max(sun.y,0.04),2.6);
+	int taps = samples >= 30 ? 3 : 2;
+	float tau = density*0.06;
+	for (int j=0; j<taps; j++) {
+		float fraction = (float(j)+0.5)/float(taps);
+		tau += storm_density(p + sun*span*fraction*fraction,false)*2.0*fraction*0.94/float(taps);
+	}
+	return tau*span*3.4;
 }
 
 float optical_depth(vec3 p, bool high, float density, float bias) {
@@ -74,18 +118,32 @@ float optical_depth(vec3 p, bool high, float density, float bias) {
 }
 
 vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
+	bool convective = storm > 0.9;
 	vec2 heights = high ? vec2(4.1,5.25) : vec2(1.35,2.9);
+	if (convective) { heights.y = 6.8; }
 	vec3 wind = high ? vec3(0.027,0.0,0.011) : vec3(0.013,0.0,0.0);
 	float dy = abs(d.y) < 0.00001 ? 0.00001 : d.y;
 	vec2 limits = (heights - eye.y) / dy;
 	float a = max(min(limits.x,limits.y),0.0);
 	float b = min(max(limits.x,limits.y),limit);
+	// Dense storms need the sample budget nearer the observer; fade the
+	// last few kilometres into the weather haze instead of a hard cutoff.
+	if (convective) { b = min(b,22.0); }
 	if (b <= a) { return vec4(0.0); }
 	int steps = high ? (samples*4+9)/10 : samples;
+	// One continuous volume in a thunderstorm, not a third ray march.
+	if (convective) { steps += (samples*4+9)/10; }
 	// Quadratic intervals resolve nearby wisps even on a 32 km sightline.
 	// Blend back to equal steps when the entire slab is distant.
 	float focus = 1.0-smoothstep(0.0,2.0,a);
 	float jitter = 0.30 + textureLod(field, d.xy * 5.79, 0.0).b*0.40;
+	if (convective) {
+		// Long paths through towers need a full step of jitter, otherwise
+		// the view samples form concentric shelves around the camera.
+		vec3 hash_ray = fract(d*vec3(443.897,441.423,437.195));
+		hash_ray += dot(hash_ray,hash_ray.yzx+19.19);
+		jitter = fract((hash_ray.x+hash_ray.y)*hash_ray.z);
+	}
 	float edge = a;
 	vec3 light = vec3(0.0);
 	float trans = 1.0;
@@ -104,10 +162,11 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
 		float t = edge + jitter*ds;
 		edge = next_edge;
 		vec3 p = eye + d*t + wind*drift;
-		float bias = high ? 0.0 : cover_bias(p);
-		float v = cloud_density(p,high,true,bias);
+		float bias = high || convective ? 0.0 : cover_bias(p);
+		float v = convective ? storm_density(p,true) : cloud_density(p,high,true,bias);
+		if (convective) { v *= 1.0-smoothstep(16.0,22.0,t); }
 		if (v > 0.005) {
-			float shadow = optical_depth(p,high,v,bias);
+			float shadow = convective ? storm_shadow(p,v) : optical_depth(p,high,v,bias);
 			float lit = exp(-shadow);
 			float height = smoothstep(heights.x,heights.y,p.y);
 			vec3 indirect = ambient*(0.62+0.93*height) + vec3(0.10,0.065,0.05)*dusk;
@@ -120,11 +179,13 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
 			shade *= mix(vec3(1.0), vec3(0.019,0.035,0.064), night);
 			if (storm > 0.0) {
 				float local = storm*mix(0.25,1.0,front_strength((eye+d*t).xz+vec2(drift*0.013,0.0)));
-				shade = mix(shade, (shade*0.15 + vec3(0.013,0.025,0.053)*(1.0-night)),local);
+				float bounce = convective ? 0.14+0.52*height : 0.15;
+				shade = mix(shade, (shade*bounce + vec3(0.013,0.025,0.053)*(1.0-night)),local);
 			}
 			if (flash > 0.0) {
 				vec3 dist = (eye + d*t) - strike;
-				shade += vec3(1.9,2.1,3.8)*flash*exp(-dot(dist,dist)*0.18);
+				dist.y -= clamp(dist.y,0.0,1.95);
+				shade += vec3(1.0,1.2,2.3)*flash*exp(-dot(dist,dist)*0.23);
 			}
 			// Thin wisps near the sun transmit a warm forward-scattered halo.
 			float alpha = 1.0-exp(-v*ds*extinction);
@@ -139,8 +200,8 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
 
 // March only the occupied slabs, composite in ray order from any altitude.
 vec4 clouds(vec3 col, vec3 eye, vec3 d, float limit) {
-	bool descending = d.y < 0.0;
+	bool descending = d.y < 0.0 && storm <= 0.9;
 	vec4 front = deck(col,eye,d,descending,limit);
-	if (front.a > 0.985) { return front; }
+	if (storm > 0.9 || front.a > 0.985) { return front; }
 	return front + (1.0-front.a)*deck(col,eye,d,!descending,limit);
 }

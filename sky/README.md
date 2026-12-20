@@ -25,13 +25,20 @@ back the front. Use the low bridge pass at 07:00 to see it roll in.
 
 `set_weather(index)` selects fair (0), rain (1) or thunderstorms (2) independently
 of the marine fog toggle. Rain uses a single instanced mesh of world-aligned
-streaks below the cloud deck. In storms, a forked discharge illuminates a
-nearby patch of the clouds and changes the light on the scene; a synthesized
-rumble follows. The first strike is one second after selection.
+streaks below the cloud deck. In thunderstorms, look across the bay at
+3–4 km altitude to see towers growing out of the strongest showers. Forks
+run both up into the cloud and down toward the surface, lighting the tower
+and its rain curtain. A synthesized rumble follows. The first strike is
+one second after selection; later strikes are 5.5–11 seconds apart. A
+strike favors a wet core in view but can also occur off to the side.
 
 Fly east from the Golden Gate in rain. Look for slanted curtains below
 the darker clouds and dry breaks between showers. The front and its cells
-travel west with the low deck at 13 m/s. In cockpit view (`I`), beads stick
+travel west with the low deck at 13 m/s. In wet weather, surges also
+broaden or narrow the leading edge and weaken the flanks independently
+of the saturated center. The simulation clock drives both movement and
+shape, so scrubbing replay restores the cloud cover, light and rain.
+In cockpit view (`I`), beads stick
 to the glass as you turn your head and slide faster at speed.
 
 `local_rain_at` samples the same tilted cells as
@@ -46,8 +53,11 @@ water film instead of rendering a second view of the airport.
 ## Rendering
 
 The sky and a depth-clipped pass over opaque surfaces share a ray march through two
-separately drifting volumes at 1.35–2.9 and 4.1–5.25 km. The clear gap takes
-no samples. At or below 1.35 km the depth pass is culled. Inside a bank,
+separately drifting volumes at 1.35–2.9 and 4.1–5.25 km. Fair weather and
+rain skip the gap. Thunderstorms spend the same combined sample budget
+on one continuous volume from 1.35 to 6.8 km, fading into haze at 16–22 km
+range. Convective towers bridge the decks and spread west into an ice cap.
+At or below 1.35 km the depth pass is culled. Inside a bank,
 samples cluster near the camera so the nearest wisps stay visible on long
 horizontal sightlines. Low-deck samples skip fine erosion only where its
 maximum contribution would still leave clear air.
@@ -104,6 +114,8 @@ cloud and terrain traces.
 Run `godot -s tests/harbor.gd` on a Vulkan display to check the reflected
 silhouette and verify that exhaust light only reaches nearby water.
 
+Run `godot --headless -s tests/storm_cells.gd` for thunderhead interiors,
+localized lightning and the evolving front.
 Run `godot --headless -s tests/sky_live.gd` for depth-pass culling during replay
 and `godot --headless -s tests/fronts.gd` for the front, both cloud decks,
 weather replay and adaptive sample limits. Set `BAY_CAPTURE` to an existing

@@ -1,4 +1,5 @@
 uniform float cloud_time;
+uniform vec2 front_cycle = vec2(0.0);
 
 float noise3(vec3 p) {
 	vec3 i = floor(p);
@@ -10,8 +11,11 @@ float noise3(vec3 p) {
 }
 
 float front_strength(vec2 p) {
-	float axis = p.x + 0.42*p.y + 1.2*sin(0.47*p.y);
-	return smoothstep(-0.4,0.42,cos(axis*0.32));
+	float curve = sin(0.47*p.y);
+	float axis = p.x + 0.42*p.y + 1.2*curve;
+	float ridge = cos(axis*0.32);
+	float edge = ridge + front_cycle.x*(1.0-0.4*curve);
+	return smoothstep(-0.4,0.42,edge)*(1.0-front_cycle.y*(1.0-smoothstep(0.5,0.91,ridge)));
 }
 
 // Coordinates in kilometres in the low deck's moving frame. Keep the

@@ -35,6 +35,7 @@ var drift := 0.0
 var volume: Image
 var haze_factor := 1.0
 var local_front := 1.0
+var front_cycle := Vector2.ZERO
 var lightning_energy := 0.0
 var cloud_amount := 0.0
 var haze := Color.WHITE
@@ -139,6 +140,7 @@ func light_ground(material: ShaderMaterial, south: ShaderMaterial = null) -> voi
 		peninsula.set_shader_parameter("field", atmosphere.get_shader_parameter("field"))
 		peninsula.set_shader_parameter("sun", direction)
 	ocean.set_shader_parameter("shore_photo", ground.get_shader_parameter("bay"))
+	_update_front()
 
 func build_rain() -> void:
 	# Depth-limited precipitation in front of opaque geometry, behind the
@@ -231,6 +233,7 @@ func set_weather(index: int) -> void:
 	var previous := condition
 	condition = clampi(index,0,2)
 	storm = [0.0,0.55,1.0][condition]
+	_update_front()
 	rain.visible = condition != 0
 	showers.visible = rain.visible
 	drops.set_shader_parameter("intensity", storm*0.72)
@@ -243,14 +246,29 @@ func set_weather(index: int) -> void:
 
 func _set_drift(seconds: float) -> void:
 	drift = seconds
+	if storm > 0:
+		_update_front()
 	for material in [atmosphere, cloud_tops, marine, curtain, shafts, drops]:
 		material.set_shader_parameter("drift", drift)
 	for material in [ground, peninsula, ocean]:
 		if material:
 			material.set_shader_parameter("cloud_time", drift)
 
+# Compute the slow evolution only once per frame, outside the ray march.
+# Fair weather retains the original moving, broken cloud cover.
+func _update_front() -> void:
+	front_cycle = Vector2.ZERO
+	if storm > 0:
+		# Surges alternate with intervals of steady advection.
+		var phase := sin(drift*0.022)
+		var surge := smoothstep(0.25,0.9,absf(phase))
+		front_cycle = Vector2(0.26*phase, 0.17*(1.0-cos(drift*0.031)))*surge
+	for material in [atmosphere, cloud_tops, shafts, curtain, ocean, ground, peninsula]:
+		if material:
+			material.set_shader_parameter("front_cycle", front_cycle)
+
 func _strike_light() -> float:
-	for material in [atmosphere, cloud_tops]:
+	for material in [atmosphere, cloud_tops, curtain]:
 		material.set_shader_parameter("strike",bolt.global_position*0.001)
 	return exp(-18*age) + 0.61*exp(-23*absf(age-0.18))
 
@@ -293,7 +311,7 @@ func _process(dt: float) -> void:
 		until_strike -= dt
 		age += dt
 		if until_strike <= 0:
-			bolt.strike(camera)
+			bolt.strike(camera, shower_at)
 			age = 0
 			until_strike = bolt.rng.randf_range(5.5,11.0)
 		var flash := _strike_light() if age < 0.62 else 0.0
@@ -337,8 +355,11 @@ func _noise(p: Vector3) -> float:
 # in cover.gdshaderinc so the boundary crosses flight and scenery together.
 func front_at(world: Vector3) -> float:
 	var p := world*0.001
-	var axis := p.x + drift*0.013 + 0.42*p.z + 1.2*sin(0.47*p.z)
-	return smoothstep(-0.4,0.42,cos(axis*0.32))
+	var curve := sin(0.47*p.z)
+	var axis := p.x + drift*0.013 + 0.42*p.z + 1.2*curve
+	var ridge := cos(axis*0.32)
+	var edge := ridge + front_cycle.x*(1-0.4*curve)
+	return smoothstep(-0.4,0.42,edge)*(1-front_cycle.y*(1-smoothstep(0.5,0.91,ridge)))
 
 # Keep the broad band driving handling and runway wetness independent of
 # the fine structure used to render distant showers.
@@ -392,7 +413,27 @@ func _apply_visibility() -> void:
 	env.fog_light_color = haze.lerp(mist, cloud_amount*0.75)
 
 func cloud_at(world: Vector3) -> float:
-	return smoothstep(0.01,0.65,_cloud(world))
+	var density := _cloud(world)
+	if condition == 2 and world.y > 1350 and world.y < 6800:
+		density = maxf(density, _tower(world))
+	return smoothstep(0.01,0.65,density)
+
+# Mirror tower_density in clouds.gdshaderinc. The strongest showers feed
+# a continuous updraft; the upper wind fans the ice cap out to the west.
+func _tower(world: Vector3) -> float:
+	var cap := smoothstep(4700,5800,world.y)
+	var frame := world*0.001 + Vector3.RIGHT*drift*0.013
+	var curl := (_noise(frame*1.35)-0.5)*smoothstep(1.55,3.8,frame.y)
+	var source := world + Vector3.RIGHT*cap*850.0 + Vector3(1100,0,-720)*curl
+	var cell := shower_at(source)
+	if cell < 0.2:
+		return 0
+	var p := source*0.001 + Vector3.RIGHT*drift*0.013
+	var q := p*Vector3(0.81,1.05,0.81)
+	var lobes := 0.62*_noise(q) + 0.26*_noise(q*2.7) + 0.12*_noise(q*7.9)
+	var profile := smoothstep(1.35,1.75,p.y)*(1-smoothstep(6.25,6.8,p.y))
+	var threshold := 0.65 - cap*0.17 + smoothstep(5.5,6.8,p.y)*0.43
+	return (cell - threshold + (lobes-0.5)*0.56)*profile*5
 
 # Mirror the density profiles in clouds.gdshaderinc, including gaps and wind shear.
 func _cloud(world: Vector3) -> float:
@@ -403,7 +444,8 @@ func _cloud(world: Vector3) -> float:
 		var q := (p + Vector3(0.027,0,0.011)*drift)*Vector3(0.34,1.8,0.73)
 		var f := _noise(q)*0.58 + _noise(q*2.35)*0.29 + _noise(q*6.9)*0.13
 		f += (_noise(q*16)-0.5)*0.07
-		return (f-0.536 + storm*0.135 - 0.17*(1-profile))*profile*7
+		var cover := -0.07 + 0.125*front_at(world) if condition == 2 else storm*0.135
+		return (f-0.536 + cover - 0.17*(1-profile))*profile*7
 	if p.y <= 1.35 or p.y >= 2.9:
 		return 0
 	p.x += drift*0.013

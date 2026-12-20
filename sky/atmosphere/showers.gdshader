@@ -7,6 +7,7 @@ uniform float night;
 uniform float drift;
 uniform float storm;
 uniform float flash;
+uniform vec3 strike;
 uniform float bow;
 
 #include "res://sky/cover.gdshaderinc"
@@ -38,6 +39,7 @@ void fragment() {
 	// set of jittered taps to each surface makes the horizon shimmer.
 	float ds = 0.5;
 	float column = 0.0;
+	float illuminated = 0.0;
 	for (int i=0; i<24; i++) {
 		float start = near_km + float(i)*ds;
 		if (start >= far_km) { break; }
@@ -56,13 +58,18 @@ void fragment() {
 		float veil = noise3(vec3(q.x*6.0,p.y*0.45,q.y*6.0));
 		float strands = noise3(vec3(q.x*32.0,p.y*1.1+drift*0.023,q.y*32.0));
 		float density = 0.22 + 1.55*smoothstep(0.22,0.81,veil*0.66+strands*0.34);
-		column += span*core*core*density*base*(1.0-smoothstep(6.0,12.0,t));
+		float mass = span*core*core*density*base*(1.0-smoothstep(6.0,12.0,t));
+		column += mass;
+		if (flash > 0.0) {
+			vec2 offset = p.xz - strike.xz;
+			illuminated += mass*exp(-dot(offset,offset)*0.46);
+		}
 	}
 	float facing = dot(dir,sun);
 	float opacity = 1.0-exp(-column*storm*0.68);
 	vec3 tint = mix(vec3(0.18,0.24,0.34),vec3(0.038,0.057,0.093),smoothstep(-0.75,0.45,facing));
 	tint *= (1.0-0.90*night)*(1.0-0.48*storm);
-	tint += vec3(0.22,0.31,0.49)*flash;
+	tint += vec3(0.24,0.31,0.52)*flash*(0.1+illuminated/max(column,0.001));
 	vec3 arc = vec3(0.0);
 	if (bow > 0.0 && facing < -0.5) {
 		float angle = degrees(acos(clamp(-facing,0.0,1.0)));
