@@ -21,6 +21,10 @@ const COLONIES := [
 	Vector3(5660,48,873),Vector3(8490,104,2860),Vector3(11020,53,22930),
 ]
 
+var orbits := ORBITS
+var colonies := COLONIES
+var fire_sites := Wildfire.SITES
+
 func setup(game: Node3D) -> void:
 	name = "BayLife"
 	scene = game
@@ -33,7 +37,7 @@ func setup(game: Node3D) -> void:
 		flight.visibility_range_end = 14500
 	regional.free()
 	var rescue := preload("res://models/helicopter.glb").instantiate()
-	for orbit in ORBITS:
+	for orbit in orbits:
 		var craft := _part(self, rescue.get_node("Body"))
 		_part(craft, rescue.get_node("MainRotor"))
 		_part(craft, rescue.get_node("TailRotor"))
@@ -44,7 +48,7 @@ func setup(game: Node3D) -> void:
 	shader.shader = preload("res://scenery/life/flock.gdshader")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 123
-	for home in COLONIES:
+	for home in colonies:
 		var flock := MultiMeshInstance3D.new()
 		flock.material_override = shader
 		var birds := MultiMesh.new()
@@ -57,10 +61,10 @@ func setup(game: Node3D) -> void:
 		flock.multimesh = birds
 		add_child(flock)
 		flocks.append(flock)
-	for site in Wildfire.SITES:
+	for site in fire_sites:
 		var fire := Wildfire.new()
 		add_child(fire)
-		fire.setup(game.bay, game.weather, site)
+		fire.setup(game.bay, game.weather, site, fire_sites[site])
 		wildfires.append(fire)
 	set_quality(quality)
 	update(0)
@@ -104,9 +108,9 @@ func update(dt: float) -> void:
 		last_hour = hour
 	for i in helicopters.size():
 		var craft := helicopters[i]
-		var radius: float = ORBITS[i][1]
+		var radius: float = orbits[i][1]
 		var theta := elapsed * 52.0/radius + i*2.7 + 3.1
-		craft.position = ORBITS[i][0] + Vector3(cos(theta)*radius, 17*sin(theta*2), sin(theta)*radius)
+		craft.position = orbits[i][0] + Vector3(cos(theta)*radius, 17*sin(theta*2), sin(theta)*radius)
 		craft.rotation = Vector3(-0.066, PI-theta, -0.15)
 		craft.get_child(0).rotation.y = elapsed * 23
 		craft.get_child(1).rotation.x = elapsed * 48
@@ -114,7 +118,7 @@ func update(dt: float) -> void:
 		var flock := flocks[i]
 		flock.visible = scene.weather.condition != 2 and scene.weather.night_amount < 0.9
 		var theta := i + elapsed * 0.121
-		flock.position = COLONIES[i] + Vector3(128*cos(theta),8*sin(theta*3),128*sin(theta))
+		flock.position = colonies[i] + Vector3(128*cos(theta),8*sin(theta*3),128*sin(theta))
 		flock.rotation = Vector3(0,PI-theta,-0.34)
 
 

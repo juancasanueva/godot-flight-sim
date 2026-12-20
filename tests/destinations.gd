@@ -42,7 +42,7 @@ func test() -> void:
 	await scene_changed
 	var picker = current_scene
 	var cities = picker.get_node("Cities/List")
-	check(cities.get_child_count() == 1, "Only San Francisco is playable")
+	check(cities.get_child_count() == 2, "Both cities are playable")
 	var sf: Button = cities.get_child(0)
 	check(sf.text == "San Francisco" and sf.button_pressed, "SF is listed and selected")
 	var globe = picker.get_node("Globe")

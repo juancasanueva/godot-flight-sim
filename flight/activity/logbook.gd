@@ -11,6 +11,8 @@ const RADIUS := 185.0
 const Field := preload("res://scenery/airport/field.gd")
 const CENTER: Vector2 = Field.STRIPS[0][0]
 const LINE: Vector2 = Field.STRIPS[0][1]
+var tours := TOURS
+var home := "SFO"
 var path: String
 var flights := 0
 var total_m := 0.0
@@ -63,7 +65,7 @@ func begin(plane: RefCounted, index: int) -> void:
 	previous = plane.position
 
 func points() -> Array:
-	return TOURS[route-10] if route in [10,11] else []
+	return tours[route-10] if route in [10,11] else []
 
 func advance(plane: RefCounted, strip: RefCounted, dt: float) -> void:
 	if finished:
@@ -74,9 +76,9 @@ func advance(plane: RefCounted, strip: RefCounted, dt: float) -> void:
 	peak = maxf(peak,plane.speed)
 	highest = maxf(highest,p.y)
 	assisted = assisted or strip.assist
-	if route in [6,9] and strip.landed and strip.code == "SFO":
-		var offset := Vector2(p.x,p.z) - CENTER
-		var axis := CENTER.direction_to(LINE)
+	if route in [6,9] and strip.landed and strip.code == home:
+		var offset: Vector2 = Vector2(p.x,p.z) - strip.threshold
+		var axis: Vector2 = strip.axis
 		var accuracy := absf(offset.cross(axis)) * 1.15
 		var target := absf(offset.dot(axis)-240.0) * 0.036
 		var impact := maxf(0,(previous.y-p.y)/dt-2.0) * 2.25

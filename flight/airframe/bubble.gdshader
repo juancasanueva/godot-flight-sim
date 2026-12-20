@@ -5,6 +5,7 @@ uniform vec3 sun = vec3(0.0);
 uniform sampler2D bay : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D south : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 gate_uv;
+uniform vec2 regional_size = vec2(0.0);
 uniform float map_span = 0.0;
 #include "res://sky/clouds.gdshaderinc"
 
@@ -18,11 +19,12 @@ void vertex() {
 // footprint into haze as the ray approaches the horizon or leaves the map.
 vec3 landscape(vec3 ray) {
 	vec2 point = world.xz + ray.xz * max(world.y, 0.0) / max(-ray.y, 0.025);
-	vec2 uv = gate_uv + point / map_span;
-	vec2 edge = min(uv, vec2(1.0, 1.4) - uv);
+	bool regional = regional_size.x > 0.0;
+	vec2 uv = gate_uv + point / (regional ? regional_size : vec2(map_span));
+	vec2 edge = min(uv, vec2(1.0, regional ? 1.0 : 1.4) - uv);
 	vec3 land = texture(bay, uv).rgb;
 	vec3 peninsula = texture(south, vec2(uv.x, (uv.y-1.0)*2.5)).rgb;
-	land = mix(land, peninsula, smoothstep(0.998, 1.002, uv.y));
+	if (!regional) land = mix(land, peninsula, smoothstep(0.998, 1.002, uv.y));
 	return mix(vec3(0.065,0.12,0.17), land, smoothstep(0.0,0.035,min(edge.x,edge.y)));
 }
 

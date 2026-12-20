@@ -45,6 +45,9 @@ func _ready() -> void:
 	overlay.draw.connect(_chart)
 	hide()
 
+var regional_fields: Array = []
+var bounds := Rect2(-Bay.ORIGIN, Vector2(1,1.4) * Bay.SPAN)
+
 func flat(point: Vector3) -> Vector2:
 	return Vector2(point.x, point.z)
 
@@ -64,8 +67,14 @@ func sync(game: Node, powered: bool, radar_on: bool, range_km: int) -> void:
 	center = flat(game.plane.position)
 	yaw = game.plane.yaw
 	km = range_km
-	surface.position = project(-Bay.ORIGIN)
-	surface.size = Vector2(1, 1.4) * Bay.SPAN * (RADIUS / (km * 1000.0))
+	if game.get("nyc") and regional_fields.is_empty():
+		regional_fields = game.regional_fields
+		bounds = game.flight_bounds
+		surface.material.set_shader_parameter("bay", game.bay.map_texture)
+		surface.material.set_shader_parameter("north_height", game.bay.elevation)
+		surface.material.set_shader_parameter("bounds", Vector4(0,0,1,1))
+	surface.position = project(bounds.position)
+	surface.size = bounds.size * (RADIUS / (km * 1000.0))
 	_route(game)
 	overlay.queue_redraw()
 	if not radar:
@@ -111,7 +120,7 @@ func _route(game: Node) -> void:
 	elif game.runway.arrival and not game.book.finished:
 		guidance = game.runway.code
 		route.append(game.runway.threshold + game.runway.axis * 240)
-	elif game.route == game.RECOVERY and not game.deck.landed:
+	elif regional_fields.is_empty() and game.route == game.RECOVERY and not game.deck.landed:
 		guidance = "CV"
 		route.append(flat(Deck.CENTER) + Vector2(game.deck.lane(Deck.AIM), Deck.AIM))
 	if not route.is_empty():
@@ -124,13 +133,17 @@ func _text(at: Vector2, text: String, tint: Color) -> void:
 	overlay.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tint)
 
 func _chart() -> void:
-	for strip in Field.STRIPS:
-		overlay.draw_line(project(strip[0]), project(strip[1]), Color.WHITE, 2, true)
-	var gate := Vector2.DOWN.rotated(-.10) * 1360
-	overlay.draw_line(project(-gate), project(gate), GOLD, 2, true)
-	var locations := {"GG": Vector2.ZERO, "SF": City.HOME, "SFO": Field.STRIPS[0][0],
-		"CV": flat(Deck.CENTER)}
-	for site in preload("res://scenery/airport/sites.gd").FIELDS:
+	var locations := {}
+	var sites := regional_fields
+	if sites.is_empty():
+		for strip in Field.STRIPS:
+			overlay.draw_line(project(strip[0]), project(strip[1]), Color.WHITE, 2, true)
+		var gate := Vector2.DOWN.rotated(-.10) * 1360
+		overlay.draw_line(project(-gate), project(gate), GOLD, 2, true)
+		locations = {"GG": Vector2.ZERO, "SF": City.HOME, "SFO": Field.STRIPS[0][0],
+			"CV": flat(Deck.CENTER)}
+		sites = preload("res://scenery/airport/sites.gd").FIELDS
+	for site in sites:
 		locations[site.code] = site.strips[0][0]
 		for strip in site.strips:
 			overlay.draw_line(project(strip[0]), project(strip[1]), Color.WHITE, 2, true)

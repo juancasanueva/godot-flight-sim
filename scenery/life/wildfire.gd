@@ -17,9 +17,8 @@ var glow := OmniLight3D.new()
 var _lighting := true
 
 
-func setup(bay: Node3D, sky: Node3D, site: String) -> void:
+func setup(bay: Node3D, sky: Node3D, site: String, center: Vector2 = SITES[site]) -> void:
 	name = site
-	var center: Vector2 = SITES[site]
 	position = Vector3(center.x, bay.height_at(center.x, center.y), center.y)
 	material.shader = preload("res://scenery/life/wildfire.gdshader")
 	material.set_shader_parameter("field", sky.ocean.get_shader_parameter("field"))

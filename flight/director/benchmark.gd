@@ -22,6 +22,7 @@ var automated: bool
 var previous_scale: float
 var previous_day: int
 var previous_samples: int
+var labels := LABELS
 var status: String
 var simulations: Array[Node] = []
 var chunk := 0
@@ -34,6 +35,8 @@ var forward: Vector3
 var finished := false
 
 func begin(game: Node, batch := false) -> void:
+	if game.get("nyc"):
+		labels = ["Brooklyn Bridge", "Midtown", "Cloud deck", "JFK in rain"]
 	automated = batch
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	game.add_child(self)
@@ -118,7 +121,7 @@ func step(game: Node, now: int) -> void:
 		results.append(result)
 		if DisplayServer.get_name() != "headless":
 			print("%s | %s | n=%d | median %.2f ms | p95 %.2f ms" % [
-				LABELS[chunk],status,COUNT,result.x,result.y])
+				labels[chunk],status,COUNT,result.x,result.y])
 		chunk += 1
 		if chunk == ROUTES.size():
 			finished = true
@@ -145,7 +148,7 @@ func _draw() -> void:
 	if not finished:
 		var strip := Rect2(48,size.y-112,465,74)
 		draw_rect(strip, Color(INK,.9))
-		_text(strip.position+Vector2(18,27),"BENCHMARK    /    %02d   %s" % [chunk+1,LABELS[chunk]],18,GOLD)
+		_text(strip.position+Vector2(18,27),"BENCHMARK    /    %02d   %s" % [chunk+1,labels[chunk]],18,GOLD)
 		_text(strip.position+Vector2(18,54),status,16)
 		_text(strip.position+Vector2(350,54),"Esc   Stop",16)
 		var part := (chunk + float(frame+WARMUP)/(COUNT+WARMUP))/ROUTES.size()
@@ -163,7 +166,7 @@ func _draw() -> void:
 	for i in results.size():
 		var y := 191+i*49
 		draw_line(Vector2(36,y-29),Vector2(612,y-29),Color(WHITE,.16))
-		_text(Vector2(36,y),LABELS[i],20)
+		_text(Vector2(36,y),labels[i],20)
 		_text(Vector2(406,y),"%.2f ms" % results[i].x,19)
 		_text(Vector2(538,y),"%.2f ms" % results[i].y,19,GOLD)
 	_text(Vector2(36,404),"Lower is better. Frame times include display sync.",16)

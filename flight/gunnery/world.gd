@@ -33,15 +33,17 @@ static func trace(game: Node, a: Vector3, b: Vector3) -> Dictionary:
 	_terrain(hit, game.bay, a, b)
 	_buildings(hit, game.obstacles, a, b, bounds)
 	_waterfront(hit, game.coast, a, b, bounds)
-	_bridge(hit, game.bridge, a, b)
-	if CARRIER.intersects_segment(a - Deck.CENTER, b - Deck.CENTER) != null:
+	if not game.get("nyc"):
+		_bridge(hit, game.bridge, a, b)
+	if not game.get("nyc") and CARRIER.intersects_segment(a - Deck.CENTER, b - Deck.CENTER) != null:
 		var local_a := a - Deck.CENTER
 		var local_b := b - Deck.CENTER
 		_prism(hit, local_a, local_b, [game.deck._outline, 0, Deck.DECK], "metal")
 		_box(hit, local_a, local_b, game.deck.island, Basis.IDENTITY, "metal")
 	if bounds.position.y <= Field.PAVEMENT and bounds.end.y >= Field.PAVEMENT and a.y != b.y:
 		var t := inverse_lerp(a.y, b.y, Field.PAVEMENT)
-		if Field.strip_index(a.lerp(b, t)) >= 0:
+		var point := a.lerp(b, t)
+		if (game.runway.strip_index(point) if game.get("nyc") else Field.strip_index(point)) >= 0:
 			_record(hit, t, Vector3.UP, "concrete")
 	if not hit.is_empty():
 		hit.position = a.lerp(b, hit.fraction)

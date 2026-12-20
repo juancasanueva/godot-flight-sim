@@ -32,6 +32,8 @@ const TAILS := {
 var controls := preload("res://flight/airframe/wing_panels.gd").new()
 var sweep := Sweep.new()
 var brakes := preload("res://flight/airframe/airbrakes.gd").new()
+const Runway := preload("res://flight/runway.gd")
+var strip_test := Runway.Field.strip_index
 var pedals := 0.0
 var rest_tip: Vector3
 var rest_trail: Vector3
@@ -385,9 +387,9 @@ func animate(plane: RefCounted, dt: float) -> void:
 	helmet.rotation.x = -0.22 * plane.pitch + 0.045 * sin(elapsed * 2.2)
 
 	# Let the shell settle on the tires without changing the flight transform.
-	const Runway := preload("res://flight/runway.gd")
+
 	var contact: bool = extension == 1.0 and (on_deck or plane.position.y <= Runway.FLOOR + 0.01 \
-		and Runway.Field.strip_index(plane.position) >= 0)
+		and strip_test.call(plane.position) >= 0)
 	var load_height := 0.105 - 0.036 * smoothstep(0, 85, plane.speed) if contact else 0.0
 	if not contact and squat == 0.0 and extension == 0.0:
 		return

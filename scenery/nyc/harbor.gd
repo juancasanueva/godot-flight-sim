@@ -39,6 +39,6 @@ func _lanes() -> Array[Route]:
 		Channel.new(liberty,battery,85,2890,12),
 	]
 	for i in 4:
-		lanes.append(Channel.new(Geo.project(-74.025,40.704),Geo.project(-74.028,40.685),
+		lanes.append(Channel.new(Geo.project(-74.025,40.704),Geo.project(-74.030,40.688),
 				130, 260 + i*1230, 5.3))
 	return lanes

@@ -4,7 +4,7 @@ extends Control
 const Bay := preload("res://scenery/bay.gd")
 const South := preload("res://scenery/airport/peninsula.jpg")
 const Runway := preload("res://flight/runway.gd")
-const Book := preload("res://flight/activity/logbook.gd")
+const Geo := preload("res://scenery/nyc/geo.gd")
 # SFO already has its own field, route IDs and scoring. Only the chart
 # combines it with the satellite airports; don't build a second SFO.
 const SFO := {"code":"KSFO", "title":"San Francisco", "strips":Runway.Field.STRIPS}
@@ -26,6 +26,9 @@ const OFFSETS := [Vector2(7,-36),Vector2(-20,-26),Vector2(4,-37),Vector2(-32,14)
 	Vector2(41,-18),Vector2(44,-10),Vector2(-13,63),Vector2(-54,9),
 	Vector2(39,-16),Vector2(37,13),Vector2(39,-12)]
 const FLY_BUTTON := -2
+var nyc := false
+var sites := AIRPORTS
+var offsets := OFFSETS
 var surface := ColorRect.new()
 var selected := 0
 var regional := false
@@ -48,6 +51,15 @@ func _ready() -> void:
 	mat.set_shader_parameter("peninsula",South)
 	mat.set_shader_parameter("north_height",Bay.RELIEF)
 	mat.set_shader_parameter("south_height",Bay.SOUTH)
+	nyc = get_parent().get("nyc") == true
+	if nyc:
+		sites = get_parent().regional_fields
+		offsets = [Vector2(-45,30),Vector2(45,0),Vector2(-40,-20),Vector2(-20,-20),
+			Vector2(51,19),Vector2(4,-48),Vector2(44,0),Vector2(35,-7),
+			Vector2(-44,5),Vector2(-20,40),Vector2(-80,-10),Vector2(17,45),
+			Vector2(33,4),Vector2(27,-36),Vector2(-46,-35)]
+		mat.set_shader_parameter("bay",get_parent().bay.map_texture)
+		mat.set_shader_parameter("north_height",get_parent().bay.elevation)
 	surface.material = mat
 	_page(false)
 	surface.show_behind_parent = true
@@ -65,28 +77,37 @@ func _page(airports: bool) -> void:
 	metres = 52.0 if regional else METERS
 	var uv := (northwest + Bay.ORIGIN)/Bay.SPAN
 	var extent := MAP.size * metres/Bay.SPAN
+	if nyc:
+		metres = maxf(Geo.BOUNDS.size.x/MAP.size.x,Geo.BOUNDS.size.y/MAP.size.y)
+		northwest = Geo.BOUNDS.get_center() - MAP.size * metres * .5
+		uv = (northwest - Geo.BOUNDS.position) / Geo.BOUNDS.size
+		extent = MAP.size * metres / Geo.BOUNDS.size
 	surface.material.set_shader_parameter("bounds",Vector4(uv.x,uv.y,extent.x,extent.y))
 
 func _switch_page() -> void:
 	_page(not regional)
-	if selected not in SFO_ROUTES:
+	if nyc or selected not in SFO_ROUTES:
 		selected = airport_routes[0] if regional else 0
 	hover = -1
 
 func open() -> void:
 	var game := get_parent()
 	selected = game.route
-	_page(selected >= game.REGIONAL or (regional and selected in SFO_ROUTES))
-	airport_routes.assign(range(game.REGIONAL, game.REGIONAL + Runway.Sites.FIELDS.size()*2))
-	airport_routes.append_array(SFO_ROUTES)
+	_page(selected >= game.REGIONAL or (not nyc and regional and selected in SFO_ROUTES))
+	airport_routes.assign(range(game.REGIONAL, game.REGIONAL + game.regional_fields.size()*2))
+	if not nyc:
+		airport_routes.append_array(SFO_ROUTES)
 	starts.clear()
 	for i: int in game.CUSTOM:
-		var pos: Vector3 = game.STARTS[i][0]
+		var pos: Vector3 = game.starts[i][0]
 		if i in [5,6,9]:
 			var plane := preload("res://flight/motion.gd").new()
-			Runway.new().start(plane,i!=5)
+			var strip := Runway.new()
+			if nyc:
+				strip.use_airports(sites)
+			strip.start(plane,i!=5)
 			pos = plane.position
-		if i in [game.LAUNCH,game.RECOVERY]:
+		if not nyc and i in [game.LAUNCH,game.RECOVERY]:
 			var preview := preload("res://flight/motion.gd").new()
 			var deck := preload("res://flight/deck.gd").new(game.deck.enterprise)
 			deck.start(preview,i==game.RECOVERY)
@@ -103,7 +124,7 @@ func location(p: Vector3) -> Vector2:
 	return project(Vector2(p.x,p.z))
 
 func pin(index: int) -> Vector2:
-	return location(starts[index])+OFFSETS[index]
+	return location(starts[index])+offsets[index]
 
 func row(i: int) -> Rect2:
 	if regional:
@@ -125,8 +146,8 @@ func hit(p: Vector2) -> int:
 	if SWITCH.has_point(p):
 		return PAGE_BUTTON
 	if regional:
-		for i in AIRPORTS.size():
-			if airport_pin(AIRPORTS[i]).has_point(p):
+		for i in sites.size():
+			if airport_pin(sites[i]).has_point(p):
 				return airport_routes[i*2]
 		for i in airport_routes.size():
 			if row(i).has_point(p):
@@ -159,11 +180,13 @@ func handle(event: InputEvent) -> void:
 					if event.double_click:
 						launch()
 				elif MAP.has_point(p) and not regional:
-					var world: Vector2 = NW + (p-MAP.position)*METERS
-					if world.x >= -9400 and world.x <= 20500:
+					var world: Vector2 = northwest + (p-MAP.position)*metres
+					var inside := Geo.BOUNDS.has_point(world) if nyc else (world.x >= -9400 and world.x <= 20500)
+					if inside:
 						selected = game.CUSTOM
-						custom = Vector3(world.x,get_parent().bay.height_at(world.x,world.y)+420,world.y)
-						heading = wrapf(rad_to_deg(atan2(3100-world.x,world.y-900)),0,360)
+						custom = Vector3(world.x,game.bay.height_at(world.x,world.y)+(650 if nyc else 420),world.y)
+						var aim := Geo.project(-73.9857,40.7484) if nyc else Vector2(3100,900)
+						heading = wrapf(rad_to_deg(atan2(aim.x-world.x,world.y-aim.y)),0,360)
 			elif selected == game.CUSTOM and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				heading = wrapf(heading + (5 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -5),0,360)
 	if event is InputEventKey and event.pressed:
@@ -208,12 +231,21 @@ func layout_map() -> void:
 	queue_redraw()
 
 func backdrop() -> void:
-	for i in range(-2,8 if regional else 6):
+	for i in range(-4 if nyc else -2,8 if regional else 6):
 		var c := project(Vector2(i,i)*5000)
 		if c.x > MAP.position.x and c.x < MAP.end.x:
 			draw_line(Vector2(c.x,102),Vector2(c.x,868),Color(1,1,1,0.095))
 		if c.y > 102 and c.y < 868:
 			draw_line(Vector2(36,c.y),Vector2(987,c.y),Color(1,1,1,0.095))
+	if nyc:
+		var labels := {"BRONX":Vector2(-73.855,40.876), "NEW JERSEY":Vector2(-74.16,40.805),
+			"QUEENS":Vector2(-73.81,40.734), "BROOKLYN":Vector2(-73.941,40.645),
+			"STATEN ISLAND":Vector2(-74.14,40.58), "MANHATTAN":Vector2(-73.995,40.777)}
+		for title in labels:
+			var ll: Vector2 = labels[title]
+			label(project(Geo.project(ll.x,ll.y)), title, 15, WHITE, true, true)
+		_compass()
+		return
 	var edge := project(Vector2(26500 if regional else 20500,0)).x
 	draw_rect(Rect2(edge,102,987-edge,766),Color(0.04,0.08,0.15,0.6))
 	draw_rect(Rect2(36,102,project(Vector2(-9400,0)).x-36,766),Color(0.04,0.08,0.15,0.6))
@@ -228,15 +260,21 @@ func backdrop() -> void:
 		label(Vector2(679,377),"OAKLAND",15,WHITE,true)
 		label(Vector2(647,594),"S F    B A Y",15,WHITE,true)
 		label(Vector2(368,793),"SFO",18,WHITE,true)
+	_compass()
+
+func _compass() -> void:
 	draw_colored_polygon([Vector2(937,143),Vector2(929,169),Vector2(937,164),Vector2(945,169)],WHITE)
 	label(Vector2(937,135),"N",14,WHITE,true,true)
 	draw_line(Vector2(79,822),Vector2(79+5000/metres,822),WHITE,3)
 	label(Vector2(79,811),"5 km",15)
-	label(Vector2(410 if regional else 737,842),"USGS    /    USDA     •     AERIAL",13,MUTED,true)
+	if nyc:
+		label(Vector2(540,842),"USGS    /    © OpenStreetMap contributors",13,MUTED,true)
+	else:
+		label(Vector2(410 if regional else 737,842),"USGS    /    USDA     •     AERIAL",13,MUTED,true)
 
 func airports() -> void:
-	for i in AIRPORTS.size():
-		var site: Dictionary = AIRPORTS[i]
+	for i in sites.size():
+		var site: Dictionary = sites[i]
 		var index := airport_routes[i*2]
 		var active := selected in [index,index+1]
 		var box := airport_pin(site)
@@ -262,11 +300,11 @@ func airports() -> void:
 func routes() -> void:
 	var game := get_parent()
 	var origin := location(custom if selected == game.CUSTOM else starts[selected])
-	if selected == game.RECOVERY:
+	if not nyc and selected == game.RECOVERY:
 		draw_dashed_line(origin,location(starts[game.LAUNCH]),GOLD,2,5,true)
 	if selected in [10,11]:
 		var last := origin
-		for point in Book.TOURS[selected-10]:
+		for point in game.book.tours[selected-10]:
 			var target := location(point)
 			draw_line(last,target,TEAL,3,true)
 			draw_circle(target,6,INK)
@@ -323,7 +361,7 @@ func _draw() -> void:
 		draw_line(Vector2(40+12*i,68),Vector2(54+12*i,40),GOLD,7,true)
 	label(Vector2(103,67),"Flight map",34,WHITE,true)
 	var hint := "SELECT AN AIRPORT OR APPROACH" if regional else "SELECT A ROUTE OR CLICK THE MAP"
-	label(Vector2(320,64),"SAN FRANCISCO BAY     /     " + hint,16,MUTED,true)
+	label(Vector2(320,64),("NEW YORK" if nyc else "SAN FRANCISCO BAY") + "     /     " + hint,16,MUTED,true)
 	draw_rect(SWITCH,Color("355468") if hover == PAGE_BUTTON else Color("203447"))
 	label(SWITCH.get_center()+Vector2(0,6),"Tab   /   Routes" if regional else "Tab   /   Airports",19,TEAL,true,true)
 	label(Vector2(1414,63),game.settings.hints("M   /   ESC    Close"),17,TEAL,true)
@@ -351,9 +389,11 @@ func departures() -> void:
 			draw_rect(Rect2(box.position,Vector2(4,box.size.y)),GOLD)
 		var baseline := box.position+Vector2(16,23)
 		label(baseline,"%02d"%(i+1),15,col,true)
-		label(baseline+Vector2(52,0),game.STARTS[i][2],19,GOLD if chosen else WHITE,chosen)
+		label(baseline+Vector2(52,0),game.starts[i][2],19,GOLD if chosen else WHITE,chosen)
 		var kind := "TOUR" if i >= 10 else ("LANDING" if i in [6,9] else "FREE FLIGHT")
-		if i == game.RANGE:
+		if nyc and i >= game.LAUNCH:
+			kind = "FREE FLIGHT"
+		elif i == game.RANGE:
 			kind = "WEAPONS TRAINING"
 		elif i >= game.LAUNCH:
 			kind = "CATAPULT" if i == game.LAUNCH else "ARRESTED"

@@ -10,6 +10,13 @@ const CITIES := [
 		"art": preload("res://flight/destinations/bay.svg"),
 		"scene": "res://flight.tscn",
 	},
+	{
+		"name": "New York",
+		"region": "New York, United States",
+		"coordinates": Vector2(-74.006, 40.7128),
+		"art": preload("res://flight/destinations/nyc.svg"),
+		"scene": "res://flight/destinations/new_york.tscn",
+	},
 ]
 const GOLD := Color("ffbf56")
 const INK := Color("081422")
@@ -53,7 +60,7 @@ func _layout() -> void:
 	var center := size * .5
 	globe.position = center - Vector2(770, 450)
 	globe.size = Vector2(900, 900)
-	cities.size = Vector2(492, minf(490, list.get_child_count() * 294 - 16))
+	cities.size = Vector2(492, minf(572, list.get_child_count() * 294 - 16))
 	cities.position = center + Vector2(166, -cities.size.y * .5)
 	launch.position = cities.position + Vector2(0, cities.size.y + 28)
 	launch.size = Vector2(cities.size.x, 70)

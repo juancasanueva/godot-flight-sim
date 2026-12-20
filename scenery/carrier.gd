@@ -19,7 +19,7 @@ var sample := Vector4(0, 0, -1, 0)
 var hook := Vector3.ZERO
 var hinge := Vector3.RIGHT
 var fired := -100.0
-var steam := MultiMeshInstance3D.new()
+var steam: MultiMeshInstance3D
 var mist := ShaderMaterial.new()
 
 func setup(deck: Deck, field: Texture2D = null) -> void:
@@ -158,6 +158,7 @@ func _rig_lane(deck: Deck) -> void:
 	add_child(lights)
 
 func _steam(deck: Deck, field: Texture2D) -> void:
+	steam = MultiMeshInstance3D.new()
 	mist.shader = preload("res://scenery/steam.gdshader")
 	mist.set_shader_parameter("field", field)
 	mist.set_shader_parameter("stroke", 151 + deck.shuttle.z)

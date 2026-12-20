@@ -211,14 +211,16 @@ func drag(camera: Camera3D, delta: Vector2) -> void:
 		orbit.x -= delta.x*0.006
 		orbit.y = clampf(orbit.y+delta.y*0.005,-1.35,1.35)
 
-func drive(camera: Camera3D, bay: Node3D, input: Vector3, fast: bool, dt: float) -> void:
+func drive(camera: Camera3D, bay: Node3D, input: Vector3, fast: bool, dt: float, bounds := Rect2(-9900,-16000,36400,50900)) -> void:
 	var motion := camera.basis.x*input.x + Vector3.UP*input.y + camera.basis.z*input.z
 	var p := camera.position + motion.normalized()*(150.0 if fast else 24.0)*dt
 	if not bay.stream:
-		p.x = clampf(p.x,-9900,26500)
-		p.z = clampf(p.z,-16000,34900)
+		p.x = clampf(p.x,bounds.position.x,bounds.end.x)
+		p.z = clampf(p.z,bounds.position.y,bounds.end.y)
 	p.y = clampf(p.y,bay.height_at(p.x,p.z)+1.4,6500)
 	camera.position = p
+
+var spots: Array = []
 
 func toggle_spot(focus: Vector3, bay: Node3D) -> void:
 	station = (station+1)%3
@@ -230,7 +232,14 @@ func toggle_spot(focus: Vector3, bay: Node3D) -> void:
 	# when the aircraft crosses a district boundary.
 	var site := Vector2(-780,-1440) if station == 1 else Vector2(350,1500)
 	var floor_m := 0.0
-	if focus.z > 15000:
+	if not spots.is_empty():
+		var pair: Array = spots[0]
+		var point := Vector2(focus.x,focus.z)
+		for next in spots:
+			if point.distance_squared_to(next[0]) < point.distance_squared_to(pair[0]):
+				pair = next
+		site = pair[station - 1]
+	elif focus.z > 15000:
 		site = Vector2(10490,22780) if station == 1 else Vector2(8160,21700)
 		floor_m = preload("res://scenery/airport/field.gd").PAVEMENT
 	elif focus.x > 4500:

@@ -3,6 +3,7 @@ render_mode use_half_res_pass;
 
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun;
+uniform bool coastal_ridges = true;
 
 const float EARTH = 6360.0; // kilometres
 const vec3 RAYLEIGH = vec3(0.0058, 0.0135, 0.031);
@@ -117,7 +118,7 @@ void sky() {
 		float local = storm*mix(0.25,1.0,front_strength(column));
 		air = mix(air,vec3(0.14,0.19,0.26)*(1.0-0.91*night)*(0.64+0.36*haze),local);
 		float occlusion = 0.0;
-		if (d.y < 0.1) {
+		if (coastal_ridges && d.y < 0.1) {
 			vec2 distant = ridge(eye,d,49.0,1.85);
 			vec2 foothills = ridge(eye,d,32.0,1.03);
 			vec3 slate = mix(vec3(0.105,0.163,0.27),vec3(0.006,0.011,0.024),night);

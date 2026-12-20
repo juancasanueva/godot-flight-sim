@@ -103,7 +103,7 @@ func _draw() -> void:
 		var title: String = cities[i].name
 		var label_size := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20) + Vector2(32, 12)
 		var end := p + Vector2(-60, -58)
-		if end.x < label_size.x + 12:
+		if end.x < label_size.x + 12 or (i == 1 and p.x + 60 + label_size.x < size.x):
 			end.x = p.x + 60
 		if end.y < 30:
 			end.y = p.y + 58

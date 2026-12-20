@@ -10,6 +10,7 @@ const SPOOL_TIME := 3.2
 
 var active := false
 var cold := false
+var field_name := "SFO"
 var battery := true
 var powered := true
 var cranking := false
@@ -211,7 +212,7 @@ func _draw_guide() -> void:
 		var action: String = ["Battery on", "Avionics on", "Start engine", "Release brake"][step]
 		if cranking:
 			action = "Starting engine   %d%%" % int(spool * 100)
-		prompt = "SFO    /    %d of 4     %s     •     Esc to cancel" % [step + 1, action]
+		prompt = "%s    /    %d of 4     %s     •     Esc to cancel" % [field_name, step + 1, action]
 	guide.draw_rect(Rect2(mid - Vector2(258,22)*unit, Vector2(516,44)*unit), DARK)
 	_label(prompt, mid, roundi(16*unit), GOLD if cold else GREEN)
 	var width := center(0).distance_to(center(1))

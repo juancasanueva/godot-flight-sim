@@ -8,7 +8,7 @@ var commute := 1.0
 var elapsed := 0.0
 var road_time := 0.0
 var start_z := PackedFloat32Array()
-var fleet := Node3D.new()
+var fleet: Node3D
 var paint := ShaderMaterial.new()
 var freight := ShaderMaterial.new()
 var spray := ShaderMaterial.new()
@@ -64,6 +64,7 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 	wash.shader = preload("res://scenery/harbor/trail.gdshader")
 	wash.set_shader_parameter("field", ocean.get_shader_parameter("field"))
 
+	fleet = Node3D.new()
 	fleet.name = "Fleet"
 	add_child(fleet)
 	freight.shader = preload("res://scenery/harbor/freighter.gdshader")

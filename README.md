@@ -1,6 +1,6 @@
 # Bay Flight
 
-An offline-first San Francisco flight simulator built with Godot 4.8 Forward+.
+An offline-first San Francisco and New York flight simulator built with Godot 4.8 Forward+.
 Choose a city on the globe to open the live flight screen.
 
 ![Golden Gate at sunrise](docs/headlands.png)
@@ -24,18 +24,37 @@ See the [model credits and rebuild instructions](models/README.md).
 
 On launch, drag the globe to rotate it and scroll to zoom. Click a marker
 or a city card to focus it, then click **Continue** or press **Enter**.
-San Francisco is the only destination so far. The picker works offline;
+Both destinations and the picker work offline;
 its coastline geometry is adapted from Omarchy Elsewhen's `world.json`.
 Click **← Change city** under **Bay Flight** to return to the globe.
 If you're flying, press **Esc** first to pause. Leaving ends the current
 flight. The command-line benchmark skips the picker.
 
 Press **I** in flight for the [3D cockpit](flight/cockpit/README.md).
-For a guided start at SFO, press **Shift+6** and click **BATT**, **AVIO**,
+For a guided start at SFO or JFK, press **Shift+6** and click **BATT**, **AVIO**,
 then **START**. Wait for **IDLE**, then click **BRAKE** to release it.
 Press **6** instead to skip the checklist.
 
-## Missions
+## New York
+
+Choose **New York → Continue** for a Liberty Island flyby facing Manhattan.
+**M** opens the local flight chart: pick a route or click to place your own
+start, then press **Enter**. Try **O** for the Hudson and East River tours,
+**5** for the Brooklyn Bridge, or **8** for Central Park. Use **M → Tab** for
+departures and approaches at [JFK, LaGuardia and Newark](scenery/nyc/airports/README.md).
+**6 / 7** are the JFK shortcuts; **0** starts a rainy arrival at dusk.
+San Francisco's missions, carrier and gunnery range stay in San Francisco.
+In New York, the start-screen **Flight map** button and **F3** open the chart.
+
+The [built-in area](scenery/nyc/terrain/README.md) spans about 52 × 45 km, with a higher-resolution inset
+over Manhattan. The aerials, elevation, streets, trees, buildings and [Blender
+landmarks](models/nyc/README.md) ship with the game. Buildings and traffic are reconstructed, not
+photogrammetry or live traffic. **F2 → NYC only** keeps flight offline.
+Choose **Cache only** to reuse saved surroundings or **Online** to load
+new scenery beyond the bundled area as you fly. This setting is shared by
+both cities, but sightseeing records are separate.
+
+## San Francisco missions
 
 Click **Missions** on the start screen or press **F3**. **Shift+M** also
 opens the board if you have reassigned F3. Choose a briefing with **↑/↓**,
@@ -77,7 +96,8 @@ Free flight, sightseeing and the SF Bay range are still available without a time
 
 ## Graphics benchmark
 
-Press **Shift+F2** on the start screen. The benchmark flies the Golden Gate,
+Press **Shift+F2** on the start screen. In New York, the benchmark visits Brooklyn Bridge, Midtown, clouds and JFK.
+In San Francisco, it flies the Golden Gate,
 downtown, the cloud deck and a rainy SFO arrival. **Esc** returns to the
 start screen. Each pass warms up for 45 frames, then measures 180 frames
 at the selected preset and resolution ceiling with adaptive scaling paused.

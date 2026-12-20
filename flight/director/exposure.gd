@@ -91,7 +91,10 @@ func apply(game: Node, resume := false) -> void:
 	game.life.elapsed = wildlife
 	game.life.update(0)
 	# Life may reset the timetable when crossing an hour manually.
-	game.carrier.seek(deck_pose, hook, launch)
+	if game.get("nyc"):
+		game.landmarks.seek(wildlife)
+	else:
+		game.carrier.seek(deck_pose, hook, launch)
 	game.airport.schedule = airport
 	game.airport._process(0)
 	game.coast.elapsed = traffic
