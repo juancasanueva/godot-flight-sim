@@ -140,6 +140,7 @@ func light_ground(material: ShaderMaterial, south: ShaderMaterial = null) -> voi
 		peninsula.set_shader_parameter("field", atmosphere.get_shader_parameter("field"))
 		peninsula.set_shader_parameter("sun", direction)
 	ocean.set_shader_parameter("shore_photo", ground.get_shader_parameter("bay"))
+	_sync_haze()
 	_update_front()
 
 func build_rain() -> void:
@@ -418,10 +419,14 @@ func _apply_visibility() -> void:
 	atmosphere.set_shader_parameter("sun_scatter",sunlight.light_energy * env.fog_sun_scatter * opacity)
 	var mist := Color("b9cada").lerp(Color("344366"),night_amount)
 	env.fog_light_color = haze.lerp(mist, cloud_amount*0.75)
+	_sync_haze()
+
+func _sync_haze() -> void:
 	# Entering or leaving a tower changes the fog even with a fixed sun.
 	var tint := env.fog_light_color if condition == 2 else haze
-	for material in [atmosphere, ocean, cloud_tops, curtain]:
-		material.set_shader_parameter("distance_haze", tint)
+	for material in [atmosphere, ocean, cloud_tops, curtain, ground, peninsula]:
+		if material:
+			material.set_shader_parameter("distance_haze", tint)
 
 func cloud_at(world: Vector3) -> float:
 	var density := _cloud(world)

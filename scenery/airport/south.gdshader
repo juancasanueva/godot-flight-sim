@@ -8,6 +8,7 @@ uniform sampler2D micro : filter_linear_mipmap, repeat_enable;
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 #include "res://sky/cover.gdshaderinc"
+#include "res://sky/horizon.gdshaderinc"
 #include "res://scenery/region/glow.gdshaderinc"
 uniform float night = 0.0;
 #include "res://scenery/lights/streets.gdshaderinc"
@@ -51,4 +52,5 @@ void fragment() {
 		EMISSION = street_light(world, regional_light(world) * (1.0 - graded));
 	}
 	ROUGHNESS = 0.9;
+	haze_land(distance(world, CAMERA_POSITION_WORLD.xz), ALBEDO, EMISSION, SPECULAR);
 }

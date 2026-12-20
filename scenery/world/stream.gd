@@ -238,11 +238,13 @@ func sync_lighting(ground: ShaderMaterial, facades: ShaderMaterial) -> void:
 	var sun = ground.get_shader_parameter("sun")
 	var time = ground.get_shader_parameter("cloud_time")
 	var front = ground.get_shader_parameter("front_cycle")
+	var haze = ground.get_shader_parameter("distance_haze")
 	for page: Aerial in _pages.values():
 		page.material.set_shader_parameter("field", field)
 		page.material.set_shader_parameter("sun", sun)
 		page.material.set_shader_parameter("cloud_time", time)
 		page.material.set_shader_parameter("front_cycle", front)
+		page.material.set_shader_parameter("distance_haze", haze)
 
 
 func _plan(jet: Vector3i, camera: Vector3i, quality: int) -> void:

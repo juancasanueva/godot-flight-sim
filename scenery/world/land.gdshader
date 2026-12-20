@@ -10,6 +10,7 @@ uniform int detail_mask = 0;
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 #include "res://sky/cover.gdshaderinc"
+#include "res://sky/horizon.gdshaderinc"
 
 varying vec3 world;
 
@@ -55,4 +56,5 @@ void fragment() {
 	}
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(grain.x, 0.0, grain.y) * 0.2);
 	ROUGHNESS = 0.94;
+	haze_land(distance(p, CAMERA_POSITION_WORLD.xz), ALBEDO, EMISSION, SPECULAR);
 }

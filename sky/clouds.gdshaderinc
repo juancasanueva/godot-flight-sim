@@ -202,6 +202,15 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
 }
 
 
+// Look down through the same full-resolution clouds on both sides of
+// the far plane. Blend into the cheaper sky pass just below horizontal,
+// not at a deck altitude where a climb would switch the whole sky at once.
+float sky_cloud_weight(float height, float dy) {
+	if (height <= 1.35) { return 1.0; }
+	if (storm > 0.9) { return 0.0; }
+	return smoothstep(-0.012,0.0,dy);
+}
+
 // March only the occupied slabs, composite in ray order from any altitude.
 vec4 clouds(vec3 col, vec3 eye, vec3 d, float limit) {
 	bool descending = d.y < 0.0 && storm <= 0.9;

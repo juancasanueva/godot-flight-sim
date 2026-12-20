@@ -21,6 +21,7 @@ uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 
 #include "res://sky/cover.gdshaderinc"
+#include "res://sky/horizon.gdshaderinc"
 #include "res://scenery/region/glow.gdshaderinc"
 #include "res://scenery/lights/streets.gdshaderinc"
 
@@ -177,4 +178,5 @@ void fragment() {
 	}
 	ROUGHNESS = 0.94 - shore * (1.0 - dry) * (0.45 + 0.22 * rock);
 	ROUGHNESS = mix(ROUGHNESS, 0.16, wet_road);
+	haze_land(distance(p, CAMERA_POSITION_WORLD.xz), ALBEDO, EMISSION, SPECULAR);
 }

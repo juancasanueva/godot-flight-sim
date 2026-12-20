@@ -14,6 +14,7 @@ uniform vec2 core_origin;
 uniform vec2 core_size;
 uniform vec2 tile_span;
 #include "res://sky/cover.gdshaderinc"
+#include "res://sky/horizon.gdshaderinc"
 
 varying vec3 world;
 
@@ -60,4 +61,5 @@ void fragment() {
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(grain.x, 0.0, grain.y) * 0.2);
 	ROUGHNESS = mix(0.94, 0.22, wet);
 	EMISSION = vec3(1.0, 0.58, 0.24) * night * streets * (0.17 + wet * 0.18);
+	haze_land(distance(world.xz, CAMERA_POSITION_WORLD.xz), ALBEDO, EMISSION, SPECULAR);
 }

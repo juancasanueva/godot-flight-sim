@@ -22,6 +22,10 @@ func test() -> void:
 	var page := Stream.Aerial.new(7728)
 	stream._pages[Vector3i(658, 1582, 12)] = page
 	stream.sync_lighting(sky.ground, game.bay.facades)
+	var tint = sky.ocean.get_shader_parameter("distance_haze")
+	for surface in [sky.ground, sky.peninsula, page.material]:
+		check(tint != null and surface.get_shader_parameter("distance_haze") == tint,
+			"Local and streamed terrain share the ocean haze")
 	check(page.material.get_shader_parameter("cloud_time") == sky.drift and
 		page.material.get_shader_parameter("front_cycle") == expected, "Streamed land follows the same front")
 

@@ -57,10 +57,12 @@ separately drifting volumes at 1.35–2.9 and 4.1–5.25 km. Fair weather and
 rain skip the gap. Thunderstorms spend the same combined sample budget
 on one continuous volume from 1.35 to 6.8 km, fading into haze at 16–22 km
 range. Convective towers bridge the decks and spread west into an ice cap.
-At or below 1.35 km the depth pass is culled. Above that height in a
-thunderstorm, the depth pass also draws clouds on rays that miss terrain.
-This keeps rain behind the same full-resolution clouds on both sides of
-the horizon. The sky, ocean and rain follow the camera's fog color as it
+At or below 1.35 km the depth pass is culled. Above that height it draws
+clouds on both sides of the far plane so cloud detail and rain ordering
+don't change abruptly at the horizon. In fair weather and rain, a narrow
+blend below horizontal keeps upward sky rays at half resolution throughout
+a climb. Storms keep the full bank in front of the rain.
+The sky, ocean and rain follow the camera's fog color as it
 enters or leaves a tower. Inside a bank,
 samples cluster near the camera so the nearest wisps stay visible on long
 horizontal sightlines. Low-deck samples skip fine erosion only where its
@@ -72,7 +74,12 @@ shares that weight. Only the shadow ray interpolates the broad cloud cover;
 the visible volumes retain their full noise detail. Backlit, translucent
 edges catch a silver lining that warms at sunset.
 
-Haze thins rapidly above the marine layer. Two procedural inland ridges
+Haze thins rapidly above the marine layer. Land and water fade toward
+the same haze color from 9.5 to 21.5 km in horizontal distance, before
+the survey boundary. This leaves nearby terrain clear even at altitude.
+Run `godot --display-driver wayland --path . -s tests/horizon.gd` to
+check the Paris terrain edge and the cloud transition at the far plane.
+Two procedural inland ridges
 extend the horizon beyond the terrain. Their summits and sunlit folds
 are not surveyed or collidable.
 Sunbeams project the moving cloud density at 1.69 and 2.12 km along the
