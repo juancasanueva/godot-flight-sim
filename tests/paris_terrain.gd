@@ -25,6 +25,12 @@ func _run() -> void:
 	check(city.find_children("Skyline_*", "MeshInstance3D", false, false).size() > 50, "Persistent skyline")
 	check(city.contact(Geo.world(2.235086, 48.88901, 100)), "La Défense collision before streaming")
 	check(not city.contact(Geo.world(2.2945, 48.8583, 10)), "Eiffel Tower reserve")
+	var facade := Geo.world(2.34990, 48.85297, 16) + Vector3(-58.82, 0, -30.47)
+	check(not city.contact(facade), "Notre-Dame façade clear of survey buildings")
+	var concorde := Geo.world(2.321130, 48.865477, 0)
+	concorde.y = city.height_at(concorde.x, concorde.z)
+	check(not city.contact(concorde + Vector3(3.5, 0.5, 0)), "Concorde survey plinth removed")
+	check(not city.contact(concorde + Vector3.UP * 20), "Concorde survey tower removed")
 	for point in [Geo.project(2.2911, 48.8599), Geo.project(2.3097, 48.8637)]:
 		check(city.height_at(point.x, point.y) == 0.0, "Navigable Seine: %s" % point)
 	for point in [Geo.project(2.3461, 48.8556), Geo.project(2.3567, 48.8515)]:

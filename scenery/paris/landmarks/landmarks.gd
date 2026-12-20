@@ -223,4 +223,9 @@ static func _site_contact(site: MeshInstance3D, local: Vector3) -> bool:
 			return (p.x < 26 and p.z < 40 and p.y < 36) or ((belfry or w < 14) and p.y < 84)
 		&"Montparnasse":
 			return p.x < 32 and p.z < 16 and p.y < 210
+		&"Obelisk":
+			var section: Array = site.get_meta("extras").section
+			for i in range(2, section.size(), 2):
+				if p.y <= section[i]:
+					return w <= remap(p.y, section[i - 2], section[i], section[i - 1], section[i + 1])
 	return false

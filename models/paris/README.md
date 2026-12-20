@@ -1,7 +1,7 @@
 # Paris landmark kit
 
 Godot imports `landmarks.glb` directly. Blender and MCP are only needed to
-rebuild this original flight-scale artwork. The kit includes six monuments,
+rebuild this original flight-scale artwork. The kit includes seven monuments,
 ten Seine crossings (both arms of Pont Neuf count separately), three A1
 flyovers at Porte de la Chapelle, a car and switchable lights.
 
@@ -14,6 +14,10 @@ Bridge crowns are 10 m above the simulation's river datum, with wider
 navigation openings for the two boat lanes. Ramps follow selected links,
 not the entire interchange. Contact volumes approximate the major solids,
 vaults and decks, not individual braces, lamp posts or carvings.
+
+The Luxor obelisk at Place de la Concorde has a 23 m tapered monolith
+with a gilded tip on a 6 m stepped pedestal. Its exported height and
+half-width pairs also define the collision profile.
 
 ## Rebuild
 

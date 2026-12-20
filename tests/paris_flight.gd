@@ -25,6 +25,16 @@ func test() -> void:
 	check(game.life.wildfires.is_empty(), "No ambient wildfires in Paris")
 	check(game.life.helicopters.size() == 3 and game.harbor.routes.size() == 10, "River activity")
 	check(game.landmarks.get_child_count() > 0, "City landmarks")
+	var cathedral := game.landmarks.find_child("NotreDame", true, false) as Node3D
+	var hits := 0
+	for x in range(-95, -65):
+		for z in range(-20, 21):
+			if city.contact(cathedral.to_global(Vector3(x, 12, z))):
+				hits += 1
+	check(hits == 0, "Notre-Dame west forecourt clear")
+	var tip := Paris.world(2.321130, 48.865477, 0)
+	tip.y = city.height_at(tip.x, tip.z) + 31
+	check(not city.contact(tip) and not game.landmarks.contact(tip), "Clear above obelisk")
 	for lane in game.harbor.routes:
 		var period: float = 2 * (lane.straight + PI * lane.radius) / lane.speed
 		for sample in 256:

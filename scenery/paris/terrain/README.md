@@ -23,10 +23,14 @@ Downloaded 2026-12-20. Tile ranges are inclusive.
 
 The [shared compiler](../../nyc/terrain/survey.gd) clips buildings to
 districts, indexes collisions, records streets and excludes airport and
-custom model footprints. The north and south packs together hold 1,727,552
+custom model footprints. The north and south packs together hold 1,727,549
 building parts, not unique buildings. The permanent skyline covers 267
 districts. Nearby detail, vehicle routes and inferred vegetation use the
 same worker pipeline as New York. Traffic and tree locations are approximate.
+
+The [landmark reserves](../landmarks/reserves.gd) exclude both surveyed
+parts of the Luxor obelisk and the slab across Notre-Dame's west façade.
+The façade uses its own cutout rather than enlarging the cathedral radius.
 
 The terrain grid has 25.14 m spacing. To put the Seine at gameplay water
 level, the bake subtracts 28 m from the regional datum and tapers this

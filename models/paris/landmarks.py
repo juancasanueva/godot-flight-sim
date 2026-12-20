@@ -169,6 +169,52 @@ def notre_dame():
     mesh("NotreDame", site=2, yaw=-22)
 
 
+def obelisk():
+    granite = paint("Aswan rose granite", "c2957c")
+    plinth = paint("Grey granite", "87817c")
+    carving = paint("Carved granite", "845b49")
+    # Height and half-width, including the stepped six-metre pedestal.
+    steps = [(-1, 4), (.35, 4), (.35, 3.5), (.7, 3.5), (.7, 3), (1, 3),
+             (1, 2.4), (1.4, 2.4), (1.6, 2.1), (5.4, 2.1), (5.6, 2.35),
+             (5.85, 2.35), (6, 2), (6, 1.24)]
+    shaft = [(6, 1.24), (27.2, .82)]
+    cap = [(27.2, .82), (29, .012)]
+    for m, profile in [(plinth, steps), (granite, shaft), (gilt, cap)]:
+        loft(m, [[(i*w, j*w, h) for i in sides for j in (-i, i)] for h, w in profile])
+    for normal in (X, Y, -X, -Y):
+        across = normal.cross(Z)
+        # Stylized gilt rigging diagrams on the granite pedestal.
+        center = normal*2.12 + Z*3.5
+        beam(dark, center-across*1.45, center+across*1.45, .08, 2.82)
+        for s in sides:
+            beam(gilt, center+Z*s*1.27-across*1.3, center+Z*s*1.27+across*1.3, .13, .065)
+            beam(gilt, center+Z, center-Z+across*s, .13, .055)
+        beam(gilt, center-Z, center+Z, .14, .2)
+        # Three columns of incised motifs follow the taper on each face.
+        def surface(u, h):
+            w = 1.24 - .42*(h-6)/21.2
+            return (normal+across*u)*w + Z*h
+
+        for u in (-.87, -.31, .31, .87):
+            beam(carving, surface(u, 6.4), surface(u, 26.9), .045, .045)
+        for col in (-1, 0, 1):
+            u = .58*col
+            for row in range(24):
+                h = 6.95 + row*.83
+                p = surface(u, h)
+                if (row+col) % 3 == 0:
+                    tube(carving, p-normal*.03, p+normal*.028, .16, n=10)
+                    beam(carving, p-Z*.28-across*.17, p-Z*.28+across*.17, .06, .06)
+                elif (row+col) % 3 == 1:
+                    beam(carving, p-Z*.28, p+Z*.28, .09, .07)
+                    beam(carving, p+Z*.08-across*.18, p+Z*.08+across*.18, .07, .07)
+                else:
+                    for s in sides:
+                        beam(carving, p+Z*.22, p-Z*.22+across*s*.17, .075, .075)
+    profile = steps + shaft[1:] + cap[1:]
+    mesh("Obelisk", site=6, yaw=-26, section=[float(v) for pair in profile for v in pair])
+
+
 def louvre():
     for x, y, w in [(0, 0, 17.7), (0, 30, 5), (0, -30, 5), (30, 0, 5)]:
         box(trim, x, y, -4, w*2.15, w*2.15, 9)
@@ -351,6 +397,7 @@ for s in sides:
     box(lamp, 2.16, s*.6, .76, .12, .48, .33)
     box(red, -2.16, s*.6, .76, .12, .48, .33)
 mesh("Sedan")
+obelisk()
 
 bpy.ops.export_scene.gltf(filepath="models/paris/landmarks.glb", use_selection=True,
                           export_extras=True, export_animations=False)

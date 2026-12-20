@@ -8,7 +8,11 @@ const SITES := [
 	[2.33586, 48.86061, 31], # Louvre pyramid
 	[2.34306, 48.88670, 47], # Sacré-Cœur
 	[2.32198, 48.84211, 33], # Montparnasse
+	[2.321130, 48.865477, 8], # Luxor obelisk
 ]
+# The west façade extends past the cathedral's circular reserve. A second
+# cutout keeps the forecourt clear without erasing buildings to the north.
+const NOTRE_DAME_FRONT := [2.349094, 48.853186, 22]
 const BRIDGES := [
 	[2.291240, 48.860355, 2.292910, 48.859277, 35], # Iéna
 	[2.286696, 48.856588, 2.288472, 48.854803, 25], # Bir-Hakeim

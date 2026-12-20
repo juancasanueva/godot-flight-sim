@@ -65,8 +65,9 @@ at CDG. **0** puts you on final in rain at dusk.
 
 **F2 → Paris only** uses the [51.5 km square survey](scenery/paris/terrain/README.md)
 with IGN aerials, OpenStreetMap streets and buildings, local traffic and trees.
-The [Blender models](models/paris/README.md) include six landmarks, ten bridge
-spans and three flyovers. Ten river boats run between the quays, with lights,
+The [Blender models](models/paris/README.md) include seven landmarks, including
+the Luxor obelisk at Place de la Concorde, ten bridge spans and three flyovers.
+Ten river boats run between the quays, with lights,
 wakes and reflections. Try night or stormy weather from the same route.
 Scenery is reconstructed for flight, not a street-level replica: roofs and
 façades are procedural, the river and runways are graded, airport taxiways
