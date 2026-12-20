@@ -88,3 +88,19 @@ field. Hold **S** on that route to engage the arcade landing assist and
 continue braking to a stop. Steering or accelerating cancels the assist.
 A hard impact, steep bank or leaving the strip while rolling ends the run.
 Press **R** to retry. Check with `godot --headless -s tests/runway.gd`.
+
+## Other Bay airfields
+
+`sites.gd` stores offline threshold pairs in metres (+X east, +Z south).
+The four [Oakland](https://www.airnav.com/airport/KOAK) runways and single
+[Half Moon Bay](https://www.airnav.com/airport/KHAF) and
+[San Carlos](https://www.airnav.com/airport/KSQL) runways use FAA runway end
+coordinates and widths via AirNav, projected with `scenery/region/geo.py`
+and rounded to decimetres. Runway lengths vary slightly with map scale.
+These are arcade surfaces on the same leveled datum as SFO, not surveyed
+gradients. Aprons, taxiways, operations and architecture are illustrative.
+
+[Naval Air Station Alameda](https://www.bracpmo.navy.mil/BRAC-Bases/California/Former-Naval-Air-Station-Alameda/)
+closed in 1997. KNGZ is a fictional reactivation. Its usable pavement follows
+the remaining visible portions of 07/25 and 13/31 in the bundled USGS
+`waterfront/port.jpg` aerial, not their full historical dimensions.
