@@ -38,8 +38,8 @@ class Zone:
 var zones: Array[Zone] = []
 
 
-func _init() -> void:
-	for site in Sites.FIELDS:
+func _init(fields: Array = Sites.FIELDS) -> void:
+	for site in fields:
 		var heading: Vector2 = site.strips[0][0].direction_to(site.strips[0][1])
 		zones.append(Zone.new(site.ramp, heading, site.size))
 		var first: Array = site.strips[0]

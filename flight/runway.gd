@@ -12,32 +12,46 @@ var rolling := false
 var landed := false
 var hard_contact := false
 var assist := false
+var _fields: Array = Sites.FIELDS
+var _include_sfo := true
+
+func use_airports(fields: Array) -> void:
+	_fields = fields
+	_include_sfo = false
+	reset()
 
 func reset() -> void:
-	threshold = THRESHOLD
-	axis = threshold.direction_to(Field.STRIPS[0][1])
-	code = "SFO"
+	if _include_sfo:
+		threshold = THRESHOLD
+		axis = threshold.direction_to(Field.STRIPS[0][1])
+		code = "SFO"
+	else:
+		_select(_fields[0], 0)
 	arrival = false
 	rolling = false
 	landed = false
 	hard_contact = false
 	assist = false
 
-static func _airport_code(strip_index: int) -> String:
-	var index := strip_index - Field.STRIPS.size()
+func strip_index(p: Vector3) -> int:
+	return Field.strip_index(p) if _include_sfo else Field.regional_strip(p, _fields)
+
+func _airport_code(index: int) -> String:
+	if _include_sfo:
+		index -= Field.STRIPS.size()
 	if index < 0:
 		return "SFO"
-	for site in Sites.FIELDS:
+	for site in _fields:
 		if index < site.strips.size():
 			return site.code
 		index -= site.strips.size()
 	return ""
 
-static func near_field(p: Vector3) -> bool:
-	if p.z > 19000:
+func near_field(p: Vector3) -> bool:
+	if _include_sfo and p.z > 19000:
 		return true
 	var point := Vector2(p.x, p.z)
-	for site in Sites.FIELDS:
+	for site in _fields:
 		if point.distance_squared_to(site.ramp) < 5000.0 * 5000.0:
 			return true
 	return false
@@ -46,16 +60,18 @@ static func departure_end(site: Dictionary) -> int:
 	# Face back into the map at the southern edge.
 	return int(site.strips[0][0].y > 30000)
 
+func _select(site: Dictionary, end: int) -> void:
+	code = site.code
+	var strip: Array = site.strips[0]
+	threshold = strip[end]
+	axis = threshold.direction_to(strip[1 - end])
+
 func start(plane: RefCounted, approach: bool, site_index := -1) -> void:
 	reset()
 	arrival = approach
 	if site_index >= 0:
-		var site: Dictionary = Sites.FIELDS[site_index]
-		code = site.code
-		var strip: Array = site.strips[0]
-		var end := 0 if approach else departure_end(site)
-		threshold = strip[end]
-		axis = threshold.direction_to(strip[1 - end])
+		var site: Dictionary = _fields[site_index]
+		_select(site, 0 if approach else departure_end(site))
 	var along := -1750.0 if approach else 58.0
 	plane.spawn(Field.world(threshold + axis*along, 146.0 if approach else FLOOR), rad_to_deg(atan2(axis.x,-axis.y)))
 	plane.speed = 108.0 if approach else 0.0
@@ -71,7 +87,7 @@ func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := V
 		plane.throttle = clampf(plane.throttle + thrust*dt*0.65,0,1)
 		plane.speed = move_toward(plane.speed,plane.throttle*145,dt*(26 if thrust < 0 else 19))
 		plane.position -= plane.attitude().z * plane.speed * dt
-		if Field.strip_index(plane.position) < 0:
+		if strip_index(plane.position) < 0:
 			hard_contact = true
 		elif plane.speed >= 76 and stick.y > 0.2:
 			rolling = false
@@ -102,12 +118,12 @@ func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := V
 	plane.position += wind * dt
 	if plane.position.y > FLOOR:
 		return
-	var strip_index := Field.strip_index(plane.position)
-	if strip_index < 0:
+	var index := strip_index(plane.position)
+	if index < 0:
 		return
 	hard_contact = absf(plane.roll) > 0.38 or plane.pitch < -0.21 or plane.speed > 174
 	if not hard_contact:
-		code = _airport_code(strip_index)
+		code = _airport_code(index)
 		if assist:
 			plane.yaw = atan2(-axis.x,-axis.y)
 		plane.position.y = FLOOR

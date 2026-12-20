@@ -14,17 +14,19 @@ const PAVEMENT := 4.18
 const LINER := preload("res://scenery/airport/commuter.glb")
 var lights := MultiMeshInstance3D.new()
 var apron := preload("res://scenery/airport/apron/operations.gd").new()
-var liner := apron.stands.AIRLINER.instantiate()
-var shuttle := apron.stands.AIRLINER.instantiate()
+var liner: Node3D
+var shuttle: Node3D
 var coastal := LINER.instantiate()
 var service_hour := 7.0
 var schedule := 0.0
-var van := Node3D.new()
+var van: Node3D
 var _traffic := preload("res://scenery/airport/apron/runway_traffic.gd").new()
 var vehicles: Array[Node3D] = []
 var clock := 0.0
 var pavement: Array[ShaderMaterial] = []
 var satellites: Array[Surface] = []
+var _fields: Array = Sites.FIELDS
+var _include_sfo := true
 var _details: Dictionary[int, Life] = {}
 var _incoming_eagles: Array[String] = []
 var _night := false
@@ -52,16 +54,47 @@ static func strip_index(p: Vector3) -> int:
 	var sfo := runway(p)
 	if sfo >= 0:
 		return sfo
+	return regional_strip(p, Sites.FIELDS, STRIPS.size())
+
+static func regional_strip(p: Vector3, fields: Array, index := 0) -> int:
 	var q := Vector2(p.x,p.z)
-	var index := STRIPS.size()
-	for site in Sites.FIELDS:
+	for site in fields:
 		for strip in site.strips:
 			if _inside(q,strip[0],strip[1],strip[2]*0.5):
 				return index
 			index += 1
 	return -1
 
+func active_strip_index(p: Vector3) -> int:
+	return strip_index(p) if _include_sfo else regional_strip(p, _fields)
+
+func use_airports(fields: Array) -> void:
+	_fields = fields
+	_include_sfo = false
+
 func setup(_bay: Node3D) -> void:
+	if _include_sfo:
+		_setup_sfo()
+	else:
+		# The overflight fleet shares this livery even without SFO's apron.
+		apron.add_child(apron.stands)
+		add_child(lights)
+	for site in _fields:
+		var airfield := Surface.new()
+		airfield.setup(self,site)
+		satellites.append(airfield)
+	add_child(coastal)
+	apron.name = "Apron"
+	add_child(apron)
+	if _include_sfo:
+		apron.setup(self)
+	_process(0)
+	set_night(false)
+
+func _setup_sfo() -> void:
+	liner = apron.stands.AIRLINER.instantiate()
+	shuttle = apron.stands.AIRLINER.instantiate()
+	van = Node3D.new()
 	var terminal := preload("res://scenery/airport/terminal.glb").instantiate()
 	terminal.position.y = 4
 	add_child(terminal)
@@ -92,11 +125,6 @@ func setup(_bay: Node3D) -> void:
 	install_lights(lights,bulbs,colors)
 	add_child(lights)
 	Surface.new().setup(self,{"code":"KSFO"})
-	for site in Sites.FIELDS:
-		var airfield := Surface.new()
-		airfield.setup(self,site)
-		satellites.append(airfield)
-	add_child(coastal)
 	for i in 8:
 		var parked := LINER.instantiate()
 		add_child(parked)
@@ -106,11 +134,6 @@ func setup(_bay: Node3D) -> void:
 		var vehicle := van if i == 0 else Node3D.new()
 		add_child(vehicle)
 		vehicles.append(vehicle)
-	apron.name = "Apron"
-	add_child(apron)
-	apron.setup(self)
-	_process(0)
-	set_night(false)
 
 func _road(a: Vector2,b: Vector2,taxi: bool) -> void:
 	var height := (4.065 if taxi else PAVEMENT) + (pavement.size()+1)*0.001
@@ -188,12 +211,17 @@ func set_hour(hour: float, lapse := false) -> void:
 func _services() -> void:
 	var day := service_hour >= 6 and service_hour < 23
 	_regional_services(day)
+	var time := fmod(schedule + 130.0,360.0)
+	coastal.visible = service_hour >= 7 and service_hour < 21 and time < 330.0
+	if not _include_sfo:
+		# Westbound commuter over the harbour, JFK to the Newark corridor.
+		coastal.position = Vector3(21700-time*121, 815+time*0.82, 7900-time*20)
+		coastal.rotation.y = atan2(121,20)
+		return
 	apron.advance(schedule, day)
 	var busy := (service_hour >= 7 and service_hour < 10) or (service_hour >= 16 and service_hour < 20)
 	_traffic.advance(schedule, day, busy)
 	# An offshore arrival crosses the Gate toward the East Bay.
-	var time := fmod(schedule + 130.0,360.0)
-	coastal.visible = service_hour >= 7 and service_hour < 21 and time < 330.0
 	coastal.position = Vector3(-17800+time*121, 815+time*0.82, -5430+time*32)
 	coastal.rotation.y = atan2(-121,-32)
 
@@ -205,10 +233,11 @@ func _regional_services(day: bool) -> void:
 		return
 	var eye := camera.global_position
 	for i in satellites.size():
-		var site: Dictionary = Sites.FIELDS[i]
+		var site: Dictionary = _fields[i]
 		var distance := eye.distance_squared_to(world(site.ramp,4))
 		satellites[i].visible = distance < 18000.0 * 18000.0
-		if distance >= 6000.0 * 6000.0:
+		var radius := 6000.0 if _include_sfo else 15000.0
+		if distance >= radius * radius:
 			if _details.has(i):
 				_details[i].visible = false
 			elif site.code == "KNGZ" and distance < 10000.0 * 10000.0 and _incoming_eagles.is_empty():
@@ -229,7 +258,8 @@ func _regional_services(day: bool) -> void:
 			life.set_night(_night)
 			_details[i] = life
 		_details[i].visible = true
-		_details[i].advance(schedule,day)
+		var phase := 0.0 if _include_sfo else i * 47.0
+		_details[i].advance(schedule + phase,day)
 
 
 func _collect_eagles() -> Array[Resource]:

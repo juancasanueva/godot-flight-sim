@@ -28,13 +28,15 @@ func setup(site: Dictionary) -> void:
 	_walls.set_shader_parameter("grain", preload("res://scenery/terrain/micro.png"))
 	_paint.shader = preload("res://scenery/harbor/paint.gdshader")
 
-	var airline: bool = site.code == "KOAK"
+	var gates: int = site.get("gates", 10 if site.code == "KOAK" else 0)
+	var airline := gates > 0
 	var naval: bool = site.code == "KNGZ"
-	var width := 500.0 if airline else (124.0 if naval else 64.0)
+	var width := 50.0 * gates if airline else (124.0 if naval else 64.0)
 	var face: float = -site.size.y * (0.25 if airline else 0.22)
 	var buildings := MeshInstance3D.new()
 	buildings.name = "Buildings"
-	buildings.mesh = Buildings.new().campus(site.code, site.size, width, face)
+	var template: String = "KOAK" if airline else site.code
+	buildings.mesh = Buildings.new().campus(template, site.size, width, face)
 	buildings.material_override = _walls
 	buildings.visibility_range_end = 6000
 	_ramp.add_child(buildings)
@@ -52,8 +54,8 @@ func setup(site: Dictionary) -> void:
 		_ramp.add_child(_stands)
 		# The shared SFO gate template includes a 4 m datum.
 		_stands.position.y = -4
-		_stands.row(Vector2(-width / 2, face), Vector2(width, 0), Vector2.DOWN, 10, range(10))
-		_gate_markings(width, face)
+		_stands.row(Vector2(-width / 2, face), Vector2(width, 0), Vector2.DOWN, gates, range(gates))
+		_gate_markings(width, face, gates)
 		mesh = _stands.get_child(0).multimesh.mesh
 		var buses := _batch(_ramp, "Buses", Vehicles.new().bus(), 4, 3000)
 		for i in 4:
@@ -74,7 +76,9 @@ func setup(site: Dictionary) -> void:
 
 	var strip: Array = site.strips[1] if site.strips.size() > 1 else first
 	_circuit = Circuit.new(strip, airline or naval)
-	for i in (4 if airline or naval else 2):
+	# A two-minute headway keeps arrivals clear of the longer JFK departure roll.
+	var count := 5 if site.has("gates") else (4 if airline or naval else 2)
+	for i in count:
 		var flight: Node3D = Aircraft.Eagle.new() if fighter else MeshInstance3D.new()
 		flight.name = "Traffic" if i == 0 else "Traffic%d" % i
 		add_child(flight)
@@ -82,7 +86,7 @@ func setup(site: Dictionary) -> void:
 			flight.setup(fighter.duplicate(0))
 		else:
 			flight.mesh = mesh
-			flight.visibility_range_end = 6000
+			flight.visibility_range_end = 15000 if site.has("gates") else 6000
 			flight.material_override = _stands.finish if airline else _paint
 			if airline:
 				flight.set_instance_shader_parameter("airline", Stands.PAINT[i])
@@ -92,14 +96,14 @@ func setup(site: Dictionary) -> void:
 	advance(0, true)
 
 
-func _gate_markings(width: float, face: float) -> void:
+func _gate_markings(width: float, face: float, gates: int) -> void:
 	var ground := MeshInstance3D.new()
 	var surface := PlaneMesh.new()
 	surface.size = Vector2(width, 78)
 	_gates = ShaderMaterial.new()
 	_gates.shader = preload("res://scenery/airport/apron/ramp.gdshader")
 	_gates.set_shader_parameter("grain", preload("res://scenery/terrain/micro.png"))
-	_gates.set_shader_parameter("spacing", width / 10)
+	_gates.set_shader_parameter("spacing", width / gates)
 	_gates.set_shader_parameter("origin", width * 0.5)
 	_gates.set_shader_parameter("outer", 16.0)
 	surface.material = _gates
