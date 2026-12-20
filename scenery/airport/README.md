@@ -104,3 +104,14 @@ gradients. Aprons, taxiways, operations and architecture are illustrative.
 closed in 1997. KNGZ is a fictional reactivation. Its usable pavement follows
 the remaining visible portions of 07/25 and 13/31 in the bundled USGS
 `waterfront/port.jpg` aerial, not their full historical dimensions.
+
+Each satellite airport has its own lamp batch. Pavement is visible up to
+18 km away. Within 6 km the apron loads and flight activity follows SFO's
+06:00–23:00 clock. Oakland has ten gates; Alameda has two rows of fighters.
+Half Moon Bay has a beacon instead of a tower. Both smaller fields use
+single-engine trainers. Traffic is decorative and shares the strip with
+the player at single-runway fields. Stand markings and ground support
+vehicles are visual details, not a ground handling simulation.
+
+Run `godot --headless -s tests/airfield_life.gd` to check the campus meshes,
+lighting, parked fleets and traffic circuits.
