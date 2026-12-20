@@ -3,6 +3,8 @@ render_mode use_half_res_pass;
 
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun;
+uniform vec3 sun_tint : source_color;
+uniform float sun_scatter;
 uniform bool coastal_ridges = true;
 
 const float EARTH = 6360.0; // kilometres
@@ -117,10 +119,23 @@ void sky() {
 		vec2 column = eye.xz + d.xz*min(10.0,1.6/max(0.01,d.y)) + vec2(drift*0.013,0.0);
 		float local = storm*mix(0.25,1.0,front_strength(column));
 		air = mix(air,vec3(0.14,0.19,0.26)*(1.0-0.91*night)*(0.64+0.36*haze),local);
+		// In fair weather the ridges are silhouetted against the haze.
+		float horizon_fog = mix(1.0-smoothstep(0.0,0.18,d.y),haze,night);
+		// Geometry gets directional sun scatter from Forward+ fog, but
+		// the sky integrates its own haze. Match the forward lobe here.
+		vec3 lit_haze = distance_haze + sun_tint * (PI * sun_scatter * pow(mu,8.0));
+		if (storm == 0.0) {
+			air = mix(air,lit_haze,horizon_fog);
+		}
 		float occlusion = 0.0;
 		if (coastal_ridges && d.y < 0.1) {
 			vec2 distant = ridge(eye,d,49.0,1.85);
 			vec2 foothills = ridge(eye,d,32.0,1.03);
+			// Lose the ridge bases in haze before they meet the ocean's
+			// far edge, including the longer sightlines at screen corners.
+			float relief = smoothstep(0.0,0.014,d.y + eye.y/100.0);
+			distant.x *= relief;
+			foothills.x *= relief;
 			vec3 slate = mix(vec3(0.105,0.163,0.27),vec3(0.006,0.011,0.024),night);
 			vec3 glow = mix(vec3(0.13,0.15,0.12),vec3(0.36,0.13,0.04),dusk)*(1.0-night);
 			float clarity = (1.0-0.85*local)*(1.0-0.51*pow(mu,14.0));
@@ -132,13 +147,18 @@ void sky() {
 			float pulse = max(0.0,dot(d,normalize(strike-eye)));
 			air += flash*vec3(0.32,0.42,0.79)*pow(pulse,8.0);
 		}
+		if (storm > 0.0) {
+			// Meet the fog on distant geometry, including its flash. Let
+			// daylight and sunset colours return above the horizon.
+			air = mix(air,lit_haze,horizon_fog);
+		}
 		vec4 bank = clouds(air,eye,d,32.0);
 		COLOR = bank.rgb + (1.0-bank.a)*air;
 		// Overlap the near grid for a forward-scattering halo. Sample the same
 		// projected holes along each sightline so the rays follow the sun.
 		float length_km = min(16.0,(1.35-eye.y)/max(d.y,0.01)) - 0.6;
 		float strength = smoothstep(0.32,0.94,mu)*(1.0-night)*(1.0-storm);
-		strength *= smoothstep(-0.02,0.08,d.y)*smoothstep(0.0,0.11,sun.y);
+		strength *= smoothstep(0.0,0.08,d.y)*smoothstep(0.0,0.11,sun.y);
 		if (length_km > 0.0 && strength > 0.0) {
 			float rays = 0.0;
 			int taps = clamp(samples / 2, 8, 18);
@@ -170,6 +190,8 @@ void sky() {
 			disc = mix(disc,vec3(2.4,2.7,3.3) * (1.0-smoothstep(0.012,0.013,radius)),night);
 			aureole = mix(aureole,vec3(0.19,0.24,0.38)*exp(-25.0*radius) + vec3(1.5)*star,night);
 		}
+		// At the horizon the fog lobe already supplies the glow.
+		aureole *= smoothstep(0.0,0.06,d.y);
 		halo *= smoothstep(0.0,0.17,d.y)*(1.0-0.92*night);
 		COLOR = HALF_RES_COLOR.rgb + (disc+aureole+halo)*HALF_RES_COLOR.a*(1.0-storm)*smoothstep(0.0,0.066,sun.y);
 	}

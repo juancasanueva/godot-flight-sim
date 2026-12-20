@@ -8,6 +8,7 @@ uniform vec2 regional_map = vec2(0.0);
 uniform vec3 sun;
 uniform float night;
 uniform float flash;
+uniform vec3 distance_haze : source_color;
 varying vec3 world;
 #include "res://sky/cover.gdshaderinc"
 #include "res://scenery/harbor/swell.gdshaderinc"
@@ -251,6 +252,11 @@ void fragment() {
 				* (1.0 - storm * 0.72) * (1.0 - night) * 0.23;
 	}
 	EMISSION += ship.rgb * (0.32*ship.a*fresnel*(1.0-0.7*storm));
+	// Even between showers fog can be translucent at the far plane.
+	// Fade reflections before the built-in fog adds its sunlight.
+	float horizon = smoothstep(18000.0,48000.0,range_m);
+	ALBEDO *= 1.0-horizon;
+	EMISSION = mix(EMISSION,distance_haze,horizon);
 }
 
 void light() {

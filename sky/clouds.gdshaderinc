@@ -1,4 +1,5 @@
 uniform float storm;
+uniform vec3 distance_haze : source_color;
 uniform float drift;
 uniform int samples = 30;
 uniform float flash;
@@ -136,14 +137,11 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
 	// Quadratic intervals resolve nearby wisps even on a 32 km sightline.
 	// Blend back to equal steps when the entire slab is distant.
 	float focus = 1.0-smoothstep(0.0,2.0,a);
-	float jitter = 0.30 + textureLod(field, d.xy * 5.79, 0.0).b*0.40;
-	if (convective) {
-		// Long paths through towers need a full step of jitter, otherwise
-		// the view samples form concentric shelves around the camera.
-		vec3 hash_ray = fract(d*vec3(443.897,441.423,437.195));
-		hash_ray += dot(hash_ray,hash_ray.yzx+19.19);
-		jitter = fract((hash_ray.x+hash_ray.y)*hash_ray.z);
-	}
+	// Use a full step of jitter along each ray. Sampling only d.xy
+	// correlates adjacent rays looking east or west into visible rows.
+	vec3 hash_ray = fract(d*vec3(443.897,441.423,437.195));
+	hash_ray += dot(hash_ray,hash_ray.yzx+19.19);
+	float jitter = fract((hash_ray.x+hash_ray.y)*hash_ray.z);
 	float edge = a;
 	vec3 light = vec3(0.0);
 	float trans = 1.0;
@@ -181,6 +179,12 @@ vec4 deck(vec3 col, vec3 eye, vec3 d, bool high, float limit) {
 				float local = storm*mix(0.25,1.0,front_strength((eye+d*t).xz+vec2(drift*0.013,0.0)));
 				float bounce = convective ? 0.14+0.52*height : 0.15;
 				shade = mix(shade, (shade*bounce + vec3(0.013,0.025,0.053)*(1.0-night)),local);
+				if (night > 0.0) {
+					// Light reflected from below enters the base independently
+					// of direct moonlight. Dense lobes scatter less than wisps.
+					float underside = (1.0-smoothstep(1.45,3.8,p.y))/(1.0+1.4*v);
+					shade += night*local*distance_haze*vec3(1.32,1.12,0.86)*(0.12+0.86*underside+0.24*diffuse);
+				}
 			}
 			if (flash > 0.0) {
 				vec3 dist = (eye + d*t) - strike;

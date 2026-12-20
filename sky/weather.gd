@@ -212,6 +212,7 @@ func update_lighting(flash := 0.0) -> void:
 	var night := night_amount
 	var light := Color("ffb287").lerp(Color("fff7ec"),warmth).lerp(Color("98baf9"),night)
 	sunlight.light_color = light.lerp(Color("bbceff"),storm*0.53+flash*0.43)
+	atmosphere.set_shader_parameter("sun_tint",sunlight.light_color)
 	lightning_energy = flash*1.1
 	env.tonemap_exposure = lerpf(lerpf(0.93,0.72,warmth),0.91,night)
 	haze = Color("aea6b6").lerp(Color("94adc7"),warmth).lerp(Color("697a90"),storm)
@@ -221,6 +222,8 @@ func update_lighting(flash := 0.0) -> void:
 	env.adjustment_contrast = lerpf(lerpf(1.045,1.025,warmth),1.0,night)
 	env.glow_intensity = lerpf(0.64,0.78,night)
 	env.glow_bloom = 0.023*(1-night)
+	# Match surfaces tinted by light shafts, which are off in thunderstorms.
+	env.volumetric_fog_sky_affect = 0.6 if condition != 2 else 1.0
 	shafts.set_shader_parameter("strength", (1-night)*(1-storm)*smoothstep(0,0.11,direction.y))
 	shafts.set_shader_parameter("storm", storm)
 	marine.set_shader_parameter("inflow", 1.0 - 0.62*warmth*(1.0-night)*(1.0-storm))
@@ -228,6 +231,7 @@ func update_lighting(flash := 0.0) -> void:
 	for material in [atmosphere, ocean, cloud_tops, curtain]:
 		material.set_shader_parameter("storm", storm)
 		material.set_shader_parameter("flash", flash)
+		material.set_shader_parameter("distance_haze", haze)
 
 func set_weather(index: int) -> void:
 	var previous := condition
@@ -236,6 +240,7 @@ func set_weather(index: int) -> void:
 	_update_front()
 	rain.visible = condition != 0
 	showers.visible = rain.visible
+	drops.set_shader_parameter("storm", storm)
 	drops.set_shader_parameter("intensity", storm*0.72)
 	bolt.clear()
 	until_strike = 1.0
@@ -409,6 +414,9 @@ func _apply_visibility() -> void:
 	sunlight.light_energy = lerpf(lerpf(1.86,2.9,warmth),0.26,night_amount)*(1-0.8*aerosol) + lightning_energy
 	env.fog_sun_scatter = lerpf(0.13,0.01,night_amount)*(1-aerosol)
 	env.fog_density = (0.000046 + aerosol*0.000122)*haze_factor + cloud_amount*0.004
+	# Match the directional fog visible at the flight camera's 60 km far plane.
+	var opacity := 1.0 - exp(-60000.0 * env.fog_density)
+	atmosphere.set_shader_parameter("sun_scatter",sunlight.light_energy * env.fog_sun_scatter * opacity)
 	var mist := Color("b9cada").lerp(Color("344366"),night_amount)
 	env.fog_light_color = haze.lerp(mist, cloud_amount*0.75)
 

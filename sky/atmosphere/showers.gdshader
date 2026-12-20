@@ -6,6 +6,7 @@ uniform vec3 sun;
 uniform float night;
 uniform float drift;
 uniform float storm;
+uniform vec3 distance_haze : source_color;
 uniform float flash;
 uniform vec3 strike;
 uniform float bow;
@@ -58,6 +59,11 @@ void fragment() {
 		float veil = noise3(vec3(q.x*6.0,p.y*0.45,q.y*6.0));
 		float strands = noise3(vec3(q.x*32.0,p.y*1.1+drift*0.023,q.y*32.0));
 		float density = 0.22 + 1.55*smoothstep(0.22,0.81,veil*0.66+strands*0.34);
+		// In diffuse light the fine streaks merge into the broader veil.
+		// Ease the last taps into ground mist instead of clipping a stripe
+		// where the ray meets the terrain.
+		density = mix(density,0.34+1.05*veil,0.78);
+		base *= 0.32+0.68*smoothstep(0.0,0.45,p.y);
 		float mass = span*core*core*density*base*(1.0-smoothstep(6.0,12.0,t));
 		column += mass;
 		if (flash > 0.0) {
@@ -66,9 +72,14 @@ void fragment() {
 		}
 	}
 	float facing = dot(dir,sun);
-	float opacity = 1.0-exp(-column*storm*0.68);
-	vec3 tint = mix(vec3(0.18,0.24,0.34),vec3(0.038,0.057,0.093),smoothstep(-0.75,0.45,facing));
-	tint *= (1.0-0.90*night)*(1.0-0.48*storm);
+	// A shower has less water along the same sightline, so it blocks
+	// less of the background and casts less shade on itself.
+	float water = column*storm;
+	float opacity = 1.0-exp(-water*mix(0.44,0.36,night));
+	float shade = smoothstep(0.0,4.0,water);
+	vec3 daylight = vec3(1.03-0.32*shade+0.13*facing);
+	vec3 reflected = vec3(1.18,1.06,0.9)*(0.97-0.44*shade);
+	vec3 tint = distance_haze*mix(daylight,reflected,night);
 	tint += vec3(0.24,0.31,0.52)*flash*(0.1+illuminated/max(column,0.001));
 	vec3 arc = vec3(0.0);
 	if (bow > 0.0 && facing < -0.5) {
