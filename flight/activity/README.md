@@ -24,7 +24,12 @@ changing the flight. Click open terrain or water in the undimmed area to
 place a custom start 420 m above the local surface. Use the wheel or left
 and right arrows to change the heading in 5° steps.
 
-The map uses the bundled aerial imagery and relief, north up. Marker leader
+Press **Tab** to switch between Routes and Airports. All five airports
+offer a departure and approach. KSFO uses the same starts as **6** and
+**7** on Routes, including the original approach scoring.
+
+The map uses the bundled aerial imagery and relief, north up. The cyan
+fighter on either page points along your current heading. Marker leader
 lines end at the actual starts. The chart and score readouts are tested by
 `godot --headless -s tests/chart.gd` and `godot --headless -s tests/activity.gd`.
 

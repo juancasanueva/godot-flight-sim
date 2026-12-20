@@ -361,9 +361,10 @@ undimmed map to place an airborne start. Adjust the heading with the wheel
 or left/right. Esc returns without restarting. The [activity guide](flight/activity/README.md)
 explains checkpoint tours, scoring and local records.
 
-**Regional airports:** Press **M**, then **Tab** to fly from Oakland (KOAK),
-NAS Alameda (KNGZ, reactivated for the game), Half Moon Bay (KHAF) or
-San Carlos (KSQL). Click an airport code for departure, or select a departure
+**Airports:** Press **M**, then **Tab** to fly from Oakland (KOAK),
+NAS Alameda (KNGZ, reactivated for the game), Half Moon Bay (KHAF),
+San Carlos (KSQL) or San Francisco (KSFO). The cyan fighter on both map
+pages shows your position and heading. Click an airport code for departure, or select a departure
 or approach with **↑ / ↓** and press **Enter**. Use **W + Down** to take off,
 or hold **S** from an approach start to land and brake. **R** retries the
 same start. The southern fields depart northward and approach from the north.

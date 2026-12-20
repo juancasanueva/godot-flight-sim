@@ -51,5 +51,23 @@ func test() -> void:
 	key(KEY_0)
 	check(game.weather.condition == 1 and game.route == 9 and game.runway.assist == false,"dusk challenge")
 	await shot("dusk")
+	if DisplayServer.get_name() != "headless":
+		await check_fighter()
 	print("Chart: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+func check_fighter() -> void:
+	# Use open water so pins and labels can't be mistaken for the jet.
+	key(KEY_M)
+	for page in ["routes", "airports"]:
+		for course in [0,90]:
+			game.plane.spawn(Vector3(12000,500,16500),course)
+			game.chart.queue_redraw()
+			await shot("fighter_%s_%d" % [page,course])
+			var center: Vector2 = game.chart.location(game.plane.position)
+			var direction := Vector2.UP.rotated(deg_to_rad(course))
+			var img := screen.get_texture().get_image()
+			var nose := img.get_pixelv(Vector2i(center + direction * 15))
+			var wing := img.get_pixelv(Vector2i(center + direction.orthogonal() * 9 - direction * 3))
+			check(nose.b > 0.75 and wing.b > 0.75, "%s fighter at heading %d" % [page,course])
+		key(KEY_TAB)

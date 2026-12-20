@@ -5,6 +5,11 @@ const Bay := preload("res://scenery/bay.gd")
 const South := preload("res://scenery/airport/peninsula.jpg")
 const Runway := preload("res://flight/runway.gd")
 const Book := preload("res://flight/activity/logbook.gd")
+# SFO already has its own field, route IDs and scoring. Only the chart
+# combines it with the satellite airports; don't build a second SFO.
+const SFO := {"code":"KSFO", "title":"San Francisco", "strips":Runway.Field.STRIPS}
+const AIRPORTS := Runway.Sites.FIELDS + [SFO]
+const SFO_ROUTES := [5,6]
 const MAP := Rect2(36,102,951,766)
 const LAUNCH := Rect2(1022,804,538,62)
 const SWITCH := Rect2(1022,30,260,52)
@@ -29,6 +34,7 @@ var metres := METERS
 var heading := 0.0
 var custom := Vector3.ZERO
 var starts: Array[Vector3] = []
+var airport_routes: Array[int] = []
 var hover := -1
 var font := ThemeDB.fallback_font
 var bold := FontVariation.new()
@@ -63,13 +69,16 @@ func _page(airports: bool) -> void:
 
 func _switch_page() -> void:
 	_page(not regional)
-	selected = get_parent().REGIONAL if regional else 0
+	if selected not in SFO_ROUTES:
+		selected = airport_routes[0] if regional else 0
 	hover = -1
 
 func open() -> void:
 	var game := get_parent()
 	selected = game.route
-	_page(selected >= game.REGIONAL)
+	_page(selected >= game.REGIONAL or (regional and selected in SFO_ROUTES))
+	airport_routes.assign(range(game.REGIONAL, game.REGIONAL + Runway.Sites.FIELDS.size()*2))
+	airport_routes.append_array(SFO_ROUTES)
 	starts.clear()
 	for i: int in game.CUSTOM:
 		var pos: Vector3 = game.STARTS[i][0]
@@ -98,11 +107,15 @@ func pin(index: int) -> Vector2:
 
 func row(i: int) -> Rect2:
 	if regional:
-		return Rect2(1022,145+i*59,538,54)
+		return Rect2(1022,143+i*48,538,44)
 	return Rect2(1022,141+i*32,538,31)
 
 func airport_pin(site: Dictionary) -> Rect2:
-	var center := project(site.strips[0][0]) - Vector2(0, 29)
+	# Keep the pin above every runway, including the north field at Oakland.
+	var center := project(site.strips[0][0])
+	for strip in site.strips:
+		center.y = minf(center.y, minf(project(strip[0]).y, project(strip[1]).y))
+	center.y -= 40
 	return Rect2(center - Vector2(40,16), Vector2(80,32))
 
 func hit(p: Vector2) -> int:
@@ -112,11 +125,12 @@ func hit(p: Vector2) -> int:
 	if SWITCH.has_point(p):
 		return PAGE_BUTTON
 	if regional:
-		for i in Runway.Sites.FIELDS.size():
-			if airport_pin(Runway.Sites.FIELDS[i]).has_point(p) or row(i*2).has_point(p):
-				return game.REGIONAL + i*2
-			if row(i*2+1).has_point(p):
-				return game.REGIONAL + i*2 + 1
+		for i in AIRPORTS.size():
+			if airport_pin(AIRPORTS[i]).has_point(p):
+				return airport_routes[i*2]
+		for i in airport_routes.size():
+			if row(i).has_point(p):
+				return airport_routes[i]
 		return -1
 	for i: int in game.CUSTOM:
 		if row(i).has_point(p) or p.distance_to(pin(i)) <= 19:
@@ -162,7 +176,8 @@ func handle(event: InputEvent) -> void:
 			KEY_UP,KEY_DOWN:
 				var step := 1 if event.keycode == KEY_DOWN else -1
 				if regional:
-					selected = wrapi(selected + step,game.REGIONAL,game.REGIONAL + Runway.Sites.FIELDS.size()*2)
+					var next := airport_routes.find(selected) + step
+					selected = airport_routes[wrapi(next,0,airport_routes.size())]
 				else:
 					selected = wrapi(selected + step,0,game.CUSTOM)
 			KEY_LEFT,KEY_RIGHT:
@@ -208,7 +223,6 @@ func backdrop() -> void:
 	if regional:
 		label(project(Vector2(2500,5300)),"SAN FRANCISCO",17,WHITE,true,true)
 		label(project(Vector2(15600,17200)),"S F    B A Y",15,WHITE,true,true)
-		label(project(Runway.THRESHOLD),"SFO",18,WHITE,true)
 	else:
 		label(Vector2(284,359),"SAN FRANCISCO",17,WHITE,true)
 		label(Vector2(679,377),"OAKLAND",15,WHITE,true)
@@ -221,15 +235,15 @@ func backdrop() -> void:
 	label(Vector2(410 if regional else 737,842),"USGS    /    USDA     •     AERIAL",13,MUTED,true)
 
 func airports() -> void:
-	var first: int = get_parent().REGIONAL
-	for i in Runway.Sites.FIELDS.size():
-		var site: Dictionary = Runway.Sites.FIELDS[i]
-		var index := first + i*2
+	for i in AIRPORTS.size():
+		var site: Dictionary = AIRPORTS[i]
+		var index := airport_routes[i*2]
 		var active := selected in [index,index+1]
 		var box := airport_pin(site)
 		var tint := GOLD if active else TEAL
 		for strip in site.strips:
 			draw_line(project(strip[0]),project(strip[1]),tint,3,true)
+		draw_line(box.get_center(),project(site.strips[0][0]),tint,1.5,true)
 		draw_rect(box,INK)
 		draw_rect(box,tint,false,2)
 		label(box.get_center()+Vector2(0,6),site.code,17,tint,true,true)
@@ -237,12 +251,13 @@ func airports() -> void:
 			var chosen := selected == index+j
 			var slot := row(i*2+j)
 			var end := Runway.departure_end(site) if j == 0 else 0
+			var runway: String = Runway.Field.Surface.SFO_ENDS[0][0] if site == SFO else site.strips[0][3+end]
 			var kind := "DEPART" if j == 0 else "APPROACH"
 			draw_rect(slot,Color("2a3945") if chosen or hover == index+j else Color("172838"))
-			var base := slot.position + Vector2(16,34)
+			var base := slot.position + Vector2(16,29)
 			label(base,site.code,17,GOLD if chosen else TEAL,true)
 			label(base + Vector2(88,0),site.title,20,GOLD if chosen else WHITE,chosen)
-			label(base + Vector2(325,0),kind + "   /   " + site.strips[0][3+end],16,GOLD if chosen else MUTED,true)
+			label(base + Vector2(325,0),kind + "   /   " + runway,16,GOLD if chosen else MUTED,true)
 
 func routes() -> void:
 	var game := get_parent()
@@ -273,9 +288,26 @@ func routes() -> void:
 		label(here+Vector2.DOWN*5,"%02d"%(i+1),14,INK if selected == i else col,true,true)
 	draw_arc(origin,10,0,TAU,32,GOLD,2,true)
 	draw_circle(origin,4,GOLD)
-	var plane := location(game.plane.position)
-	if MAP.has_point(plane):
-		draw_arc(plane,15,0,TAU,40,TEAL,1.5,true)
+
+func fighter(position_on_map: Vector2, course: float) -> void:
+	if not MAP.has_point(position_on_map):
+		return
+	var zoom := Vector2.ONE * scale_factor()
+	draw_set_transform(offset() + position_on_map * zoom, course, zoom)
+	# Swept wings, stabilizers and a pointed nose, oriented north at zero yaw.
+	var outline := PackedVector2Array([
+		Vector2(0,-21), Vector2(2.6,-13), Vector2(3.2,-6),
+		Vector2(16,3), Vector2(16,6), Vector2(3.5,4), Vector2(3,10),
+		Vector2(8,14), Vector2(8,16), Vector2(2,15), Vector2(1.5,17),
+		Vector2(-1.5,17), Vector2(-2,15), Vector2(-8,16), Vector2(-8,14),
+		Vector2(-3,10), Vector2(-3.5,4), Vector2(-16,6), Vector2(-16,3),
+		Vector2(-3.2,-6), Vector2(-2.6,-13), Vector2(0,-21)])
+	draw_polyline(outline,INK,5,true)
+	draw_colored_polygon(outline,Color("53ddff"))
+	draw_polyline(outline,WHITE,1.3,true)
+	draw_colored_polygon([Vector2(0,-13),Vector2(1.6,-7),Vector2(0,-3),Vector2(-1.6,-7)],INK)
+	draw_line(Vector2(0,1),Vector2(0,13),WHITE,1.5,true)
+	draw_set_transform(offset(),0,zoom)
 
 func _draw() -> void:
 	if not visible:
@@ -296,13 +328,14 @@ func _draw() -> void:
 	label(SWITCH.get_center()+Vector2(0,6),"Tab   /   Routes" if regional else "Tab   /   Airports",19,TEAL,true,true)
 	label(Vector2(1414,63),game.settings.hints("M   /   ESC    Close"),17,TEAL,true)
 	backdrop()
-	label(Vector2(1024,126),"REGIONAL AIRPORTS" if regional else "DEPARTURES",16,GOLD,true)
+	label(Vector2(1024,126),"AIRPORTS" if regional else "DEPARTURES",16,GOLD,true)
 	label(Vector2(1347,126),"↑  ↓    Select       Enter    Fly",16,MUTED)
 	if regional:
 		airports()
 	else:
 		routes()
 		departures()
+	fighter(location(game.plane.position),-game.plane.yaw)
 	footer()
 
 func departures() -> void:
