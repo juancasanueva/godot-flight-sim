@@ -13,6 +13,8 @@ const SITES := [
 # The west façade extends past the cathedral's circular reserve. A second
 # cutout keeps the forecourt clear without erasing buildings to the north.
 const NOTRE_DAME_FRONT := [2.349094, 48.853186, 22]
+# The surveyed square shaft and round cap are just north of the basilica reserve.
+const SACRE_COEUR_BELFRY := [2.342974, 48.88716, 8]
 const BRIDGES := [
 	[2.291240, 48.860355, 2.292910, 48.859277, 35], # Iéna
 	[2.286696, 48.856588, 2.288472, 48.854803, 25], # Bir-Hakeim

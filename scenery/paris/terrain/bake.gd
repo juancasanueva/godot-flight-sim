@@ -17,7 +17,8 @@ func _prepare() -> void:
 
 
 func _survey() -> Survey:
-	var cell := Survey.new(Paris, Reserves.SITES + [Reserves.NOTRE_DAME_FRONT], Reserves.BRIDGES)
+	var cutouts := [Reserves.NOTRE_DAME_FRONT, Reserves.SACRE_COEUR_BELFRY]
+	var cell := Survey.new(Paris, Reserves.SITES + cutouts, Reserves.BRIDGES)
 	# Fountains and hilltop ponds are not connected to the Seine. Cutting
 	# them to river level would excavate Montmartre and the Louvre courtyard.
 	cell.rivers_only = true

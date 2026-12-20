@@ -71,6 +71,19 @@ func _run() -> void:
 			for batch in city.get_node(path).get_children():
 				count += batch.multimesh.instance_count
 			break
+	var belfry := Geo.world(2.342974, 48.88716, 0)
+	belfry.y = city.height_at(belfry.x, belfry.z)
+	check(not city.contact(belfry + Vector3(6.5, 30, 0)), "No duplicate square Sacré-Cœur tower")
+	check(not city.contact(belfry + Vector3.UP * 74), "No duplicate round Sacré-Cœur belfry")
+	var skyline := city.get_node("Skyline_14_14") as MeshInstance3D
+	var local := skyline.to_local(belfry)
+	for vertex: Vector3 in skyline.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if Vector2(vertex.x - local.x, vertex.z - local.z).length() < 9:
+			check(false, "Sacré-Cœur bell tower is drawn only by the landmark model")
+			break
+	var neighbor := Geo.world(2.341787, 48.88750, 0)
+	neighbor.y = city.height_at(neighbor.x, neighbor.z)
+	check(city.contact(neighbor + Vector3.UP * 30), "Nearby Montmartre tower retained")
 	check(count > 500, "Dense canopy in the Champ de Mars cell")
 	camera.free()
 	city.free()
