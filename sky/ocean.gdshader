@@ -4,6 +4,7 @@ render_mode ambient_light_disabled, cull_disabled, specular_disabled;
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
 uniform sampler2D shore_photo : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D south : filter_linear, repeat_disable;
+uniform vec2 regional_map = vec2(0.0);
 uniform vec3 sun;
 uniform float night;
 uniform float flash;
@@ -14,10 +15,20 @@ varying vec3 world;
 #include "res://scenery/harbor/reflection.gdshaderinc"
 
 bool in_bay(vec2 map) {
+	if (regional_map.x > 0.0) { return all(greaterThan(map, vec2(0.0))) && all(lessThan(map, regional_map)); }
 	return min(min(map.x,map.y),min(span-map.x,1.4*span-map.y)) > 0.0;
 }
 
+float coast_height(vec2 map) {
+	if (regional_map.x > 0.0) {
+		vec2 rg = textureLod(relief, map / regional_map, 0.0).rg;
+		return dot(rg, vec2(256.0,1.0))*(255.0/16.0)-16.0;
+	}
+	return elevation(map);
+}
+
 float bed(vec2 map) {
+	if (regional_map.x > 0.0) { return coast_height(map); }
 	if (map.y < span) { return elevation(map); }
 	vec2 uv = vec2(map.x/span,(map.y/span-1.0)*2.5);
 	return dot(textureLod(south,uv,0.0).rg,vec2(256.0,1.0))*(255.0/16.0)-16.0;
@@ -77,17 +88,17 @@ vec4 hills(vec2 map, vec3 ray) {
 	int count = quality == 2 ? 10 : 6;
 	for (int i = 0; i < count; i++) {
 		float rise = t * max(0.0, ray.y);
-		float delta = elevation(map + ray.xz * t) - rise;
+		float delta = coast_height(map + ray.xz * t) - rise;
 		if (delta > 0.0) {
 			for (int j = 0; j < 3; j++) {
 				float mid = 0.5 * (previous + t);
-				if (elevation(map + ray.xz * mid) > mid * max(0.0, ray.y)) {
+				if (coast_height(map + ray.xz * mid) > mid * max(0.0, ray.y)) {
 					t = mid;
 				} else {
 					previous = mid;
 				}
 			}
-			vec2 uv = (map + ray.xz * t) / span;
+			vec2 uv = (map + ray.xz * t) / (regional_map.x > 0.0 ? regional_map : vec2(span));
 			vec3 land = textureLod(shore_photo, uv, 0.5 + t * 0.0007).rgb;
 			vec3 haze = vec3(0.13, 0.17, 0.21);
 			land = mix(land, haze, smoothstep(150.0, 3200.0, t));
@@ -188,8 +199,8 @@ void fragment() {
 				coast_color = hills(map,ray);
 				shadow = coast_color.a * (1.0 - smoothstep(0.34,0.48,ray.y));
 			}
-			steel = bridge(world,ray);
-			if (p.x > 4500.0 && abs(p.y-1500.0)<5400.0) {
+			if (regional_map.x == 0.0) { steel = bridge(world,ray); }
+			if (regional_map.x == 0.0 && p.x > 4500.0 && abs(p.y-1500.0)<5400.0) {
 				span_shadow = bay_bridge(world,ray,vec2(7740.0,3700.0),vec2(0.6502,-0.7598),3290.0,true);
 				span_shadow = max(span_shadow,bay_bridge(world,ray,vec2(10230.0,760.0),
 						vec2(0.8206,-0.5716),682.0,false));
@@ -208,7 +219,7 @@ void fragment() {
 	sky = mix(sky, vec3(0.46,0.072,0.033), steel);
 	sky = mix(sky, sky * vec3(0.024,0.06,0.14),night);
 	if (span > 0.0 && ray.y>0.0) {
-		sky = city(sky,world,ray,night);
+		if (regional_map.x == 0.0) { sky = city(sky,world,ray,night); }
 		sky = mix(sky,mix(vec3(0.17,0.21,0.26),vec3(0.02,0.05,0.11),night),span_shadow);
 		ship = shipping(world,ray,night);
 		sky = mix(sky,ship.rgb,ship.a);

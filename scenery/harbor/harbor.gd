@@ -57,21 +57,12 @@ class Route:
 func setup(bay: Node3D, weather: Node3D) -> void:
 	climate = weather
 	ocean = weather.ocean
-	ocean.set_shader_parameter("south", bay.SOUTH)
-	ocean.set_shader_parameter("skyline", preload("res://scenery/harbor/skyline.gd").profile(bay))
-	weather.ocean.set_shader_parameter("relief", bay.RELIEF)
-	weather.ocean.set_shader_parameter("gate", bay.GATE)
-	weather.ocean.set_shader_parameter("fine_start", bay.FINE_START)
-	weather.ocean.set_shader_parameter("fine_size", bay.FINE_SIZE)
-	weather.ocean.set_shader_parameter("feather", bay.FEATHER)
-	weather.ocean.set_shader_parameter("span", bay.SPAN)
-	weather.ocean.set_shader_parameter("gate_uv", bay.GATE_UV)
+	_shore(bay)
 	paint.shader = preload("res://scenery/harbor/paint.gdshader")
 	spray.shader = preload("res://scenery/harbor/wake.gdshader")
 	spray.set_shader_parameter("field", weather.ocean.get_shader_parameter("field"))
 	wash.shader = preload("res://scenery/harbor/trail.gdshader")
 	wash.set_shader_parameter("field", ocean.get_shader_parameter("field"))
-	_road(bay)
 
 	fleet.name = "Fleet"
 	add_child(fleet)
@@ -80,24 +71,48 @@ func setup(bay: Node3D, weather: Node3D) -> void:
 	var catamaran := preload("res://models/ferry.glb").instantiate()
 	var ferry: Mesh = catamaran.get_node("Tideline").mesh
 	catamaran.free()
-	var channel := Vector2(2200, 155)
-	_launch("Cargo_1", ships.get_node("MarinStar").mesh,
-			Route.new(channel, 6800, 310, 1810, 7.5), freight)
-	_launch("Cargo_2", ships.get_node("PointReyes").mesh,
-			Route.new(channel, 6800, 310, 13950, 7.5), freight)
+	var lanes := _lanes()
+	_launch("Cargo_1", ships.get_node("MarinStar").mesh, lanes[0], freight)
+	_launch("Cargo_2", ships.get_node("PointReyes").mesh, lanes[1], freight)
 	ships.free()
-	_launch("Ferry_1", ferry, Route.new(channel, 6800, 145, 7710, 14))
-	_launch("Ferry_2", ferry, Route.new(channel, 6800, 145, 870, 14))
-	_launch("Ferry_3", ferry, Route.new(Vector2(3870,-2040), 5200, 440, 940, 14))
-	_launch("Ferry_4", ferry, Route.new(Vector2(7500,240), 1850, 380, 1280, 14))
+	for i in 4:
+		_launch("Ferry_%d" % (i+1), ferry, lanes[i+2])
 	var yachts := preload("res://scenery/life/models.gd")
 	for i in 4:
 		var sail := yachts.new().cutter([Color.CORAL, Color.DEEP_SKY_BLUE, Color.GOLD, Color.RED][i])
-		_launch("Sail_%d" % (i+1), sail, Route.new(Vector2(2220,174), 2580, 218, 640+i*1604, 5.3))
+		_launch("Sail_%d" % (i+1), sail, lanes[6+i])
 	# A replay can capture the new weather before the next simulation tick.
 	weather.sea_state_changed.connect(func(): seek(elapsed, road_time))
 	poses.resize(routes.size())
 	_process(0.0)
+
+
+func _shore(bay: Node3D) -> void:
+	ocean.set_shader_parameter("south", bay.SOUTH)
+	ocean.set_shader_parameter("skyline", preload("res://scenery/harbor/skyline.gd").profile(bay))
+	ocean.set_shader_parameter("relief", bay.RELIEF)
+	ocean.set_shader_parameter("gate", bay.GATE)
+	ocean.set_shader_parameter("fine_start", bay.FINE_START)
+	ocean.set_shader_parameter("fine_size", bay.FINE_SIZE)
+	ocean.set_shader_parameter("feather", bay.FEATHER)
+	ocean.set_shader_parameter("span", bay.SPAN)
+	ocean.set_shader_parameter("gate_uv", bay.GATE_UV)
+	_road(bay)
+
+
+func _lanes() -> Array[Route]:
+	var channel := Vector2(2200, 155)
+	var lanes: Array[Route] = [
+		Route.new(channel, 6800, 310, 1810, 7.5),
+		Route.new(channel, 6800, 310, 13950, 7.5),
+		Route.new(channel, 6800, 145, 7710, 14),
+		Route.new(channel, 6800, 145, 870, 14),
+		Route.new(Vector2(3870,-2040), 5200, 440, 940, 14),
+		Route.new(Vector2(7500,240), 1850, 380, 1280, 14),
+	]
+	for i in 4:
+		lanes.append(Route.new(Vector2(2220,174), 2580, 218, 640+i*1604, 5.3))
+	return lanes
 
 
 func _launch(label: String, mesh: Mesh, route: Route, coating := paint) -> void:

@@ -88,7 +88,7 @@ vec3 city(vec3 sky, vec3 p, vec3 ray, float darkness) {
 }
 
 vec4 shipping(vec3 p, vec3 ray, float darkness) {
-	if (p.x < -2600.0 || p.x > 9800.0 || abs(p.z) > 3700.0) { return vec4(0.0); }
+	if (regional_map.x == 0.0 && (p.x < -2600.0 || p.x > 9800.0 || abs(p.z) > 3700.0)) { return vec4(0.0); }
 	int count = quality == 0 ? 2 : 10;
 	for (int i=0; i<count; i++) {
 		vec4 ship = vessels[i];
