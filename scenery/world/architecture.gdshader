@@ -35,7 +35,8 @@ void vertex() {
 	building = UV2;
 	horizontal = NORMAL.y;
 	side = dot(NORMAL.xz, vec2(17.0, 29.0));
-	radius = abs(UV.x);
+	// Drape cuts can introduce interior vertices, not just the two shoulders.
+	radius = UV2.x == 0.0 && UV2.y > 0.0 ? UV2.y : abs(UV.x);
 }
 
 float sample_cell(vec2 p) {

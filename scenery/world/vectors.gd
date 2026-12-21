@@ -196,6 +196,10 @@ func _road(a: Vector2, b: Vector2, radius: float) -> void:
 			a = a.lerp(b, (clampf(a[axis], 0, _size) - a[axis]) / (b[axis] - a[axis]))
 		if b[axis] < 0 or b[axis] > _size:
 			b = b.lerp(a, (clampf(b[axis], 0, _size) - b[axis]) / (a[axis] - b[axis]))
+	_road_segment(a, b, radius)
+
+
+func _road_segment(a: Vector2, b: Vector2, radius: float) -> void:
 	var side := a.direction_to(b).orthogonal() * radius
 	var steps := ceili(a.distance_to(b) / 20.0)
 	for i in steps:
