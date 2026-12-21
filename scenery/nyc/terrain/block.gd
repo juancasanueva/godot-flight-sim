@@ -11,6 +11,7 @@ const DRAPED_BUDGET := 36000
 var cell: Vector2i
 var origin: Vector2
 var stands: Variant
+var tree_limit := Canopy.MAX_TREES
 var _grid: Dictionary
 
 
@@ -55,6 +56,7 @@ func build_tile(records: Array, heights: Heights) -> void:
 		i = end + 1
 	if records.size() > 2 and not records[2].is_empty():
 		canopy = Canopy.new(_size)
+		canopy.tree_limit = tree_limit
 		canopy._mask = records[2]
 		var preview := Image.new()
 		preview.load_jpg_from_buffer(records[3])

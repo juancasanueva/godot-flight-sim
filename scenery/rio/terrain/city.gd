@@ -3,11 +3,36 @@ extends "res://scenery/nyc/terrain/city.gd"
 ## inset outside the playable rectangle so the shader samples it only once.
 
 const Rio := preload("res://scenery/rio/geo.gd")
+const Cover := preload("res://scenery/world/canopy.gd").Cover
 
 
 func _init() -> void:
 	super(Rio, "res://scenery/rio/terrain/", "region.jpg", Rect2i(-1, -1, 1, 1))
 	_relief_margin = 1200.0
+
+
+func _ready() -> void:
+	super()
+	# Don't change the cached survey when leaving and re-entering Rio.
+	_survey = _survey.duplicate()
+	var patches: Dictionary = load(_pack + "groves.res").get_meta("patches")
+	for key in patches:
+		var records: Array = _survey[key].duplicate()
+		var mask: PackedByteArray = records[2].duplicate()
+		for i in patches[key][0]:
+			mask[i] = Cover.BLOCKED
+		for i in patches[key][1]:
+			if mask[i] != Cover.BLOCKED:
+				mask[i] = Cover.WOOD
+		records[2] = mask
+		_survey[key] = records
+
+
+func _new_block(key: Vector2i) -> Block:
+	var block := super(key)
+	# Let the densest forests use the full offline survey grid.
+	block.tree_limit = 128 * 128
+	return block
 
 
 func set_world_mode(mode: int) -> void:

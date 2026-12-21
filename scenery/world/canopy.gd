@@ -8,6 +8,7 @@ const MAX_TREES := 12000
 const CLEARANCE := 3.5
 enum Cover { NONE, PARK, WOOD, BLOCKED }
 
+var tree_limit := MAX_TREES
 var _side := 128
 var _pitch: float
 var _mask := PackedByteArray()
@@ -148,6 +149,6 @@ func build(image: Image, height_at: Callable, key: Vector3i) -> Variant:
 			c, 0, s, p.x, 0, height, 0, ground, -s, 0, c, p.y,
 			color.r, color.g, color.b, 1]))
 		count += 1
-		if count == MAX_TREES:
+		if count == tree_limit:
 			break
 	return stands if count else null

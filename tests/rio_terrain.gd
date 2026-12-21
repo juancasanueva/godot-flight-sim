@@ -65,7 +65,7 @@ func _check_summits(city: City) -> void:
 		check(not city.contact(Vector3(point.x, ground + 1, point.y)), "Landmark reserve: %s" % point)
 		var key := Vector2i((point - Geo.BOUNDS.position) / (Geo.WIDTH / 4))
 		if not districts.has(key):
-			var district := City.Block.new(key, Geo)
+			var district := city._new_block(key)
 			district.build_tile(city._survey[key], city._heights)
 			districts[key] = district
 		var cell: City.Block = districts[key]

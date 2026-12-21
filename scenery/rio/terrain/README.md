@@ -38,6 +38,10 @@ or streets. Mapped coverage varies outside Centro and the beachfront.
 Buildings at least 40 m tall form the persistent skyline in 76 districts.
 Traffic follows sampled road paths, not individual lanes. Trees combine
 land cover and satellite color, excluding airport and landmark footprints.
+Rio's [canopy overlay](groves.gd) checks the original mosaic against the
+shoreline to keep sand clear and recover green patches missed by the small
+district previews. It never plants on blocked survey points. Dense forests
+can use all 128 × 128 candidates per district instead of stopping at 12,000.
 
 ## Rebuild
 
@@ -46,14 +50,18 @@ and the libvips CLI. Allow roughly 1 GB of scratch space. A fresh download
 uses the current OpenFreeMap planet; keep the scratch directory to retry.
 Import the Blender kit before baking. The terrain is cut below the exported
 bridge and ramp lanes. Rebuild after changing deck paths, landmark reserves
-or airfield footprints.
+or airfield footprints. To refresh just the canopy, run `groves.gd` with
+the shipped `region.jpg` and `blocks.res`; no download is needed.
 
 ```sh
 tiles=$(mktemp -d)
 bash scenery/rio/terrain/download.sh "$tiles"
 godot --headless --path . -s scenery/rio/terrain/photos.gd -- "$tiles"
 godot --headless --path . -s scenery/rio/terrain/bake.gd -- "$tiles"
+godot --headless --path . -s scenery/rio/terrain/groves.gd
 godot --headless --path . --import
+godot --headless --path . -s tests/rio_canopy.gd
+godot --headless --path . -s tests/rio_coast.gd
 godot --headless --path . -s tests/rio_terrain.gd
 godot --headless --path . -s tests/rio_stream.gd
 godot --headless --path . -s tests/rio_deck_clearance.gd

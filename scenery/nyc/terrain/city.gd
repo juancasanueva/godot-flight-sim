@@ -138,8 +138,12 @@ func _process(_delta: float) -> void:
 			_mount(_job)
 		_job = null
 	if not _queue.is_empty():
-		_job = Block.new(_queue.pop_front(), _geo)
+		_job = _new_block(_queue.pop_front())
 		_task = WorkerThreadPool.add_task(_job.build_tile.bind(_survey[_job.cell], _heights))
+
+
+func _new_block(key: Vector2i) -> Block:
+	return Block.new(key, _geo)
 
 
 func _exit_tree() -> void:
