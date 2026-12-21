@@ -1,18 +1,26 @@
 extends RefCounted
 ## Physical runway ends and widths: OurAirports (public domain),
 ## https://davidmegginson.github.io/ourairports-data/runways.csv
-## Approximate ramps/taxiways. First strip: player. Last strip: traffic.
+## Surveyed apron at Galeão, approximate elsewhere. First strip: player. Last strip: traffic.
 
 const Geo := preload("res://scenery/rio/geo.gd")
 const Ground := preload("res://scenery/airport/airfield_ground.gd")
 const FINAL := 1750.0
+const CHART := Rect2(-1664, -3072, 5376, 5120)
+const PLAN := preload("res://scenery/rio/airports/galeao.json")
 
 
 static func fields() -> Array:
 	# Taxi offsets set the circuit duration. Leave room between the next
 	# arrival and the departing jet on Santos Dumont's short parallel strip.
 	return [
-		{"code": "SBGL", "title": "Galeão", "gates": 18,
+		{"code": "SBGL", "title": "Galeão",
+		"gates": PLAN.data.stands.size(), "plan": PLAN.data,
+		"chart": CHART, "chart_origin": Geo.project(-43.2496, -22.8166),
+		"terminal_model": "res://models/rio/galeao.glb",
+		"pavement_texture": "res://scenery/rio/airports/galeao.png",
+		"pavement_type": preload("res://scenery/airport/mapped_pavement.gd"),
+		"life_type": preload("res://scenery/airport/mapped_life.gd"),
 		"ramp": Geo.project(-43.2496, -22.8166), "size": Vector2(1240, 410),
 		"strips": [
 			[Geo.project(-43.263699, -22.812401), Geo.project(-43.238499, -22.829100), 47, "15", "33", 182],

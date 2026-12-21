@@ -4,6 +4,11 @@ extends "res://scenery/nyc/terrain/city.gd"
 
 const Rio := preload("res://scenery/rio/geo.gd")
 const Cover := preload("res://scenery/world/canopy.gd").Cover
+const MappedTerrain := preload("res://scenery/airport/mapped_terrain.gd")
+const BOXES := preload("res://models/rio/galeao_bounds.json")
+const MASK := preload("res://scenery/rio/airports/road_mask.res")
+
+var _airport: MappedTerrain
 
 
 func _init() -> void:
@@ -26,6 +31,13 @@ func _ready() -> void:
 				mask[i] = Cover.WOOD
 		records[2] = mask
 		_survey[key] = records
+	# Reserve the pavement after applying tree patches, not before.
+	if not fields.is_empty() and fields[0].code == "SBGL":
+		_airport = MappedTerrain.new(self, fields[0], MASK, BOXES.data)
+
+
+func contact(p: Vector3) -> bool:
+	return (_airport != null and _airport.contact(p)) or super(p)
 
 
 func _new_block(key: Vector2i) -> Block:

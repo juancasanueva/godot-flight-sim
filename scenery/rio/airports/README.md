@@ -12,8 +12,16 @@ and designators. This is arcade scenery: the airfields share a 4 m datum,
 with approximate taxiways, terminal layouts and schedules. The simulation
 does not model displaced thresholds or real approach procedures.
 
-The two passenger terminals reuse the Oakland layout and SFO fleet. Five jets
-per field fly the shared ten-minute circuit between 06:00 and 23:00. At
+Galeão has [custom Blender buildings](../../../models/rio/GALEAO.md), including
+the curved terminals, Pier Sul, control tower, parking deck and hangars.
+Its [offline ground plan](GALEAO.md) includes marked taxiways and aprons,
+65 parked aircraft, 30 passenger bridges and night lighting. The road mask
+keeps cars off the airside pavement while preserving the terminal approaches.
+Run `godot --headless -s tests/galeao_clearance.gd` after rebuilding the plan.
+
+Santos Dumont retains the Oakland layout. Both passenger airports reuse
+the SFO fleet. Five jets per field fly the shared ten-minute circuit between
+06:00 and 23:00. At
 Jacarepaguá two trainers share the player's runway. Changing a taxiway offset
 also changes when a flight rejoins the runway, so check separation after edits.
 

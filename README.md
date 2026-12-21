@@ -88,6 +88,8 @@ Choose **Rio de Janeiro → Continue** to fly past Christ the Redeemer on
 Corcovado. Press **M** for Sugarloaf, the Rio–Niterói Bridge and Copacabana,
 or follow the Atlantic coast and Guanabara Bay tours. **M → Tab** offers
 departures and approaches at [Galeão, Santos Dumont and Jacarepaguá](scenery/rio/airports/README.md).
+Galeão features curved terminals, Pier Sul, a control tower, marked aprons,
+passenger bridges and illuminated taxiways, all available offline.
 **6 / 7** start on the runway or on final at Galeão. **0** adds rain at dusk.
 
 **F2 → Rio only** uses a [54 km square survey](scenery/rio/terrain/README.md)

@@ -53,7 +53,11 @@ func _test() -> void:
 			# OurAirports' rounded SBRJ endpoints span ~22 m less than the
 			# published lengths. The physical coordinates anchor the pavement.
 			check(absf(strip[0].distance_to(strip[1]) - feet * 0.3048) < 25, site.code + " length")
-			check(surface.has_node("Taxi" + strip[3]), site.code + " parallel taxiway")
+			if site.code == "SBGL":
+				check(surface.has_node("Airside") and not surface.has_node("Taxi" + strip[3]),
+					"Galeão uses the mapped chart instead of generic taxiways")
+			else:
+				check(surface.has_node("Taxi" + strip[3]), site.code + " parallel taxiway")
 			for end in 2:
 				check(Geo.BOUNDS.has_point(strip[end]), "Runway within offline terrain")
 				var label: String = DESIGNATORS[count][end]
@@ -70,7 +74,9 @@ func _test() -> void:
 			site.code + " approach lights")
 		var life = surface.get_node("Details")
 		var parked = life.get_node("Apron/Parked").get_child(0)
-		check(parked.multimesh.instance_count == [18, 8, 18][i], site.code + " parked aircraft")
+		check(parked.multimesh.instance_count == [65, 8, 18][i], site.code + " parked aircraft")
+		if site.code == "SBGL":
+			_galeao(surface, life, parked)
 		check(life.get_node("Apron/Buildings").is_visible_in_tree(), site.code + " terminal")
 		check(life.get_node("Apron/Service").multimesh.instance_count > 0, site.code + " service vehicles")
 		var jet = life.get_node("Traffic")
@@ -85,6 +91,18 @@ func _test() -> void:
 		_fly(runway, i, site)
 	print("Rio airports: ", "FAILED" if failed else "OK")
 	quit(int(failed))
+
+
+func _galeao(surface: Node3D, life: Node3D, parked: Node3D) -> void:
+	var buildings := life.get_node("Apron/Buildings")
+	for part in ["Terminal1", "Terminal2", "Terminal2PierSul", "GaleaoControlTower", "MaintenanceHangars"]:
+		check(buildings.has_node(part), "Missing Galeão " + part)
+	var bridges := parked.get_node_or_null("Bridges")
+	check(bridges != null and bridges.multimesh.instance_count == 30, "Galeão passenger bridges")
+	check(surface.lights.multimesh.instance_count >= 1278, "Galeão taxiway lighting")
+	if surface.has_node("Airside"):
+		var material: ShaderMaterial = surface.get_node("Airside").mesh.material
+		check(material.get_shader_parameter("night") == 1, "Galeão night pavement")
 
 
 func _circuit(life: Node3D, site: Dictionary) -> void:
