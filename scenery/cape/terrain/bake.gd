@@ -321,7 +321,7 @@ func _grade(elevation: Image) -> void:
 	# coarse DEM averages the cliff and the top station into a steep ramp.
 	var levels := [8.0, 5.0, 1067.0, 364.0, 25.0]
 	var radii := [195.0, 165.0, 40.0, 40.0, 150.0]
-	for i in levels.size():
+	for i in levels.size(): # UCT and the harbour keep their mapped ground.
 		var site: Array = Reserves.SITES[i]
 		var point := Cape.project(site[0], site[1])
 		_grade_strip(elevation, point, point, levels[i], radii[i], i == 2)

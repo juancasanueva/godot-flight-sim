@@ -6,22 +6,27 @@ const Cape := preload("res://scenery/cape/geo.gd")
 const Survey := preload("res://scenery/cape/landmarks/reserves.gd")
 const CapeKit := preload("res://models/cape/landmarks.glb")
 const Newlands := preload("res://models/cape/newlands.glb")
+const Harbour := preload("res://models/cape/harbour.glb")
+const LIVERY := [Color("6d2c22"), Color("21405e"), Color("85837d"), Color("8a4a1f"),
+		Color("2f5540"), Color("5b5f63"), Color("8c7432"), Color("4f1f24")]
 
 var _fort := PackedVector2Array()
 var _newlands := PackedVector2Array()
 var _stands: Array
 var _campus: Array
+var _solids: Array
+var _rim: MeshInstance3D
 var _courts: Array[PackedVector2Array]
 
 
 func setup(city: Node3D) -> void:
 	var kit := CapeKit.instantiate()
 	add_child(kit)
-	for scene in [Newlands, Survey.Campus]:
+	for scene in [Newlands, Survey.Campus, Harbour]:
 		var place: Node = scene.instantiate()
-		var art := place.get_child(0)
-		art.owner = null
-		art.reparent(kit, false)
+		for art in place.get_children():
+			art.owner = null
+			art.reparent(kit, false)
 		place.free()
 	_lights.name = "BridgeLights"
 	add_child(_lights)
@@ -57,12 +62,28 @@ func setup(city: Node3D) -> void:
 					glow = .5 if window else .6 if "portico" in material.resource_name else .05
 					if window:
 						material.emission = Color("ffbe73")
+				if data.has("solids"):
+					glow = .1
+					if "window" in material.resource_name:
+						glow = .55
+						material.emission = Color("ffc98a")
+					if "lamp" in material.resource_name:
+						glow = 1.4 if "dial" in material.resource_name else 9.0
 				material.emission_energy_multiplier = glow
 				art.set_surface_override_material(i, material)
 				_glow.append(material)
 	_fort = _plan(_sites[1].get_meta("extras").perimeter)
 	_newlands = _plan(_sites[4].get_meta("extras").outline)
 	_stands = _sites[4].get_meta("extras").stands
+	for art in _sites:
+		var data: Dictionary = art.get_meta("extras")
+		if data.has("solids"):
+			art.rotation_degrees.y = -data.heading
+			_solids.append([art, data.solids])
+	_terminal(city)
+	_rim = kit.get_node("CapeWheelRim")
+	_rim.reparent(_sites[7], false)
+	_rim.position.y = 21
 	_campus = Survey.campus()
 	_courts = Survey.courts()
 	_sites[0].rotation_degrees.y = -12
@@ -71,6 +92,66 @@ func setup(city: Node3D) -> void:
 	_fleet(kit.get_node("Sedan"), count)
 	seek(0)
 	set_night(false)
+
+
+# One draw call covers the stacks. A seeded walk leaves runs of similar height.
+func _terminal(city: Node3D) -> void:
+	var quay := _sites[6]
+	var yard := quay.to_global(Vector3(0, 0, -100))
+	quay.position.y = city.height_at(yard.x, yard.z)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1977 # The terminal opened to container ships in this year.
+	var boxes: Array[Transform3D] = []
+	for block in 5:
+		for row in 6:
+			var tiers := 2
+			for bay in 70:
+				if bay % 10 == 9:
+					continue # Cross lanes for trucks and gantries.
+				tiers = clampi(tiers + rng.randi_range(-1, 1), 0, 4)
+				for tier in tiers:
+					boxes.append(Transform3D(Basis(), Vector3(-435 + bay * 12.6,
+							1.3 + tier * 2.6, -55.5 - block * 26 - row * 2.6)))
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.roughness = .7
+	paint.emission = Color("4a3a26") # Spill from the high mast lamps.
+	paint.emission_energy_multiplier = .5
+	_glow.append(paint)
+	var container := BoxMesh.new()
+	container.size = Vector3(12.2, 2.59, 2.44)
+	container.material = paint
+	var stacks := MultiMesh.new()
+	stacks.transform_format = MultiMesh.TRANSFORM_3D
+	stacks.use_colors = true
+	stacks.mesh = container
+	stacks.instance_count = boxes.size()
+	for i in boxes.size():
+		stacks.set_instance_transform(i, boxes[i])
+		stacks.set_instance_color(i, LIVERY[rng.randi_range(0, 7)] * rng.randf_range(.8, 1.15))
+	var group := MultiMeshInstance3D.new()
+	group.name = "Containers"
+	group.multimesh = stacks
+	group.visibility_range_end = 14000
+	quay.add_child(group)
+	var fleet := preload("res://models/freighters.glb").instantiate()
+	var ship := fleet.get_node("MarinStar") as MeshInstance3D
+	ship.owner = null
+	ship.reparent(quay, false)
+	fleet.free()
+	var hull := ShaderMaterial.new()
+	hull.shader = preload("res://scenery/harbor/freighter.gdshader")
+	ship.material_override = hull
+	ship.name = "BerthedShip"
+	ship.position = Vector3(-60, -quay.position.y, 20.5)
+	ship.rotation_degrees.y = 90
+
+
+func set_night(enabled: bool) -> void:
+	super(enabled)
+	if _sites[6]:
+		var hull: ShaderMaterial = _sites[6].get_node("BerthedShip").material_override
+		hull.set_shader_parameter("night", float(enabled))
 
 
 func _plan(outline: Array) -> PackedVector2Array:
@@ -105,6 +186,8 @@ func _span(kit: Node3D) -> void:
 
 func seek(seconds: float) -> void:
 	_time = seconds
+	if _rim:
+		_rim.rotation.z = fposmod(seconds * TAU / 240.0, TAU) # One turn in four minutes.
 	var index := 0
 	for deck in _decks:
 		index = deck.move(_traffic, index, seconds)
@@ -172,6 +255,14 @@ func contact(p: Vector3) -> bool:
 			return true
 	if _newlands_contact(_sites[4].to_local(p)) or _campus_contact(_sites[5].to_local(p)):
 		return true
+	for solid in _solids:
+		var local: Vector3 = solid[0].to_local(p)
+		if absf(local.x) < 480 and absf(local.z) < 200:
+			var parts: Array = solid[1]
+			for i in range(0, parts.size(), 6):
+				if local.x > parts[i] and local.x < parts[i + 1] and local.z > parts[i + 2] \
+						and local.z < parts[i + 3] and local.y > parts[i + 4] and local.y < parts[i + 5]:
+					return true
 	for i in [2, 3]:
 		if _sites[i].get_aabb().has_point(_sites[i].to_local(p)):
 			return true

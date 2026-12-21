@@ -7,6 +7,10 @@ const SITES := [
 	[18.403071, -33.948406, 30], # Lower station
 	[18.468538, -33.970494, 135], # Newlands Stadium
 	[18.460690, -33.957650, 24], # UCT, middle of Sarah Baartman Hall
+	[18.448823, -33.910476, 1], # Container terminal, middle of its quay
+	[18.419290, -33.902680, 22], # The Cape Wheel
+	[18.422160, -33.906480, 7], # Clock Tower, V&A Waterfront
+	[18.422950, -33.908430, 25], # Zeitz MOCAA, the former grain silo
 ]
 const Campus := preload("res://models/cape/uct.glb")
 

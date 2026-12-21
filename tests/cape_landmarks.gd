@@ -40,7 +40,8 @@ func _test() -> void:
 	city.setup(hills)
 	for name in ["DHLStadium", "CastleOfGoodHope", "UpperStation", "LowerStation",
 			"Cabin", "Cable", "ForeshoreEast", "ForeshoreWest",
-			"NewlandsStadium", "UCTUpperCampus"]:
+			"NewlandsStadium", "UCTUpperCampus",
+			"ContainerTerminal", "CapeWheel", "CapeWheelRim", "ClockTower", "SiloMuseum"]:
 		var art = city.find_child(name, true, false)
 		check(art is MeshInstance3D and art.mesh.get_surface_count() > 0, name + " artwork")
 	var field := Geo.world(18.41115, -33.90345, 5)
@@ -53,6 +54,7 @@ func _test() -> void:
 	if newlands:
 		_rugby(city, newlands)
 	_campus(city)
+	_harbour(city)
 	var flyover := Geo.world(18.435219, -33.920884, 23)
 	check(city.contact(flyover) and not city.contact(flyover - Vector3.UP * 9), "ramp clearance")
 	var lights := city.find_child("BridgeLights", true, false) as Node3D
@@ -93,6 +95,28 @@ func _campus(city: Node3D) -> void:
 	check(not city.contact(Geo.world(18.46171, -33.95904, 0)), "UCT: Fuller Hall quad")
 	check(not city.contact(Geo.world(18.46120, -33.95774, 12)), "UCT: open air above the plaza")
 	check(city.get_node_or_null("BridgeLights") != null, "UCT must not displace the bridge kit")
+
+
+func _harbour(city: Node3D) -> void:
+	for place in [["Clock Tower", 18.42216, -33.90648, 14], ["Cape Wheel", 18.41929, -33.90268, 24],
+			["silo museum", 18.42295, -33.90843, 28]]:
+		check(city.contact(Geo.world(place[1], place[2], 5 + place[3])), "Harbour: " + place[0])
+		check(not city.contact(Geo.world(place[1], place[2], 5 + 75)), "Harbour: clear above " + place[0])
+	var quay := city.find_child("ContainerTerminal", true, false) as MeshInstance3D
+	# The quay runs south-east; the yard lies on the bay side of the berth.
+	var along := quay.to_global(Vector3(400, 0, 0)) - quay.position
+	check(along.x > 270 and along.z > 270, "Harbour: quay heading")
+	var yard := quay.to_global(Vector3(0, 0, -100)) - quay.position
+	check(yard.x > 60 and yard.z < -60, "Harbour: yard side")
+	check(city.contact(quay.to_global(Vector3(0, 5, -100))), "Harbour: container stacks")
+	check(city.contact(quay.to_global(Vector3(18, 43.5, 40))), "Harbour: crane boom")
+	check(not city.contact(quay.to_global(Vector3(18, 32, 20))), "Harbour: clear between ship and boom")
+	var boxes := quay.get_node_or_null("Containers") as MultiMeshInstance3D
+	check(boxes and boxes.multimesh.instance_count > 2500, "Harbour: containers")
+	var rim := city.find_child("CapeWheelRim", true, false) as MeshInstance3D
+	city.seek(60)
+	check(is_equal_approx(rim.rotation.z, TAU / 4), "Harbour: wheel turns with the flight clock")
+	city.seek(0)
 
 
 # The mapped pitch corners fix the heading; each stand has its own section.
