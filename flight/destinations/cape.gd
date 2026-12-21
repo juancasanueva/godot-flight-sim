@@ -56,3 +56,6 @@ func _ready() -> void:
 		Geo.world(18.355,-34.063,50), Geo.world(18.497,-34.114,64)]
 	life.fire_sites = {}
 	super()
+	var tablecloth := preload("res://scenery/cape/landmarks/tablecloth.gd").new()
+	add_child(tablecloth)
+	tablecloth.setup(bay, weather)

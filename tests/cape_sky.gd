@@ -45,4 +45,21 @@ func _run() -> void:
 	check(game.weather.fair_air_density < Weather.BASE_DENSITY, "Clear Cape air")
 	game.start(9, game.FLYING)
 	check(game.weather.night_amount < 0.2 and game.weather.direction.y < 0.2, "Dusk start still has light")
+	_check_tablecloth(game)
 	quit(int(failed))
+
+
+## The mountain's cloud belongs to fair afternoons, and never touches flight.
+func _check_tablecloth(game: Node) -> void:
+	var cloth: MeshInstance3D = game.find_child("Tablecloth", true, false)
+	check(cloth != null, "Tablecloth in the Cape scene")
+	if cloth == null:
+		return
+	for sample in [[9.5, 0, false], [15.0, 0, true], [15.0, 2, false], [23.0, 0, false]]:
+		game.weather.set_hour(sample[0])
+		game.weather.set_weather(sample[1])
+		cloth._process(0)
+		check(cloth.visible == sample[2], "Tablecloth at %.1f in weather %d" % [sample[0], sample[1]])
+	var summit := preload("res://scenery/cape/geo.gd").world(18.4135, -33.9610, 1100)
+	check((cloth.global_transform * cloth.get_aabb()).has_point(summit), "Cloud covers the summit")
+	check(cloth.find_children("*", "CollisionObject3D", true, false).is_empty(), "Cloud has no contact")

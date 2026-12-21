@@ -107,7 +107,10 @@ Table Mountain, or fly one of two tours along the Atlantic Seaboard and
 Table Bay. Freighters, passenger ferries and sailboats use separate circuits.
 The [landmark kit](models/cape/README.md) includes the elevated Foreshore
 carriageways with moving traffic. Newlands Stadium stands below Devil's Peak,
-about 4 km north of the **Kirstenbosch** start.
+about 4 km north of the **Kirstenbosch** start. The University of Cape Town's
+Upper Campus climbs the slope north-west of the stadium. The working harbour,
+the Cape Wheel, the Clock Tower and the silo museum line the waterfront. On fair
+afternoons the "tablecloth" cloud pours over Table Mountain.
 
 **M → Tab** offers arrivals and departures at Cape Town International (FACT)
 and Ysterplaat (FAYP). **6 / 7** take you to the runway or final approach at
@@ -117,7 +120,9 @@ FACT. Try **0** for a rainy arrival at dusk.
 2026 Sentinel-2 imagery, terrain relief and OpenStreetMap features. Switch to
 **Online** for scenery beyond the survey, or use cached tiles on later flights.
 The older surrounding imagery can differ in color and development. Buildings
-and traffic are reconstructed for the simulator, not a live feed.
+and traffic are reconstructed for the simulator, not a live feed. Where the map
+has streets but no footprints, chiefly on the Cape Flats, plausible houses fill
+the blocks; they are not surveyed buildings.
 
 ## San Francisco missions
 

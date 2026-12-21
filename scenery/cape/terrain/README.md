@@ -28,7 +28,7 @@ Accessed 2026-12-21. All XYZ tile ranges are inclusive.
   The game samples layer `s2cloudless_3857` at zooms 12 and 14, with terrain
   shading and atmospheric effects. These JPEGs are not part of the pack.
 
-The pack holds 713,037 building parts and 106,813 road paths before terminal
+The pack holds 713,035 building parts and 106,813 road paths before terminal
 clearance. About 248,000 parts are mapped and pass through the
 [shared compiler](../../nyc/terrain/README.md). **The rest are not surveyed.**
 OpenStreetMap has the streets of the Cape Flats and many suburbs, but few of
