@@ -106,7 +106,8 @@ Use **M** to visit the Castle of Good Hope, follow the moving cable cars up
 Table Mountain, or fly one of two tours along the Atlantic Seaboard and
 Table Bay. Freighters, passenger ferries and sailboats use separate circuits.
 The [landmark kit](models/cape/README.md) includes the elevated Foreshore
-carriageways with moving traffic.
+carriageways with moving traffic. Newlands Stadium stands below Devil's Peak,
+about 4 km north of the **Kirstenbosch** start.
 
 **M → Tab** offers arrivals and departures at Cape Town International (FACT)
 and Ysterplaat (FAYP). **6 / 7** take you to the runway or final approach at

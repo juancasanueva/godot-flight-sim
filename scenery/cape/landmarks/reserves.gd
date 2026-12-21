@@ -5,6 +5,7 @@ const SITES := [
 	[18.42760, -33.92600, 127], # Castle of Good Hope
 	[18.402969, -33.957390, 34], # Table Mountain upper station
 	[18.403071, -33.948406, 30], # Lower station
+	[18.468538, -33.970494, 135], # Newlands Stadium
 ]
 
 # Foreshore carriageways and the two elevated ramps over the rail yard.

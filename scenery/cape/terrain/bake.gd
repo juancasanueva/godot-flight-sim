@@ -100,10 +100,11 @@ func _extrude(i: int) -> void:
 
 func _grade(elevation: Image) -> void:
 	Airports.grade_approaches(elevation)
-	# Level the stadium, castle and two station pads. At the summit the
+	# Level both stadiums, the castle and two station pads. The raw DEM has
+	# the roofs of Newlands in it, 20 m above the streets. At the summit the
 	# coarse DEM averages the cliff and the top station into a steep ramp.
-	var levels := [8.0, 5.0, 1067.0, 364.0]
-	var radii := [195.0, 165.0, 40.0, 40.0]
+	var levels := [8.0, 5.0, 1067.0, 364.0, 25.0]
+	var radii := [195.0, 165.0, 40.0, 40.0, 150.0]
 	for i in levels.size():
 		var site: Array = Reserves.SITES[i]
 		var point := Cape.project(site[0], site[1])

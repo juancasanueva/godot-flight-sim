@@ -5,13 +5,21 @@ extends "res://scenery/rio/landmarks/landmarks.gd"
 const Cape := preload("res://scenery/cape/geo.gd")
 const Survey := preload("res://scenery/cape/landmarks/reserves.gd")
 const CapeKit := preload("res://models/cape/landmarks.glb")
+const Newlands := preload("res://models/cape/newlands.glb")
 
 var _fort := PackedVector2Array()
+var _newlands := PackedVector2Array()
+var _stands: Array
 
 
 func setup(city: Node3D) -> void:
 	var kit := CapeKit.instantiate()
 	add_child(kit)
+	var ground := Newlands.instantiate()
+	var bowl := ground.get_child(0)
+	bowl.owner = null
+	bowl.reparent(kit, false)
+	ground.free()
 	_lights.name = "BridgeLights"
 	add_child(_lights)
 	_sites.resize(Survey.SITES.size())
@@ -34,18 +42,32 @@ func setup(city: Node3D) -> void:
 			_sites[data.site] = art
 			for i in art.mesh.get_surface_count():
 				var material := art.mesh.surface_get_material(i).duplicate() as StandardMaterial3D
+				var glow := .9 if data.site == 0 else .44
+				if data.site == 4:
+					# Floodlights are the only exported light source. They
+					# wash the turf and seats, leaving the outer walls dim.
+					var bowl_part := "turf" in material.resource_name or "seats" in material.resource_name
+					glow = 6.0 if material.emission_enabled else .55 if bowl_part else .1
 				material.emission = material.albedo_color * Color("ffedce")
-				material.emission_energy_multiplier = .9 if data.site == 0 else .44
+				material.emission_energy_multiplier = glow
 				art.set_surface_override_material(i, material)
 				_glow.append(material)
-	var outline = _sites[1].get_meta("extras").perimeter
-	for i in range(0, outline.size(), 2):
-		_fort.append(Vector2(outline[i], outline[i + 1]))
+	_fort = _plan(_sites[1].get_meta("extras").perimeter)
+	_newlands = _plan(_sites[4].get_meta("extras").outline)
+	_stands = _sites[4].get_meta("extras").stands
 	_sites[0].rotation_degrees.y = -12
+	_sites[4].rotation_degrees.y = -25.66
 	_span(kit)
 	_fleet(kit.get_node("Sedan"), count)
 	seek(0)
 	set_night(false)
+
+
+func _plan(outline: Array) -> PackedVector2Array:
+	var path := PackedVector2Array()
+	for i in range(0, outline.size(), 2):
+		path.append(Vector2(outline[i], outline[i + 1]))
+	return path
 
 
 func _span(kit: Node3D) -> void:
@@ -83,6 +105,31 @@ func seek(seconds: float) -> void:
 		cabin.position = _ropes[0].transform * Vector3(1000*t, -4 - 96*t*(1-t), side*4.5)
 
 
+# The bowl is open; solid terraces rise beneath four cantilevered roofs.
+func _newlands_contact(p: Vector3) -> bool:
+	if not _sites[4].get_aabb().has_point(p):
+		return false
+	var plan := Vector2(p.x, p.z)
+	if not Geometry2D.is_point_in_polygon(plan, _newlands):
+		return false
+	if p.y < 0.4:
+		return true
+	var side := 0
+	var d := absf(p.x)
+	if absf(p.z) > 66 and d < 57:
+		side = 2 if p.z > 0 else 3
+		d = absf(p.z)
+	elif absf(p.z) < 79:
+		side = 1 if p.x > 0 else 0
+	else:
+		return p.y < 22 # Offices and suites close the corners.
+	var stand := _stands.slice(side * 6, side * 6 + 6)
+	if d >= stand[0] and p.y <= remap(d, stand[0], stand[1], 2.0, stand[2]):
+		return true
+	var top := remap(d, stand[3], stand[1], stand[4], stand[5])
+	return d >= stand[3] and p.y <= top and (p.y >= top - 1.5 or d > stand[1] - 5)
+
+
 func contact(p: Vector3) -> bool:
 	var stadium := _sites[0]
 	if stadium.get_aabb().has_point(stadium.to_local(p)):
@@ -99,6 +146,8 @@ func contact(p: Vector3) -> bool:
 			return plan.distance_squared_to(Vector2(-44.5, -58.5)) < 100
 		if Geometry2D.is_point_in_polygon(plan, _fort):
 			return true
+	if _newlands_contact(_sites[4].to_local(p)):
+		return true
 	for i in [2, 3]:
 		if _sites[i].get_aabb().has_point(_sites[i].to_local(p)):
 			return true

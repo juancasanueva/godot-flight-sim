@@ -1,6 +1,6 @@
 # Cape Town landmarks
 
-Godot imports `landmarks.glb` directly. Its site IDs, Castle of Good Hope
+Godot imports `landmarks.glb` and `newlands.glb` directly. Its site IDs, Castle of Good Hope
 perimeter, lane curves and pier positions travel as glTF extras. The models
 are original; footprints, the Table Mountain cableway and Foreshore freeway
 alignments are derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
@@ -28,9 +28,28 @@ alignments are derived from © [OpenStreetMap contributors](https://www.openstre
    `godot --headless --path . -s tests/cape_landmarks.gd`. Repeat with
    `--display-driver wayland` instead of `--headless` to verify vehicle motion.
 
+### Newlands Stadium
+
+`newlands.glb` has its own, shorter payload. Submit it the same way, in
+another fresh session started from the repository root:
+
+```sh
+sed '/^stone = paint/,$d' models/nyc/landmarks.py
+cat models/cape/newlands.py
+```
+
+It also runs under `BLENDER_MCP_SAFE_MODE`, which rejects lambdas and
+functions passed as arguments.
+
 ## Flight-scale approximations
 
-The stadium has an open saddle roof and striped pitch. Fort contact uses the
+Newlands is the rugby ground, not the neighbouring cricket ground. Its
+outline, pitch and heading follow OpenStreetMap. Stand heights, tiers and
+colours are estimates from photographs, without sponsor branding. The
+exported `outline` and `stands` sections also define contact: you can fly
+into the open bowl and beneath the roof edges.
+
+DHL Stadium has an open saddle roof and striped pitch. Fort contact uses the
 bastion perimeter and bell tower, not the individual courtyards. The twin
 cable cars follow the sagging ropes in opposite directions between raised
 platforms. The Foreshore models cover two elevated carriageways across the

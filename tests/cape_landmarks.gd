@@ -6,6 +6,8 @@ const Geo := preload("res://scenery/cape/geo.gd")
 class Hills extends Node3D:
 	func height_at(x: float, z: float) -> float:
 		var ll := Geo.lon_lat(Vector2(x, z))
+		if ll.x > 18.45: # Newlands lies east of the mountain.
+			return 5.0
 		if ll.y < -33.954:
 			return 1067.0
 		if ll.y < -33.940:
@@ -37,7 +39,8 @@ func _test() -> void:
 	hills.add_child(city)
 	city.setup(hills)
 	for name in ["DHLStadium", "CastleOfGoodHope", "UpperStation", "LowerStation",
-			"Cabin", "Cable", "ForeshoreEast", "ForeshoreWest"]:
+			"Cabin", "Cable", "ForeshoreEast", "ForeshoreWest",
+			"NewlandsStadium"]:
 		var art = city.find_child(name, true, false)
 		check(art is MeshInstance3D and art.mesh.get_surface_count() > 0, name + " artwork")
 	var field := Geo.world(18.41115, -33.90345, 5)
@@ -46,6 +49,9 @@ func _test() -> void:
 			"stadium with open roof")
 	check(city.contact(fort + Vector3.UP * 4) and not city.contact(fort + Vector3.UP * 27),
 			"castle")
+	var newlands := city.find_child("NewlandsStadium", true, false) as MeshInstance3D
+	if newlands:
+		_rugby(city, newlands)
 	var flyover := Geo.world(18.435219, -33.920884, 23)
 	check(city.contact(flyover) and not city.contact(flyover - Vector3.UP * 9), "ramp clearance")
 	var lights := city.find_child("BridgeLights", true, false) as Node3D
@@ -74,3 +80,19 @@ func _test() -> void:
 	check(start == car.position and first == fleet.get_instance_transform(0), "replay")
 	print("Cape landmarks: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+
+# The mapped pitch corners fix the heading; each stand has its own section.
+func _rugby(city: Node3D, art: MeshInstance3D) -> void:
+	var at := func(x: float, h: float, z: float) -> Vector3: return art.to_global(Vector3(x, h, z))
+	for corner in [[18.468464, -33.969806, -39.8, -65.6], [18.469234, -33.970114, 39.8, -65.6]]:
+		var mapped := Geo.world(corner[0], corner[1], 5)
+		var gap := mapped.distance_to(at.call(corner[2], 0, corner[3]))
+		check(gap < 3, "Newlands pitch alignment: %.1f m" % gap)
+	check(city.contact(at.call(0, .2, 0)) and not city.contact(at.call(0, 10, 0)), "Newlands pitch and open air")
+	for stand in [[-75, 0, 20], [80, 0, 25], [0, 112, 20], [0, -100, 15], [-66, 90, 15]]:
+		check(city.contact(at.call(stand[0], stand[2], stand[1])), "Newlands stand %s" % [stand])
+	check(city.contact(at.call(50.5, 36.3, 0)), "Railway Stand roof edge")
+	check(not city.contact(at.call(50.5, 25, 0)), "clear air below the cantilever")
+	check(not city.contact(at.call(0, 42, 100)) and not city.contact(at.call(0, 28, -90)), "clear above both ends")
+	check(not city.contact(at.call(-95, 10, 0)), "clear beside the Grand Stand")

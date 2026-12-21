@@ -28,7 +28,7 @@ Accessed 2026-12-21. All XYZ tile ranges are inclusive.
   The game samples layer `s2cloudless_3857` at zooms 12 and 14, with terrain
   shading and atmospheric effects. These JPEGs are not part of the pack.
 
-The [shared compiler](../../nyc/terrain/README.md) retained 248,436 building
+The [shared compiler](../../nyc/terrain/README.md) retained 248,435 building
 parts and 106,813 road paths before terminal clearance. These are clipped
 records, not unique buildings or streets. The 258 building parts at least
 40 m tall form the persistent skyline in 15 districts. Unknown, nonpositive
@@ -40,7 +40,8 @@ reserve their own space using the [landmark paths](../landmarks/reserves.gd).
 Ocean and docks are cut to −4 m, while lakes and pools remain photographs
 at local terrain height. This avoids deep pits at Table Mountain reservoirs.
 Land starts at 2.5 m. The bake grades the airport approaches, landmark
-foundations and cableway crest. Tree placement uses mapped cover plus the
+foundations and cableway crest. This also removes Newlands Stadium from the
+relief, where its roofs had been recorded as a 20 m hill. Tree placement uses mapped cover plus the
 satellite image, excluding sand, exposed high ground and obstructed sites.
 The bake drops roots more than a metre above the visible terrain triangles.
 
