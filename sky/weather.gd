@@ -18,9 +18,11 @@ var drops := ShaderMaterial.new()
 var showers := MeshInstance3D.new()
 var curtain := ShaderMaterial.new()
 var bolt := preload("res://sky/lightning.gd").new()
-const LATITUDE := deg_to_rad(37.8199)
-const LONGITUDE := -122.4783
-const PST_MERIDIAN := -120.0
+# San Francisco on standard time unless a destination calls locate().
+var latitude := deg_to_rad(37.8199)
+var longitude := -122.4783
+var meridian := -120.0
+const BAY_CLOCK := 2.4783
 var day_of_year := 264
 var hour := 7.0
 var night_amount := 0.0
@@ -184,17 +186,26 @@ func set_day(value: int) -> void:
 	if is_node_ready():
 		set_hour(hour)
 
+func locate(degrees_north: float, degrees_east: float, zone_meridian: float) -> void:
+	latitude = deg_to_rad(degrees_north)
+	longitude = degrees_east
+	meridian = zone_meridian
+
+# Local clock time with the same sun angle as an hour chosen for the Bay.
+func solar_clock(value: float) -> float:
+	return value + (meridian - longitude - BAY_CLOCK) / 15.0
+
 func set_hour(value: float) -> void:
 	hour = fposmod(value,24.0)
-	# Convert PST to approximate local solar time (equation of time in minutes).
+	# Convert standard time to approximate local solar time (equation of time in minutes).
 	var season := TAU*(day_of_year-81)/365.0
 	var correction := 9.87*sin(2*season) - 7.53*cos(season) - 1.5*sin(season)
-	var angle := deg_to_rad((hour-12)*15 + LONGITUDE-PST_MERIDIAN + correction/4)
+	var angle := deg_to_rad((hour-12)*15 + longitude-meridian + correction/4)
 	var dec := asin(sin(deg_to_rad(23.44))*sin(season))
 	var equatorial := cos(dec)*cos(angle)
 	var east := -cos(dec)*sin(angle)
-	var up := cos(LATITUDE)*equatorial + sin(LATITUDE)*sin(dec)
-	var south := sin(LATITUDE)*equatorial - cos(LATITUDE)*sin(dec)
+	var up := cos(latitude)*equatorial + sin(latitude)*sin(dec)
+	var south := sin(latitude)*equatorial - cos(latitude)*sin(dec)
 	# Continue with a dim reflected arc below the horizon, not a lunar ephemeris.
 	orient(rad_to_deg(asin(absf(up))),atan2(south,east),1.0-smoothstep(-0.12,0.09,up))
 

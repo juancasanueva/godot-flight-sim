@@ -192,7 +192,7 @@ func start(index: int, mode := READY, mission := -1) -> void:
 	if index == 9:
 		weather.cycling = false
 		sun_preset = 2
-		weather.set_hour(17.65)
+		weather.set_hour(weather.solar_clock(17.65))
 		weather.set_weather(1)
 		sync_lights()
 	missions.reset()
@@ -559,7 +559,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			move_camera(0)
 		KEY_U:
 			sun_preset = (sun_preset + 1) % HOURS.size()
-			weather.set_hour(HOURS[sun_preset])
+			weather.set_hour(weather.solar_clock(HOURS[sun_preset]))
 			sync_lights()
 		KEY_Y:
 			weather.cycling = not weather.cycling

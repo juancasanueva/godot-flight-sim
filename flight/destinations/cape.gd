@@ -5,6 +5,9 @@ const Geo := preload("res://scenery/cape/geo.gd")
 
 func _ready() -> void:
 	cape = true
+	weather.locate(-33.93, 18.42, 30.0)
+	weather.hour = weather.solar_clock(weather.hour)
+	weather.fair_air_density = BAY_FAIR_DENSITY
 	panel.switches.field_name = "CPT"
 	flight_bounds = Geo.BOUNDS
 	regional_fields = preload("res://scenery/cape/airports/sites.gd").fields()
