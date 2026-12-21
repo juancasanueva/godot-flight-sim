@@ -10,6 +10,7 @@ func _initialize() -> void:
 	var baker := Mask.new()
 	var boxes: Array = preload("res://models/paris/cdg_bounds.json").data
 	if not baker.build(airport, airport.pavement_texture, boxes, Vector2i(8192, 4096)):
+		push_error("Missing or incompatible CDG pavement chart")
 		quit(1)
 		return
 	var error := ResourceSaver.save(baker.mask, "res://scenery/paris/airports/road_mask.res", ResourceSaver.FLAG_COMPRESS)

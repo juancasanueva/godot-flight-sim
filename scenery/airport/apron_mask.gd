@@ -13,7 +13,6 @@ func build(airport: Dictionary, path: String, boxes: Array, pixels: Vector2i,
 	var image := Image.new()
 	var bytes := FileAccess.get_file_as_bytes(path)
 	if image.load_png_from_buffer(bytes) != OK or image.get_size() != pixels:
-		push_error("Missing or incompatible pavement chart: " + path)
 		return false
 	# Each cell covers 2 × 2 source pixels. Even partly paved cells count.
 	image.shrink_x2()

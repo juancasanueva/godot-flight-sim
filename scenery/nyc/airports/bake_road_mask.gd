@@ -26,6 +26,7 @@ func _initialize() -> void:
 	var painted := BitMap.new()
 	painted.create_from_image_alpha(chart, .01)
 	if not baker.build(airport, args[0], boxes, Vector2i(Sites.CHART.size), painted):
+		push_error("Missing or incompatible pavement chart: " + args[0])
 		quit(1)
 		return
 	baker.mask.set_meta("grading", _spans(baker.mask, painted))
