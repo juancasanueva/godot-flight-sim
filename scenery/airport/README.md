@@ -17,6 +17,17 @@ zoom-12 tiles. All three raster assets are offline. Data accessed 2026-12-16.
   taxiways, lights, buildings, vehicle paths and traffic are artistic.
   Buildings and traffic here are decorative, not collision models.
 
+## Runway wear across cities
+
+The [asphalt shader](asphalt.gdshader) layers paired tire streaks under the
+paint at both ends of each runway. The wear pattern is fixed per approach,
+not recorded from live landings. Shorter strips have a more compact touchdown
+zone. From a distance, individual tracks blend into a broader rubber stain.
+Taxiways and aprons skip this pass.
+
+With a display, run `godot --path . -s tests/runway_wear.gd` to check both
+ends of all 31 runways in the Bay Area, New York and Paris.
+
 ## Rebuild the airport models
 
 The scenery and aircraft are original Blender art. Run the scripts from
