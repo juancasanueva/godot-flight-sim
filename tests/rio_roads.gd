@@ -20,7 +20,9 @@ func _run() -> void:
 	_read_relief(city)
 	_check_strips(city)
 	for key in [Vector2i(19, 11), Vector2i(12, 15), Vector2i(7, 12), Vector2i(8, 10)]:
-		var block := _build(city, key, city._survey[key][1])
+		var block := city._new_block(key)
+		block.approaches = {}
+		block.build_tile([PackedVector3Array(), city._survey[key][1]], city._heights)
 		_check_surface(block.arrays, key)
 	var camera := Camera3D.new()
 	root.add_child(camera)

@@ -5,6 +5,9 @@ extends "res://scenery/nyc/terrain/city.gd"
 const Rio := preload("res://scenery/rio/geo.gd")
 const Cover := preload("res://scenery/world/canopy.gd").Cover
 const Highways := preload("res://scenery/rio/terrain/highways.gd")
+const RioBlock := preload("res://scenery/rio/terrain/block.gd")
+const Jungle := preload("res://scenery/rio/terrain/jungle.gd")
+const Relief := preload("res://scenery/rio/terrain/relief.gd")
 const MappedTerrain := preload("res://scenery/airport/mapped_terrain.gd")
 const BOXES := preload("res://models/rio/galeao_bounds.json")
 const MASK := preload("res://scenery/rio/airports/road_mask.res")
@@ -16,6 +19,7 @@ var _approaches: Dictionary
 func _init() -> void:
 	super(Rio, "res://scenery/rio/terrain/", "region.jpg", Rect2i(-1, -1, 1, 1))
 	_relief_margin = 1200.0
+	_trees = Jungle.new()
 
 
 func _ready() -> void:
@@ -44,6 +48,35 @@ func _ready() -> void:
 	else:
 		elevation.update(_heights.image)
 	_approaches = Highways.bridge_grades(_survey, _side)
+	_carve(load(_pack + "blocks.res").get_meta("peaks"))
+
+
+# Draw the landmark peaks from their own relief, six times finer than the
+# grid around them. The ordinary terrain leaves a hole for each.
+func _carve(insets: Array) -> void:
+	_heights = Relief.new(_heights.image, insets)
+	ground.shader = preload("res://scenery/rio/terrain/ground.gdshader")
+	var layers := Texture2DArray.new()
+	layers.create_from_images(insets)
+	ground.set_shader_parameter("peaks", layers)
+	var areas := PackedVector4Array()
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(Relief.Peaks.EXTENT) * _heights.step
+	mesh.subdivide_width = Relief.Peaks.EXTENT.x * Relief.Peaks.FINE - 1
+	mesh.subdivide_depth = Relief.Peaks.EXTENT.y * Relief.Peaks.FINE - 1
+	mesh.material = ground
+	for i in insets.size():
+		var corner: Vector2 = _bounds.position + Vector2(Relief.Peaks.INSETS[i]) * _heights.step
+		areas.append(Vector4(corner.x, corner.y, mesh.size.x, mesh.size.y))
+		var patch := MeshInstance3D.new()
+		patch.name = "Peak_%d" % i
+		patch.mesh = mesh
+		patch.position = Vector3(corner.x + mesh.size.x / 2, 0, corner.y + mesh.size.y / 2)
+		patch.extra_cull_margin = _relief_margin
+		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		patch.set_instance_shader_parameter("peak", i)
+		add_child(patch)
+	ground.set_shader_parameter("peak_area", areas)
 
 
 # Grade only the first three dry samples from the water mask. Heights
@@ -72,7 +105,7 @@ func contact(p: Vector3) -> bool:
 
 
 func _new_block(key: Vector2i) -> Block:
-	var block := Highways.new(key, Rio)
+	var block := RioBlock.new(key, Rio)
 	block.approaches = _approaches
 	# Let the densest forests use the full offline survey grid.
 	block.tree_limit = 128 * 128

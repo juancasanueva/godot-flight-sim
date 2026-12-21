@@ -2,6 +2,7 @@ extends SceneTree
 ## Bake Rio's coastal clearances and extra crowns from the shipped survey.
 const Geo := preload("res://scenery/rio/geo.gd")
 const Canopy := preload("res://scenery/world/canopy.gd")
+const Relief := preload("res://scenery/rio/terrain/relief.gd")
 const PACK := "res://scenery/rio/terrain/"
 const SIDE := Geo.WIDTH / 4.0
 const EDGE := Geo.TILES.size.x * 256
@@ -22,6 +23,8 @@ func _initialize() -> void:
 	var pixels := PackedVector2Array()
 	for i in grid._mask.size():
 		pixels.append((grid._point(i) * (256.0 / SIDE)).floor())
+	var relief := Relief.new(Image.create_from_data(EDGE, EDGE, false, Image.FORMAT_RGBA8,
+			survey.get_meta("terrain")), survey.get_meta("peaks"))
 	var patches := {}
 	for key: Vector2i in cells:
 		var mask: PackedByteArray = cells[key][2]
@@ -29,6 +32,9 @@ func _initialize() -> void:
 		var plant := PackedInt32Array()
 		for i in mask.size():
 			if mask[i] == Canopy.Cover.BLOCKED:
+				continue
+			if _sheer(relief, Geo.BOUNDS.position + Vector2(key) * SIDE + grid._point(i)):
+				clear.append(i)
 				continue
 			var p := key * 256 + Vector2i(pixels[i])
 			var c := photo.get_pixelv(p)
@@ -42,6 +48,13 @@ func _initialize() -> void:
 	var data := Resource.new()
 	data.set_meta("patches", patches)
 	quit(ResourceSaver.save(data, PACK + "groves.res", ResourceSaver.FLAG_COMPRESS))
+
+
+# Nothing taller than a bromeliad holds on to the granite walls.
+func _sheer(relief: Relief, p: Vector2) -> bool:
+	const REACH := 7.0
+	return Vector2(relief.sample(p.x + REACH, p.y) - relief.sample(p.x - REACH, p.y),
+			relief.sample(p.x, p.y + REACH) - relief.sample(p.x, p.y - REACH)).length() > REACH * 2.3
 
 
 # The high byte of (metres + 16) * 16 is zero underwater. Only dilate

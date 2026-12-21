@@ -6,6 +6,7 @@ const Rio := preload("res://scenery/rio/geo.gd")
 const Landmarks := preload("res://scenery/rio/landmarks/landmarks.gd")
 const Airports := preload("res://scenery/rio/airports/sites.gd")
 const Reserves := preload("res://scenery/rio/landmarks/reserves.gd")
+const Peaks := preload("res://scenery/rio/terrain/peaks.gd")
 
 
 func _init() -> void:
@@ -37,12 +38,21 @@ func _compile(i: int) -> void:
 
 
 func _grade(elevation: Image) -> void:
+	Peaks.restore(elevation)
 	Airports.grade_approaches(elevation)
 	_clear_decks(elevation)
 	# The 35 m DEM averages over precipitous rock faces and places the
 	# statue and summit station well below their actual ridgelines.
-	_summit(elevation, Reserves.SITES[0], 710.0, 60.0, 260.0)
-	_summit(elevation, Reserves.SITES[1], 390.0, 24.0, 185.0)
+	_summit(elevation, Reserves.SITES[0], 710.0, 36.0, 100.0)
+	_summit(elevation, Reserves.SITES[1], 390.0, 24.0, 80.0)
+
+
+func _store(data: Dictionary, elevation: Image) -> int:
+	var blocks := Resource.new()
+	blocks.set_meta("cells", data)
+	blocks.set_meta("terrain", elevation.get_data())
+	blocks.set_meta("peaks", Peaks.insets(elevation, data))
+	return ResourceSaver.save(blocks, output + "blocks.res", ResourceSaver.FLAG_COMPRESS)
 
 
 func _summit(image: Image, site: Array, height: float, top: float, radius: float) -> void:
