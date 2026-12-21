@@ -46,7 +46,8 @@ def hall(x, y, length, depth, h, rise=0, roof=pearl, trim=steel, bays=1):
     """Glazed gallery with service podium and either plant or vaulted spans."""
     bounds.append([x, y, length, depth, h+rise, 0])
     box(base, x, y, 2.2, length, depth, 4.4)
-    box(teal if trim == steel else navy, x, y, (h+4)/2, length, depth, h-4)
+    # Terminate the glass inside the sill and roof slab, not on their faces.
+    box(teal if trim == steel else navy, x, y, (h+4)/2, length, depth, h-5)
     box(steel, x, y, 4.5, length+1, depth+1, 1)
     box(trim, x, y, h-1.6, length+1, depth+1, 1)
     box(roof, x, y, h-.5, length+3, depth+3, 1)
@@ -80,7 +81,8 @@ def hall(x, y, length, depth, h, rise=0, roof=pearl, trim=steel, bays=1):
             loft(sky if k == 4 else roof,
                  [[(x+s*(length/2+1), b, a) for b, a in section] for s in sides])
         for s in sides:
-            loft(teal, [[(x+s*length/2+dx, v, z) for v, z in profile] for dx in sides])
+            # Follow the middle of the 0.6 m shell, set back from the eave.
+            loft(teal, [[(x+s*length/2+dx*.7, v, z-.3) for v, z in profile] for dx in sides])
         for u in stations(length, 18):
             loft(white, [[(x+u+dx, v, z+dz) for dx, dz in
                           [(-.55, -.5), (.55, -.5), (.55, .55), (-.55, .55)]]
