@@ -18,6 +18,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
+	_repair_channel_bank(_heights.image)
 	# Don't change the cached survey when leaving and re-entering Rio.
 	_survey = _survey.duplicate()
 	var patches: Dictionary = load(_pack + "groves.res").get_meta("patches")
@@ -34,6 +35,28 @@ func _ready() -> void:
 	# Reserve the pavement after applying tree patches, not before.
 	if not fields.is_empty() and fields[0].code == "SBGL":
 		_airport = MappedTerrain.new(self, fields[0], MASK, BOXES.data)
+	else:
+		elevation.update(_heights.image)
+
+
+# The 35 m survey has two isolated 166–226 m spikes on the mainland
+# opposite the cargo apron. Limit the bank to 4 m at the water's edge,
+# allowing another 3 m per cell inland. Keep the water and road channels.
+func _repair_channel_bank(image: Image) -> void:
+	for y in range(523, 535):
+		for x in range(758, 766):
+			var c := image.get_pixel(x, y)
+			var code := c.r8 * 256 + c.g8
+			if code <= (16 + 4) * 16:
+				continue
+			var distance := 4
+			for j in range(-3, 4):
+				for i in range(-3, 4):
+					if image.get_pixel(x + i, y + j).r8 == 0:
+						distance = mini(distance, maxi(absi(i), absi(j)))
+			var ceiling := (16 + 4 + 3 * (distance - 1)) * 16
+			if code > ceiling:
+				image.set_pixel(x, y, Color8(ceiling >> 8, ceiling & 255, c.b8, c.a8))
 
 
 func contact(p: Vector3) -> bool:
