@@ -4,11 +4,13 @@ extends "res://scenery/nyc/terrain/city.gd"
 
 const Rio := preload("res://scenery/rio/geo.gd")
 const Cover := preload("res://scenery/world/canopy.gd").Cover
+const Highways := preload("res://scenery/rio/terrain/highways.gd")
 const MappedTerrain := preload("res://scenery/airport/mapped_terrain.gd")
 const BOXES := preload("res://models/rio/galeao_bounds.json")
 const MASK := preload("res://scenery/rio/airports/road_mask.res")
 
 var _airport: MappedTerrain
+var _approaches: Dictionary
 
 
 func _init() -> void:
@@ -37,6 +39,7 @@ func _ready() -> void:
 		_airport = MappedTerrain.new(self, fields[0], MASK, BOXES.data)
 	else:
 		elevation.update(_heights.image)
+	_approaches = Highways.bridge_grades(_survey, _side)
 
 
 # The 35 m survey has two isolated 166–226 m spikes on the mainland
@@ -64,7 +67,8 @@ func contact(p: Vector3) -> bool:
 
 
 func _new_block(key: Vector2i) -> Block:
-	var block := super(key)
+	var block := Highways.new(key, Rio)
+	block.approaches = _approaches
 	# Let the densest forests use the full offline survey grid.
 	block.tree_limit = 128 * 128
 	return block
