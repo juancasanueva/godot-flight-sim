@@ -76,6 +76,16 @@ func edge(side: String) -> PackedFloat32Array:
 	return heights
 
 
+# A z12 terrain tile covers four z14 vector tiles along each axis.
+func detail_edge(cell: Vector2i) -> String:
+	match _border:
+		"west" when cell.x == 0: return _border
+		"east" when cell.x == 3: return _border
+		"north" when cell.y == 0: return _border
+		"south" when cell.y == 3: return _border
+	return ""
+
+
 func _edge_index(side: String, i: int) -> int:
 	match side:
 		"west": return i * WIDTH

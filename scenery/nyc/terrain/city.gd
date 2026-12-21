@@ -26,7 +26,6 @@ var _view := Vector3.INF
 var _radius := 0.0
 var _task := -1
 var _job: Block
-var _block_type: GDScript = Block
 var _night := 0.0
 var _relief_margin := 250.0
 
@@ -139,7 +138,7 @@ func _process(_delta: float) -> void:
 			_mount(_job)
 		_job = null
 	if not _queue.is_empty():
-		_job = _block_type.new(_queue.pop_front(), _geo)
+		_job = Block.new(_queue.pop_front(), _geo)
 		_task = WorkerThreadPool.add_task(_job.build_tile.bind(_survey[_job.cell], _heights))
 
 

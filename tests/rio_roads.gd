@@ -2,8 +2,8 @@ extends SceneTree
 ## Compare the shipped road triangles to the PlaneMesh actually drawn under them.
 const City := preload("res://scenery/rio/terrain/city.gd")
 const Geo := preload("res://scenery/rio/geo.gd")
-const STEP := Geo.WIDTH / 256.0
-const SIDE := Geo.WIDTH / 4.0
+var step := Geo.WIDTH / 256.0
+var side := Geo.WIDTH / 4.0
 var failed := false
 var relief: Image
 var nodes := {}
@@ -17,15 +17,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var city := City.new()
 	root.add_child(city)
-	relief = city.elevation.get_image()
-	var plane := city.get_child(0) as MeshInstance3D
-	var arrays := plane.mesh.surface_get_arrays(0)
-	var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	for i in 3:
-		var edge := pos[index[i]] - pos[index[(i + 1) % 3]]
-		if edge.x * edge.z != 0:
-			descending = edge.x * edge.z < 0
+	_read_relief(city)
 	_check_strips(city)
 	for key in [Vector2i(19, 11), Vector2i(12, 15), Vector2i(7, 12), Vector2i(8, 10)]:
 		var block := _build(city, key, city._survey[key][1])
@@ -52,8 +44,23 @@ func _run() -> void:
 	quit(int(failed))
 
 
+func _read_relief(city: Node3D) -> void:
+	nodes.clear()
+	step = city._geo.WIDTH / 256.0
+	side = city._geo.WIDTH / 4.0
+	relief = city.elevation.get_image()
+	var plane := city.get_child(0) as MeshInstance3D
+	var arrays := plane.mesh.surface_get_arrays(0)
+	var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	for i in 3:
+		var edge := pos[index[i]] - pos[index[(i + 1) % 3]]
+		if edge.x * edge.z != 0:
+			descending = edge.x * edge.z < 0
+
+
 func _build(city: City, key: Vector2i, roads: PackedVector2Array) -> City.Block:
-	var block: City.Block = city._block_type.new(key, Geo)
+	var block: City.Block = City.Block.new(key, Geo)
 	block.build_tile([PackedVector3Array(), roads], city._heights)
 	return block
 
@@ -69,7 +76,7 @@ func _node(k: Vector2i) -> float:
 
 
 func _ground(k: Vector2i, point: Vector3) -> float:
-	var p := Vector2(point.x, point.z) / STEP
+	var p := Vector2(point.x, point.z) / step
 	var cell := Vector2i(p.floor())
 	var f := p - Vector2(cell)
 	var start := k * 64 + cell
@@ -103,7 +110,7 @@ func _check_surface(arrays: Array, key: Vector2i) -> void:
 				push_error("Road marking outside strip in %s" % key)
 				failed = true
 				return
-			if minf(p.x, p.z) < -0.001 or maxf(p.x, p.z) > SIDE + 0.001:
+			if minf(p.x, p.z) < -0.001 or maxf(p.x, p.z) > side + 0.001:
 				push_error("Road extends outside %s" % key)
 				failed = true
 				return
@@ -143,7 +150,7 @@ func _check_strips(city: City) -> void:
 		var target := Vector2((p.x - p.z) / sqrt(2.0), (p.x + p.z - 60.0) / sqrt(2.0)) if bridge else Vector2(p.x, p.z)
 		if target.distance_to(uv[i]) > 0.003 or p.y < (5.849 if bridge else 0.349):
 			errors += 1
-	var expected := 1800.0 * sqrt(2.0) * 12.0 + SIDE * 4
+	var expected := 1800.0 * sqrt(2.0) * 12.0 + side * 4
 	print("Edge and diagonal strips: area ", area, " expected ", expected, " UV or deck errors ", errors)
 	if absf(area - expected) > 0.25 or errors > 0:
 		failed = true

@@ -4,10 +4,14 @@ extends "res://scenery/world/vectors.gd"
 
 const Heights := preload("res://scenery/nyc/terrain/heights.gd")
 const BINS := 16
+# The densest surveyed block uses 32,416 vertices after relief cuts.
+# This is independent of the 32k cap on untrusted streamed road data.
+const DRAPED_BUDGET := 36000
 
 var cell: Vector2i
 var origin: Vector2
 var stands: Variant
+var _grid: Dictionary
 
 
 func _init(index: Vector2i, geo: GDScript = Heights.Geo) -> void:
@@ -34,12 +38,16 @@ func build_tile(records: Array, heights: Heights) -> void:
 		_building(ring, {"render_height": header.y, "render_min_height": header.z})
 	# Match SF's freeway and city headways without raising the online tile budget.
 	streets = Streets.new(1536, Vector2(38, 51))
+	# Decks have a height floor. Do not reuse the streets' grid samples.
+	var street_grid := {}
+	var deck_grid := {}
 	var deck := func(x: float, z: float) -> float: return maxf(5.5, sample.call(x, z))
 	i = 0
 	while i < roads.size():
 		var header := roads[i]
 		var end := i + int(header.x)
 		_height = deck if header.y < 0.0 else sample
+		_grid = deck_grid if header.y < 0.0 else street_grid
 		streets.begin_path()
 		_along = 0.0
 		for j in range(i + 2, end + 1):
@@ -81,3 +89,26 @@ static func contact(records: Array, point: Vector2, height: float, start: Vector
 		if height <= highest + header.y and (header.z <= 0 or height >= highest + header.z):
 			return true
 	return false
+
+
+func _road_segment(a: Vector2, b: Vector2, radius: float) -> void:
+	_draped_segment(a, b, radius, _size / 64.0, DRAPED_BUDGET)
+
+
+# Grid intersections, not DEM pixel centres, are the visible ground vertices.
+func _surface(p: Vector2) -> float:
+	var grid := p * (64.0 / _size)
+	var cell := grid.floor().min(Vector2(63, 63))
+	var f := grid - cell
+	var east := _node(cell + Vector2.RIGHT)
+	var south := _node(cell + Vector2.DOWN)
+	if f.x + f.y <= 1.0:
+		return _node(cell) * (1.0 - f.x - f.y) + east * f.x + south * f.y
+	return _node(cell + Vector2.ONE) * (f.x + f.y - 1.0) + south * (1.0 - f.x) + east * (1.0 - f.y)
+
+
+func _node(cell: Vector2) -> float:
+	if not _grid.has(cell):
+		var p := cell * (_size / 64.0)
+		_grid[cell] = _height.call(p.x, p.y)
+	return _grid[cell]

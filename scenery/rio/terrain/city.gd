@@ -7,7 +7,6 @@ const Rio := preload("res://scenery/rio/geo.gd")
 
 func _init() -> void:
 	super(Rio, "res://scenery/rio/terrain/", "region.jpg", Rect2i(-1, -1, 1, 1))
-	_block_type = preload("res://scenery/rio/terrain/block.gd")
 	_relief_margin = 1200.0
 
 

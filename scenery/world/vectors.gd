@@ -5,6 +5,8 @@ extends RefCounted
 const MVT := preload("res://scenery/world/mvt.gd")
 const Canopy := preload("res://scenery/world/canopy.gd")
 const Streets := preload("res://scenery/world/streets.gd")
+const RoadCuts := preload("res://scenery/terrain/road_cuts.gd")
+const LIFT := 0.35
 const MAX_VERTICES := 160000
 # Protobuf layers can arrive in either order. Keep the same total cap,
 # reserving more room for extruded walls than for flat road ribbons.
@@ -18,8 +20,11 @@ const WIDTH := MVT.WIDTH
 var arrays: Array = []
 var canopy: Canopy
 var streets: Streets
+var grid_step := 0.0
+var stitched_edge := ""
 var _along := 0.0
 var _road_vertices := 0
+var _roads_full := false
 var _size: float
 var _height: Callable
 var _vertices: PackedVector3Array
@@ -33,6 +38,7 @@ var _indices: PackedInt32Array
 func build(data: PackedByteArray, size: float, height_at: Callable) -> bool:
 	arrays = []
 	_road_vertices = 0
+	_roads_full = false
 	_vertices = PackedVector3Array()
 	_normals = PackedVector3Array()
 	_colors = PackedColorArray()
@@ -76,7 +82,7 @@ func _path(kind: int, path: PackedVector2Array, props: Dictionary) -> void:
 		streets.begin_path()
 		_along = 0.0
 		for i in range(1, path.size()):
-			if _road_vertices >= ROAD_BUDGET:
+			if _roads_full or _road_vertices >= ROAD_BUDGET:
 				break
 			_road(path[i-1], path[i], width * 0.5)
 
@@ -200,6 +206,19 @@ func _road(a: Vector2, b: Vector2, radius: float) -> void:
 
 
 func _road_segment(a: Vector2, b: Vector2, radius: float) -> void:
+	if grid_step > 0.0:
+		var extra := Vector2.ZERO
+		# Only strips reaching a stitched boundary cell need its midpoint cuts.
+		var reach := grid_step + radius
+		if ((stitched_edge == "west" and minf(a.x, b.x) < reach)
+				or (stitched_edge == "east" and maxf(a.x, b.x) > _size - reach)):
+			extra = Vector2(1, 2)
+		elif ((stitched_edge == "north" and minf(a.y, b.y) < reach)
+				or (stitched_edge == "south" and maxf(a.y, b.y) > _size - reach)):
+			extra = Vector2(2, 1)
+		_draped_segment(a, b, radius, grid_step, ROAD_BUDGET, extra)
+		return
+	# Standalone vector callers may supply a sampler without a terrain grid.
 	var side := a.direction_to(b).orthogonal() * radius
 	var steps := ceili(a.distance_to(b) / 20.0)
 	for i in steps:
@@ -213,9 +232,49 @@ func _road_segment(a: Vector2, b: Vector2, radius: float) -> void:
 			var point: Vector2 = corners[j].clamp(Vector2.ZERO, Vector2.ONE * _size)
 			var ground: float = _height.call(point.x, point.y)
 			var uv := Vector2(radius if j < 2 else -radius, end if j in [1,2] else _along)
-			_vertex(point, ground + 0.35, Vector3.UP, ROAD, uv, Vector2.ZERO)
+			_vertex(point, ground + LIFT, Vector3.UP, ROAD, uv, Vector2.ZERO)
 		streets.record(p, q, radius, (_vertices[-4].y + _vertices[-1].y) * 0.5,
 				(_vertices[-3].y + _vertices[-2].y) * 0.5)
 		_along = end
 		_quad()
 		_road_vertices += 4
+
+
+func _surface(p: Vector2) -> float:
+	return _height.call(p.x, p.y)
+
+
+func _draped_segment(a: Vector2, b: Vector2, radius: float, step: float, budget: int,
+		extra: Vector2 = Vector2.ZERO) -> void:
+	var length := a.distance_to(b)
+	if length < 0.001 or _road_vertices >= budget:
+		return
+	var along := a.direction_to(b)
+	var across := along.orthogonal()
+	var side := across * radius
+	var outline := _clip(PackedVector2Array([a + side, b + side, b - side, a - side]))
+	if outline.size() < 3:
+		return
+	var corners := {}
+	var first := _indices.size()
+	RoadCuts.split(outline, step, _vertices.size(), corners, _indices, 0, extra)
+	if _road_vertices + corners.size() > budget:
+		_indices.resize(first)
+		# Stop decoding ribbons, but keep the actual vertex count for wall allocation.
+		_roads_full = true
+		return
+	_road_vertices += corners.size()
+	for p: Vector2 in corners:
+		var uv := Vector2((p - a).dot(across), _along + (p - a).dot(along))
+		_vertex(p, _surface(p) + LIFT, Vector3.UP, ROAD, uv, Vector2(0, radius))
+	# Keep the traffic and lamp spacing independent of the triangle count.
+	var steps := ceili(length / 20.0)
+	var start := a
+	var h := _surface(start) + LIFT
+	for i in steps:
+		var end := a.lerp(b, (i + 1.0) / steps)
+		var next := _surface(end) + LIFT
+		streets.record(start, end, radius, h, next)
+		start = end
+		h = next
+	_along += length

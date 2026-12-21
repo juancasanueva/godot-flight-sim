@@ -103,6 +103,8 @@ class Build:
 	func streets(data: PackedByteArray, size: float, parent: Terrain) -> void:
 		var sample := _sampler(size, parent)
 		var vectors := Vectors.new()
+		vectors.grid_step = size * 4.0 / Terrain.STEPS
+		vectors.stitched_edge = parent.detail_edge(Vector2i(key.x % 4, key.y % 4))
 		valid = vectors.build(data, size, sample)
 		arrays = vectors.arrays
 		if valid:
