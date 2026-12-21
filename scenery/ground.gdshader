@@ -3,7 +3,8 @@ shader_type spatial;
 uniform float night = 0.0;
 uniform float wetness = 0.0;
 
-#include "res://scenery/relief/height.gdshaderinc"
+#define BAY_GROUND
+#include "res://scenery/relief/road_height.gdshaderinc"
 
 uniform sampler2D bay : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D city : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -13,10 +14,6 @@ uniform sampler2D downtown : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D strait : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D port : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D turf : filter_linear_mipmap, repeat_disable;
-uniform sampler2D micro : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float lod_limits[6];
-uniform float aircraft_limits[6];
-uniform vec4 city_bounds;
 uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun = vec3(0.0);
 
@@ -44,21 +41,7 @@ void vertex() {
 		float stride = float(2 << i);
 		vec2 parent = floor(grid / stride + 0.25) * stride;
 		vec2 point = grid * step_m;
-		vec3 lattice_point = vec3(point.x, 0.0, point.y);
-		float dist = distance(lattice_point, camera);
-		float jet_dist = distance(lattice_point, aircraft) / aircraft_scale;
-		float collapse = smoothstep(0.75 * lod_limits[i], lod_limits[i], dist);
-		// Retire a row only once both views have collapsed it (tiles.gd).
-		collapse = min(collapse, smoothstep(0.75 * aircraft_limits[i], aircraft_limits[i], jet_dist));
-		if (i < 4) {
-			// Return to the base spacing at all four inset boundaries.
-			float edge = edge_distance(point);
-			if (i >= 2) {
-				vec2 city_edge = min(point - city_bounds.xy, city_bounds.zw - point);
-				edge = max(edge, min(city_edge.x, city_edge.y));
-			}
-			collapse = max(collapse, 1.0 - smoothstep(0.0, feather, edge));
-		}
+		float collapse = grid_collapse(i, point, camera, aircraft);
 		grid = mix(grid, parent, collapse);
 	}
 	vec2 map = grid * step_m + vec2(8.0 * step_m);
@@ -68,19 +51,14 @@ void vertex() {
 	UV = map / span;
 	altitude = elevation(map);
 	VERTEX.y = altitude;
-	vec2 d = vec2(mix(16.0, 2.0, weight) * step_m, 0.0);
-	NORMAL = normalize(vec3(
-		elevation(map - d.xy) - elevation(map + d.xy),
-		2.0 * d.x,
-		elevation(map - d.yx) - elevation(map + d.yx)));
+	NORMAL = relief_normal(map, step_m, weight);
 	steepness = length(NORMAL.xz);
 	// Sub-sample stone relief only on dry slopes. Keep streets and the
 	// sea-level contour anchored to the source terrain.
 	vec2 local = map - gate_uv * span;
 	float jet_range = distance(vec3(local.x, altitude, local.y), aircraft_focus) / aircraft_scale;
 	float range_m = min(length(grid * step_m - camera.xz), jet_range);
-	float ridges = smoothstep(0.18, 0.60, steepness) * smoothstep(3.0, 12.0, altitude)
-			* (1.0 - smoothstep(260.0, 940.0, range_m));
+	float ridges = ridge_strength(steepness, altitude, range_m);
 	if (ridges > 0.0) {
 		vec3 rock = textureLod(micro, local.yx / 94.0, 2.0).grb - 0.5;
 		VERTEX.y += 1.5 * rock.z * ridges;

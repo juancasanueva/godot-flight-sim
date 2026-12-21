@@ -7,7 +7,7 @@ const COLORS := [Color.WHITE, Color.WHITE_SMOKE, Color(0.8, 0.06, 0.03),
 		Color(0.07, 0.18, 0.32), Color(0.18, 0.19, 0.22), Color(0.51, 0.59, 0.64)]
 
 var paint := ShaderMaterial.new()
-var traffic := ShaderMaterial.new()
+var traffic := preload("res://scenery/relief/road_surface.gd").new()
 var elapsed := 0.0
 var junctions := 0
 var obstacles: Array[Array] = []
@@ -99,8 +99,7 @@ func _capacity(lane: Array) -> int:
 
 func _streets(bay: Node3D, sectors: Dictionary) -> void:
 	traffic.shader = preload("res://scenery/waterfront/traffic.gdshader")
-	for parameter in ["relief", "gate", "fine_start", "fine_size", "feather", "span", "gate_uv"]:
-		traffic.set_shader_parameter(parameter, bay.ground.get_shader_parameter(parameter))
+	traffic.drape(bay)
 	var roads: PackedVector2Array = ROADS.get_meta("roads")
 	for i in range(0, roads.size(), 3):
 		var a := roads[i]

@@ -14,8 +14,15 @@ freeway decks and SFO stay masked in all directions. The bake omits
 service drives, bridges and tunnels.
 
 Pavement follows the local terrain, not surveyed engineering grades.
-Traffic is visual: cars loop along individual strips, not through an
+The district and regional shaders follow the same terrain triangles as the
+camera and aircraft change the grid spacing. At a crest, the shader adjusts
+depth where a road triangle would cut into the slope. The peninsula uses its
+fixed grid. Traffic follows the surface on individual loops, not through an
 intersection routing simulation.
+
+To check the rendered pavement, run `godot --path . -s tests/bay_road_clearance.gd`
+with a display. The test compares road coverage with and without terrain.
+Headless runs check the mesh offsets and terrain bindings only.
 
 Estimated lanes follow road width and direction. Cars use staggered spacing
 averaging 29 m per lane on main roads and 49 m on side streets.

@@ -1,13 +1,15 @@
 extends RefCounted
 ## Worker builds CPU arrays only. Each mounted fleet owns its own route atlas.
 
+const RoadSurface := preload("res://scenery/relief/road_surface.gd")
 const SAMPLES := 17
 const TRAFFIC_REACH := 3300.0
 const SOURCE := preload("res://scenery/region/roads.res")
 var _cells: Dictionary = SOURCE.get_meta("cells")
 var _airfields := preload("res://scenery/airport/airfield_ground.gd").new()
 var _car := preload("res://scenery/harbor/models.gd").new().car()
-var _asphalt := ShaderMaterial.new()
+var _bay: Node3D
+var _asphalt := RoadSurface.new()
 var _elapsed := 0.0
 var _night := 0.0
 signal clock(elapsed: float, night: float)
@@ -16,6 +18,7 @@ signal clock(elapsed: float, night: float)
 class Batch:
 	var points := PackedVector3Array()
 	var uv := PackedVector2Array()
+	var lift := PackedFloat32Array() # Same strip offset for the shader, caps and route alpha.
 	var widths := PackedVector2Array()
 	var indices := PackedInt32Array()
 	var rows := PackedColorArray()
@@ -53,6 +56,11 @@ class Fleet extends MultiMeshInstance3D:
 
 func _init() -> void:
 	_asphalt.shader = preload("res://scenery/region/roads.gdshader")
+
+
+func setup(bay: Node3D) -> void:
+	_bay = bay
+	_asphalt.drape(bay)
 
 
 func sync(elapsed: float, night: float, wetness: float) -> void:
@@ -132,6 +140,7 @@ func build(cell: Vector2i, height_at: Callable) -> Variant:
 				var edge := p + right * side * half
 				var y: float = height_at.call(edge.x, edge.y)
 				data.points.append(Vector3(edge.x, y + lift, edge.y))
+				data.lift.append(lift)
 				data.uv.append(Vector2(offset, distance))
 				data.widths.append(Vector2(width, clearance))
 			if i > 0:
@@ -152,12 +161,13 @@ func _cap(data: Batch, joint: Joint, k: int, p: Vector2, direction: float, heigh
 	joint.capped = true
 	var a := data.points[k]
 	var radial := Vector2(a.x, a.z) - p
-	var lift: float = a.y - height_at.call(a.x, a.z)
+	var lift := data.lift[k]
 	var first := data.points.size()
 	for i in range(1, 4):
 		var edge := p + radial.rotated(direction * i * PI / 4.0)
 		var y: float = height_at.call(edge.x, edge.y)
 		data.points.append(Vector3(edge.x, y + lift, edge.y))
+		data.lift.append(lift)
 		data.uv.append(Vector2(0, data.uv[k].y))
 		data.widths.append(data.widths[k])
 	data.indices.append_array([k, first, first+1, k, first+1, k+1, k+1, first+1, first+2])
@@ -190,7 +200,7 @@ func _traffic(data: Batch, rng: RandomNumberGenerator, first: int, width: float,
 			for i in SAMPLES:
 				var k := first + 2 * i
 				var p := data.points[k].lerp(data.points[k+1], lateral)
-				data.rows.append(Color(p.x, p.y + 0.05, p.z))
+				data.rows.append(Color(p.x, p.y + 0.05, p.z, data.lift[k] + 0.05))
 			var phase := rng.randf()
 			var rate := direction * speed * rng.randf_range(0.85, 1.08) / length
 			for i in count:
@@ -202,13 +212,15 @@ func mount(parent: Node3D, data: Batch) -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = data.points
+	arrays[Mesh.ARRAY_CUSTOM0] = data.lift
 	arrays[Mesh.ARRAY_TEX_UV] = data.uv
 	arrays[Mesh.ARRAY_TEX_UV2] = data.widths
 	arrays[Mesh.ARRAY_INDEX] = data.indices
 	var pavement := MeshInstance3D.new()
 	pavement.name = "Roads"
 	pavement.mesh = ArrayMesh.new()
-	pavement.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	pavement.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+		Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	pavement.material_override = _asphalt
 	pavement.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(pavement)
@@ -217,8 +229,10 @@ func mount(parent: Node3D, data: Batch) -> void:
 
 	var rows := data.rows.size() / SAMPLES
 	var atlas := Image.create_from_data(SAMPLES, rows, false, Image.FORMAT_RGBAF, data.rows.to_byte_array())
-	var paint := ShaderMaterial.new()
+	var paint := RoadSurface.new()
 	paint.shader = preload("res://scenery/terrain/motorway.gdshader")
+	if _bay:
+		paint.drape(_bay)
 	paint.set_shader_parameter("routes", ImageTexture.create_from_image(atlas))
 	var cars := MultiMesh.new()
 	cars.transform_format = MultiMesh.TRANSFORM_3D

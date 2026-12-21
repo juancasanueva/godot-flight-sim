@@ -4,11 +4,11 @@ uniform float night = 0.0;
 uniform sampler2D field : repeat_enable, filter_linear;
 #include "res://sky/cover.gdshaderinc"
 #include "res://scenery/lights/streets.gdshaderinc"
-#include "res://scenery/relief/height.gdshaderinc"
+#include "res://scenery/relief/road_height.gdshaderinc"
 
 // Lateral distance to centre line and metres to the closest junction.
 varying vec2 block;
-varying vec2 world_xz;
+varying vec4 road_surface;
 varying vec3 eye;
 varying float road_length;
 instance uniform bool furniture = false;
@@ -25,27 +25,32 @@ void vertex() {
 	road_length = span_z;
 	block = vec2(VERTEX.x, (0.5 + VERTEX.z) * span_z);
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-	world_xz = p;
-	VERTEX.y += max(0.0, elevation(p + gate_uv * span)) + 0.19;
+	float base = road_height(p, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	VERTEX.y += base + 0.19;
 	if (span_z > 5.0) {
 		// Lower one overlap in the intersection, not the parked cars.
 		VERTEX.y -= 0.04 * abs(MODEL_MATRIX[0].x);
 		float end = min(block.y, span_z - block.y);
 		VERTEX.y += 0.14 * step(6.0, abs(VERTEX.x)) * smoothstep(8.5, 13.0, end);
+		road_surface = vec4(p.x, VERTEX.y, p.y, VERTEX.y - base);
 		vec3 view = MAIN_CAM_INV_VIEW_MATRIX[3].xyz - (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		eye = vec3(dot(view, MODEL_MATRIX[0].xyz), view.y, dot(view, MODEL_MATRIX[2].xyz)/span_z);
 	} else {
 		block.y = -1.0;
+		road_surface = vec4(0.0);
 		eye = vec3(0.0);
 	}
 }
 
 void fragment() {
+	DEPTH = FRAGCOORD.z;
 	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	NORMAL = dot(n, VIEW) < 0.0 ? -n : n;
 	ROUGHNESS = 0.52;
 	ALBEDO = COLOR.rgb;
 	if (block.y >= -0.001) {
+		DEPTH = pavement_depth(road_surface, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, PROJECTION_MATRIX,
+				VERTEX, VIEW, FRAGCOORD.z);
 		float x = abs(block.x);
 		float y = min(block.y, road_length - block.y);
 		float fade = 1.0 - smoothstep(0.2, 1.5, length(fwidth(block)));
@@ -68,10 +73,10 @@ void fragment() {
 		ALBEDO *= 1.0 - 0.38 * wet;
 		ROUGHNESS = mix(0.88, 0.13, wet);
 		if (night > 0.0) {
-			float light = texture(streets, street_uv(world_xz)).r;
+			float light = texture(streets, street_uv(road_surface.xz)).r;
 			// Let the paint and curbs catch more light than the asphalt up close.
 			vec3 response = mix(0.36 + ALBEDO * 1.6, vec3(1.0), smoothstep(100.0, 550.0, length(VERTEX)));
-			EMISSION = street_light(world_xz, light) * response;
+			EMISSION = street_light(road_surface.xz, light) * response;
 		}
 		if (wet * night > 0.0 && road_length > 33.0) {
 			// Project the mirrored pair of corner lamps onto the road plane.

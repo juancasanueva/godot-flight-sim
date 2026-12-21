@@ -1,10 +1,26 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://scenery/relief/road_height.gdshaderinc"
 uniform float wetness;
 uniform float night;
 
+varying vec4 road_surface;
+
+void vertex() {
+	road_surface = vec4(VERTEX, CUSTOM0.x);
+	if (span > 0.0) {
+		VERTEX.y = road_height(VERTEX.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) + CUSTOM0.x;
+		road_surface.y = VERTEX.y;
+	}
+}
+
 void fragment() {
+	DEPTH = FRAGCOORD.z;
+	if (span > 0.0) {
+		DEPTH = pavement_depth(road_surface, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, PROJECTION_MATRIX,
+				VERTEX, VIEW, FRAGCOORD.z);
+	}
 	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	NORMAL = dot(n, VIEW) < 0.0 ? -n : n;
 	// Signed half-width distinguishes divided one-way carriageways.

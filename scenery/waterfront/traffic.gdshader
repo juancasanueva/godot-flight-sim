@@ -1,6 +1,6 @@
 shader_type spatial;
 
-#include "res://scenery/relief/height.gdshaderinc"
+#include "res://scenery/relief/road_height.gdshaderinc"
 uniform float elapsed;
 uniform float night;
 uniform float density = 1.0;
@@ -33,7 +33,7 @@ void vertex() {
 	}
 	if (MODEL_MATRIX[3].y == 0.0) {
 		vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-		VERTEX.y += max(0.0, elevation(p + gate_uv * span)) + 0.28;
+		VERTEX.y += road_height(p, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) + 0.28;
 	}
 }
 

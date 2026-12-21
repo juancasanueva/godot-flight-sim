@@ -32,8 +32,10 @@ class Job:
 		canopy = trees.build(cell, height_at)
 
 
-func _init() -> void:
+func _init(bay: Node3D = null) -> void:
 	name = "Region"
+	if bay:
+		_roads.setup(bay)
 
 
 func sync(elapsed: float, wetness: float, night: float, hour: float, haze = null) -> void:

@@ -27,7 +27,8 @@ var _static_ranges: Dictionary[GeometryInstance3D, float] = {}
 var _aircraft := Vector3.ONE * 100000.0
 var _aircraft_scale := 1.0
 var furniture: Node3D
-var street := ShaderMaterial.new()
+signal road_focus(aircraft: Vector3, scale: float)
+var street: ShaderMaterial = preload("res://scenery/relief/road_surface.gd").new()
 var _traffic: Array[ShaderMaterial] = []
 var freeway_materials: Array[ShaderMaterial] = []
 var facades: ShaderMaterial
@@ -101,7 +102,7 @@ func _ready() -> void:
 	_landscape()
 	_peninsula()
 	_city()
-	_region = Region.new()
+	_region = Region.new(self)
 	add_child(_region)
 	if stream:
 		stream.trees = _region.trees
@@ -144,6 +145,7 @@ func set_quality(index: int) -> void:
 	_aircraft_scale = [0.6, 1.0, 1.3][_quality]
 	for material in [ground, peninsula]:
 		material.set_shader_parameter("aircraft_scale", _aircraft_scale)
+	road_focus.emit(_aircraft, _aircraft_scale)
 
 
 # Only register permanent scenery, not individual streamed tiles. Keep the
@@ -179,6 +181,7 @@ func set_aircraft_focus(world_position: Vector3) -> void:
 	_aircraft = world_position
 	for material in [ground, peninsula]:
 		material.set_shader_parameter("aircraft_focus", _aircraft)
+	road_focus.emit(_aircraft, _aircraft_scale)
 
 
 func height_at(x: float, z: float) -> float:
