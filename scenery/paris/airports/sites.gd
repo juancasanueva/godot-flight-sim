@@ -75,3 +75,22 @@ static func _lower(image: Image, zone: Ground.Zone, approach: bool) -> void:
 			var encoded := roundi((height + 16) * 16)
 			if encoded < c.r8 * 256 + c.g8:
 				image.set_pixel(x, y, Color8(encoded >> 8, encoded & 255, c.b8, c.a8))
+
+
+# Extend the baked runway shoulders over new pavement. Mask stale imagery
+# and street glow only on the graded surface, not on the hillside beyond.
+static func grade_airside(image: Image, zones: Array[Ground.Zone]) -> void:
+	var spacing := Geo.WIDTH / 256.0
+	var first := Geo.BOUNDS.position + Vector2.ONE * (spacing * 0.5)
+	for zone in zones:
+		_lower(image, zone, false)
+		var bounds := zone.bounds.grow(Ground.BLEND + 2.0 * spacing)
+		var start := Vector2i(((bounds.position - first) / spacing).floor()).max(Vector2i.ZERO)
+		var end := Vector2i(((bounds.end - first) / spacing).ceil()).min(image.get_size())
+		for y in range(start.y, end.y):
+			for x in range(start.x, end.x):
+				var weight := Ground.influence(zone, first + Vector2(x, y) * spacing, spacing)
+				if weight > 0.0:
+					var c := image.get_pixel(x, y)
+					var code := roundi(lerpf(c.r8 * 256 + c.g8, (Ground.GRADE + 16) * 16, weight))
+					image.set_pixel(x, y, Color8(code >> 8, code & 255, maxi(c.b8, roundi(255 * weight)), c.a8))
