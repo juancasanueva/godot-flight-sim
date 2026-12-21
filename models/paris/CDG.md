@@ -67,6 +67,7 @@ From the repository root, with Python 3 and librsvg's rsvg-convert on PATH:
 ```sh
 python3 scenery/paris/airports/bake_cdg.py /path/to/extracts
 godot --headless --path . --import
+godot --headless --path . -s scenery/paris/airports/bake_road_mask.gd
 godot --headless --path . -s tests/cdg_clearance.gd
 godot --headless --path . -s tests/paris_airports.gd
 ```
@@ -75,3 +76,8 @@ The bake writes a pavement texture and a plan containing guidance paths,
 lights, stand references and parked jet poses. It filters competing bays
 and measures boarding bridges against the Blender bounds. If the survey
 changes, check the grading zones and stand letters before shipping.
+
+
+Rebuild the road mask whenever pavement, terminal bounds or runways change.
+The mask reserves the actual airport footprint plus a 9 m road clearance.
+The wider terrain grading zones do not cut through nearby access roads.

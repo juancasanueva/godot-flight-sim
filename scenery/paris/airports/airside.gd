@@ -2,6 +2,7 @@ extends "res://scenery/airport/airfield_pavement.gd"
 ## One georeferenced apron layer below the existing four playable runway meshes.
 
 const Geo := preload("res://scenery/paris/geo.gd")
+const CHART := Rect2(-5632, -2816, 9216, 4608)
 const PLAN := preload("res://scenery/paris/airports/cdg.json")
 
 
@@ -22,8 +23,8 @@ const LETTERS := {
 func _apron(field: Node3D, _site: Dictionary) -> void:
 	mapped_taxiways = true
 	var origin := Geo.project(2.56762, 49.0041)
-	var a := origin + Vector2(-1024, -2816)
-	var patch: MeshInstance3D = field.surface(self, a, a + Vector2(0, 4608), true, 9216, 4.09)
+	var a := origin + CHART.position + Vector2.RIGHT * CHART.size.x * .5
+	var patch: MeshInstance3D = field.surface(self, a, a + Vector2.DOWN * CHART.size.y, true, CHART.size.x, 4.09)
 	patch.name = "Airside"
 	var material: ShaderMaterial = patch.mesh.material
 	material.shader = preload("res://scenery/paris/airports/airside.gdshader")

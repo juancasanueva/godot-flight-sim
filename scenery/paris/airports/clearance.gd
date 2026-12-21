@@ -5,6 +5,7 @@ extends RefCounted
 const Geo := preload("res://scenery/paris/geo.gd")
 const Sites := preload("res://scenery/paris/airports/sites.gd")
 const Ground := preload("res://scenery/airport/airfield_ground.gd")
+const CHART := preload("res://scenery/paris/airports/airside.gd").CHART
 const Block := preload("res://scenery/nyc/terrain/block.gd")
 
 # West, north, east, south in metres in the runway frame. Separate strips
@@ -46,6 +47,11 @@ static func apply(city: Node3D) -> void:
 	Sites.grade_airside(city._heights.image, zones)
 	city.elevation.update(city._heights.image)
 
+	# Grading shoulders can be much wider than the actual taxiway. Preserve
+	# landside traffic there, using the same chart frame as the pavement.
+	var mask := preload("res://scenery/paris/airports/road_mask.res") as BitMap
+	var corner := Geo.project(2.56762, 49.0041) + CHART.position
+	var scale := Vector2(mask.get_size()) / CHART.size
 	var side := Geo.WIDTH / 4
 	for key: Vector2i in city._survey:
 		var origin := Geo.BOUNDS.position + Vector2(key) * side
@@ -59,7 +65,7 @@ static func apply(city: Node3D) -> void:
 		var records: Array = city._survey[key].duplicate()
 		var remap := {}
 		records[0] = _buildings(records[0], origin, nearby, remap, false)
-		records[1] = _streets(records[1], origin, nearby)
+		records[1] = _streets(records[1], Transform2D(0.0, origin - corner).scaled(scale), mask)
 		records[2] = _cover(records[2], origin, nearby)
 		records[4] = _buildings(records[4], origin, nearby, remap, true)
 		records[5] = _bins(records[5], remap)
@@ -113,23 +119,52 @@ static func _bins(data: PackedInt32Array, remap: Dictionary) -> PackedInt32Array
 	return kept
 
 
-static func _streets(data: PackedVector2Array, origin: Vector2, zones: Array[Ground.Zone]) -> PackedVector2Array:
+static func _streets(data: PackedVector2Array, to_mask: Transform2D, mask: BitMap) -> PackedVector2Array:
 	var kept := PackedVector2Array()
-	var world := Transform2D(0.0, origin) * data
+	var pixels := to_mask * data
 	var i := 0
 	while i < data.size():
 		var end := i + 1 + int(data[i].x)
-		# Split at blocked segments so the rest of an access road survives.
-		var first := i + 1
-		for j in range(i + 2, end + 1):
-			if j < end and not _blocked(world, j - 1, j + 1, zones):
+		var path := PackedVector2Array()
+		for j in range(i + 2, end):
+			var a := data[j - 1]
+			var b := data[j]
+			var t := _clear_fraction(pixels[j - 1], pixels[j], mask)
+			if t > 0 and path.is_empty():
+				path.append(a)
+			if t == 1:
+				path.append(b)
 				continue
-			if j - first >= 2:
-				kept.append(Vector2(j - first, data[i].y))
-				kept.append_array(data.slice(first, j))
-			first = j
+			# Clip both approaches. Don't strand a new fragment between
+			# two taxiways if neither original endpoint connects to it.
+			if t > 0:
+				path.append(a.lerp(b, t))
+			_append_path(kept, path, data[i].y)
+			path.clear()
+			var back := _clear_fraction(pixels[j], pixels[j - 1], mask)
+			if back > 0:
+				path.append(b.lerp(a, back))
+				path.append(b)
+		_append_path(kept, path, data[i].y)
 		i = end
 	return kept
+
+
+# Sample at half-cell intervals, but only add new vertices at cuts.
+static func _clear_fraction(a: Vector2, b: Vector2, mask: BitMap) -> float:
+	var bounds := Rect2i(Vector2i.ZERO, mask.get_size())
+	var steps := maxi(1, ceili(a.distance_to(b) * 2))
+	for k in steps + 1:
+		var pixel := Vector2i(a.lerp(b, float(k) / steps).floor())
+		if bounds.has_point(pixel) and mask.get_bitv(pixel):
+			return float(maxi(0, k - 1)) / steps
+	return 1.0
+
+
+static func _append_path(kept: PackedVector2Array, path: PackedVector2Array, width: float) -> void:
+	if path.size() >= 2 and (path.size() > 2 or path[0] != path[1]):
+		kept.append(Vector2(path.size(), width))
+		kept.append_array(path)
 
 
 static func _cover(data: PackedByteArray, origin: Vector2, zones: Array[Ground.Zone]) -> PackedByteArray:
