@@ -27,6 +27,7 @@ var clock := 0.0
 var pavement: Array[ShaderMaterial] = []
 var satellites: Array[Surface] = []
 var _fields: Array = Sites.FIELDS
+var _coastal_lift := 0.0
 var _include_sfo := true
 var _sfo: Sfo
 var _details: Dictionary[int, Life] = {}
@@ -72,6 +73,7 @@ func active_strip_index(p: Vector3) -> int:
 
 func use_airports(fields: Array) -> void:
 	_fields = fields
+	_coastal_lift = fields[0].get("coastal_lift", 0.0) if not fields.is_empty() else 0.0
 	_include_sfo = false
 
 func setup(_bay: Node3D) -> void:
@@ -200,8 +202,8 @@ func _services() -> void:
 	var time := fmod(schedule + 130.0,360.0)
 	coastal.visible = service_hour >= 7 and service_hour < 21 and time < 330.0
 	if not _include_sfo:
-		# Westbound commuter over the harbour, JFK to the Newark corridor.
-		coastal.position = Vector3(21700-time*121, 815+time*0.82, 7900-time*20)
+		# Keep the westbound commuter above high ground along the corridor.
+		coastal.position = Vector3(21700-time*121, 815+time*0.82+_coastal_lift, 7900-time*20)
 		coastal.rotation.y = atan2(121,20)
 		return
 	apron.advance(schedule, day)
