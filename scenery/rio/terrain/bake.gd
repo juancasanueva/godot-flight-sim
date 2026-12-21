@@ -6,7 +6,11 @@ const Rio := preload("res://scenery/rio/geo.gd")
 const Landmarks := preload("res://scenery/rio/landmarks/landmarks.gd")
 const Airports := preload("res://scenery/rio/airports/sites.gd")
 const Reserves := preload("res://scenery/rio/landmarks/reserves.gd")
+const Infill := preload("res://scenery/rio/terrain/infill.gd")
+const WALKS := preload("res://scenery/rio/beach/walks.json")
 const Peaks := preload("res://scenery/rio/terrain/peaks.gd")
+
+var _photo := Image.new()
 
 
 func _init() -> void:
@@ -17,10 +21,14 @@ func _init() -> void:
 
 func _prepare() -> void:
 	zones.append_array(Airports.approach_zones())
+	_photo.load_jpg_from_buffer(FileAccess.get_file_as_bytes(output + "region.jpg"))
 
 
 func _survey() -> Survey:
-	return Survey.new(Rio, Reserves.SITES, Reserves.BRIDGES)
+	var survey := Infill.new(Rio, Reserves.SITES, Reserves.BRIDGES)
+	survey.dem = dem
+	survey.photo = _photo
+	return survey
 
 
 func _compile(i: int) -> void:
@@ -45,6 +53,22 @@ func _grade(elevation: Image) -> void:
 	# statue and summit station well below their actual ridgelines.
 	_summit(elevation, Reserves.SITES[0], 710.0, 36.0, 100.0)
 	_summit(elevation, Reserves.SITES[1], 390.0, 24.0, 80.0)
+	# Rooflines spill into the model along the beachfront avenues too.
+	for walk: Dictionary in WALKS.data:
+		var flat: Array = walk.points
+		for i in range(18, flat.size(), 18):
+			var a := Rio.project(flat[i - 18], flat[i - 17])
+			_level(elevation, a, Rio.project(flat[i], flat[i + 1]), 4.0, 45.0)
+	# The model also contains the roofs of the stadiums and the cathedral.
+	for pad: Array in [
+			[-43.23015, -22.91218, -43.23015, -22.91218, 9.0, 185.0], # Maracanã
+			[-43.19760, -22.90850, -43.19590, -22.91420, 6.0, 85.0], # Sambadrome
+			[-43.18069, -22.91080, -43.18069, -22.91080, 12.0, 75.0], # Cathedral
+			[-43.17960, -22.91175, -43.18016, -22.91385, 7.0, 40.0], # Arcos da Lapa
+			[-43.12587, -22.90793, -43.12587, -22.90793, 14.0, 34.0], # MAC
+			[-43.19415, -22.89311, -43.19415, -22.89311, 4.0, 70.0], # Rio Star
+			[-43.29245, -22.89330, -43.29245, -22.89330, 28.0, 185.0]]: # Nilton Santos
+		_level(elevation, Rio.project(pad[0], pad[1]), Rio.project(pad[2], pad[3]), pad[4], pad[5])
 
 
 func _store(data: Dictionary, elevation: Image) -> int:
@@ -68,6 +92,22 @@ func _summit(image: Image, site: Array, height: float, top: float, radius: float
 			if h > 256 and d < radius:
 				var code := roundi(lerpf((height + 16) * 16, h, smoothstep(top, radius, d)))
 				image.set_pixelv(p, Color8(code >> 8, code & 255, c.b8, c.a8))
+
+
+func _level(image: Image, a: Vector2, b: Vector2, level: float, radius: float) -> void:
+	var pitch := Rio.WIDTH / 256.0
+	var extent := radius + 70.0
+	var box := Rect2(a - Rio.BOUNDS.position, Vector2.ZERO).expand(b - Rio.BOUNDS.position).grow(extent)
+	for y in range(floori(box.position.y / pitch), ceili(box.end.y / pitch)):
+		for x in range(floori(box.position.x / pitch), ceili(box.end.x / pitch)):
+			var c := image.get_pixel(x, y)
+			var h := c.r8 * 256 + c.g8
+			if h <= 256:
+				continue
+			var point := Rio.BOUNDS.position + (Vector2(x, y) + Vector2.ONE * 0.5) * pitch
+			var near := Geometry2D.get_closest_point_to_segment(point, a, b) if a != b else a
+			var code := roundi(lerpf((level + 16) * 16, h, smoothstep(radius, extent, point.distance_to(near))))
+			image.set_pixel(x, y, Color8(code >> 8, code & 255, c.b8, c.a8))
 
 
 func _clear_decks(image: Image) -> void:

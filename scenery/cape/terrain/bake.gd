@@ -120,6 +120,13 @@ class CapeSurvey extends Survey:
 
 
 	func _plot(center: Vector2, half: Vector2, deep: Vector2, zone: PackedByteArray, rng: RandomNumberGenerator) -> bool:
+		if not _vacant(center, half, deep, zone):
+			return false
+		var two := rng.randf() < 0.16
+		return _build(center, half, deep, snappedf(rng.randf_range(5.6, 6.8) if two else rng.randf_range(3.2, 4.3), 0.25))
+
+
+	func _vacant(center: Vector2, half: Vector2, deep: Vector2, zone: PackedByteArray) -> bool:
 		if not Rect2(Vector2.ZERO, Vector2.ONE * _side).grow(-12.0).has_point(center):
 			return false
 		for u: float in [-1.0, -0.33, 0.33, 1.0]:
@@ -127,6 +134,10 @@ class CapeSurvey extends Survey:
 				var index := _cell(center + half * u + deep * v)
 				if zone[index] != 1 or _taken[index] != 0:
 					return false
+		return true
+
+
+	func _build(center: Vector2, half: Vector2, deep: Vector2, height: float) -> bool:
 		var ring := PackedVector2Array()
 		# An eighth of a metre keeps the pack compressible.
 		for corner: Vector2 in [-half - deep, half - deep, half + deep, deep - half]:
@@ -134,8 +145,7 @@ class CapeSurvey extends Survey:
 		if Geometry2D.is_polygon_clockwise(ring):
 			ring.reverse()
 		var before := count
-		var two := rng.randf() < 0.16
-		_footprint(ring, {"render_height": snappedf(rng.randf_range(5.6, 6.8) if two else rng.randf_range(3.2, 4.3), 0.25)})
+		_footprint(ring, {"render_height": height})
 		if count == before:
 			return false
 		_claim(ring, 1)

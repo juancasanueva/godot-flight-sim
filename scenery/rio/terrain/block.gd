@@ -3,6 +3,8 @@ extends "res://scenery/rio/terrain/highways.gd"
 ## the hills, palms and shade trees along the shore and between the houses.
 
 const Relief := preload("res://scenery/rio/terrain/relief.gd")
+# Five vertices for every corner of a building.
+const WALLS := 380000
 const FOREST := 24.0
 const LEAF := [Color(0.036, 0.075, 0.021), Color(0.053, 0.095, 0.029), Color(0.072, 0.100, 0.028)]
 
@@ -11,6 +13,7 @@ var _relief: Relief
 
 func build_tile(records: Array, heights: Heights) -> void:
 	_relief = heights as Relief
+	building_budget = WALLS
 	super(records, heights)
 	if stands:
 		stands = _plant(stands)

@@ -10,6 +10,7 @@ uniform float wetness = 0.0;
 uniform bool avenues = false;
 uniform bool paris = false;
 uniform bool cape = false;
+uniform bool rio = false;
 // Painted terraces of the Bo-Kaap: centre east, centre south, radius.
 uniform vec3 painted = vec3(0.0, 0.0, 1.0);
 
@@ -147,6 +148,60 @@ vec3 cape_wall(float seed, float height, float bright) {
 	return wall;
 }
 
+// Clay tile, fibre cement and bare slabs. Blue tanks stand on the terraces.
+vec3 rio_roof(vec2 p, float seed, float pixel, bool informal, out float slope) {
+	float kind = fract(seed * 61.0);
+	float tone = fract(seed * 397.0);
+	float clay = step(kind, informal ? 0.10 : 0.56);
+	float sheet = step(kind, informal ? 0.46 : 0.82) * (1.0 - clay);
+	float age = mottling(p / 2.3 + seed * 91.0);
+	vec3 slab = mix(vec3(0.235, 0.22, 0.20), vec3(0.37, 0.355, 0.33), tone) * (1.0 + 0.5 * age);
+	vec3 base = mix(slab, mix(vec3(0.33, 0.125, 0.062), vec3(0.42, 0.19, 0.10), tone), clay);
+	vec3 cement = mix(vec3(0.205, 0.20, 0.19), vec3(0.37, 0.365, 0.35), tone);
+	cement = mix(cement, vec3(0.24, 0.115, 0.06), smoothstep(0.12, 0.4, age) * step(0.6, tone));
+	base = mix(base, cement, sheet);
+	vec2 courses = p / mix(vec2(0.24, 0.40), vec2(0.35, 1.8), sheet);
+	float close = (1.0 - smoothstep(0.06, 0.34, pixel)) * (clay + sheet);
+	float lip = smoothstep(0.38, 0.5, abs(fract(courses.y) - 0.5));
+	float tile = sample_cell(floor(courses) + seed * 63.0) - 0.5;
+	base *= 1.0 + close * (0.17 * cos(courses.x * 6.283) - 0.24 * lip + 0.22 * tile * clay);
+	slope = clay + 0.4 * sheet;
+	base *= 1.0 + 0.25 * slope * (1.0 - smoothstep(0.08, 0.18 + pixel, abs(p.y))) * (1.0 - smoothstep(0.2, 1.1, pixel));
+	if (informal || clay + sheet < 0.5) {
+		vec2 at = p - (vec2(fract(seed * 733.0), fract(seed * 1543.0)) - 0.5) * 2.6;
+		float rim = length(at);
+		float shadow = 1.0 - smoothstep(0.7, 1.05 + pixel, length(at + vec2(0.3, 0.2)));
+		float tank = 1.0 - smoothstep(0.68, 0.76 + pixel * 0.7, rim);
+		vec3 blue = mix(vec3(0.015, 0.115, 0.33), vec3(0.04, 0.21, 0.47), smoothstep(0.7, 0.3, rim));
+		base = mix(base * (1.0 - 0.5 * shadow), blue, tank * step(0.35, tone) * (1.0 - smoothstep(0.7, 2.2, pixel)));
+	}
+	return base;
+}
+
+// White and cream render in the city; hollow brick and raw cement on the hills.
+vec3 rio_wall(float seed, float height, bool informal) {
+	float kind = fract(seed * 61.0 + 0.37);
+	float tone = fract(seed * 397.0);
+	if (informal) {
+		if (kind < 0.52) { return mix(vec3(0.30, 0.125, 0.068), vec3(0.37, 0.185, 0.11), tone); }
+		if (kind < 0.70) { return mix(vec3(0.25, 0.24, 0.225), vec3(0.35, 0.335, 0.31), tone); }
+	} else {
+		vec3 white = mix(vec3(0.49, 0.475, 0.44), vec3(0.58, 0.57, 0.54), tone);
+		if (kind < 0.40) { return white; }
+		if (kind < 0.66) { return mix(vec3(0.52, 0.455, 0.345), vec3(0.45, 0.385, 0.30), tone); }
+		if (height > 14.0) {
+			if (kind < 0.80) { return mix(vec3(0.37, 0.30, 0.25), vec3(0.30, 0.215, 0.165), tone); }
+			if (kind < 0.93) { return mix(vec3(0.31, 0.32, 0.32), vec3(0.42, 0.42, 0.41), tone); }
+			return vec3(0.33, 0.40, 0.42);
+		}
+	}
+	const vec3 PAINTS[8] = {
+		vec3(0.50, 0.30, 0.11), vec3(0.47, 0.235, 0.175), vec3(0.24, 0.37, 0.40), vec3(0.32, 0.41, 0.25),
+		vec3(0.52, 0.40, 0.16), vec3(0.17, 0.29, 0.44), vec3(0.50, 0.335, 0.31), vec3(0.51, 0.50, 0.47)
+	};
+	return PAINTS[int(fract(seed * 733.0) * 7.99)];
+}
+
 // Standing seams run down the zinc sheets. Match the top storey to
 // this finish so the dormers sit in a dark band above the stone cornice.
 vec3 zinc(vec2 p, float seed, float pixel) {
@@ -159,6 +214,8 @@ vec3 zinc(vec2 p, float seed, float pixel) {
 void fragment() {
 	bool stone = paris && building.y >= 10.0 && building.y < 34.0;
 	float seed = abs(building.x);
+	// Houses in the favelas have an odd number of eighths in their height.
+	bool informal = rio && abs(fract(building.y * 4.0) - 0.5) < 0.02;
 	vec2 footprint = fwidth(UV);
 	float pixel = max(footprint.x, footprint.y);
 	ROUGHNESS = 0.89;
@@ -211,11 +268,13 @@ void fragment() {
 		}
 	} else if (horizontal > 0.5) {
 		vec3 finish;
+		float pitched = 1.0;
 		if (stone) {
 			finish = zinc(UV, seed, pixel);
 			ROUGHNESS = 0.56;
-		} else if (building.x > 0.0) {
-			finish = cape ? cape_roof(UV, seed, pixel) : shingles(UV, seed, pixel);
+		} else if (building.x > 0.0 || informal) {
+			if (rio) { finish = rio_roof(UV, seed, pixel, informal, pitched); }
+			else { finish = cape ? cape_roof(UV, seed, pixel) : shingles(UV, seed, pixel); }
 			// Tilt the lighting on either side of the ridge. Recover the roof's
 			// across-slope direction in view space, not relative to the camera.
 			vec2 dx = dFdx(UV);
@@ -224,10 +283,11 @@ void fragment() {
 			float orientation = sign(dx.x * dy.y - dy.x * dx.y);
 			float slope = 2.0 * smoothstep(-0.15 - pixel, 0.15 + pixel, UV.y) - 1.0;
 			across /= max(length(across), 0.000001);
-			NORMAL = normalize(NORMAL + 0.42 * slope * orientation * across);
+			NORMAL = normalize(NORMAL + 0.42 * pitched * slope * orientation * across);
 		} else {
 			finish = flat_roof(UV, seed, pixel);
 			if (cape) { finish = mix(finish, vec3(dot(finish, vec3(0.33))), 0.4) * 0.68; }
+			if (rio) { finish = mix(finish, vec3(0.30, 0.285, 0.26), 0.55) * (0.86 + 0.5 * mottling(UV / 9.0 + seed * 17.0)); }
 			ROUGHNESS = mix(0.83, 0.54, step(0.36, seed) - step(0.64, seed));
 		}
 		float stains = mottling(UV / 5.3 + seed * 35.0);
@@ -235,7 +295,10 @@ void fragment() {
 	} else {
 		float height = building.y;
 		float office = stone ? 0.0 : smoothstep(17.0, 46.0, height);
-		float curtain = smoothstep(cape ? 0.66 : 0.32, cape ? 0.94 : 0.79, seed) * office;
+		// Most towers in Rio are apartments with a balcony on every floor.
+		float flats = rio ? step(0.24, fract(seed * 151.0)) * step(11.0, height) : 0.0;
+		office *= 1.0 - flats;
+		float curtain = smoothstep(cape || rio ? 0.66 : 0.32, cape || rio ? 0.94 : 0.79, seed) * office;
 		float floors = max(1.0, round(height / mix(3.1, 3.8, office)));
 		vec2 pitch = vec2(mix(3.4, 2.3, office), height / floors);
 		if (stone) { pitch.x = 2.85; }
@@ -243,6 +306,9 @@ void fragment() {
 		vec2 inset = abs(fract(cells) - 0.5);
 		vec2 edge = mix(vec2(0.21 + 0.095 * seed, 0.27), vec2(0.39, 0.33), office);
 		edge = mix(edge, vec2(0.475, 0.43), curtain);
+		float balcony = flats * step(0.38, fract(seed * 263.0));
+		if (balcony > 0.0) { edge = vec2(0.445, 0.31); }
+		if (informal) { edge = vec2(0.17, 0.20); }
 		bool attic = stone && cells.y >= floors - 1.0;
 		if (stone) { edge = attic ? vec2(0.17, 0.24) : vec2(0.21, 0.35); }
 		// Once a row or column is subpixel, replace it with its average
@@ -258,6 +324,7 @@ void fragment() {
 		vec3 paint = mix(vec3(0.32, 0.24, 0.19), COLOR.rgb * 1.13, tint);
 		paint = mix(paint, vec3(0.31, 0.34, 0.36), smoothstep(0.61, 0.86, seed));
 		if (cape) { paint = cape_wall(seed, height, terrace); }
+		if (rio) { paint = rio_wall(seed, height, informal); }
 		if (stone) {
 			paint = mix(vec3(0.38, 0.31, 0.24), vec3(0.67, 0.60, 0.49), tint);
 			if (attic) { paint = zinc(UV, seed, pixel); }
@@ -270,6 +337,15 @@ void fragment() {
 		float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		glass += vec3(0.08, 0.13, 0.18) * fresnel;
 		ALBEDO = mix(paint, glass, windows) * shade;
+		if (balcony > 0.0) {
+			// A pale parapet in front of each recess, which it leaves in shadow.
+			float rise = fract(cells.y);
+			float front = step(rise, 0.34) * coverage.x * step(1.0, cells.y);
+			float under = smoothstep(0.62, 0.9, rise) * windows;
+			vec3 rail = mix(vec3(0.53, 0.52, 0.49), vec3(0.17, 0.25, 0.26), step(0.62, fract(seed * 877.0)));
+			ALBEDO = mix(ALBEDO, rail * shade, 0.85 * front * keep.y);
+			ALBEDO *= 1.0 - 0.45 * under * keep.y;
+		}
 		if (stone && !attic) {
 			// Continuous wrought-iron balconies at the piano nobile and
 			// below the attic. Filter the balusters at flight distances.

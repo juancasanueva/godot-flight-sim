@@ -24,6 +24,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
+	facades.set_shader_parameter("rio", true)
 	# Low waterfront roads in the survey rise to 226 m opposite Galeão
 	# and 99 m around Lagoa Rodrigo de Freitas. The lagoon has steeper
 	# inland slopes. Do not apply either grade to Rio's coastal cliffs.

@@ -95,8 +95,14 @@ passenger bridges and illuminated taxiways, all available offline.
 **F2 → Rio only** uses a [54 km square survey](scenery/rio/terrain/README.md)
 with 2026 Sentinel-2 imagery. The [Blender landmarks](models/rio/README.md)
 include moving cable cars, bridge traffic and two elevated ramps. Watch for
-freighters under the main span and ferries in the bay. Building coverage
-varies by district. Online, the surrounding 2016 satellite imagery may differ
+freighters under the main span and ferries in the bay. Granite domes rise from
+the Atlantic forest, favelas climb the hillsides, and parasols fill the sand
+beside the mosaic promenades of Copacabana and Ipanema. Look for the Maracanã,
+the Sambadrome, the Museum of Tomorrow, the Metropolitan Cathedral, the Arcos da
+Lapa, the Niterói museum, the turning Rio Star wheel and the Nilton Santos
+Stadium. By day, hang gliders and paragliders circle down from Pedra Bonita to
+São Conrado. Most houses outside the centre are generated to fit the mapped
+streets, not surveyed. Online, the surrounding 2016 satellite imagery may differ
 in color and show older development.
 
 ## Cape Town
@@ -621,7 +627,8 @@ map routes, vessel clearance, airport traffic, takeoffs and landings. The
 and `cape_activity` tests in
 the same directory check the survey, streaming boundary and local assets.
 
-Run `godot --headless --path . -s tests/rio_flight.gd` for the Rio flight and harbor checks.
+Run `godot --headless --path . -s tests/rio_flight.gd` for the Rio flight and harbor checks,
+`tests/rio_city.gd` for its districts and `tests/rio_landmarks.gd` for its models.
 Run `godot --headless --path . -s tests/paris_flight.gd` to exercise city selection,
 charted routes, Seine navigation, airport traffic, landings and return to the globe.
 The Paris terrain and model guides above cover survey and asset verification.

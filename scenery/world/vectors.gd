@@ -22,6 +22,8 @@ var canopy: Canopy
 var streets: Streets
 var grid_step := 0.0
 var stitched_edge := ""
+# Offline districts can afford more than the streamed tiles.
+var building_budget := BUILDING_BUDGET
 var _along := 0.0
 var _road_vertices := 0
 var _roads_full := false
@@ -75,7 +77,7 @@ func _path(kind: int, path: PackedVector2Array, props: Dictionary) -> void:
 	# Record exclusions even when there is no more geometry budget.
 	canopy.record(kind, path, props)
 	if props.layer == "building":
-		if path.size() <= 128 and _vertices.size() - _road_vertices + 5 * path.size() <= BUILDING_BUDGET:
+		if path.size() <= 128 and _vertices.size() - _road_vertices + 5 * path.size() <= building_budget:
 			_building(path, props)
 	elif props.layer == "transportation" and props.get("brunnel") != "tunnel" and WIDTH.has(props.get("class")):
 		var width: float = WIDTH[props["class"]]
@@ -115,7 +117,7 @@ func _building(ring: PackedVector2Array, props: Dictionary) -> void:
 		return
 	if buffered:
 		ring = _clip(ring)
-		if ring.size() < 3 or ring.size() > 128 or _vertices.size() - _road_vertices + 5 * ring.size() > BUILDING_BUDGET:
+		if ring.size() < 3 or ring.size() > 128 or _vertices.size() - _road_vertices + 5 * ring.size() > building_budget:
 			return
 	var cap := Geometry2D.triangulate_polygon(Transform2D(0.0, -ring[0]) * ring)
 	if cap.is_empty():

@@ -81,11 +81,11 @@ func _shoreline(terrain: PackedByteArray) -> PackedByteArray:
 
 func _beach(photo: Image, p: Vector2i, c: Color, shore: int) -> bool:
 	# Leave the wet margin bare even in shade; protect green waterfront parks.
-	if shore == Zone.WATERLINE and not _green(c):
+	if shore == Zone.WATERLINE and not green(c):
 		return true
 	if c.r8 > 136 and c.g8 > 119 and c.b8 > 86:
 		return true
-	if shore == Zone.COAST and _green(c):
+	if shore == Zone.COAST and green(c):
 		return false
 	# Allow one photo pixel for crowns and mixed promenade/sand pixels.
 	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
@@ -95,17 +95,17 @@ func _beach(photo: Image, p: Vector2i, c: Color, shore: int) -> bool:
 	return false
 
 
-func _green(c: Color) -> bool:
+static func green(c: Color) -> bool:
 	return c.g8 >= c.r8 + 2 and c.g8 >= c.b8 + 5 and c.g8 < 155
 
 
 func _foliage(photo: Image, p: Vector2i, c: Color) -> bool:
-	if _green(c):
+	if green(c):
 		return true
 	if c.g8 > 120 or c.r8 > c.g8 + 6 or c.b8 > c.g8 + 2:
 		return false
 	var votes := 0
 	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		if _green(photo.get_pixelv((p + d).clamp(Vector2i.ZERO, photo.get_size() - Vector2i.ONE))):
+		if green(photo.get_pixelv((p + d).clamp(Vector2i.ZERO, photo.get_size() - Vector2i.ONE))):
 			votes += 1
 	return votes >= 2

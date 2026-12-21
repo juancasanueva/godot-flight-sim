@@ -31,6 +31,8 @@ var _grid: float
 var records: Array
 var water := PackedInt32Array()
 var rivers_only := false
+# Taller buildings stay visible beyond the detailed districts.
+var skyline_from := 40.0
 var lights := Image.create_empty(64, 64, false, Image.FORMAT_L8)
 var count := 0
 var _bins: Array[PackedInt32Array] = []
@@ -170,7 +172,7 @@ func _footprint(path: PackedVector2Array, props: Dictionary) -> void:
 	var height := float(props.get("render_height", 8))
 	var base := float(props.get("render_min_height", 0))
 	var header := Vector3(ring.size(), height, base)
-	var skyline := height >= 40
+	var skyline := height >= skyline_from
 	var address := ~towers.size() if skyline else buildings.size()
 	var first := Block.bin_at(bounds.position, _side)
 	var last := Block.bin_at(bounds.end, _side)

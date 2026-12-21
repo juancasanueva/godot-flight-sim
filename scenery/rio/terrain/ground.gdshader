@@ -217,8 +217,12 @@ void fragment() {
 	vec3 roof = mix(vec3(0.215, 0.105, 0.062), vec3(0.20, 0.195, 0.18), step(0.52, lot.x));
 	roof *= 0.62 + 0.75 * lot.y;
 	float plots = urban * (1.0 - smoothstep(3.5, 14.0, pixel));
-	vec3 quarter = mix(vec3(0.165, 0.128, 0.098), vec3(0.17, 0.165, 0.15), 0.5 + broad.g);
+	vec3 quarter = mix(vec3(0.158, 0.142, 0.116), vec3(0.165, 0.166, 0.152), 0.5 + broad.g);
 	land = mix(land, quarter * (0.62 + 2.4 * tone), urban * 0.72);
+	// Where the houses themselves are drawn, leave paving, weeds and yards.
+	float detailed = 1.0 - smoothstep(2300.0, 3600.0, length(VERTEX));
+	plots *= 1.0 - 0.88 * detailed;
+	land = mix(land, vec3(0.074, 0.092, 0.036), detailed * urban * (1.0 - streets) * 0.62 * smoothstep(-0.05, 0.22, mid.b + 0.6 * broad.r));
 	land = mix(land, roof, plots * 0.55 * (1.0 - streets));
 	land *= 1.0 + urban * (0.5 * fine.r + 0.35 * mid.r);
 
