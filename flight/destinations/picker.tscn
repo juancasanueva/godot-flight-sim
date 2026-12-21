@@ -24,7 +24,7 @@ follow_focus = true
 [node name="List" type="VBoxContainer" parent="Cities"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 11
 
 [node name="Continue" type="Button" parent="."]
 layout_mode = 0

@@ -31,6 +31,13 @@ const CITIES := [
 		"art": preload("res://flight/destinations/rio.svg"),
 		"scene": "res://flight/destinations/rio.tscn",
 	},
+	{
+		"name": "Cape Town",
+		"region": "Western Cape, South Africa",
+		"coordinates": Vector2(18.4241, -33.9249),
+		"art": preload("res://flight/destinations/cape.svg"),
+		"scene": "res://flight/destinations/cape.tscn",
+	},
 ]
 const GOLD := Color("ffbf56")
 const INK := Color("081422")
@@ -74,7 +81,7 @@ func _layout() -> void:
 	var center := size * .5
 	globe.position = center - Vector2(770, 450)
 	globe.size = Vector2(900, 900)
-	cities.size = Vector2(492, minf(572, list.get_child_count() * 147 - 16))
+	cities.size = Vector2(492, minf(572, list.get_combined_minimum_size().y))
 	cities.position = center + Vector2(166, -cities.size.y * .5)
 	launch.position = cities.position + Vector2(0, cities.size.y + 28)
 	launch.size = Vector2(cities.size.x, 70)
@@ -91,7 +98,7 @@ func _box(fill: Color, edge: Color) -> StyleBoxFlat:
 func _add_city(index: int) -> void:
 	var city: Dictionary = CITIES[index]
 	var row := Button.new()
-	row.custom_minimum_size.y = 131
+	row.custom_minimum_size.y = 105
 	row.text = city.name
 	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.toggle_mode = true
@@ -107,7 +114,7 @@ func _add_city(index: int) -> void:
 		elif state in ["focus", "hover"]:
 			edge = Color.WHITE
 		var style := _box(Color("1d3249") if "hover" in state else Color("122539"), edge)
-		style.content_margin_top = 50
+		style.content_margin_top = 34
 		style.content_margin_left = 25
 		row.add_theme_stylebox_override(state, style)
 	list.add_child(row)
@@ -115,21 +122,21 @@ func _add_city(index: int) -> void:
 	art.texture = city.art
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.position = Vector2(7, 7)
-	art.size = Vector2(478, 70)
+	art.size = Vector2(478, 48)
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(art)
 	var subtitle := Label.new()
 	subtitle.text = city.region
-	subtitle.position = Vector2(26, 105)
+	subtitle.position = Vector2(26, 80)
 	subtitle.add_theme_font_size_override("font_size", 16)
 	subtitle.add_theme_color_override("font_color", MUTED)
 	subtitle.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(subtitle)
 	row.draw.connect(func():
 		if row.button_pressed:
-			row.draw_circle(Vector2(446, 102), 15, GOLD, true, -1, true)
-			row.draw_polyline(PackedVector2Array([Vector2(439,102), Vector2(444,107), Vector2(453,97)]), INK, 3, true)
+			row.draw_circle(Vector2(446, 78), 15, GOLD, true, -1, true)
+			row.draw_polyline(PackedVector2Array([Vector2(439,78), Vector2(444,83), Vector2(453,73)]), INK, 3, true)
 	)
 	row.pressed.connect(_select.bind(index))
 

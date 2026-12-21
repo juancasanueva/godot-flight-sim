@@ -5,6 +5,7 @@ const Bay := preload("res://scenery/bay.gd")
 const South := preload("res://scenery/airport/peninsula.jpg")
 const Runway := preload("res://flight/runway.gd")
 const NYC := preload("res://scenery/nyc/geo.gd")
+const Cape := preload("res://scenery/cape/geo.gd")
 const Rio := preload("res://scenery/rio/geo.gd")
 const Paris := preload("res://scenery/paris/geo.gd")
 # SFO already has its own field, route IDs and scoring. Only the chart
@@ -31,6 +32,7 @@ const FLY_BUTTON := -2
 var regional_city := false
 var paris := false
 var rio := false
+var cape := false
 var bounds := Rect2()
 var sites := AIRPORTS
 var offsets := OFFSETS
@@ -61,6 +63,7 @@ func _ready() -> void:
 		sites = get_parent().regional_fields
 		paris = get_parent().paris
 		rio = get_parent().rio
+		cape = get_parent().cape
 		bounds = get_parent().flight_bounds
 		offsets = [Vector2(-45,30),Vector2(45,0),Vector2(-40,-20),Vector2(-20,-20),
 			Vector2(51,19),Vector2(4,-48),Vector2(44,0),Vector2(35,-7),
@@ -76,6 +79,11 @@ func _ready() -> void:
 				Vector2(31,-29),Vector2(0,39),Vector2(-31,-22),Vector2(-14,38),
 				Vector2(45,5),Vector2(20,-29),Vector2(-40,31),Vector2(52,12),
 				Vector2(-17,-30),Vector2(-22,18),Vector2(-18,-31)]
+		if cape:
+			offsets = [Vector2(-30,-25),Vector2(-28,15),Vector2(52,12),Vector2(-10,-24),
+				Vector2(31,-35),Vector2(-35,-16),Vector2(40,0),Vector2(-36,8),
+				Vector2(-44,16),Vector2(-30,34),Vector2(-35,-13),Vector2(32,-10),
+				Vector2(29,20),Vector2(36,-31),Vector2(36,31)]
 		mat.set_shader_parameter("bay",get_parent().bay.map_texture)
 		mat.set_shader_parameter("north_height",get_parent().bay.elevation)
 	surface.material = mat
@@ -206,6 +214,8 @@ func handle(event: InputEvent) -> void:
 						var aim := Vector2(3100,900)
 						if rio:
 							aim = Rio.project(-43.21049,-22.95191)
+						elif cape:
+							aim = Cape.project(18.403,-33.9574)
 						elif regional_city:
 							aim = Paris.project(2.29450,48.85826) if paris else NYC.project(-73.9857,40.7484)
 						heading = wrapf(rad_to_deg(atan2(aim.x-world.x,world.y-aim.y)),0,360)
@@ -271,9 +281,13 @@ func backdrop() -> void:
 			labels = {"DUQUE DE CAXIAS":Vector2(-43.31,-22.766), "SÃO GONÇALO":Vector2(-43.047,-22.819),
 				"TIJUCA":Vector2(-43.277,-22.922), "NITERÓI":Vector2(-43.076,-22.896),
 				"BARRA":Vector2(-43.387,-23.058), "ATLANTIC OCEAN":Vector2(-43.171,-23.068)}
+		if cape:
+			labels = {"TABLE BAY":Vector2(18.447,-33.823), "ATLANTIC OCEAN":Vector2(18.345,-34.0),
+				"BELLVILLE":Vector2(18.63,-33.895), "DURBANVILLE":Vector2(18.65,-33.831),
+				"KHAYELITSHA":Vector2(18.67,-34.049), "FALSE BAY":Vector2(18.59,-34.126)}
 		for title in labels:
 			var ll: Vector2 = labels[title]
-			var projection := Rio if rio else (Paris if paris else NYC)
+			var projection := Cape if cape else (Rio if rio else (Paris if paris else NYC))
 			var point: Vector2 = projection.project(ll.x,ll.y)
 			label(project(point), title, 15, WHITE, true, true)
 		_compass()
@@ -299,7 +313,7 @@ func _compass() -> void:
 	label(Vector2(937,135),"N",14,WHITE,true,true)
 	draw_line(Vector2(79,822),Vector2(79+5000/metres,822),WHITE,3)
 	label(Vector2(79,811),"5 km",15)
-	if rio:
+	if rio or cape:
 		label(Vector2(510,835), "Contains modified Copernicus Sentinel data 2026    /    © OpenStreetMap contributors", 13, MUTED, true, true)
 		label(Vector2(510,855), "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016) • CC BY 4.0", 12, MUTED, false, true)
 	elif regional_city:
@@ -399,6 +413,8 @@ func _draw() -> void:
 	var city := "PARIS" if paris else ("NEW YORK" if regional_city else "SAN FRANCISCO BAY")
 	if rio:
 		city = "RIO DE JANEIRO"
+	elif cape:
+		city = "CAPE TOWN"
 	label(Vector2(320,64),city + "     /     " + hint,16,MUTED,true)
 	draw_rect(SWITCH,Color("355468") if hover == PAGE_BUTTON else Color("203447"))
 	label(SWITCH.get_center()+Vector2(0,6),"Tab   /   Routes" if regional else "Tab   /   Airports",19,TEAL,true,true)

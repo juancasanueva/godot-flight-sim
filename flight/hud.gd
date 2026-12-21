@@ -174,6 +174,8 @@ func _draw() -> void:
 	var city := "PARIS" if game.paris else ("NEW YORK" if game.nyc else "SAN FRANCISCO")
 	if game.rio:
 		city = "RIO DE JANEIRO"
+	elif game.cape:
+		city = "CAPE TOWN"
 	var location := city + "    /    " + ("CUSTOM" if game.route == game.CUSTOM else "%02d   —   %02d" % [game.route+1,game.CUSTOM])
 	if game.route >= game.REGIONAL:
 		location = game.start_name(game.route).to_upper()

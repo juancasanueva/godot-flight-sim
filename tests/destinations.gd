@@ -42,7 +42,9 @@ func test() -> void:
 	await scene_changed
 	var picker = current_scene
 	var cities = picker.get_node("Cities/List")
-	check(cities.get_child_count() == 4, "All four cities are playable")
+	check(cities.get_child_count() == 5, "All five cities are playable")
+	await process_frame
+	check(cities.size.y <= picker.cities.size.y, "All five cards fit without scrolling")
 	var sf: Button = cities.get_child(0)
 	check(sf.text == "San Francisco" and sf.button_pressed, "SF is listed and selected")
 	var globe = picker.get_node("Globe")

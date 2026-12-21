@@ -230,9 +230,9 @@ func _draw() -> void:
 		hint = ["Offline %s  •  %s imagery  •  © OpenStreetMap contributors" % [_region(), photos],
 			"Extend flight with previously downloaded tiles. No network.",
 			"Cache nearby Mapzen terrain, %s imagery and OpenFreeMap tiles." % photos][values[WORLD]]
-		if get_parent().get("rio"):
+		if get_parent().get("rio") or get_parent().get("cape"):
 			if values[WORLD] == 0:
-				hint = "Offline Rio  •  Contains modified Copernicus Sentinel data 2026  •  © OpenStreetMap contributors"
+				hint = "Offline %s  •  Contains modified Copernicus Sentinel data 2026  •  © OpenStreetMap contributors" % _region()
 			elif values[WORLD] == 2:
 				hint = "Cache Mapzen terrain, EOxCloudless satellite imagery and OpenFreeMap tiles."
 	if not keyboard and scenery_row == DRAW_DISTANCE:
@@ -245,6 +245,8 @@ func _draw() -> void:
 	button(APPLY,"Apply & save",true)
 
 func _region() -> String:
+	if get_parent().get("cape"):
+		return "Cape Town"
 	if get_parent().get("rio"):
 		return "Rio"
 	if get_parent().get("paris"):

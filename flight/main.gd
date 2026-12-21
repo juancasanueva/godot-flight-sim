@@ -32,6 +32,7 @@ const BAY_FAIR_DENSITY := 0.000014
 var nyc := false
 var paris := false
 var rio := false
+var cape := false
 var regional_city: bool:
 	get: return landmarks != null
 var starts := STARTS

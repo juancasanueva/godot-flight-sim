@@ -1,6 +1,6 @@
 # Bay Flight
 
-An offline-first San Francisco, New York, Paris and Rio de Janeiro flight simulator built with Godot 4.8 Forward+.
+An offline-first San Francisco, New York, Paris, Rio de Janeiro and Cape Town flight simulator built with Godot 4.8 Forward+.
 Choose a city on the globe to open the live flight screen.
 
 ![Golden Gate at sunrise](docs/headlands.png)
@@ -54,7 +54,7 @@ landmarks](models/nyc/README.md) ship with the game. Buildings and traffic are r
 photogrammetry or live traffic. **F2 → NYC only** keeps flight offline.
 Choose **Cache only** to reuse saved surroundings or **Online** to load
 new scenery beyond the bundled area as you fly. This setting is shared by
-all four cities, but sightseeing records are separate.
+all five cities, but sightseeing records are separate.
 
 ## Paris
 
@@ -98,6 +98,25 @@ include moving cable cars, bridge traffic and two elevated ramps. Watch for
 freighters under the main span and ferries in the bay. Building coverage
 varies by district. Online, the surrounding 2016 satellite imagery may differ
 in color and show older development.
+
+## Cape Town
+
+Choose **Cape Town → Continue** for a pass over DHL Stadium from Table Bay.
+Use **M** to visit the Castle of Good Hope, follow the moving cable cars up
+Table Mountain, or fly one of two tours along the Atlantic Seaboard and
+Table Bay. Freighters, passenger ferries and sailboats use separate circuits.
+The [landmark kit](models/cape/README.md) includes the elevated Foreshore
+carriageways with moving traffic.
+
+**M → Tab** offers arrivals and departures at Cape Town International (FACT)
+and Ysterplaat (FAYP). **6 / 7** take you to the runway or final approach at
+FACT. Try **0** for a rainy arrival at dusk.
+
+**F2 → Cape Town only** requires no network. The 48.7 km square survey uses
+2026 Sentinel-2 imagery, terrain relief and OpenStreetMap features. Switch to
+**Online** for scenery beyond the survey, or use cached tiles on later flights.
+The older surrounding imagery can differ in color and development. Buildings
+and traffic are reconstructed for the simulator, not a live feed.
 
 ## San Francisco missions
 
@@ -297,14 +316,14 @@ and loads nearby elevation, aerial photographs, roads and textured buildings as
 you fly. Trees fill wooded areas and parks. Cars move along roads, and at dusk
 streetlights and vehicle lights come on. Rain adds reflections to the pavement.
 No account is needed. Online sends tile coordinates to AWS, OpenFreeMap and
-the local imagery provider (EOxCloudless in Rio, IGN in Paris, USGS in the US) and saves up
+the local imagery provider (EOxCloudless in Rio and Cape Town, IGN in Paris, USGS in the US) and saves up
 to 256 MiB in `user://world-v1`. The selection persists between launches.
 
 **Cache only** reuses downloaded scenery, including the data for trees, lights
 and traffic, without contacting any service.
 If terrain is missing, flight waits rather than letting you fly through a
 mountain. Switch to Online to fetch it, or press **R** to restart the route.
-The default is offline: **Bay only**, **NYC only**, **Paris only** or **Rio only**.
+The default is offline: **Bay only**, **NYC only**, **Paris only**, **Rio only** or **Cape Town only**.
 
 Outside each bundled region, ground uses procedural colors until imagery arrives or if
 it is unavailable. Buildings and roads are visual only, and the flight chart
@@ -589,6 +608,12 @@ hills and Pacific.
   automatically. You can keep flying, turn or descend, but can't climb higher.
 
 ## Verification
+
+Run `godot --headless --path . -s tests/cape_flight.gd` for Cape Town selection,
+map routes, vessel clearance, airport traffic, takeoffs and landings. The
+`cape_geo`, `cape_terrain`, `cape_airports`, `cape_landmarks`, `cape_navigation`
+and `cape_activity` tests in
+the same directory check the survey, streaming boundary and local assets.
 
 Run `godot --headless --path . -s tests/rio_flight.gd` for the Rio flight and harbor checks.
 Run `godot --headless --path . -s tests/paris_flight.gd` to exercise city selection,
