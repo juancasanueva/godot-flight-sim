@@ -1,11 +1,6 @@
 extends "res://scenery/airport/airfield_pavement.gd"
 ## One georeferenced apron layer below the existing four playable runway meshes.
 
-const Geo := preload("res://scenery/paris/geo.gd")
-const CHART := Rect2(-5632, -2816, 9216, 4608)
-const PLAN := preload("res://scenery/paris/airports/cdg.json")
-
-
 # Additional letters for stand references on the runway stroke grid.
 const LETTERS := {
 	"A": [0,20,32,24,4,14,10], "B": [0,30,33,29,19,18,15,18,14,9,3,0],
@@ -20,20 +15,21 @@ const LETTERS := {
 }
 
 
-func _apron(field: Node3D, _site: Dictionary) -> void:
+func _apron(field: Node3D, site: Dictionary) -> void:
 	mapped_taxiways = true
-	var origin := Geo.project(2.56762, 49.0041)
-	var a := origin + CHART.position + Vector2.RIGHT * CHART.size.x * .5
-	var patch: MeshInstance3D = field.surface(self, a, a + Vector2.DOWN * CHART.size.y, true, CHART.size.x, 4.09)
+	var origin: Vector2 = site.chart_origin
+	var chart: Rect2 = site.chart
+	var a := origin + chart.position + Vector2.RIGHT * chart.size.x * .5
+	var patch: MeshInstance3D = field.surface(self, a, a + Vector2.DOWN * chart.size.y, true, chart.size.x, 4.09)
 	patch.name = "Airside"
 	var material: ShaderMaterial = patch.mesh.material
-	material.shader = preload("res://scenery/paris/airports/airside.gdshader")
-	material.set_shader_parameter("chart", load("res://scenery/paris/airports/cdg.png"))
+	material.shader = preload("res://scenery/airport/mapped_pavement.gdshader")
+	material.set_shader_parameter("chart", load(site.pavement_texture))
 	material.set_shader_parameter("grain", preload("res://scenery/terrain/micro.png"))
 	material.set_shader_parameter("taxi", true)
-	for lamp in PLAN.data.lights:
+	for lamp in site.plan.lights:
 		_bulb(origin + Vector2(lamp[0], lamp[1]), Color(0.04, 0.65, 0.44))
-	for path in PLAN.data.lines:
+	for path in site.plan.lines:
 		var last := _world(origin + Vector2(path[0][0], path[0][1]), 4.105)
 		for i in range(1, path.size()):
 			var next := _world(origin + Vector2(path[i][0], path[i][1]), 4.105)
@@ -41,7 +37,7 @@ func _apron(field: Node3D, _site: Dictionary) -> void:
 			_line(last - cap, next + cap, .53, YELLOW)
 			last = next
 	var glyphs := GLYPHS.merged(LETTERS)
-	for sign in PLAN.data.signs:
+	for sign in site.plan.signs:
 		var back := Vector2.DOWN.rotated(-sign[2])
 		var across := _world(back.orthogonal(), 0)
 		var center := _world(origin + Vector2(sign[0], sign[1]) - back * 5, 4.115)

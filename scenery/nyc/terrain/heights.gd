@@ -15,7 +15,11 @@ func _init(data: PackedByteArray, fields: Array, geo: GDScript = Geo) -> void:
 	size = geo.TILES.size * 256
 	first = geo.BOUNDS.position + Vector2.ONE * (step * 0.5)
 	image = Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data)
-	for zone in Airfields.new(fields).zones:
+	grade(Airfields.new(fields).zones)
+
+
+func grade(zones: Array[Airfields.Zone]) -> void:
+	for zone in zones:
 		var box := zone.bounds.grow(Airfields.BLEND + 2.0 * step)
 		var start := Vector2i(((box.position - first) / step).floor()).max(Vector2i.ZERO)
 		var end := Vector2i(((box.end - first) / step).ceil()).min(size)

@@ -5,14 +5,20 @@ extends RefCounted
 
 const Geo := preload("res://scenery/paris/geo.gd")
 const Ground := preload("res://scenery/airport/airfield_ground.gd")
+const CHART := Rect2(-5632, -2816, 9216, 4608)
+const PLAN := preload("res://scenery/paris/airports/cdg.json")
 
 
 static func fields() -> Array:
 	return [
 		{"code": "LFPG", "title": "Charles de Gaulle",
-		"gates": preload("res://scenery/paris/airports/cdg.json").data.stands.size(),
-		"pavement_type": preload("res://scenery/paris/airports/airside.gd"),
-		"life_type": preload("res://scenery/paris/airports/roissy.gd"),
+		"second_circuit": 2,
+		"gates": PLAN.data.stands.size(), "plan": PLAN.data,
+		"chart": CHART, "chart_origin": Geo.project(2.56762, 49.0041),
+		"terminal_model": "res://models/paris/cdg.glb",
+		"pavement_texture": "res://scenery/paris/airports/cdg.png",
+		"pavement_type": preload("res://scenery/airport/mapped_pavement.gd"),
+		"life_type": preload("res://scenery/airport/mapped_life.gd"),
 		"ramp": Geo.project(2.574, 49.005), "size": Vector2(1140, 420),
 		"strips": [
 			[Geo.project(2.61017990, 48.99879837), Geo.project(2.55274010, 48.99570084), 45, "26R", "08L", -164],

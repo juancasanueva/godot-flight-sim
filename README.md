@@ -42,7 +42,9 @@ Choose **New York → Continue** for a Liberty Island flyby facing Manhattan.
 start, then press **Enter**. Try **O** for the Hudson and East River tours,
 **5** for the Brooklyn Bridge, or **8** for Central Park. Use **M → Tab** for
 departures and approaches at [JFK, LaGuardia and Newark](scenery/nyc/airports/README.md).
-**6 / 7** are the JFK shortcuts; **0** starts a rainy arrival at dusk.
+**6 / 7** start on the runway or on final at JFK; **0** starts a rainy arrival at dusk.
+Fly over the terminal loop to see the TWA Flight Center, illuminated taxiways
+and parked jets at the [mapped JFK gates](scenery/nyc/airports/JFK.md).
 San Francisco's missions, carrier and gunnery range stay in San Francisco.
 In New York, the start-screen **Flight map** button and **F3** open the chart.
 

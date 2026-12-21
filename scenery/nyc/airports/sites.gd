@@ -1,13 +1,21 @@
 extends RefCounted
-## Physical runway ends from FAA NASR 2026-11-26. Approximated ramps and taxiways.
+## Physical runway ends from FAA NASR 2026-11-26. Surveyed JFK pavement; approximate ramps elsewhere.
 ## Same layout as scenery/airport/sites.gd. First strip: player; second: traffic.
 
 const Geo := preload("res://scenery/nyc/geo.gd")
+const CHART := Rect2(-3584, -2560, 6656, 5120)
+const PLAN := preload("res://scenery/nyc/airports/jfk.json")
 
 
 static func fields() -> Array:
 	return [
-		{"code": "KJFK", "title": "John F. Kennedy", "gates": 14,
+		{"code": "KJFK", "title": "John F. Kennedy",
+		"gates": PLAN.data.stands.size(), "plan": PLAN.data,
+		"chart": CHART, "chart_origin": Geo.project(-73.7835, 40.641),
+		"terminal_model": "res://models/nyc/jfk.glb",
+		"pavement_texture": "res://scenery/nyc/airports/jfk.png",
+		"pavement_type": preload("res://scenery/airport/mapped_pavement.gd"),
+		"life_type": preload("res://scenery/airport/mapped_life.gd"),
 		"ramp": Geo.project(-73.7835, 40.641), "size": Vector2(1020, 410),
 		"strips": [
 			[Geo.project(-73.77178075, 40.62799441), Geo.project(-73.81671472, 40.64836133), 61, "31L", "13R", -174],

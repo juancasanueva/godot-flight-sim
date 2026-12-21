@@ -57,14 +57,25 @@ func _test() -> void:
 			site.code + " runway lights")
 		var life = surface.get_node("Details")
 		var gates = life.get_node("Apron/Parked").get_child(0)
-		check(gates.multimesh.instance_count == [14, 10, 12][i], site.code + " airliner stands")
+		if site.code == "KJFK":
+			check(gates.multimesh.instance_count >= 65, "JFK distributed stands")
+			check(life.get_node("Apron/Buildings").get_child_count() >= 10, "JFK terminal kit")
+			check(gates.has_node("Bridges") and gates.get_node("Bridges").multimesh.instance_count >= 20,
+				"JFK boarding bridges")
+			check(surface.has_node("Airside") and surface.lights.multimesh.instance_count > 1200,
+				"JFK mapped taxiways and lights")
+			if surface.has_node("Airside"):
+				_check_apron(field, surface.get_node("Airside"), gates, life, site)
+		else:
+			check(gates.multimesh.instance_count == [0, 10, 12][i], site.code + " airliner stands")
 		var jet = life.get_node("Traffic")
 		check(jet.mesh == gates.multimesh.mesh and jet.visible, "Uses passenger model")
 		var pos: Vector3 = jet.position
 		field._process(2)
 		check(jet.position.distance_to(pos) > 10, "Air traffic moves")
 		field.set_night(false)
-		check(not surface.lights.visible, "Lamps off")
+		field.set_hour(1)
+		check(not surface.lights.visible and not jet.visible, "Lamps off and traffic parked overnight")
 		_circuit(life, site)
 		_fly(runway, i, site)
 	var sf := Runway.new()
@@ -110,3 +121,33 @@ func _fly(runway: Runway, i: int, site: Dictionary) -> void:
 	for step in 2400:
 		runway.step(plane, 1.0 / 60, Vector3.ZERO, -1)
 	check(runway.code == site.code and runway.landed and plane.speed == 0, "Assisted landing")
+
+
+func _check_apron(field: Field, patch: MeshInstance3D, fleet: MultiMeshInstance3D, life: Node3D, site: Dictionary) -> void:
+	var image := Image.new()
+	if image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://scenery/nyc/airports/jfk.png")) != OK:
+		check(false, "JFK ground plan")
+		return
+	var covered := func(p: Vector3) -> bool:
+		var local := patch.to_local(p)
+		var uv: Vector2 = Vector2(local.x, local.z) / patch.mesh.size + Vector2.ONE * 0.5
+		var pixel := Vector2i(uv * Vector2(image.get_size()))
+		return Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a >= .45
+	var stands: Array = site.plan.stands
+	check(fleet.multimesh.instance_count == stands.size(), "JFK plan matches fleet")
+	for i in stands.size():
+		var p := Vector3(stands[i][0], 0, stands[i][1])
+		if DisplayServer.get_name() != "headless":
+			p = fleet.multimesh.get_instance_transform(i).origin
+		check(covered.call(fleet.to_global(p)), "JFK parked on concrete: %s" % p)
+	var jets := life.find_children("Traffic*", "MeshInstance3D", false, false)
+	check(jets.size() == 5, "JFK five-aircraft service")
+	for second in 600:
+		life.advance(second, true)
+		for i in jets.size():
+			var p: Vector3 = jets[i].global_position
+			for j in i:
+				check(p.distance_to(jets[j].global_position) > 50, "JFK separation")
+			if p.y < 4.19 and field.active_strip_index(p) < 0:
+				check(covered.call(p), "JFK taxi on pavement: %s" % p)
+	field.set_hour(8)

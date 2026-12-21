@@ -1,26 +1,24 @@
 extends "res://scenery/airport/airfield_life.gd"
 ## Place the shared aircraft and ground crew using individual surveyed lead-ins.
 
-const Geo := preload("res://scenery/paris/geo.gd")
-const PLAN := preload("res://scenery/paris/airports/cdg.json")
 const HEADWAY := 120.0
 const PER_STRIP := 5
 
-var _south: Circuit
+var _second: Circuit
 
 
 func setup(site: Dictionary) -> void:
 	_ramp.name = "Apron"
-	_ramp.position = Geo.world(2.56762, 49.0041, 4.07)
+	_ramp.position = Vector3(site.chart_origin.x, 4.07, site.chart_origin.y)
 	add_child(_ramp)
-	var buildings := load("res://models/paris/cdg.glb").instantiate() as Node3D
+	var buildings := load(site.terminal_model).instantiate() as Node3D
 	buildings.name = "Buildings"
 	_ramp.add_child(buildings)
 	_paint.shader = preload("res://scenery/harbor/paint.gdshader")
 	_stands = Stands.new()
 	_stands.name = "Parked"
 	_ramp.add_child(_stands)
-	var stands: Array = PLAN.data.stands
+	var stands: Array = site.plan.stands
 	var fleet := _stands._batch(_stands, _stands._mesh, stands.size())
 	var attached := stands.filter(func(s): return s[3] > 0).size()
 	var bridges := _stands._batch(fleet, _stands._jetway, attached)
@@ -44,15 +42,19 @@ func setup(site: Dictionary) -> void:
 			buses.set_instance_transform(gate, pose.translated_local(Vector3(14, 0, -14)))
 			gate += 1
 	_circuit = Circuit.new(site.strips[1], true)
-	_south = Circuit.new(site.strips[2], true)
-	_spawn(site, fleet.multimesh.mesh, null, true, PER_STRIP * 2)
+	if site.has("second_circuit"):
+		_second = Circuit.new(site.strips[site.second_circuit], true)
+	_spawn(site, fleet.multimesh.mesh, null, true, PER_STRIP * 2 if _second else PER_STRIP)
 
 
 func advance(schedule: float, day: bool) -> void:
+	if not _second:
+		super(schedule, day)
+		return
 	for i in _flights.size():
 		var jet := _flights[i]
 		jet.visible = day
 		if day:
-			var south := i >= PER_STRIP
-			var route := _south if south else _circuit
-			jet.transform = route.pose(schedule + (90 if south else 60) + (i % PER_STRIP) * HEADWAY)
+			var second := i >= PER_STRIP
+			var route := _second if second else _circuit
+			jet.transform = route.pose(schedule + (90 if second else 60) + (i % PER_STRIP) * HEADWAY)
