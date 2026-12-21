@@ -4,6 +4,12 @@ extends Node3D
 const Geo := preload("res://scenery/rio/geo.gd")
 const Reserves := preload("res://scenery/rio/landmarks/reserves.gd")
 const Kit := preload("res://models/rio/landmarks.glb")
+const Wonders := preload("res://models/rio/wonders.glb")
+const Shore := preload("res://scenery/rio/beach/shore.gd")
+const PIER := 7 # The museum stands over the bay, at sea level.
+const WHEEL := 11
+const AXLE := 46.5 # Height of the wheel's axle, metres.
+const FIRST_WONDER := 5
 const PAINT := [Color.WHITE, Color.SILVER, Color.DIM_GRAY, Color.STEEL_BLUE,
 		Color.DARK_RED, Color.GOLDENROD]
 
@@ -71,11 +77,19 @@ var _cabins: Array[MeshInstance3D] = []
 var _traffic := MultiMesh.new()
 var _decks: Array[Deck] = []
 var _time := 0.0
+var _shapes: Array = []
+var _star: MeshInstance3D
+var _shore: Shore
 
 
 func setup(city: Node3D) -> void:
 	var kit := Kit.instantiate()
 	add_child(kit)
+	var wonders := Wonders.instantiate()
+	for art in wonders.get_children():
+		art.owner = null
+		art.reparent(kit, false)
+	wonders.free()
 	_lights.name = "BridgeLights"
 	add_child(_lights)
 	_sites.resize(Reserves.SITES.size())
@@ -95,19 +109,48 @@ func setup(city: Node3D) -> void:
 			var site: Array = Reserves.SITES[data.site]
 			art.position = Geo.world(site[0], site[1], 0)
 			art.position.y = city.height_at(art.position.x, art.position.z)
+			if data.site == PIER:
+				art.position.y = 0.0
 			_sites[data.site] = art
+			if data.has("solids"):
+				art.rotation_degrees.y = -data.heading
+				_shapes.append([art, art.get_aabb(), data.solids, data.drums])
 			for i in art.mesh.get_surface_count():
 				var material := art.mesh.surface_get_material(i).duplicate() as StandardMaterial3D
 				material.emission = material.albedo_color * Color("ffedce")
 				material.emission_energy_multiplier = 1.6 if data.site == 0 else .45
+				if data.has("solids"):
+					_wash(material)
 				art.set_surface_override_material(i, material)
 				_glow.append(material)
 	_sites[0].rotation_degrees.y = 90
+	_shore = Shore.new()
+	add_child(_shore)
+	_shore.setup(city)
+	_star = kit.get_node("RioStarRim")
+	_star.reparent(_sites[WHEEL], false)
+	_star.position.y = AXLE
 	_cableway(kit, 1)
 	_cableway(kit, 3)
 	_fleet(kit.get_node("Sedan"), count)
 	seek(0)
 	set_night(false)
+
+
+# Floodlights on the walls, warm windows and bright lamps.
+func _wash(material: StandardMaterial3D) -> void:
+	var part := material.resource_name
+	var glow := .13
+	if "lamp" in part:
+		glow = 9.0
+	elif "window" in part or "stained" in part:
+		glow = .8
+		material.emission = Color("ffc98a") if "window" in part else Color("5b8fd6")
+	elif "membrane" in part or "white" in part:
+		glow = .34
+	elif "turf" in part or "seats" in part:
+		glow = .5
+	material.emission_energy_multiplier = glow
 
 
 func _fleet(sedan: MeshInstance3D, count: int) -> void:
@@ -157,6 +200,8 @@ func _cableway(kit: Node3D, first: int) -> void:
 
 func set_night(on: bool) -> void:
 	_lights.visible = on
+	if _shore:
+		_shore.set_night(on)
 	for material in _glow:
 		material.emission_enabled = on
 
@@ -167,6 +212,10 @@ func advance(delta: float) -> void:
 
 func seek(seconds: float) -> void:
 	_time = seconds
+	if _shore:
+		_shore.seek(seconds)
+	if _star:
+		_star.rotation.z = fposmod(seconds * TAU / 300.0, TAU) # One turn in five minutes.
 	var index := 0
 	for deck in _decks:
 		index = deck.move(_traffic, index, seconds)
@@ -187,7 +236,13 @@ func contact(p: Vector3) -> bool:
 			return true
 		if x < 14 and z < 1.7 and local.y >= 23 + x * .55 and local.y < 32.4:
 			return true
-	for i in range(1, _sites.size()):
+	var rim := _sites[WHEEL].to_local(p) - Vector3.UP * AXLE
+	if absf(rim.z) < 1.8 and Vector2(rim.x, rim.y).length() < 44.5:
+		return true
+	for shape in _shapes:
+		if _shape_contact(shape, shape[0].to_local(p)):
+			return true
+	for i in range(1, FIRST_WONDER):
 		if _sites[i].get_aabb().has_point(_sites[i].to_local(p)):
 			return true
 	for cabin in _cabins:
@@ -196,5 +251,23 @@ func contact(p: Vector3) -> bool:
 	if p.y < 72:
 		for deck in _decks:
 			if deck.contact(p):
+				return true
+	return false
+
+
+# Boxes, then elliptical rings that leave the inside of a stadium open.
+func _shape_contact(shape: Array, p: Vector3) -> bool:
+	if not shape[1].has_point(p):
+		return false
+	var boxes: Array = shape[2]
+	for i in range(0, boxes.size(), 6):
+		if p.x > boxes[i] and p.x < boxes[i + 1] and p.z > boxes[i + 2] \
+				and p.z < boxes[i + 3] and p.y > boxes[i + 4] and p.y < boxes[i + 5]:
+			return true
+	var drums: Array = shape[3]
+	for i in range(0, drums.size(), 7):
+		if p.y > drums[i + 5] and p.y < drums[i + 6]:
+			var reach := Vector2((p.x - drums[i]) / drums[i + 2], (p.z - drums[i + 1]) / drums[i + 3]).length()
+			if reach < 1.0 and reach >= drums[i + 4]:
 				return true
 	return false

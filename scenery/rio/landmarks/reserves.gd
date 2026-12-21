@@ -6,6 +6,15 @@ const SITES := [
 	[-43.163578, -22.951117, 28], # Morro da Urca (east)
 	[-43.165024, -22.951675, 28], # Morro da Urca (west)
 	[-43.166943, -22.955702, 25], # Praia Vermelha
+	# The survey drops the mapped footprints of these in outlines.json.
+	[-43.23015, -22.91218, 20], # Maracanã
+	[-43.196795, -22.911285, 14], # Sambadrome
+	[-43.17940, -22.89410, 20], # Museum of Tomorrow
+	[-43.18069, -22.91080, 20], # Metropolitan Cathedral
+	[-43.17995, -22.91304, 6], # Arcos da Lapa
+	[-43.12587, -22.90793, 30], # Niterói Contemporary Art Museum
+	[-43.19415, -22.89311, 30], # Rio Star
+	[-43.29245, -22.89330, 20], # Nilton Santos Stadium
 ]
 # Consecutive centreline segments of the Rio–Niterói crossing, west to east.
 const BRIDGES := [

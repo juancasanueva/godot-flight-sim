@@ -76,4 +76,5 @@ func _check_summits(city: City) -> void:
 				if point.distance_to(p) < site[2] + 5.0:
 					check(false, "Tree inside a summit or cable station: %s" % p)
 				count += 1
-		check(count > 1000, "Surrounding slopes retain their forest")
+		# The later sites are in the city.
+		check(count > 1000 or Reserves.SITES.find(site) > 4, "Surrounding slopes retain their forest")

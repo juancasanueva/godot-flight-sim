@@ -73,5 +73,58 @@ func _test() -> void:
 				and last != fleet.get_instance_transform(fleet.instance_count - 1), "road traffic moves")
 	city.seek(0)
 	check(start == car.position and first == fleet.get_instance_transform(0), "replay")
+	_wonders(city)
+	_shore(city, hills)
 	print("Rio landmarks: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+
+# Each model touches where it is solid, and stays open where it is open.
+# Points are metres east, up and south in the frame of the model.
+func _wonders(city: Node3D) -> void:
+	for site in [["Maracana", Vector3(-3.7, 34, 128), Vector3(-3.7, 20, 7.8)],
+			["Sambadrome", Vector3(345, 28, -8), Vector3(345, 12, -20)],
+			["MuseumOfTomorrow", Vector3(0, 12, 0), Vector3(0, 40, 0)],
+			["MetropolitanCathedral", Vector3(0, 40, 0), Vector3(40, 60, 0)],
+			["ArcosDaLapa", Vector3(0, 12, 0), Vector3(3.55, 4, 0)],
+			["NiteroiMuseum", Vector3(15, 13, 0), Vector3(15, 5, 0)],
+			["RioStar", Vector3(0, 85, 0), Vector3(38, 85, 0)],
+			["NiltonSantos", Vector3(6.1, 38, 100), Vector3(6.1, 20, -3.5)]]:
+		var art := city.find_child(site[0], true, false) as MeshInstance3D
+		check(art != null and art.mesh.get_surface_count() > 2, site[0] + " artwork")
+		if not art:
+			continue
+		check(city.contact(art.to_global(site[1])), site[0] + " is solid")
+		check(not city.contact(art.to_global(site[2])), site[0] + " is open")
+		city.set_night(true)
+		check((art.get_surface_override_material(0) as StandardMaterial3D).emission_enabled, site[0] + " floodlights")
+		city.set_night(false)
+		check(not (art.get_surface_override_material(0) as StandardMaterial3D).emission_enabled, site[0] + " by day")
+	var rim := city.find_child("RioStarRim", true, false) as Node3D
+	check(rim.global_position.distance_to(city.find_child("RioStar", true, false).global_position) < 47.0, "wheel on its axle")
+	city.seek(75)
+	check(is_equal_approx(rim.rotation.z, TAU / 4.0), "a quarter turn in 75 seconds")
+	city.seek(0)
+	check(is_zero_approx(rim.rotation.z), "wheel replay")
+
+
+func _shore(city: Node3D, hills: Hills) -> void:
+	for name in ["copacabana", "ipanema"]:
+		check(city.find_child("Promenade_" + name + "*", true, false) != null, name + " promenade")
+	for i in 9:
+		var wing := city.find_child("Glider_%d" % i, true, false) as Node3D
+		check(wing != null, "glider %d" % i)
+		if not wing:
+			continue
+		city.seek(30)
+		var from := wing.position
+		city.seek(31)
+		var speed := from.distance_to(wing.position)
+		check(speed > 4 and speed < 40, "glider %d flies at %.1f m/s" % [i, speed])
+		for s in range(0, 420, 7):
+			city.seek(s)
+			check(wing.position.y > hills.height_at(wing.position.x, wing.position.z), "glider %d above ground" % i)
+		city.set_night(true)
+		check(not wing.visible, "gliders land before dark")
+		city.set_night(false)
+	city.seek(0)
