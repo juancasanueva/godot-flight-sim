@@ -1,6 +1,7 @@
 shader_type spatial;
 
 uniform float elapsed;
+#include "res://scenery/relief/road_height.gdshaderinc"
 uniform float night;
 uniform sampler2D routes : filter_linear, repeat_disable;
 
@@ -11,7 +12,13 @@ void vertex() {
 	float phase = fract(INSTANCE_CUSTOM.y + elapsed * speed);
 	float step_uv = 1.0 / float(textureSize(routes, 0).x);
 	vec2 uv = vec2(mix(step_uv * 0.5, 1.0 - step_uv * 0.5, phase), INSTANCE_CUSTOM.x);
-	vec3 center = textureLod(routes, uv, 0.0).xyz;
+	vec4 route = textureLod(routes, uv, 0.0);
+	vec3 center = route.xyz;
+	// Only regional ground fleets bind the Bay relief. Deck and world
+	// traffic use the heights supplied by their own route atlases.
+	if (span > 0.0) {
+		center.y = road_height(center.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) + route.w;
+	}
 	vec2 du = vec2(step_uv, 0.0);
 	vec3 ahead = normalize(textureLod(routes, uv + du, 0.0).xyz - textureLod(routes, uv - du, 0.0).xyz);
 	vec3 right = normalize(cross(ahead, vec3(0.0, 1.0, 0.0)));

@@ -37,6 +37,17 @@ Run `godot --headless --path . --script tests/terrain.gd` after import to
 check the insets and tree batches. For visual checks, fly low over the north
 bridge approach, the Presidio and the downtown waterfront.
 
+## Freeway clearance
+
+Downtown and SFO use elevated decks, not draped streets. `freeways.gd`
+keeps the traced heights as a minimum, checks across each deck against
+the Bay relief and its coarser triangle grids, then spreads climbs along
+both approaches at a maximum 7% grade. Traffic, signs and piers follow
+that same profile. The two SFO junctions tilt together from the overpass.
+
+Run `godot --headless --path . -s tests/freeway_clearance.gd` to sample
+the top triangles, traffic paths and junction boxes against the terrain.
+
 ## Coastal relief, forests and parks
 
 Fly north from Ocean Beach past Golden Gate Park’s two windmills, Lincoln

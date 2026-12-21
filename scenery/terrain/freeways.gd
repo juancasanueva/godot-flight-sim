@@ -2,6 +2,9 @@ extends RefCounted
 ## Sketches traced over the two local aerial insets. Control points are
 ## (east, south) in a 1024-square preview, then deck elevation in metres.
 
+const SLAB_DEPTH := 1.7
+const MAX_GRADE := 0.07
+
 var _surface := SurfaceTool.new()
 var _hardware: Array[Transform3D] = []
 var _colors := PackedColorArray()
@@ -11,9 +14,12 @@ var _piers: Array[Transform3D] = []
 var _lanes := PackedVector4Array()
 var _routes: Array[Curve3D] = []
 var _widths: Array[float] = []
+var _bay: Node3D
+var _heights: Dictionary[Vector2i, float] = {}
 
 
 func build(bay: Node3D, airport: bool) -> void:
+	_bay = bay
 	var offset := Vector2(36, 80) if airport else Vector2(32, 42)
 	_origin = offset * bay.SPAN / 80 - bay.ORIGIN
 	_scale = bay.SPAN / 80 * 12 / 1024
@@ -101,7 +107,7 @@ func _airport() -> void:
 	_route(6, [[4,294,15],[42,286,13],[71,260,11],[79,227,7],[72,200,6]])
 	_route(6, [[-18,295,15],[52,297,17],[83,307,18],[105,332,13],[114,407,6]])
 	_route(9, [[54,355,4.7],[73,354,9],[109,348,16],[154,323,6]])
-	_crossing()
+	_crossing(_routes.back().sample_baked(0))
 	_route(6, [[115,417,6],[115,363,10],[105,338,14],[86,347,15],[65,355,7]])
 	_route(9, [[109,630,11],[141,651,15],[174,656,19],[229,654,14],[292,644,6]])
 	_route(6, [[163,615,8],[182,673,11],[200,693,14],[227,695,14],[292,676,6]])
@@ -122,6 +128,60 @@ func _downtown() -> void:
 	_route(6, [[580,943,16],[539,900,20],[492,855,18],[495,829,14],[575,754,6]])
 
 
+func _height(cell: Vector2i) -> float:
+	if not _heights.has(cell):
+		var p: Vector2 = (Vector2(cell) + Vector2.ONE * 0.5) * _bay.PIXEL - _bay.ORIGIN
+		_heights[cell] = _bay.height_at(p.x, p.y)
+	return _heights[cell]
+
+
+func _ground(p: Vector2) -> float:
+	# Both freeway networks lie outside the fine relief inset. At native
+	# spacing the DEM is bilinear, but its PlaneMesh cuts each cell NE-SW.
+	# North of the peninsula seam, distant tiles also collapse to two-
+	# and four-texel grids. This includes the northern tip of Bayshore.
+	var grid: Vector2 = (p + _bay.ORIGIN) / _bay.PIXEL - Vector2.ONE * 0.5
+	var level := 0.0
+	var levels := 3 if grid.y < 1280 else 1
+	for lod in levels:
+		var step := 1 << lod
+		var cell := (grid / step).floor()
+		var k := Vector2i(cell) * step
+		var f := grid / step - cell
+		var a := _height(k)
+		var b := _height(k + Vector2i.RIGHT * step)
+		var c := _height(k + Vector2i.DOWN * step)
+		var d := _height(k + Vector2i.ONE * step)
+		var triangle := a + (b - a) * f.x + (c - a) * f.y
+		if f.x + f.y > 1:
+			triangle = d + (c - d) * (1 - f.x) + (b - d) * (1 - f.y)
+		# The finer city grids interpolate between these two surfaces.
+		var bilinear := lerpf(lerpf(a, b, f.x), lerpf(c, d, f.x), f.y)
+		level = maxf(level, maxf(triangle, bilinear))
+	return level
+
+
+func _grade(samples: PackedVector3Array, half: float) -> void:
+	# Keep the authored overpasses. Raise the entire cross-section if
+	# relief reaches the slab, then spread each climb along both approaches.
+	var across := ceili(half / 2.0)
+	for i in samples.size():
+		var a := samples[maxi(i-1, 0)]
+		var b := samples[mini(i+1, samples.size()-1)]
+		var side := Vector2(b.z - a.z, a.x - b.x).normalized()
+		var p := Vector2(samples[i].x, samples[i].z)
+		for j in range(-across, across + 1):
+			var ground := _ground(p + side * (half * j / across))
+			samples[i].y = maxf(samples[i].y, ground + SLAB_DEPTH)
+	for direction: int in [1, -1]:
+		for j in range(1, samples.size()):
+			var i := j if direction > 0 else samples.size() - 1 - j
+			var a := samples[i - direction]
+			var b := samples[i]
+			var run := Vector2(b.x - a.x, b.z - a.z).length()
+			samples[i].y = maxf(b.y, a.y - MAX_GRADE * run)
+
+
 func _route(half: float, points: Array) -> void:
 	var curve := Curve3D.new()
 	curve.bake_interval = 10
@@ -134,9 +194,14 @@ func _route(half: float, points: Array) -> void:
 		var b := path[mini(i+1, path.size()-1)]
 		var tangent := a.direction_to(b) * 0.32
 		curve.add_point(path[i], -tangent * path[i].distance_to(a), tangent * path[i].distance_to(b))
+	var samples := curve.get_baked_points()
+	_grade(samples, half)
+	# Traffic and lamps use the very same graded polyline as the deck.
+	curve.clear_points()
+	for p in samples:
+		curve.add_point(p)
 	_routes.append(curve)
 	_widths.append(half)
-	var samples := curve.get_baked_points()
 	var length := 0.0
 	var next_pier := 20.0
 	var next_sign := 256.0
@@ -201,18 +266,30 @@ func _supports() -> void:
 			_box(frame, center - Vector3.UP * 2.4, Vector3(half * 1.53, 1.7, 3), concrete)
 
 
-func _crossing() -> void:
-	# Two surface junctions at the west end of the airport overpass.
-	var start := _origin + Vector2(54, 355) * _scale
-	var edge := Vector3(start.x, 4.7, start.y)
-	var asphalt := Color(0.123, 0.121, 0.116)
-	_box(Basis.IDENTITY, edge - Vector3(300, 1, 0), Vector3(600, 2, 18), asphalt)
+func _street_box(edge: Vector3, west: float, size: Vector3) -> float:
+	var center := Vector3(-west, -1, 0)
+	_box(Basis.IDENTITY, center, size, Color(0.123, 0.121, 0.116))
+	var grade := 0.0
+	var nx := ceili(size.x / 6)
+	var nz := ceili(size.z / 6)
+	for x in nx + 1:
+		var run := west + size.x * (0.5 - float(x) / nx)
+		if run <= 0:
+			continue
+		for z in nz + 1:
+			var level := _ground(Vector2(edge.x - run, edge.z + size.z * (float(z) / nz - 0.5)))
+			grade = maxf(grade, (level + 0.5 - edge.y - center.y - size.y / 2) / run)
+	return grade
+
+
+func _crossing(edge: Vector3) -> void:
+	# Grade both junctions as one plane hinged at the airport overpass.
+	# Include the ends of the side streets when finding the required rise.
+	var first := _hardware.size()
+	var grade := _street_box(edge, 300, Vector3(600, 2, 18))
 	for offset: float in [39.0, 332.0]:
-		var center := edge - Vector3.RIGHT * offset
-		_box(Basis.IDENTITY, center - Vector3.UP, Vector3(18, 1.96, 196), asphalt)
-		for signum in [-1, 1]:
-			var slope := Basis(Vector3.RIGHT, signum * 0.064)
-			_box(slope, center + Vector3(0, -3.48, signum * 137), Vector3(18, 1.96, 79), asphalt)
+		var center := Vector3.LEFT * offset
+		grade = maxf(grade, _street_box(edge, offset, Vector3(18, 1.96, 353)))
 		for i in 4:
 			var axis := Basis(Vector3.UP, i * PI / 2)
 			var corner := center + axis * Vector3(9, 0, 9)
@@ -226,6 +303,9 @@ func _crossing() -> void:
 			for side in [-8.0, 8.0]:
 				_box(axis, center + axis * Vector3(side, 0.03, 15 + length / 2),
 					Vector3(0.2, 0.14, length), Color(0.76, 0.74, 0.69))
+	var slope := Transform3D(Basis(Vector3.FORWARD, atan(grade)), edge)
+	for i in range(first, _hardware.size()):
+		_hardware[i] = slope * _hardware[i]
 
 
 func _box(frame: Basis, center: Vector3, size: Vector3, color: Color) -> void:
@@ -237,9 +317,9 @@ func _span(a: Vector3, b: Vector3, right_a: Vector3, right_b: Vector3,
 		half: float, start: float, end: float) -> void:
 	# Fold the cross-section down around both kerbs and close the underside.
 	var lip := half - 0.45
-	var profile := [Vector2(-half,-1.7), Vector2(-half,0.84), Vector2(-lip,0.84),
+	var profile := [Vector2(-half,-SLAB_DEPTH), Vector2(-half,0.84), Vector2(-lip,0.84),
 		Vector2(-lip,0), Vector2(lip,0), Vector2(lip,0.84), Vector2(half,0.84),
-		Vector2(half,-1.7), Vector2(-half,-1.7)]
+		Vector2(half,-SLAB_DEPTH), Vector2(-half,-SLAB_DEPTH)]
 	for j in 8:
 		_surface.set_uv2(Vector2(half, float(j == 3)))
 		for k in [0,1,3,0,3,2]:
