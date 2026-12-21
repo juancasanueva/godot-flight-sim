@@ -83,6 +83,10 @@ mats.append(glass)
 active_gates = {(275,461): (-1,2,5), (248,489): (1,3,7)}
 
 
+terminal = []
+exec(Path("scenery/airport/sfo_terminal.py").read_text())
+
+
 def concourse(a,b,width,h,gates):
     x,z = apron(*a)
     u,v = apron(*b)
@@ -100,15 +104,23 @@ def concourse(a,b,width,h,gates):
     else:
         part(.5,0,h*.5,length,width,h,3)
         part(.5,0,h*.73,length+1,width+1,h*.34,1)
-    part(.5,0,h,length+5,width+6,3,2)
-    part(.5,0,h+2,length-7,width*.22,2,8)
+    part(.5,0,h,length+5,width+6,3,roof)
+    part(.5,0,h+2,length-7,width*.27,2,8)
+    for side in (-1, 1):
+        part(.5,side*(width*.5+2),h-.96,length+4,2,.48,5)
     for i in range(int(length/12)):
         if a in active_gates:
             for side in (-1,1):
                 part((i+.5)*12/length,side*width*.5,9.3,.52,1.1,9,0)
         else:
             part((i+.5)*12/length,0,h*.74,.52,width+2,h*.41,0)
-        part((i+.5)*12/length,0,h+1.65,.43,width+4,.4,8)
+        f = (i+.5)*12/length
+        part(f,0,h+1.65,.43,width+4,.4,8)
+        if i < int(length/12)-1:
+            part(f,0,h+3,8.5,width*.22,.6,sky if i%5 else 4)
+        for side in (-1,1):
+            if i%3:
+                part(f,side*(width*.5+.35),12.4,10,.62,.65,lamp)
     for i in range(gates):
         f = (i+.5)/gates
         for sign in (-1,1):
@@ -117,29 +129,29 @@ def concourse(a,b,width,h,gates):
                 axis = f + 4*sign/length
                 part(axis,sign*(width/2+68),.05,.34,90,.06,9)
                 for k in (-19,19):
-                    part(axis+k/length,sign*(width/2+40),.05,.42,40,.06,2)
+                    part(axis+k/length,sign*(width/2+40.105),.05,.42,39.79,.06,2)
                     part(axis+k*.87/length,sign*(width/2+20),.05,5,.42,.06,2)
                 continue
-            part(f,sign*(width/2+12),7,4,26,4,0)
+            # Inner bays terminate in the common lobby, not on the apron.
+            if i == 0 or (a == (303,532) and i < 3):
+                continue
+            part(f,sign*(width/2+12),7,4,26,3.8,0)
             part(f,sign*(width/2+25),6,7,6,6,1)
-            if a in active_gates:
-                part(f,sign*(width/2+25),1.6,2,2,3.2,3)
-                part(f,sign*(width/2+25),9,7.2,6.2,.3,2)
-                part(f,sign*(width/2+12),7,4.1,22,1.3,1)
-                for k in range(3,22,4):
-                    part(f,sign*(width/2+k),7,4.24,.2,4.15,8)
-        part(f,width*.25,h+2.6,8,6,3,3)
+            part(f,sign*(width/2+25),1.6,2,2,3.2,3)
+            part(f,sign*(width/2+25),9,7.2,6.2,.3,2)
+            part(f,sign*(width/2+12),7,4.1,22,1.3,1)
+            part(f,sign*(width/2+28),7.8,5,.3,.43,lamp)
+            for k in range(3,22,4):
+                part(f,sign*(width/2+k),7,4.24,.2,4.15,8)
+        part(f,width*.28,h+2.6,8,6,3,3)
+        part(f,width*.28,h+4.1,6,4,.4,4)
 
 
-for i in range(12):
-    def hub(a):
-        return 284 + 37*cos(a),500 + 37*sin(a)
-    concourse(hub(i*pi/6),hub((i+1)*pi/6),57,21,0)
-column(*apron(284,500),0,146,146,12,3,32)
 for a,b,w in [((275,461),(294,416),43),((248,489),(193,460),41),((261,526),(232,579),54),
-              ((303,532),(279,590),55),((311,520),(337,533),38),((316,481),(348,469),45),
-              ((250,523),(308,553),64)]:
+              ((303,532),(279,590),55),((311,520),(337,533),38),((316,481),(348,469),45)]:
     concourse(a,b,w,15,round(math.dist(a,b)/7))
+terminal.append(piece("Piers"))
+
 hangars = [(158,202,-.44),(208,183,-.4),(265,166,-.25),(143,256,-.42),
                   (177,403,.49),(396,344,.49),(164,368,.49),(170,229,-.42)]
 for u,v,angle in hangars:
@@ -150,18 +162,28 @@ for u,v,angle in hangars:
     wall(0,-56,12,156,3,31,3)
     wall(0,56,25,156,2,4,0)
     for sign in (-1,1):
-        wall(77*sign,0,12,2,115,31,3)
+        wall(77*sign,0,12,2,115,30.6,3)
         wall(61*sign,56,11.5,34,2,23,8)
         wall(61*sign,57,15,34,1,3,1)
         for j in range(5):
             wall((45+7*j)*sign,57.5,11.5,.4,.7,23,2)
-    box(x,z,28,160,119,3,angle,2)
+            wall(sign*78,20*j-40,13,1.8,1.7,27,0)
+            wall(sign*78,20*j-40,19,1,18,3.7,1)
+            wall(sign*78,20*j-38,19,1.4,11,1.2,lamp)
+    wall(0,57,25,156,1.3,2,5)
+    wall(0,58,26,91,5,.44,0)
+    wall(0,58,24.7,86,.5,.5,lamp)
+    wall(0,0,28,160,119,3,roof)
     for j in range(-4,5):
         box(x+15*j*cos(angle),z+15*j*sin(angle),30,4,110,1.4,angle,8)
-x,z = apron(276,448)
-for y,r,t,h,m in [(0,13,6,48,2),(48,6,11,12,2),(60,12,16,6,1),(66,17,17,2,0),(68,5,4,4,3),(72,.6,.35,9,0)]:
-    column(x,z,y,r,t,h,m)
-export("terminal")
+        wall(15*j,0,30.85,3.5,91,.58,sky)
+        wall(15*j,-50,31,5,6,2,3)
+        wall(15*j,-50,32,4,4,.4,4)
+        for k in range(-2,3):
+            wall(15*j,19*k,31.12,4,.55,.44,2)
+terminal.append(piece("Hangars"))
+export("terminal",terminal)
+del mats[11:]  # The shared kit keeps its original material slots.
 
 # Shared apron kit. Large interiors are culled separately from the shells.
 kit = []
