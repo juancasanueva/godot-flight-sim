@@ -28,6 +28,7 @@ const STARTS := [
 const CUSTOM := RANGE + 1
 const REGIONAL := CUSTOM + 1
 const HOURS := [7.0, 12.0, 17.5, 23.0]
+const BAY_FAIR_DENSITY := 0.000014
 var nyc := false
 var paris := false
 var rio := false
@@ -99,6 +100,8 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(pad.connection)
 	pad.combatstick_disconnected.connect(cannon.trigger.bind(false, cannon.Trigger.JOYSTICK))
 	add_child(audio)
+	if not regional_city:
+		weather.fair_air_density = BAY_FAIR_DENSITY
 	add_child(weather)
 	add_child(impact)
 	impact.setup(weather.ocean.get_shader_parameter("field"))
@@ -106,7 +109,6 @@ func _ready() -> void:
 	weather.light_ground(bay.ground, bay.peninsula)
 	bay.street.set_shader_parameter("field", bay.ground.get_shader_parameter("field"))
 	if regional_city:
-		weather.atmosphere.set_shader_parameter("coastal_ridges", false)
 		bridge.hide()
 		carrier.hide()
 		add_child(landmarks)

@@ -68,9 +68,7 @@ func check_storm_light() -> void:
 	check(belly > 0.025 and belly < 0.2, "Unlit storm base retains dim reflected light")
 	check(rain > 0.05 and rain < 0.25, "Night rain reads as haze rather than a black curtain")
 
-	# Reproduce the two headings over open water, without nearby streaks
-	# or the distant ridge silhouettes obscuring the horizon.
-	sky.atmosphere.set_shader_parameter("coastal_ridges",false)
+	# Isolate the open-water horizon from nearby rain streaks.
 	camera.rotation.y = deg_to_rad(-350)
 	for mode in [2,1,0]:
 		for hour in [7,23]:
@@ -88,7 +86,7 @@ func check_storm_light() -> void:
 	await check_sunward_horizon(camera)
 
 func check_storm_horizon(camera: Camera3D) -> void:
-	# Paris has no coastal ridges. Cross the rain/cloud overlap, then look
+	# Cross the rain/cloud overlap, then look
 	# through a thinner bank where the sun lights the distant haze.
 	for eye in [Vector3(0,1450,-4000),Vector3(9000,3500,0)]:
 		camera.position = eye
@@ -114,13 +112,37 @@ func check_sunward_horizon(camera: Camera3D) -> void:
 			var seam := await horizon_step(camera)
 			check(seam < 0.025, "Sunward horizon at %s (mode %d): %.3f" % [hour,mode,seam])
 
-	# San Francisco adds distant hills behind the far edge of the ocean.
-	sky.atmosphere.set_shader_parameter("coastal_ridges",true)
+	sky.fair_air_density = preload("res://flight/main.gd").BAY_FAIR_DENSITY
 	camera.rotation = Vector3.ZERO
 	for hour in [12,23]:
 		sky.seek_weather(0,hour,0,true)
 		var seam := await horizon_step(camera)
-		check(seam < 0.025, "Coastal ridge horizon at %s: %.3f" % [hour,seam])
+		check(seam < 0.025, "Bay horizon at %s: %.3f" % [hour,seam])
+
+	await check_sky_parallax(camera)
+
+func check_sky_parallax(camera: Camera3D) -> void:
+	# Without terrain, moving horizontally must not reveal a shifting skyline.
+	# At 310 m these rays stay below the cloud deck for the full 32 km pass.
+	camera.fov = 8
+	for hour in [12.0, 17.65, 23.0]:
+		var frames: Array[Image] = []
+		for eye in [Vector3(0, 310, -320), Vector3(8100, 310, 22600)]:
+			camera.position = eye
+			sky.seek_weather(0, hour, 0, false)
+			for i in 6:
+				await RenderingServer.frame_post_draw
+			var frame := root.get_texture().get_image()
+			frame.resize(256, 160, Image.INTERPOLATE_TRILINEAR)
+			frames.append(frame)
+		var drift := 0.0
+		for y in range(50, 78):
+			var row := 0.0
+			for x in range(32, 224):
+				row += absf(frames[0].get_pixel(x, y).get_luminance()
+						- frames[1].get_pixel(x, y).get_luminance()) / 192.0
+			drift = maxf(drift, row)
+		check(drift < 0.01, "Unexpected sky parallax at %s: %.4f" % [hour, drift])
 
 func horizon_step(camera: Camera3D, span := Vector2.ZERO, in_cloud := false) -> float:
 	for i in 6:

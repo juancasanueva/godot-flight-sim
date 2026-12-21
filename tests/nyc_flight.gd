@@ -20,6 +20,7 @@ func test() -> void:
 		return
 	var game = current_scene
 	check(game.nyc and game.state == game.READY, "Ready to fly")
+	check(game.weather.fair_air_density == game.weather.BASE_DENSITY, "Bay haze stays local to San Francisco")
 	check(game.start_name(0) == "Statue of Liberty", "Liberty flyby")
 	check(not game.bridge.visible and not game.carrier.visible, "No Golden Gate or carrier")
 	check(game.life.helicopters.size() == 3 and game.harbor.routes.size() == 10, "Harbor activity")

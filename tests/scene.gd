@@ -21,6 +21,23 @@ func test() -> void:
 	for i in 12:
 		await process_frame
 	check(scene.state == scene.READY and scene.jet.visible, "flight ready")
+	# Compare the fair Bay view at the same altitude as the other cities.
+	var sky = scene.weather
+	var initial_hour: float = sky.hour
+	for hour in 24:
+		sky.set_hour(hour)
+		sky.visibility_at(Vector3.ZERO)
+		check(absf(sky.env.fog_density - 0.000014) < 0.0000001,
+				"Fair-weather Bay haze at %02d:00" % hour)
+	sky.set_hour(initial_hour)
+	for mode in [1, 2]:
+		sky.set_weather(mode)
+		sky.visibility_at(Vector3.ZERO)
+		var aerosol: float = sky.storm * lerpf(0.25, 1.0, sky.local_front)
+		check(absf(sky.env.fog_density - (0.000046 + aerosol * 0.000122)) < 0.0000001,
+				"Rain and storm visibility keep the original density")
+	sky.set_weather(0)
+	sky.visibility_at(scene.camera.global_position)
 	check(scene.bay.height_at(0,0) == 0, "Golden Gate water")
 	check(scene.bay.height_at(-1000,-2200) > 100, "Marin Headlands")
 	check(scene.bay.height_at(0,2000) > 10, "Presidio")

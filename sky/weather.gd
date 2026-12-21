@@ -33,6 +33,8 @@ var direction := Vector3.RIGHT
 var warmth := 0.0
 var drift := 0.0
 var volume: Image
+const BASE_DENSITY := 0.000046
+var fair_air_density := BASE_DENSITY
 var haze_factor := 1.0
 var local_front := 1.0
 var front_cycle := Vector2.ZERO
@@ -56,7 +58,7 @@ func _ready() -> void:
 	env.glow_intensity = 0.64
 	env.glow_bloom = 0.023
 	env.fog_enabled = true
-	env.fog_density = 0.000046
+	env.fog_density = fair_air_density
 	# The sky already integrates cloud extinction. A second fog tint would
 	# leave a bright seam at the edge of the depth-clipped cloud pass.
 	env.fog_sky_affect = 0
@@ -413,7 +415,8 @@ func _apply_visibility() -> void:
 	var aerosol := storm*lerpf(0.25,1.0,local_front)
 	sunlight.light_energy = lerpf(lerpf(1.86,2.9,warmth),0.26,night_amount)*(1-0.8*aerosol) + lightning_energy
 	env.fog_sun_scatter = lerpf(0.13,0.01,night_amount)*(1-aerosol)
-	env.fog_density = (0.000046 + aerosol*0.000122)*haze_factor + cloud_amount*0.004
+	var base := fair_air_density if condition == 0 else BASE_DENSITY
+	env.fog_density = (base + aerosol*0.000122)*haze_factor + cloud_amount*0.004
 	# Match the directional fog visible at the flight camera's 60 km far plane.
 	var opacity := 1.0 - exp(-60000.0 * env.fog_density)
 	atmosphere.set_shader_parameter("sun_scatter",sunlight.light_energy * env.fog_sun_scatter * opacity)

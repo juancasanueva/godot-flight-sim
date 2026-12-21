@@ -5,7 +5,6 @@ uniform sampler2D field : repeat_enable, filter_linear;
 uniform vec3 sun;
 uniform vec3 sun_tint : source_color;
 uniform float sun_scatter;
-uniform bool coastal_ridges = true;
 
 const float EARTH = 6360.0; // kilometres
 const vec3 RAYLEIGH = vec3(0.0058, 0.0135, 0.031);
@@ -53,28 +52,6 @@ vec3 scattering(vec3 dir, float elevation) {
 #include "res://sky/clouds.gdshaderinc"
 #include "res://sky/beam.gdshaderinc"
 
-// A broad summit and branching spurs. Use the same summit function on
-// the sunward side to distinguish illuminated faces from shaded folds.
-float summit(vec3 q) {
-	return noise3(q)*0.54 + noise3(q*2.7)*0.27 + noise3(q*7.9)*0.13;
-}
-
-// Two inland Coast Range profiles beyond the surveyed terrain.
-// Return silhouette coverage and light. Distances are in kilometres.
-vec2 ridge(vec3 eye, vec3 d, float range_km, float scale) {
-	vec3 p = eye + d*range_km;
-	float inland = smoothstep(-0.74,-0.23,p.x/range_km);
-	if (inland <= 0.0 || p.y > 2.0*scale) { return vec2(0.0); }
-	if (p.y < 0.0) { return vec2(inland,0.0); }
-	vec3 q = vec3(p.x*0.19,7.0,p.z*0.19);
-	float broad = summit(q);
-	float peaks = broad + noise3(q*21.0)*0.04 + noise3(q*53.0)*0.02;
-	float height = (0.18 + peaks*peaks*1.72)*scale;
-	float slope = broad - summit(q+vec3(sun.x,0.0,sun.z)*0.063);
-	float facet = smoothstep(-0.06,0.09,slope)*smoothstep(0.0,height,p.y);
-	return vec2(inland*(1.0-smoothstep(height-0.024,height+0.024,p.y)),facet);
-}
-
 // Keep the low-sun disk out of the half-resolution pass. Its opacity
 // comes from the same optical depth as the silver lining on the clouds.
 void sky() {
@@ -119,29 +96,12 @@ void sky() {
 		vec2 column = eye.xz + d.xz*min(10.0,1.6/max(0.01,d.y)) + vec2(drift*0.013,0.0);
 		float local = storm*mix(0.25,1.0,front_strength(column));
 		air = mix(air,vec3(0.14,0.19,0.26)*(1.0-0.91*night)*(0.64+0.36*haze),local);
-		// In fair weather the ridges are silhouetted against the haze.
 		float horizon_fog = mix(1.0-smoothstep(0.0,0.18,d.y),haze,night);
 		// Geometry gets directional sun scatter from Forward+ fog, but
 		// the sky integrates its own haze. Match the forward lobe here.
 		vec3 lit_haze = distance_haze + sun_tint * (PI * sun_scatter * pow(mu,8.0));
 		if (storm == 0.0) {
 			air = mix(air,lit_haze,horizon_fog);
-		}
-		float occlusion = 0.0;
-		if (coastal_ridges && d.y < 0.1) {
-			vec2 distant = ridge(eye,d,49.0,1.85);
-			vec2 foothills = ridge(eye,d,32.0,1.03);
-			// Lose the ridge bases in haze before they meet the ocean's
-			// far edge, including the longer sightlines at screen corners.
-			float relief = smoothstep(0.0,0.014,d.y + eye.y/100.0);
-			distant.x *= relief;
-			foothills.x *= relief;
-			vec3 slate = mix(vec3(0.105,0.163,0.27),vec3(0.006,0.011,0.024),night);
-			vec3 glow = mix(vec3(0.13,0.15,0.12),vec3(0.36,0.13,0.04),dusk)*(1.0-night);
-			float clarity = (1.0-0.85*local)*(1.0-0.51*pow(mu,14.0));
-			air = mix(air,slate+glow*distant.y,distant.x*0.27*clarity);
-			air = mix(air,slate+glow*foothills.y,foothills.x*0.45*clarity);
-			occlusion = max(distant.x,foothills.x);
 		}
 		if (flash > 0.0) {
 			float pulse = max(0.0,dot(d,normalize(strike-eye)));
@@ -180,7 +140,7 @@ void sky() {
 			COLOR *= 1.0 - 0.68 * haze_depth * (1.0 - transmission);
 			COLOR += tint * transmission * haze_depth * 1.65;
 		}
-		ALPHA = (1.0-bank.a)*(1.0-occlusion);
+		ALPHA = 1.0-bank.a;
 	} else {
 		float radius = length(d-sun);
 		vec3 aureole = vec3(3.5,1.17,0.26)*exp(-19.0*radius);

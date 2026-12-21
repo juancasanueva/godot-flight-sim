@@ -156,5 +156,32 @@ void fragment() {
 	}
 	ROUGHNESS = 0.94 - shore * (1.0 - dry) * (0.45 + 0.22 * rock);
 	ROUGHNESS = mix(ROUGHNESS, 0.16, wet_road);
-	haze_land(distance(p, CAMERA_POSITION_WORLD.xz), ALBEDO, EMISSION, SPECULAR);
+	// Hills rise above the low marine layer. Delay their fade without
+	// exposing the survey edge or breaking the waterline match.
+	float range_m = distance(p, CAMERA_POSITION_WORLD.xz);
+	float high_ground = smoothstep(25.0, 210.0, altitude);
+	float clear_day = (1.0 - night) * (1.0 - smoothstep(0.0, 0.1, wetness));
+	float lift = 4200.0 * high_ground * clear_day * (1.0 - smoothstep(15500.0, 21500.0, range_m));
+	// Thin only the middle of the distant haze, keeping both ends of
+	// the fade and the waterline unchanged.
+	float haze_range = range_m - lift;
+	float linear_fade = clamp((haze_range - 9500.0) / 12000.0, 0.0, 1.0);
+	float fade = mix(linear_fade, horizon_haze(haze_range), 0.5);
+	float thinning = 32000.0 * fade * (1.0 - fade);
+	// Cap the delay before scaling it so partial daylight cannot reverse the fade.
+	thinning = min(thinning, 12000.0 * linear_fade) * clear_day * smoothstep(0.0, 12.0, altitude);
+	// Beyond the shoreline fade, keep the East Bay hills visible through
+	// clear air. Feather the actual survey boundary, not a camera-facing ring.
+	vec2 margin = min(UV, 1.0 - UV) * span;
+	float interior = smoothstep(100.0, 1300.0, min(margin.x, margin.y));
+	// Ease the remaining terrain color into full haze over the last 3 km.
+	float visibility = 1.0 - smoothstep(47000.0, 50000.0, range_m);
+	float ridge = smoothstep(0.0, 20.0, altitude) * clear_day * interior * visibility;
+	// Mute sunlit grass so the distant crest still reads against the noon sky.
+	ALBEDO *= mix(vec3(1.0), vec3(0.78, 0.84, 0.96), ridge * smoothstep(18000.0, 25000.0, range_m));
+	float land_range = min(haze_range - thinning, 21500.0);
+	// Cap the extra ridge haze at 32 km. Atmospheric fog still builds
+	// with distance until the final 47–50 km transition takes over.
+	float ridge_range = 9500.0 + (clamp(range_m, 17500.0, 32000.0) - 17500.0) * 0.5;
+	haze_land(mix(land_range, min(land_range, ridge_range), ridge), ALBEDO, EMISSION, SPECULAR);
 }

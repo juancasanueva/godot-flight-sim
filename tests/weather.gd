@@ -19,6 +19,8 @@ func test() -> void:
 		quit(1)
 		return
 	sky.set_process(false)
+	sky.visibility_at(Vector3.ZERO)
+	check(absf(sky.env.fog_density - 0.000046) < 0.0000001, "Default regional fair-weather density")
 	var terrain := ShaderMaterial.new()
 	terrain.shader = preload("res://scenery/ground.gdshader")
 	sky.light_ground(terrain)

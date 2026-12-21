@@ -32,7 +32,6 @@ func _run() -> void:
 	view.add_child(sky)
 	sky.set_process(false)
 	sky.light_ground(city.ground, city.peninsula)
-	sky.atmosphere.set_shader_parameter("coastal_ridges", false)
 	var harbor := Harbor.new()
 	view.add_child(harbor)
 	harbor.setup(city, sky)
