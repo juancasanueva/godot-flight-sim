@@ -28,14 +28,26 @@ Accessed 2026-12-21. All XYZ tile ranges are inclusive.
   The game samples layer `s2cloudless_3857` at zooms 12 and 14, with terrain
   shading and atmospheric effects. These JPEGs are not part of the pack.
 
-The [shared compiler](../../nyc/terrain/README.md) retained 248,435 building
-parts and 106,813 road paths before terminal clearance. These are clipped
-records, not unique buildings or streets. The 258 building parts at least
+The pack holds 713,037 building parts and 106,813 road paths before terminal
+clearance. About 248,000 parts are mapped and pass through the
+[shared compiler](../../nyc/terrain/README.md). **The rest are not surveyed.**
+OpenStreetMap has the streets of the Cape Flats and many suburbs, but few of
+their houses. The bake lines those streets with plausible plots, inside mapped
+residential areas or dense grids of minor roads, wherever no building, road,
+school, park, water or other land use is mapped. Seeds make it repeatable.
+
+These are clipped records, not unique buildings or streets. The 258 building parts at least
 40 m tall form the persistent skyline in 15 districts. Unknown, nonpositive
 or implausible heights above 300 m default to 8 m. Coverage varies and
 many roofs lack measured heights. Traffic follows sampled paths, not lanes.
 Generic bridge decks use approximate clearance. The Foreshore flyovers
 reserve their own space using the [landmark paths](../landmarks/reserves.gd).
+
+The [ground shader](ground.gdshader) adds sandstone beds, gullies, fynbos,
+beaches and suburban plots by slope, height and image colour. Its detail is
+procedural. Facades use painted plaster, brick, tile and corrugated iron, with
+bright terraces near 18.414, −33.9205 for the Bo-Kaap. Colours are not mapped
+to individual buildings.
 
 Ocean and docks are cut to −4 m, while lakes and pools remain photographs
 at local terrain height. This avoids deep pits at Table Mountain reservoirs.
@@ -43,7 +55,7 @@ Land starts at 2.5 m. The bake grades the airport approaches, landmark
 foundations and cableway crest. This also removes Newlands Stadium from the
 relief, where its roofs had been recorded as a 20 m hill. Tree placement uses mapped cover plus the
 satellite image, excluding sand, exposed high ground and obstructed sites.
-The bake drops roots more than a metre above the visible terrain triangles.
+Gardens and the UCT terraces add trees of their own. The bake drops roots more than a metre above the visible terrain triangles.
 
 ## Rebuild
 

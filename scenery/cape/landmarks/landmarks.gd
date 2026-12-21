@@ -10,16 +10,19 @@ const Newlands := preload("res://models/cape/newlands.glb")
 var _fort := PackedVector2Array()
 var _newlands := PackedVector2Array()
 var _stands: Array
+var _campus: Array
+var _courts: Array[PackedVector2Array]
 
 
 func setup(city: Node3D) -> void:
 	var kit := CapeKit.instantiate()
 	add_child(kit)
-	var ground := Newlands.instantiate()
-	var bowl := ground.get_child(0)
-	bowl.owner = null
-	bowl.reparent(kit, false)
-	ground.free()
+	for scene in [Newlands, Survey.Campus]:
+		var place: Node = scene.instantiate()
+		var art := place.get_child(0)
+		art.owner = null
+		art.reparent(kit, false)
+		place.free()
 	_lights.name = "BridgeLights"
 	add_child(_lights)
 	_sites.resize(Survey.SITES.size())
@@ -49,12 +52,19 @@ func setup(city: Node3D) -> void:
 					var bowl_part := "turf" in material.resource_name or "seats" in material.resource_name
 					glow = 6.0 if material.emission_enabled else .55 if bowl_part else .1
 				material.emission = material.albedo_color * Color("ffedce")
+				if data.site == 5:
+					var window := "window" in material.resource_name
+					glow = .5 if window else .6 if "portico" in material.resource_name else .05
+					if window:
+						material.emission = Color("ffbe73")
 				material.emission_energy_multiplier = glow
 				art.set_surface_override_material(i, material)
 				_glow.append(material)
 	_fort = _plan(_sites[1].get_meta("extras").perimeter)
 	_newlands = _plan(_sites[4].get_meta("extras").outline)
 	_stands = _sites[4].get_meta("extras").stands
+	_campus = Survey.campus()
+	_courts = Survey.courts()
 	_sites[0].rotation_degrees.y = -12
 	_sites[4].rotation_degrees.y = -25.66
 	_span(kit)
@@ -130,6 +140,20 @@ func _newlands_contact(p: Vector3) -> bool:
 	return d >= stand[3] and p.y <= top and (p.y >= top - 1.5 or d > stand[1] - 5)
 
 
+# Each hall is solid below its ridge. The residence quads stay open.
+func _campus_contact(p: Vector3) -> bool:
+	if not _sites[5].get_aabb().has_point(p):
+		return false
+	var plan := Vector2(p.x, p.z)
+	for plot in _campus:
+		if p.y <= plot[1] and Geometry2D.is_point_in_polygon(plan, plot[2]):
+			for court in _courts:
+				if Geometry2D.is_point_in_polygon(plan, court):
+					return false
+			return true
+	return false
+
+
 func contact(p: Vector3) -> bool:
 	var stadium := _sites[0]
 	if stadium.get_aabb().has_point(stadium.to_local(p)):
@@ -146,7 +170,7 @@ func contact(p: Vector3) -> bool:
 			return plan.distance_squared_to(Vector2(-44.5, -58.5)) < 100
 		if Geometry2D.is_point_in_polygon(plan, _fort):
 			return true
-	if _newlands_contact(_sites[4].to_local(p)):
+	if _newlands_contact(_sites[4].to_local(p)) or _campus_contact(_sites[5].to_local(p)):
 		return true
 	for i in [2, 3]:
 		if _sites[i].get_aabb().has_point(_sites[i].to_local(p)):

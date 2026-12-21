@@ -5,6 +5,7 @@ const Airports := preload("res://scenery/cape/airports/sites.gd")
 const Reserves := preload("res://scenery/cape/landmarks/reserves.gd")
 const Cover := preload("res://scenery/world/canopy.gd").Cover
 const STEP := Cape.WIDTH / 256.0
+var campus: Array
 
 
 class CapeSurvey extends Survey:
@@ -17,6 +18,8 @@ class CapeSurvey extends Survey:
 	var _streets := []
 	var _taken := PackedByteArray()
 	var _wide: int
+	var _campus: Array
+	var campus: Array
 
 	# Leave mountain reservoirs at their surveyed height in the photograph.
 	# Excavating an upland lake to match the ocean creates a 750 m pit.
@@ -49,6 +52,12 @@ class CapeSurvey extends Survey:
 
 	func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 		_wide = ceili(_side / PITCH)
+		tile = Block.new(index, _geo)
+		var anchor: Array = Reserves.SITES[5]
+		var middle := Cape.project(anchor[0], anchor[1]) - tile.origin
+		var near := Rect2(Vector2.ZERO, Vector2.ONE * _side).grow(400.0).has_point(middle)
+		for plot in campus if near else []:
+			_campus.append(Transform2D(0.0, middle) * (plot[2] as PackedVector2Array))
 		_taken.resize(_wide * _wide)
 		if not super(index, dir, zones):
 			return false
@@ -99,8 +108,14 @@ class CapeSurvey extends Survey:
 		# Garden trees between the houses, from the canopy's own candidates.
 		for index in cover._mask.size():
 			var p := cover._point(index)
-			if cover._mask[index] == Cover.NONE and zone[_cell(p)] == 1 and _taken[_cell(p)] == 0 \
-					and hash(index * 31) % 100 < (14 if dense else 55):
+			if cover._mask[index] != Cover.NONE or _taken[_cell(p)] != 0:
+				continue
+			var share := (14 if dense else 55) if zone[_cell(p)] == 1 else 0
+			for outline: PackedVector2Array in _campus:
+				if outline[0].distance_squared_to(p) < 90.0 * 90.0:
+					share = 85 # Oaks and pines shade the terraces at UCT.
+					break
+			if hash(index * 31) % 100 < share:
 				cover._mask[index] = Cover.PARK
 
 
@@ -194,7 +209,27 @@ class CapeSurvey extends Survey:
 					target[y * _wide + x] = value
 
 
+	# The model replaces a building when most of the footprint is shared.
+	func _modelled(path: PackedVector2Array) -> bool:
+		for outline: PackedVector2Array in _campus:
+			var shared := 0.0
+			for part in Geometry2D.intersect_polygons(path, outline):
+				shared += absf(_area(part))
+			if shared > 0.4 * absf(_area(path)):
+				return true
+		return false
+
+
+	func _area(path: PackedVector2Array) -> float:
+		var area := 0.0
+		for i in path.size():
+			area += path[i - 1].cross(path[i]) * 0.5
+		return area
+
+
 	func _footprint(path: PackedVector2Array, props: Dictionary) -> void:
+		if not _campus.is_empty() and _modelled(path):
+			return
 		# The Flats include a 2672 m warehouse. Use a normal low-rise
 		# fallback before compiling both mesh and collision records.
 		var height := float(props.get("render_height", 8))
@@ -210,11 +245,14 @@ func _init() -> void:
 
 
 func _prepare() -> void:
+	campus = Reserves.campus()
 	zones.append_array(Airports.approach_zones())
 
 
 func _survey() -> Survey:
-	return CapeSurvey.new(Cape, Reserves.SITES, Reserves.BRIDGES)
+	var survey := CapeSurvey.new(Cape, Reserves.SITES, Reserves.BRIDGES)
+	survey.campus = campus
+	return survey
 
 
 func _compile(i: int) -> void:

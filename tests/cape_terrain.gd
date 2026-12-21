@@ -37,6 +37,11 @@ func _run() -> void:
 	check(city.contact(Vector3(terminal.x, 20, terminal.y)), "FACT terminal collision")
 	check(not city.contact(Vector3(terminal.x, 60, terminal.y)), "Clear above the terminal")
 	_check_suburbs(city)
+	for hall in [[18.46064, -33.95806], [18.46159, -33.95733], [18.46179, -33.95935]]:
+		var p: Vector2 = Geo.project(hall[0], hall[1])
+		var ground := city.height_at(p.x, p.y)
+		check(ground > 80 and ground < 140, "UCT terrace: %.0f m" % ground)
+		check(not city.contact(Vector3(p.x, ground + 3, p.y)), "Modelled UCT halls replace the survey's")
 	check(city.facades.get_shader_parameter("cape"), "Cape finishes on every facade")
 	_check_roots(city)
 	await _downtown(city)

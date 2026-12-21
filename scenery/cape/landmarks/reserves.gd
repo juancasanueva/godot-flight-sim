@@ -6,7 +6,46 @@ const SITES := [
 	[18.402969, -33.957390, 34], # Table Mountain upper station
 	[18.403071, -33.948406, 30], # Lower station
 	[18.468538, -33.970494, 135], # Newlands Stadium
+	[18.460690, -33.957650, 24], # UCT, middle of Sarah Baartman Hall
 ]
+const Campus := preload("res://models/cape/uct.glb")
+
+
+# Mapped outlines of every modelled building at UCT, relative to its anchor,
+# as [ground, top, outline]. The bake replaces the same buildings.
+static func campus() -> Array:
+	var scene := Campus.instantiate()
+	var data: Dictionary = scene.get_child(0).get_meta("extras")
+	scene.free()
+	var result := []
+	var plots: Array = data.plots
+	var i := 0
+	while i < plots.size():
+		var end := i + 3 + int(plots[i + 2]) * 2
+		result.append([plots[i], plots[i + 1], _path(plots, i + 3, end)])
+		i = end
+	return result
+
+
+static func courts() -> Array[PackedVector2Array]:
+	var scene := Campus.instantiate()
+	var flat: Array = scene.get_child(0).get_meta("extras").courts
+	scene.free()
+	var result: Array[PackedVector2Array] = []
+	var i := 0
+	while i < flat.size():
+		var end := i + 1 + int(flat[i]) * 2
+		result.append(_path(flat, i + 1, end))
+		i = end
+	return result
+
+
+static func _path(flat: Array, start: int, end: int) -> PackedVector2Array:
+	var path := PackedVector2Array()
+	for i in range(start, end, 2):
+		path.append(Vector2(flat[i], flat[i + 1]))
+	return path
+
 
 # Foreshore carriageways and the two elevated ramps over the rail yard.
 # Segments follow the direction of traffic on the left.

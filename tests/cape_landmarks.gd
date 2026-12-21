@@ -40,7 +40,7 @@ func _test() -> void:
 	city.setup(hills)
 	for name in ["DHLStadium", "CastleOfGoodHope", "UpperStation", "LowerStation",
 			"Cabin", "Cable", "ForeshoreEast", "ForeshoreWest",
-			"NewlandsStadium"]:
+			"NewlandsStadium", "UCTUpperCampus"]:
 		var art = city.find_child(name, true, false)
 		check(art is MeshInstance3D and art.mesh.get_surface_count() > 0, name + " artwork")
 	var field := Geo.world(18.41115, -33.90345, 5)
@@ -52,6 +52,7 @@ func _test() -> void:
 	var newlands := city.find_child("NewlandsStadium", true, false) as MeshInstance3D
 	if newlands:
 		_rugby(city, newlands)
+	_campus(city)
 	var flyover := Geo.world(18.435219, -33.920884, 23)
 	check(city.contact(flyover) and not city.contact(flyover - Vector3.UP * 9), "ramp clearance")
 	var lights := city.find_child("BridgeLights", true, false) as Node3D
@@ -80,6 +81,18 @@ func _test() -> void:
 	check(start == car.position and first == fleet.get_instance_transform(0), "replay")
 	print("Cape landmarks: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+
+# Mapped coordinates, so a wrong axis or anchor can't pass unnoticed.
+func _campus(city: Node3D) -> void:
+	for hall in [["Sarah Baartman Hall", 18.46069, -33.95765, 9], ["Jagger Library", 18.46064, -33.95806, 8],
+			["Mathematics", 18.46159, -33.95733, -2], ["Menzies", 18.46038, -33.95836, 12]]:
+		check(city.contact(Geo.world(hall[1], hall[2], 5 + hall[3])), "UCT: " + hall[0])
+		check(not city.contact(Geo.world(hall[1], hall[2], 5 + hall[3] + 30)), "UCT: clear above " + hall[0])
+	# The southern residence quad and the plaza below the hall are open.
+	check(not city.contact(Geo.world(18.46171, -33.95904, 0)), "UCT: Fuller Hall quad")
+	check(not city.contact(Geo.world(18.46120, -33.95774, 12)), "UCT: open air above the plaza")
+	check(city.get_node_or_null("BridgeLights") != null, "UCT must not displace the bridge kit")
 
 
 # The mapped pitch corners fix the heading; each stand has its own section.
