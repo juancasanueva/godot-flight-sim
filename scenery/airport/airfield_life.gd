@@ -78,6 +78,10 @@ func setup(site: Dictionary) -> void:
 	_circuit = Circuit.new(strip, airline or naval)
 	# A two-minute headway keeps arrivals clear of the longer JFK departure roll.
 	var count := 5 if site.has("gates") else (4 if airline or naval else 2)
+	_spawn(site, mesh, fighter, airline, count)
+
+
+func _spawn(site: Dictionary, mesh: Mesh, fighter: Node3D, airline: bool, count: int) -> void:
 	for i in count:
 		var flight: Node3D = Aircraft.Eagle.new() if fighter else MeshInstance3D.new()
 		flight.name = "Traffic" if i == 0 else "Traffic%d" % i
@@ -89,7 +93,7 @@ func setup(site: Dictionary) -> void:
 			flight.visibility_range_end = 15000 if site.has("gates") else 6000
 			flight.material_override = _stands.finish if airline else _paint
 			if airline:
-				flight.set_instance_shader_parameter("airline", Stands.PAINT[i])
+				flight.set_instance_shader_parameter("airline", Stands.PAINT[i % Stands.PAINT.size()])
 		_flights.append(flight)
 	if fighter:
 		fighter.free()
@@ -180,4 +184,5 @@ func set_night(on: bool) -> void:
 	_paint.set_shader_parameter("night", float(on))
 	if _stands:
 		_stands.finish.set_shader_parameter("night", on)
+	if _gates:
 		_gates.set_shader_parameter("night", on)

@@ -55,7 +55,17 @@ func _test() -> void:
 			site.code + " approach lights")
 		var life = surface.get_node("Details")
 		var parked = life.get_node("Apron/Parked").get_child(0)
-		check(parked.multimesh.instance_count == [16, 12, 18][i], site.code + " parked aircraft")
+		if site.code == "LFPG":
+			check(parked.multimesh.instance_count >= 80, "CDG distributed stands")
+			check(life.get_node("Apron/Buildings").get_child_count() >= 20, "CDG terminal kit")
+			check(parked.has_node("Bridges") and parked.get_node("Bridges").multimesh.instance_count >= 20,
+				"CDG boarding bridges")
+			check(surface.has_node("Airside") and surface.lights.multimesh.instance_count > 1800,
+				"CDG taxiway network and lamps")
+			check(life.find_children("Traffic*", "MeshInstance3D", false, false).size() == 10,
+				"CDG north and south circuits")
+		else:
+			check(parked.multimesh.instance_count == [0, 12, 18][i], site.code + " parked aircraft")
 		check(life.get_node("Apron/Buildings").is_visible_in_tree(), site.code + " terminal")
 		check(life.get_node("Apron/Service").multimesh.instance_count > 0, site.code + " service vehicles")
 		var jet = life.get_node("Traffic")
@@ -64,6 +74,8 @@ func _test() -> void:
 		field._process(2)
 		check(jet.position.distance_to(start) > 10, site.code + " moving traffic")
 		_circuit(life, site)
+		if site.code == "LFPG" and surface.has_node("Airside"):
+			_check_ground_routes(field, surface.get_node("Airside"), parked, life)
 		field.set_night(false)
 		field.set_hour(1)
 		check(not surface.lights.visible and not jet.visible, site.code + " visibility changes")
@@ -127,3 +139,42 @@ func _grade(sites: Array) -> void:
 					check(c.b8 == 11 and c.a8 == 213, "Preserve survey masks")
 					check(zones.any(func(zone): return zone.distance_to(point) < 0), "Approach exclusion")
 	check(image.get_pixel(1024, 1024) == Color8(9, 0, 11, 213), "Do not regrade city centre")
+
+
+func _covered(patch: MeshInstance3D, chart: Image, p: Vector3) -> bool:
+	var local := patch.to_local(p)
+	var uv: Vector2 = Vector2(local.x, local.z) / patch.mesh.size + Vector2.ONE * 0.5
+	var pixel := Vector2i(uv * Vector2(chart.get_size()))
+	return Rect2i(Vector2i.ZERO, chart.get_size()).has_point(pixel) and chart.get_pixelv(pixel).a >= .45
+
+
+func _check_ground_routes(field: Field, patch: MeshInstance3D, fleet: MultiMeshInstance3D, life: Node3D) -> void:
+	var chart := Image.new()
+	var bytes := FileAccess.get_file_as_bytes("res://scenery/paris/airports/cdg.png")
+	if chart.load_png_from_buffer(bytes) != OK:
+		check(false, "CDG ground plan")
+		return
+	var stands: Array = preload("res://scenery/paris/airports/cdg.json").data.stands
+	check(fleet.multimesh.instance_count == stands.size(), "CDG mapped fleet")
+	for i in stands.size():
+		# The headless dummy renderer returns identity for every MultiMesh transform.
+		var local := Vector3(stands[i][0], 0, stands[i][1])
+		if DisplayServer.get_name() != "headless":
+			local = fleet.multimesh.get_instance_transform(i).origin
+		check(_covered(patch, chart, fleet.to_global(local)), "CDG parked jet on apron")
+	var used := {}
+	var jets := life.find_children("Traffic*", "MeshInstance3D", false, false)
+	for second in 600:
+		field.set_hour(8 + second / 3600.0)
+		for i in jets.size():
+			var p: Vector3 = jets[i].global_position
+			for j in i:
+				check(p.distance_to(jets[j].global_position) > 50, "CDG flight separation")
+			if p.y > 4.19:
+				continue
+			var strip := field.active_strip_index(p)
+			if strip >= 0:
+				used[strip] = true
+			else:
+				check(_covered(patch, chart, p), "CDG taxiing jet on pavement")
+	check(used.has(1) and used.has(2) and used.size() == 2, "CDG traffic uses only outer runways")

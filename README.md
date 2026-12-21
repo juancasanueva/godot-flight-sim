@@ -63,6 +63,13 @@ Use **M → Tab** for departures and approaches at Charles de Gaulle (LFPG),
 Orly (LFPO) and Le Bourget (LFPB). **6 / 7** start on the runway or on final
 at CDG. **0** puts you on final in rain at dusk.
 
+[CDG](models/paris/CDG.md) includes its circular Terminal 1, the Terminal 2
+concourses and station, Terminal 3, towers and cargo areas. Look for the
+yellow taxi lines, numbered stands and boarding bridges. Two staggered
+traffic circuits use the outer runways. The layout works offline and the
+traffic is simulated, not a live feed. Ground plan © [OpenStreetMap
+contributors](https://www.openstreetmap.org/copyright).
+
 **F2 → Paris only** uses the [51.5 km square survey](scenery/paris/terrain/README.md)
 with IGN aerials, OpenStreetMap streets and buildings, local traffic and trees.
 The [Blender models](models/paris/README.md) include seven landmarks, including

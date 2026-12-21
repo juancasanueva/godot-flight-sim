@@ -1,7 +1,7 @@
 extends RefCounted
 ## Physical paved runway ends and widths: OurAirports (public domain),
 ## https://davidmegginson.github.io/ourairports-data/runways.csv
-## Approximate ramps/taxiways. First strip: player. Second: traffic.
+## First strip: player. Second: traffic. CDG also uses its southern outer strip.
 
 const Geo := preload("res://scenery/paris/geo.gd")
 const Ground := preload("res://scenery/airport/airfield_ground.gd")
@@ -9,7 +9,10 @@ const Ground := preload("res://scenery/airport/airfield_ground.gd")
 
 static func fields() -> Array:
 	return [
-		{"code": "LFPG", "title": "Charles de Gaulle", "gates": 16,
+		{"code": "LFPG", "title": "Charles de Gaulle",
+		"gates": preload("res://scenery/paris/airports/cdg.json").data.stands.size(),
+		"pavement_type": preload("res://scenery/paris/airports/airside.gd"),
+		"life_type": preload("res://scenery/paris/airports/roissy.gd"),
 		"ramp": Geo.project(2.574, 49.005), "size": Vector2(1140, 420),
 		"strips": [
 			[Geo.project(2.61017990, 48.99879837), Geo.project(2.55274010, 48.99570084), 45, "26R", "08L", -164],

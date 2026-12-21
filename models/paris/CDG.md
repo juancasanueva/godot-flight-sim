@@ -38,3 +38,40 @@ Positions and dimensions are adapted from © [OpenStreetMap contributors](https:
 The generator sweeps ribbed roofs along curved paths and builds the
 terminal drum around an open atrium. Airfield surfaces, vehicles and
 boarding bridges are separate from the kit.
+
+## Aprons, stands and traffic
+
+The ground plan and stand data are derived from © [OpenStreetMap
+contributors](https://www.openstreetmap.org/copyright), 21 December 2026.
+The derived database is available here under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+in [cdg.json](../../scenery/paris/airports/cdg.json). Coordinates are in the
+same east/south frame as the kit. The simulator retains the four OurAirports
+runways. Taxi widths, service roads, stop positions and two extra return
+lanes for simulated traffic are approximations, not navigation data.
+
+To rebuild, supply local OSM 0.6 map XML extracts (including all referenced
+nodes) with these bounding boxes, west/south/east/north in degrees:
+
+| File | Bounding box |
+| --- | --- |
+| north.xml | 2.507,49.018,2.583,49.031 |
+| west.xml | 2.51,49.009,2.555,49.019 |
+| east.xml | 2.555,49.009,2.612,49.019 |
+| south.xml | 2.54,48.990,2.615,49.000 |
+| cargo.xml | 2.51,48.996,2.54,49.009 |
+| gates.xml | 2.600,48.999,2.613,49.009 |
+| t2.xml | 2.54,48.999,2.60,49.010 |
+
+From the repository root, with Python 3 and librsvg's rsvg-convert on PATH:
+
+```sh
+python3 scenery/paris/airports/bake_cdg.py /path/to/extracts
+godot --headless --path . --import
+godot --headless --path . -s tests/cdg_clearance.gd
+godot --headless --path . -s tests/paris_airports.gd
+```
+
+The bake writes a pavement texture and a plan containing guidance paths,
+lights, stand references and parked jet poses. It filters competing bays
+and measures boarding bridges against the Blender bounds. If the survey
+changes, check the grading zones and stand letters before shipping.

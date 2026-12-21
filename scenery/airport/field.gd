@@ -80,7 +80,7 @@ func setup(_bay: Node3D) -> void:
 		apron.add_child(apron.stands)
 		add_child(lights)
 	for site in _fields:
-		var airfield := Surface.new()
+		var airfield: Surface = site.get("pavement_type", Surface).new()
 		airfield.setup(self,site)
 		satellites.append(airfield)
 	add_child(coastal)
@@ -251,7 +251,7 @@ func _regional_services(day: bool) -> void:
 			var _scenes: Array[Resource]
 			if site.code == "KNGZ":
 				_scenes = _collect_eagles()
-			var life := Life.new()
+			var life: Life = site.get("life_type", Life).new()
 			life.name = "Details"
 			satellites[i].add_child(life)
 			life.setup(site)

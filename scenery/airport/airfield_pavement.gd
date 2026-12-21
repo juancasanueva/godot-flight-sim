@@ -13,6 +13,7 @@ const GLYPHS := {
 	"9": [19,16,20,25,31,33,29,9,3,1], "L": [30,0,4], "R": [0,30,33,29,24,18,15,17,4],
 }
 
+var mapped_taxiways := false
 var ends: Array[String] = []
 var lights: MultiMeshInstance3D
 var _points := PackedVector3Array()
@@ -49,16 +50,18 @@ func _strip(field: Node3D, s: Array, index: int) -> void:
 	var offset := side * float(s[5])
 	var height: float = field.PAVEMENT + index * 0.003
 	field.surface(self,a,b,false,s[2],height).name = s[3]
-	field.surface(self,a+offset,b+offset,true,22,4.09+index*0.003).name = "Taxi" + s[3]
-	for fraction in [0.04,0.27,0.5,0.73,0.96]:
-		var p := a.lerp(b,fraction)
-		field.surface(self,p,p+offset,true,22,4.075+index*0.003)
+	if not mapped_taxiways:
+		field.surface(self,a+offset,b+offset,true,22,4.09+index*0.003).name = "Taxi" + s[3]
+		for fraction in [0.04,0.27,0.5,0.73,0.96]:
+			var p := a.lerp(b,fraction)
+			field.surface(self,p,p+offset,true,22,4.075+index*0.003)
 	for j in range(10,int(a.distance_to(b)),39):
 		var p := a+d*j
 		var edge: Vector2 = side*(s[2]*0.5-0.5)
 		_bulb(p+edge,Color(1,0.84,0.56))
 		_bulb(p-edge,Color(1,0.84,0.56))
-		_bulb(p+offset,Color(0.09,0.53,1.0))
+		if not mapped_taxiways:
+			_bulb(p+offset,Color(0.09,0.53,1.0))
 	var count := floori(s[2]/6.0)
 	for j in range(-count,count+1):
 		_bulb(a+side*j*3,Color(0.15,1,0.46))
@@ -116,13 +119,13 @@ func _mark(a: Vector2,b: Vector2,width: float,ids: Array,offset: float,exit_frac
 		_line(center-across*2,center+across*2,1.65,RED,Vector3.UP)
 		_text(id,center+face*0.035,across*0.85,Vector3.UP*1.12,0.14)
 
-func _text(value: String,center: Vector3,right: Vector3,up: Vector3,thickness: float) -> void:
+func _text(value: String,center: Vector3,right: Vector3,up: Vector3,thickness: float, glyphs := GLYPHS) -> void:
 	var normal := right.cross(up).normalized()
 	for i in value.length():
 		var origin := center+right*(i-(value.length()-1)*0.5)*1.42
 		var previous: Vector3
 		var first := true
-		for point in GLYPHS[value[i]]:
+		for point in glyphs[value[i]]:
 			var p: Vector3 = origin+right*((point%5)*0.25-0.5)+up*(floorf(point/5.0)/6.0-0.5)
 			if not first:
 				var tangent := previous.direction_to(p)
