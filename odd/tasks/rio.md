@@ -9,11 +9,11 @@ S4. “Like San Francisco, NY, Paris, it has to have a built in area and then th
 S5. “Also, remember to use blender mcp to create any 3d model you need. (like bridges, statue of christ of corcobado, highway ramps, etc)” Use local Blender MCP to export bespoke models. Reuse existing models and mapped geometry otherwise.
 ## Tasks
 - T1 S1,S4 inline: projection and bounds; done 529f53f.
-- T2 S2,S4 delegated survey + inline EOX: offline terrain, imagery, district pack and stream edges; in progress, parallel data unit.
+- T2 S2,S4 delegated survey + inline EOX: offline terrain, imagery, district pack and stream edges; done 4f941e0, parallel data unit.
 - T3 S2,S3,S5 delegated: Blender MCP landmarks, bridge and ramps; done efe1569, parallel model unit.
 - T4 S2,S3 delegated: airfields and air traffic; done 78026aa, parallel airport unit.
 - T5 S1–S5 inline: harbor, globe, map, flight and effects integration; in progress.
-- T6 S1–S5 delegated: independent verification of shared destination and streaming contracts (risk 3); verified, regression in T2.
+- T6 S1–S5 delegated: independent verification of shared destination and streaming contracts (risk 3); verified, regression in 4f941e0.
 ## Log
 L1. ok, now lest implement a new city: Rio de Janeiro. It has to have the same level of detail as San Francisco, Paris, NY and the Atlas game: roads, highways, ramps, bridges, buildings, traffic, trees, ships, all effects, weather, sea waves, etc... The status of corcobado, airports with air traffic, etc. You can reuse some models like the ships, passenger planes, helicopters, etc. Like San Francisco, NY, Paris, it has to have a built in area and then the rest you get online as you move... Also, remember to use blender mcp to create any 3d model you need. (like bridges, statue of christ of corcobado, highway ramps, etc)
 L2. 2026-12-21 “yes” to anonymous public HTTPS downloads from OpenFreeMap, AWS, Sentinel-2, OurAirports and Rio municipal data portal. No credentials. Assumption: Rect2i(1553,2313,6,6), center (1556,2316), 9012 m tile width, 54 km square.
@@ -26,3 +26,4 @@ L8. T5 Rio playable locally, tests/rio_flight.gd failed with missing scene then 
 L9. 2026-12-21 “yes” to anonymous HTTPS at tiles.maps.eox.at, testing and integrating the CC BY 4.0 2016 mosaic. WMTS metadata confirmed the layer; /g/12/2316/1559.jpg and /g/14/9264/6236.jpg both returned 256×256 JPEGs.
 L10. T2 inline EOX RED: eight failed conditions, GREEN: rio_stream. Live isolated Godot source requests for both zooms decoded then Cache only returned the same JPEGs. T5 harness rio_flight and 36-runway Vulkan checks passed. T2/T5 joint regressions: 19 headless scripts incl paris_transitions and Python offline photo suite passed. Risk 3: regional city, chart, selector, imagery cache. T6 checks integrated working tree before work-unit closures.
 L11. T6 initially found terrain 7.84 m above the east bridge deck and up to 0.46 m above the Caju ramps. Added RED clearance test, cut relief along the actual exported curves with blended shoulders, rebaked and ran six Rio checks. Independent recheck: minimum lane clearance 0.625 m, S1–5 met within the documented approximations. Survey compiler, pack and its verification remain one unit to keep matching terrain data.
+L12. T2 4f941e0: 586 changed lines incl generated metadata, 1,505 cumulative. User selected “1” for review. Four lenses approved; six advisories, no correction required. Acknowledgement confirmed authority burned. T5 ready for local integration commit after T6.

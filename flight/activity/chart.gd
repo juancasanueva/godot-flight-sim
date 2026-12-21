@@ -5,6 +5,7 @@ const Bay := preload("res://scenery/bay.gd")
 const South := preload("res://scenery/airport/peninsula.jpg")
 const Runway := preload("res://flight/runway.gd")
 const NYC := preload("res://scenery/nyc/geo.gd")
+const Rio := preload("res://scenery/rio/geo.gd")
 const Paris := preload("res://scenery/paris/geo.gd")
 # SFO already has its own field, route IDs and scoring. Only the chart
 # combines it with the satellite airports; don't build a second SFO.
@@ -29,6 +30,7 @@ const OFFSETS := [Vector2(7,-36),Vector2(-20,-26),Vector2(4,-37),Vector2(-32,14)
 const FLY_BUTTON := -2
 var regional_city := false
 var paris := false
+var rio := false
 var bounds := Rect2()
 var sites := AIRPORTS
 var offsets := OFFSETS
@@ -58,6 +60,7 @@ func _ready() -> void:
 	if regional_city:
 		sites = get_parent().regional_fields
 		paris = get_parent().paris
+		rio = get_parent().rio
 		bounds = get_parent().flight_bounds
 		offsets = [Vector2(-45,30),Vector2(45,0),Vector2(-40,-20),Vector2(-20,-20),
 			Vector2(51,19),Vector2(4,-48),Vector2(44,0),Vector2(35,-7),
@@ -68,6 +71,11 @@ func _ready() -> void:
 				Vector2(0,0),Vector2(-10,-40),Vector2(21,8),Vector2(36,20),
 				Vector2(-35,0),Vector2(1,48),Vector2(-36,58),Vector2(12,-52),
 				Vector2(28,-44),Vector2(-28,-26),Vector2(19,63)]
+		if rio:
+			offsets = [Vector2(-20,-8),Vector2(12,-35),Vector2(4,36),Vector2(-25,-15),
+				Vector2(31,-29),Vector2(0,39),Vector2(-31,-22),Vector2(-14,38),
+				Vector2(45,5),Vector2(20,-29),Vector2(-40,31),Vector2(52,12),
+				Vector2(-17,-30),Vector2(-22,18),Vector2(-18,-31)]
 		mat.set_shader_parameter("bay",get_parent().bay.map_texture)
 		mat.set_shader_parameter("north_height",get_parent().bay.elevation)
 	surface.material = mat
@@ -196,7 +204,9 @@ func handle(event: InputEvent) -> void:
 						selected = game.CUSTOM
 						custom = Vector3(world.x,game.bay.height_at(world.x,world.y)+(650 if regional_city else 420),world.y)
 						var aim := Vector2(3100,900)
-						if regional_city:
+						if rio:
+							aim = Rio.project(-43.21049,-22.95191)
+						elif regional_city:
 							aim = Paris.project(2.29450,48.85826) if paris else NYC.project(-73.9857,40.7484)
 						heading = wrapf(rad_to_deg(atan2(aim.x-world.x,world.y-aim.y)),0,360)
 			elif selected == game.CUSTOM and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
@@ -257,9 +267,14 @@ func backdrop() -> void:
 			labels = {"VERSAILLES":Vector2(2.13,48.783), "NANTERRE":Vector2(2.15,48.92),
 				"SAINT-DENIS":Vector2(2.35,48.959), "CRÉTEIL":Vector2(2.46,48.767),
 				"VINCENNES":Vector2(2.48,48.843), "MASSY":Vector2(2.27,48.72)}
+		if rio:
+			labels = {"DUQUE DE CAXIAS":Vector2(-43.31,-22.766), "SÃO GONÇALO":Vector2(-43.047,-22.819),
+				"TIJUCA":Vector2(-43.277,-22.922), "NITERÓI":Vector2(-43.076,-22.896),
+				"BARRA":Vector2(-43.387,-23.058), "ATLANTIC OCEAN":Vector2(-43.171,-23.068)}
 		for title in labels:
 			var ll: Vector2 = labels[title]
-			var point := Paris.project(ll.x,ll.y) if paris else NYC.project(ll.x,ll.y)
+			var projection := Rio if rio else (Paris if paris else NYC)
+			var point: Vector2 = projection.project(ll.x,ll.y)
 			label(project(point), title, 15, WHITE, true, true)
 		_compass()
 		return
@@ -284,7 +299,10 @@ func _compass() -> void:
 	label(Vector2(937,135),"N",14,WHITE,true,true)
 	draw_line(Vector2(79,822),Vector2(79+5000/metres,822),WHITE,3)
 	label(Vector2(79,811),"5 km",15)
-	if regional_city:
+	if rio:
+		label(Vector2(510,835), "Contains modified Copernicus Sentinel data 2026    /    © OpenStreetMap contributors", 13, MUTED, true, true)
+		label(Vector2(510,855), "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016) • CC BY 4.0", 12, MUTED, false, true)
+	elif regional_city:
 		label(Vector2(540,842),("IGN" if paris else "USGS") + "    /    © OpenStreetMap contributors",13,MUTED,true)
 	else:
 		label(Vector2(410 if regional else 737,842),"USGS    /    USDA     •     AERIAL",13,MUTED,true)
@@ -378,7 +396,10 @@ func _draw() -> void:
 		draw_line(Vector2(40+12*i,68),Vector2(54+12*i,40),GOLD,7,true)
 	label(Vector2(103,67),"Flight map",34,WHITE,true)
 	var hint := "SELECT AN AIRPORT OR APPROACH" if regional else "SELECT A ROUTE OR CLICK THE MAP"
-	label(Vector2(320,64),("PARIS" if paris else ("NEW YORK" if regional_city else "SAN FRANCISCO BAY")) + "     /     " + hint,16,MUTED,true)
+	var city := "PARIS" if paris else ("NEW YORK" if regional_city else "SAN FRANCISCO BAY")
+	if rio:
+		city = "RIO DE JANEIRO"
+	label(Vector2(320,64),city + "     /     " + hint,16,MUTED,true)
 	draw_rect(SWITCH,Color("355468") if hover == PAGE_BUTTON else Color("203447"))
 	label(SWITCH.get_center()+Vector2(0,6),"Tab   /   Routes" if regional else "Tab   /   Airports",19,TEAL,true,true)
 	label(Vector2(1414,63),game.settings.hints("M   /   ESC    Close"),17,TEAL,true)

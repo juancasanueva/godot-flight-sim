@@ -26,7 +26,7 @@ zone. From a distance, individual tracks blend into a broader rubber stain.
 Taxiways and aprons skip this pass.
 
 With a display, run `godot --path . -s tests/runway_wear.gd` to check both
-ends of all 31 runways in the Bay Area, New York and Paris.
+ends of all 36 runways in the Bay Area, New York, Paris and Rio de Janeiro.
 
 ## Rebuild the airport models
 

@@ -4,6 +4,7 @@ extends SceneTree
 const Field := preload("res://scenery/airport/field.gd")
 const NYC := preload("res://scenery/nyc/airports/sites.gd")
 const Paris := preload("res://scenery/paris/airports/sites.gd")
+const Rio := preload("res://scenery/rio/airports/sites.gd")
 var failed := false
 
 
@@ -31,7 +32,7 @@ func _test() -> void:
 	view.add_child(strip)
 	strip.add_child(camera)
 	var count := 0
-	for sites in [[], NYC.fields(), Paris.fields()]:
+	for sites in [[], NYC.fields(), Paris.fields(), Rio.fields()]:
 		var field := Field.new()
 		if not sites.is_empty():
 			field.use_airports(sites)
@@ -55,8 +56,8 @@ func _test() -> void:
 				var frame := view.get_texture().get_image()
 				_check_treads(frame, strip.mesh.size.x, count, end)
 		field.free()
-	if count != 31:
-		push_error("Expected 31 runways, found %d" % count)
+	if count != 36:
+		push_error("Expected 36 runways, found %d" % count)
 		failed = true
 	view.free()
 	print("Runway wear: ", count, " runways, ", "FAILED" if failed else "OK")

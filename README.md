@@ -1,6 +1,6 @@
 # Bay Flight
 
-An offline-first San Francisco, New York and Paris flight simulator built with Godot 4.8 Forward+.
+An offline-first San Francisco, New York, Paris and Rio de Janeiro flight simulator built with Godot 4.8 Forward+.
 Choose a city on the globe to open the live flight screen.
 
 ![Golden Gate at sunrise](docs/headlands.png)
@@ -52,7 +52,7 @@ landmarks](models/nyc/README.md) ship with the game. Buildings and traffic are r
 photogrammetry or live traffic. **F2 → NYC only** keeps flight offline.
 Choose **Cache only** to reuse saved surroundings or **Online** to load
 new scenery beyond the bundled area as you fly. This setting is shared by
-all three cities, but sightseeing records are separate.
+all four cities, but sightseeing records are separate.
 
 ## Paris
 
@@ -72,6 +72,21 @@ wakes and reflections. Try night or stormy weather from the same route.
 Scenery is reconstructed for flight, not a street-level replica: roofs and
 façades are procedural, the river and runways are graded, airport taxiways
 are approximate and traffic is simulated.
+
+## Rio de Janeiro
+
+Choose **Rio de Janeiro → Continue** to fly past Christ the Redeemer on
+Corcovado. Press **M** for Sugarloaf, the Rio–Niterói Bridge and Copacabana,
+or follow the Atlantic coast and Guanabara Bay tours. **M → Tab** offers
+departures and approaches at [Galeão, Santos Dumont and Jacarepaguá](scenery/rio/airports/README.md).
+**6 / 7** start on the runway or on final at Galeão. **0** adds rain at dusk.
+
+**F2 → Rio only** uses a [54 km square survey](scenery/rio/terrain/README.md)
+with 2026 Sentinel-2 imagery. The [Blender landmarks](models/rio/README.md)
+include moving cable cars, bridge traffic and two elevated ramps. Watch for
+freighters under the main span and ferries in the bay. Building coverage
+varies by district. Online, the surrounding 2016 satellite imagery may differ
+in color and show older development.
 
 ## San Francisco missions
 
@@ -268,14 +283,14 @@ and loads nearby elevation, aerial photographs, roads and textured buildings as
 you fly. Trees fill wooded areas and parks. Cars move along roads, and at dusk
 streetlights and vehicle lights come on. Rain adds reflections to the pavement.
 No account is needed. Online sends tile coordinates to AWS, OpenFreeMap and
-the local imagery provider (IGN in Paris, USGS in the US) and saves up
+the local imagery provider (EOxCloudless in Rio, IGN in Paris, USGS in the US) and saves up
 to 256 MiB in `user://world-v1`. The selection persists between launches.
 
 **Cache only** reuses downloaded scenery, including the data for trees, lights
 and traffic, without contacting any service.
 If terrain is missing, flight waits rather than letting you fly through a
 mountain. Switch to Online to fetch it, or press **R** to restart the route.
-The default is offline: **Bay only**, **NYC only** or **Paris only**.
+The default is offline: **Bay only**, **NYC only**, **Paris only** or **Rio only**.
 
 Outside each bundled region, ground uses procedural colors until imagery arrives or if
 it is unavailable. Buildings and roads are visual only, and the flight chart
@@ -561,6 +576,7 @@ hills and Pacific.
 
 ## Verification
 
+Run `godot --headless --path . -s tests/rio_flight.gd` for the Rio flight and harbor checks.
 Run `godot --headless --path . -s tests/paris_flight.gd` to exercise city selection,
 charted routes, Seine navigation, airport traffic, landings and return to the globe.
 The Paris terrain and model guides above cover survey and asset verification.

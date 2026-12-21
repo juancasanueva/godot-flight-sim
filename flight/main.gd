@@ -30,6 +30,7 @@ const REGIONAL := CUSTOM + 1
 const HOURS := [7.0, 12.0, 17.5, 23.0]
 var nyc := false
 var paris := false
+var rio := false
 var regional_city: bool:
 	get: return landmarks != null
 var starts := STARTS

@@ -21,7 +21,7 @@ func press(key: Key) -> void:
 	root.push_input(event)
 
 func run() -> void:
-	for choice in [2, 1, 2, 0, 2]:
+	for choice in [2, 3, 1, 2, 0, 3, 2]:
 		change_scene_to_file(PICKER)
 		await scene_changed
 		await process_frame
@@ -32,6 +32,7 @@ func run() -> void:
 		await scene_changed
 		var game = current_scene
 		check(game.paris == (choice == 2) and game.nyc == (choice == 1), "Stale city")
+		check(game.rio == (choice == 3), "Stale Rio destination")
 		check(not game.bay.stream, "Initial offline flight")
 		await process_frame
 		if choice == 2:
@@ -42,6 +43,7 @@ func run() -> void:
 			check(game.bridge.visible == (choice == 0), "Stale landmarks")
 		game.bay.set_world_mode(1)
 		check(game.bay.stream.source.french_ortho == (choice == 2), "Wrong imagery provider")
+		check(game.bay.stream.source.sentinel_2016 == (choice == 3), "EOX only in Rio")
 		game.start(1, game.FLYING)
 		await process_frame
 		game.bay.set_world_mode(2)

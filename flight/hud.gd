@@ -172,6 +172,8 @@ func _draw() -> void:
 	var contact := "Water impact" if game.state == game.CRASH and game.impact.water else "Ground contact"
 	var titles := [game.start_name(game.route),"","Flight paused",contact,"Flight area limit"]
 	var city := "PARIS" if game.paris else ("NEW YORK" if game.nyc else "SAN FRANCISCO")
+	if game.rio:
+		city = "RIO DE JANEIRO"
 	var location := city + "    /    " + ("CUSTOM" if game.route == game.CUSTOM else "%02d   —   %02d" % [game.route+1,game.CUSTOM])
 	if game.route >= game.REGIONAL:
 		location = game.start_name(game.route).to_upper()
