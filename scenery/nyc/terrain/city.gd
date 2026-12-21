@@ -27,6 +27,7 @@ var _radius := 0.0
 var _task := -1
 var _job: Block
 var _night := 0.0
+var _relief_margin := 250.0
 
 
 func _init(geo: GDScript = Geo, pack := "res://scenery/nyc/terrain/",
@@ -67,7 +68,7 @@ func _ready() -> void:
 			patch.mesh = mesh
 			var center: Vector2 = _bounds.position + (Vector2(x,y) + Vector2.ONE * 0.5) * _geo.WIDTH
 			patch.position = Vector3(center.x, 0, center.y)
-			patch.extra_cull_margin = 250.0
+			patch.extra_cull_margin = _relief_margin
 			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(patch)
 
@@ -201,7 +202,7 @@ func _cell_detail(cell: Vector2i) -> void:
 func contact(p: Vector3) -> bool:
 	var offset := Vector2(p.x, p.z) - _bounds.position
 	var cell := Vector2i((offset / _side).floor())
-	if p.y > 650.0 or not _survey.has(cell):
+	if p.y > maxf(650.0, _relief_margin) or not _survey.has(cell):
 		return false
 	var start := Vector2(cell) * _side
 	return Block.contact(_survey[cell], offset - start, p.y, _bounds.position + start, _heights)

@@ -68,7 +68,8 @@ The optional streamer leaves all 35 bundled zoom-12 tiles intact. It requests
 at zoom 12 and [OpenFreeMap](https://openfreemap.org/) vector tiles at zoom 14.
 © [OpenMapTiles](https://openmaptiles.org/), data from
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL).
-Ground photos come from [USGS The National Map, USGSImageryOnly](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
+Ground photos come from [EOxCloudless in Rio](rio/terrain/README.md),
+[IGN in Paris](paris/terrain/README.md) or, in the US, [USGS The National Map, USGSImageryOnly](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer)
 at zoom 12 with zoom-14 detail near the aircraft and camera. Imagery coverage
 and survey dates vary. Online mode shares nearby tile
 coordinates with these services, including those near a detached camera.

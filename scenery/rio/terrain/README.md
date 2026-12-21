@@ -1,0 +1,60 @@
+# Rio de Janeiro offline survey
+
+The [playable grid](../geo.gd) covers a 54.07 km square at the local scale.
+All 576 districts ship with the game. Beyond the grid, Cache and Online
+stitch terrain, streets, buildings and mapped vegetation to the same edge
+samples. Online requests base and detail tiles from the 2016 EOxCloudless
+satellite mosaic; Cache only reuses saved tiles. Scenery dates and colors
+can change across the boundary. Missing tiles use procedural ground colors. No network access is needed for the built-in region.
+
+## Survey and limits
+
+- **Contains modified Copernicus Sentinel data 2026.**
+  [Sentinel-2B](https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_23KPQ_20260904_0_L2A),
+  4 September, true color at 10 m, [Copernicus terms](https://cds.climate.copernicus.eu/licences/ec-sentinel).
+  One granule in UTM 23S covers the whole rectangle. The bake reprojects
+  it to a 6144² Mercator mosaic and makes a 1536² chart. Unlike Paris and
+  New York there is no finer photographic inset.
+- Online: [EOxCloudless](https://cloudless.eox.at) by EOX IT Services GmbH
+  (Contains modified Copernicus Sentinel data 2016), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  The game samples [WMTS](https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml)
+  layer `s2cloudless_3857` at zooms 12 and 14, with terrain shading and atmospheric effects.
+  These JPEGs are not part of the shipped survey.
+- [Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/),
+  Terrarium z12 x1553–1558 y2313–2318. See the [USGS and NOAA credits](../../README.md#data-and-processing).
+  Each sample spans about 35 m. The bake cuts mapped water to −4 m, raises
+  dry land to at least 2.5 m, grades airport approaches and restores the
+  narrow summits erased by averaging across steep slopes. Gameplay targets
+  are 710 m for [Corcovado](https://tremdocorcovado.rio/institucional/historia)
+  and approximately 390 m at the Sugarloaf cable station.
+- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+  via [OpenFreeMap](https://openfreemap.org/), planet 20261214_190122_pt,
+  z14 x6212–6235 y9252–9275. The derived databases in this directory are
+  available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+Accessed 2026-12-21. Tile ranges are inclusive. The [shared compiler](../../nyc/terrain/README.md)
+retains 178,863 building parts and 106,154 road paths, not unique structures
+or streets. Mapped coverage varies outside Centro and the beachfront.
+Buildings at least 40 m tall form the persistent skyline in 76 districts.
+Traffic follows sampled road paths, not individual lanes. Trees combine
+land cover and satellite color, excluding airport and landmark footprints.
+
+## Rebuild
+
+Run from the project root with Godot 4.8, Bash, curl, Python 3, sha256sum
+and the libvips CLI. Allow roughly 1 GB of scratch space. A fresh download
+uses the current OpenFreeMap planet; keep the scratch directory to retry.
+Import the Blender kit before baking. The terrain is cut below the exported
+bridge and ramp lanes. Rebuild after changing deck paths, landmark reserves
+or airfield footprints.
+
+```sh
+tiles=$(mktemp -d)
+bash scenery/rio/terrain/download.sh "$tiles"
+godot --headless --path . -s scenery/rio/terrain/photos.gd -- "$tiles"
+godot --headless --path . -s scenery/rio/terrain/bake.gd -- "$tiles"
+godot --headless --path . --import
+godot --headless --path . -s tests/rio_terrain.gd
+godot --headless --path . -s tests/rio_stream.gd
+godot --headless --path . -s tests/rio_deck_clearance.gd
+```

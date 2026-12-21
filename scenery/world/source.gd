@@ -7,6 +7,7 @@ const Cache := preload("res://scenery/world/cache.gd")
 const PLANET := "https://tiles.openfreemap.org/planet"
 const TERRARIUM := "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/%d/%d.png"
 const IMAGERY := "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/%d/%d/%d"
+const EOX := "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/%d/%d/%d.jpg"
 const IGN := "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" + \
 	"&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg" + \
 	"&TILEMATRIX=%d&TILECOL=%d&TILEROW=%d"
@@ -21,6 +22,7 @@ const MAX_COOLDOWNS := 2 * (9 * 9 + 15 * 15) * 2
 
 var online := false
 var french_ortho := false
+var sentinel_2016 := false
 var _cache := Cache.new()
 var _active := {}
 var _retry_at := {}
@@ -59,13 +61,19 @@ func request_tile(key: Vector3i) -> bool:
 
 
 # The same coordinate can be requested by different imagery providers.
-# Share elevation and vector tiles but never reuse a USGS photo as IGN.
+# Keep the existing USGS and IGN addresses; only EOX gets a new offset.
 func _cache_key(key: Vector3i) -> Vector3i:
-	return key + PHOTO if french_ortho and key.z >= PHOTO.z else key
+	if key.z < PHOTO.z:
+		return key
+	if sentinel_2016:
+		return key + PHOTO * 2
+	return key + PHOTO if french_ortho else key
 
 
 func _tile_url(key: Vector3i) -> String:
 	if key.z >= PHOTO.z:
+		if sentinel_2016:
+			return EOX % [key.z - PHOTO.z, key.y, key.x]
 		if french_ortho:
 			return IGN % [key.z - PHOTO.z, key.x, key.y]
 		return IMAGERY % [key.z - PHOTO.z, key.y, key.x]
