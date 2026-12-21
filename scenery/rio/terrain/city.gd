@@ -20,7 +20,11 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
-	_repair_channel_bank(_heights.image)
+	# Low waterfront roads in the survey rise to 226 m opposite Galeão
+	# and 99 m around Lagoa Rodrigo de Freitas. The lagoon has steeper
+	# inland slopes. Do not apply either grade to Rio's coastal cliffs.
+	_grade_bank(_heights.image, Rect2i(758, 523, 8, 12), 3)
+	_grade_bank(_heights.image, Rect2i(838, 908, 45, 39), 8)
 	# Don't change the cached survey when leaving and re-entering Rio.
 	_survey = _survey.duplicate()
 	var patches: Dictionary = load(_pack + "groves.res").get_meta("patches")
@@ -42,12 +46,11 @@ func _ready() -> void:
 	_approaches = Highways.bridge_grades(_survey, _side)
 
 
-# The 35 m survey has two isolated 166–226 m spikes on the mainland
-# opposite the cargo apron. Limit the bank to 4 m at the water's edge,
-# allowing another 3 m per cell inland. Keep the water and road channels.
-func _repair_channel_bank(image: Image) -> void:
-	for y in range(523, 535):
-		for x in range(758, 766):
+# Grade only the first three dry samples from the water mask. Heights
+# occupy RG in sixteenths of a metre; leave grading and lighting intact.
+func _grade_bank(image: Image, area: Rect2i, rise_per_cell: int) -> void:
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
 			var c := image.get_pixel(x, y)
 			var code := c.r8 * 256 + c.g8
 			if code <= (16 + 4) * 16:
@@ -57,7 +60,9 @@ func _repair_channel_bank(image: Image) -> void:
 				for i in range(-3, 4):
 					if image.get_pixel(x + i, y + j).r8 == 0:
 						distance = mini(distance, maxi(absi(i), absi(j)))
-			var ceiling := (16 + 4 + 3 * (distance - 1)) * 16
+			if distance > 3:
+				continue
+			var ceiling := (16 + 4 + rise_per_cell * (distance - 1)) * 16
 			if code > ceiling:
 				image.set_pixel(x, y, Color8(ceiling >> 8, ceiling & 255, c.b8, c.a8))
 
