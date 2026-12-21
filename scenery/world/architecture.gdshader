@@ -9,6 +9,9 @@ uniform float hour = 12.0;
 uniform float wetness = 0.0;
 uniform bool avenues = false;
 uniform bool paris = false;
+uniform bool cape = false;
+// Painted terraces of the Bo-Kaap: centre east, centre south, radius.
+uniform vec3 painted = vec3(0.0, 0.0, 1.0);
 
 // UV is in local metres. UV2 is constant across the whole footprint:
 // signed finish (pitched / flat or zero for streets), then exposed height.
@@ -16,6 +19,7 @@ varying flat vec2 building;
 varying flat float horizontal;
 varying flat float side;
 varying flat float radius;
+varying flat float terrace;
 
 void vertex() {
 	if (avenues && UV2.x != 0.0) {
@@ -34,6 +38,11 @@ void vertex() {
 	}
 	building = UV2;
 	horizontal = NORMAL.y;
+	terrace = 0.0;
+	if (cape && UV2.x != 0.0) {
+		vec2 place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz - painted.xy;
+		terrace = 1.0 - smoothstep(0.75, 1.0, length(place) / painted.z);
+	}
 	side = dot(NORMAL.xz, vec2(17.0, 29.0));
 	// Drape cuts can introduce interior vertices, not just the two shoulders.
 	radius = UV2.x == 0.0 && UV2.y > 0.0 ? UV2.y : abs(UV.x);
@@ -95,6 +104,47 @@ vec3 flat_roof(vec2 p, float seed, float pixel) {
 	float curb = smoothstep(0.75, 0.92, rim);
 	vec3 glass = mix(vec3(0.073, 0.114, 0.145), vec3(0.59, 0.57, 0.52), curb);
 	return mix(base, glass, opening * rooflight);
+}
+
+// Clay tile, brown concrete tile, corrugated iron and weathered asbestos.
+vec3 cape_roof(vec2 p, float seed, float pixel) {
+	float kind = fract(seed * 61.0);
+	float tone = fract(seed * 397.0);
+	vec3 base = mix(vec3(0.235, 0.085, 0.048), vec3(0.30, 0.135, 0.078), tone);
+	float iron = 0.0;
+	if (kind > 0.42) { base = mix(vec3(0.115, 0.082, 0.066), vec3(0.185, 0.15, 0.125), tone); }
+	if (kind > 0.60) {
+		base = mix(vec3(0.17, 0.175, 0.18), vec3(0.31, 0.31, 0.30), tone);
+		base = mix(base, vec3(0.21, 0.115, 0.07), smoothstep(0.05, 0.3, mottling(p / 2.7 + seed * 91.0)) * 0.6);
+		iron = 1.0;
+	}
+	if (kind > 0.92) { base = mix(vec3(0.07, 0.13, 0.095), vec3(0.09, 0.12, 0.17), step(0.5, tone)); }
+	vec2 courses = p / mix(vec2(0.30, 0.37), vec2(0.42, 3.0), iron);
+	float close = 1.0 - smoothstep(0.06, 0.34, pixel);
+	float lip = smoothstep(0.38, 0.5, abs(fract(courses.y) - 0.5));
+	float tile = sample_cell(floor(courses) + seed * 63.0) - 0.5;
+	base *= 1.0 + close * (0.17 * cos(courses.x * 6.283) - 0.24 * lip + 0.2 * tile * (1.0 - iron));
+	float ridge = 1.0 - smoothstep(0.08, 0.18 + pixel, abs(p.y));
+	return base * (1.0 + 0.25 * ridge * (1.0 - smoothstep(0.2, 1.1, pixel)));
+}
+
+// Limewash, plaster and facebrick; bright colours on the Bo-Kaap terraces.
+vec3 cape_wall(float seed, float height, float bright) {
+	float kind = fract(seed * 61.0 + 0.37);
+	float tone = fract(seed * 397.0);
+	vec3 wall = mix(vec3(0.40, 0.385, 0.35), vec3(0.47, 0.455, 0.42), tone);
+	if (kind > 0.38) { wall = mix(vec3(0.42, 0.345, 0.235), vec3(0.37, 0.30, 0.225), tone); }
+	if (kind > 0.62) { wall = mix(vec3(0.225, 0.115, 0.078), vec3(0.275, 0.165, 0.11), tone); }
+	if (kind > 0.80) { wall = mix(vec3(0.27, 0.275, 0.27), vec3(0.36, 0.35, 0.33), tone); }
+	if (kind > 0.93) { wall = mix(vec3(0.23, 0.32, 0.36), vec3(0.42, 0.27, 0.21), step(0.5, tone)); }
+	if (height < 15.0 && fract(seed * 151.0) < bright) {
+		const vec3 PAINTS[8] = {
+			vec3(0.52, 0.13, 0.25), vec3(0.56, 0.38, 0.055), vec3(0.11, 0.36, 0.40), vec3(0.50, 0.17, 0.05),
+			vec3(0.26, 0.41, 0.09), vec3(0.09, 0.20, 0.42), vec3(0.54, 0.30, 0.32), vec3(0.42, 0.075, 0.055)
+		};
+		wall = PAINTS[int(fract(seed * 733.0) * 7.99)];
+	}
+	return wall;
 }
 
 // Standing seams run down the zinc sheets. Match the top storey to
@@ -165,7 +215,7 @@ void fragment() {
 			finish = zinc(UV, seed, pixel);
 			ROUGHNESS = 0.56;
 		} else if (building.x > 0.0) {
-			finish = shingles(UV, seed, pixel);
+			finish = cape ? cape_roof(UV, seed, pixel) : shingles(UV, seed, pixel);
 			// Tilt the lighting on either side of the ridge. Recover the roof's
 			// across-slope direction in view space, not relative to the camera.
 			vec2 dx = dFdx(UV);
@@ -177,6 +227,7 @@ void fragment() {
 			NORMAL = normalize(NORMAL + 0.42 * slope * orientation * across);
 		} else {
 			finish = flat_roof(UV, seed, pixel);
+			if (cape) { finish = mix(finish, vec3(dot(finish, vec3(0.33))), 0.4) * 0.68; }
 			ROUGHNESS = mix(0.83, 0.54, step(0.36, seed) - step(0.64, seed));
 		}
 		float stains = mottling(UV / 5.3 + seed * 35.0);
@@ -184,7 +235,7 @@ void fragment() {
 	} else {
 		float height = building.y;
 		float office = stone ? 0.0 : smoothstep(17.0, 46.0, height);
-		float curtain = smoothstep(0.32, 0.79, seed) * office;
+		float curtain = smoothstep(cape ? 0.66 : 0.32, cape ? 0.94 : 0.79, seed) * office;
 		float floors = max(1.0, round(height / mix(3.1, 3.8, office)));
 		vec2 pitch = vec2(mix(3.4, 2.3, office), height / floors);
 		if (stone) { pitch.x = 2.85; }
@@ -206,6 +257,7 @@ void fragment() {
 		float tint = sample_cell(vec2(seed, 0.67));
 		vec3 paint = mix(vec3(0.32, 0.24, 0.19), COLOR.rgb * 1.13, tint);
 		paint = mix(paint, vec3(0.31, 0.34, 0.36), smoothstep(0.61, 0.86, seed));
+		if (cape) { paint = cape_wall(seed, height, terrace); }
 		if (stone) {
 			paint = mix(vec3(0.38, 0.31, 0.24), vec3(0.67, 0.60, 0.49), tint);
 			if (attic) { paint = zinc(UV, seed, pixel); }

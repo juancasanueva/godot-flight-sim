@@ -19,6 +19,9 @@ func _init() -> void:
 func _ready() -> void:
 	super()
 	ground.shader = preload("res://scenery/cape/terrain/ground.gdshader")
+	facades.set_shader_parameter("cape", true)
+	var terraces := Cape.project(18.4140, -33.9205)
+	facades.set_shader_parameter("painted", Vector3(terraces.x, terraces.y, 290.0))
 	if not fields.is_empty() and fields[0].code == "FACT":
 		# Airport grading replaces affected records; never change the cached pack.
 		_survey = _survey.duplicate()

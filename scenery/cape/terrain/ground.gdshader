@@ -122,6 +122,13 @@ void fragment() {
 	float tide = (1.0 - smoothstep(0.3, 2.4, altitude + 2.0 * grit)) * (1.0 - sandy);
 	land = mix(land, vec3(0.17, 0.15, 0.125) * (1.0 + mid.b), tide * 0.8);
 
+	// Pavement, yards and distant roofs. The satellite blends whole suburbs
+	// into pale pink sand; break it into grey-brown plots of house size.
+	float urban = (1.0 - wild) * (1.0 - 0.8 * grass) * (1.0 - crag) * (1.0 - sandy) * (1.0 - tide);
+	float tone = dot(land, vec3(0.3, 0.59, 0.11));
+	land = mix(land, tone * vec3(0.98, 0.95, 0.88) * 0.66, urban * 0.7);
+	land *= 1.0 + urban * (0.75 * fine.r + 0.5 * mid.r + 0.3 * close.g);
+
 	land = mix(land, vec3(0.205, 0.192, 0.093), 0.92 * survey.x);
 	float wet = wetness * streets;
 	float natural = max(max(grass, wild), max(crag, sandy * 0.3));

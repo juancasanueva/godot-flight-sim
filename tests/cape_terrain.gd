@@ -36,11 +36,44 @@ func _run() -> void:
 	var terminal: Vector2 = city.fields[0].chart_origin + Vector2(-655, -524)
 	check(city.contact(Vector3(terminal.x, 20, terminal.y)), "FACT terminal collision")
 	check(not city.contact(Vector3(terminal.x, 60, terminal.y)), "Clear above the terminal")
+	_check_suburbs(city)
+	check(city.facades.get_shader_parameter("cape"), "Cape finishes on every facade")
 	_check_roots(city)
 	await _downtown(city)
 	await _boundary(city)
 	city.free()
 	quit(int(failed))
+
+
+# Streets without mapped buildings are lined with houses at bake time.
+# Keep the carriageways open and stay within a proven district size.
+func _check_suburbs(city: City) -> void:
+	for site in [["Mitchells Plain", 18.615, -34.045], ["Gugulethu", 18.57, -33.985]]:
+		var place: Vector2 = Geo.project(site[1], site[2]) - Geo.BOUNDS.position
+		var records: Array = city._survey[Vector2i(place / (Geo.WIDTH / 4))]
+		var shapes: PackedVector3Array = records[0]
+		var centers := {}
+		var houses := 0
+		var i := 0
+		while i < shapes.size():
+			var corners := int(shapes[i].x)
+			var center := Vector2.ZERO
+			for j in range(i + 1, i + corners + 1):
+				center += Vector2(shapes[j].x, shapes[j].y) / corners
+			centers[Vector2i(center)] = true
+			houses += 1
+			i += corners + 1
+		check(houses > 2500 and houses < 8500, "%s has houses: %d" % [site[0], houses])
+		var roads: PackedVector2Array = records[1]
+		var blocked := 0
+		i = 0
+		while i < roads.size():
+			var end := i + int(roads[i].x)
+			for j in range(i + 1, end + 1):
+				if absf(roads[i].y) >= 3.0 and centers.has(Vector2i(roads[j])):
+					blocked += 1
+			i = end + 1
+		check(blocked == 0, "%s streets stay clear: %d" % [site[0], blocked])
 
 
 func _check_roots(city: City) -> void:

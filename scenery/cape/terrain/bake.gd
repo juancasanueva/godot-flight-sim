@@ -8,13 +8,191 @@ const STEP := Cape.WIDTH / 256.0
 
 
 class CapeSurvey extends Survey:
+	const PITCH := 3.0
+	# Match the densest fully mapped district, in Khayelitsha.
+	const HOUSES := 7600
+	const HOMES := ["minor", "residential", "living_street", "tertiary"]
+	const OPEN := ["wood", "grass", "wetland", "sand", "rock", "farmland"]
+	var _homes: Array[PackedVector2Array] = []
+	var _streets := []
+	var _taken := PackedByteArray()
+	var _wide: int
+
 	# Leave mountain reservoirs at their surveyed height in the photograph.
 	# Excavating an upland lake to match the ocean creates a 750 m pit.
 	func _collect(kind: int, path: PackedVector2Array, props: Dictionary) -> void:
 		if props.layer == "water" and props.get("class") not in ["ocean", "dock"]:
 			cover.record(kind, path, props)
+			_claim(path, 1)
 			return
+		var label: String = props.get("class", "")
+		match props.layer:
+			"landuse":
+				if label == "residential":
+					_homes.append(path)
+				elif label not in ["suburb", "neighbourhood", "quarter"]:
+					_claim(path, 1)
+			"park", "water", "aeroway", "building":
+				if kind == MVT.POLYGON:
+					_claim(path, 1)
+			"landcover":
+				if label in OPEN:
+					_claim(path, 1)
+			"transportation":
+				if kind == MVT.LINE and props.get("brunnel") != "tunnel":
+					var width: float = MVT.WIDTH.get(label, 4)
+					_pave(_taken, path, 1.8 if label == "path" else width * 0.5 + 1.5)
+					if label in HOMES and props.get("brunnel") != "bridge":
+						_streets.append([path, width * 0.5])
 		super(kind, path, props)
+
+
+	func compile(index: Vector2i, dir: String, zones: Array) -> bool:
+		_wide = ceili(_side / PITCH)
+		_taken.resize(_wide * _wide)
+		if not super(index, dir, zones):
+			return false
+		_settle()
+		records[0] = buildings
+		records[2] = cover._mask
+		records[5] = _collision_index()
+		return true
+
+
+	# OpenStreetMap has the streets and residential areas of the Cape Flats,
+	# but few of the houses. Line those streets with plots wherever nothing
+	# else is mapped. The plots are plausible, not surveyed.
+	func _settle() -> void:
+		var zone := PackedByteArray()
+		zone.resize(_taken.size())
+		for path in _homes:
+			_scan(zone, path, 1 if not Geometry2D.is_polygon_clockwise(path) else 0)
+		_neighbourhoods(zone)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(tile.cell)
+		var middle := (tile.origin + Vector2.ONE * _side * 0.5)
+		# Small plots on the Flats, gardens below the mountain and inland.
+		var flats: Vector2 = Cape.project(18.492, -33.925)
+		var dense := middle.x > flats.x and middle.y > flats.y
+		cover._visits = 300000
+		cover._edges = 24000000
+		var built := 0
+		for street in _streets:
+			var path: PackedVector2Array = street[0]
+			for side: float in [-1.0, 1.0]:
+				var along := rng.randf_range(4.0, 12.0)
+				for i in range(1, path.size()):
+					var span := path[i - 1].distance_to(path[i])
+					var axis := path[i - 1].direction_to(path[i])
+					while along < span and built < HOUSES and count < 8400:
+						var front := rng.randf_range(7.0, 10.5) if dense else rng.randf_range(12.0, 19.0)
+						var depth := rng.randf_range(7.5, 11.0) if dense else rng.randf_range(9.0, 14.0)
+						var yard := rng.randf_range(3.0, 4.5) if dense else rng.randf_range(6.0, 10.0)
+						var out: Vector2 = axis.orthogonal() * side
+						var center: Vector2 = path[i - 1] + axis * along + out * (street[1] + yard + depth * 0.5)
+						if _plot(center, axis * front * 0.5, out * depth * 0.5, zone, rng):
+							built += 1
+							along += front + (rng.randf_range(2.5, 5.0) if dense else rng.randf_range(6.0, 12.0))
+						else:
+							along += 4.0
+					along -= span
+		# Garden trees between the houses, from the canopy's own candidates.
+		for index in cover._mask.size():
+			var p := cover._point(index)
+			if cover._mask[index] == Cover.NONE and zone[_cell(p)] == 1 and _taken[_cell(p)] == 0 \
+					and hash(index * 31) % 100 < (14 if dense else 55):
+				cover._mask[index] = Cover.PARK
+
+
+	func _plot(center: Vector2, half: Vector2, deep: Vector2, zone: PackedByteArray, rng: RandomNumberGenerator) -> bool:
+		if not Rect2(Vector2.ZERO, Vector2.ONE * _side).grow(-12.0).has_point(center):
+			return false
+		for u: float in [-1.0, -0.33, 0.33, 1.0]:
+			for v: float in [-1.0, -0.33, 0.33, 1.0]:
+				var index := _cell(center + half * u + deep * v)
+				if zone[index] != 1 or _taken[index] != 0:
+					return false
+		var ring := PackedVector2Array()
+		# An eighth of a metre keeps the pack compressible.
+		for corner: Vector2 in [-half - deep, half - deep, half + deep, deep - half]:
+			ring.append(((center + corner) * 8.0).round() / 8.0)
+		if Geometry2D.is_polygon_clockwise(ring):
+			ring.reverse()
+		var before := count
+		var two := rng.randf() < 0.16
+		_footprint(ring, {"render_height": snappedf(rng.randf_range(5.6, 6.8) if two else rng.randf_range(3.2, 4.3), 0.25)})
+		if count == before:
+			return false
+		_claim(ring, 1)
+		cover.record(MVT.POLYGON, ring, {"layer": "building"})
+		return true
+
+
+	func _cell(p: Vector2) -> int:
+		var c := Vector2i(p / PITCH).clamp(Vector2i.ZERO, Vector2i.ONE * (_wide - 1))
+		return c.y * _wide + c.x
+
+
+	func _claim(path: PackedVector2Array, value: int) -> void:
+		_scan(_taken, path, value)
+		# Narrow shapes can fall between the rows.
+		for p in path:
+			if Rect2(0, 0, _side, _side).has_point(p):
+				_taken[_cell(p)] = value
+
+
+	# Many suburbs have streets but no residential outline. A dense grid of
+	# minor roads is one; a lone farm road or an estate road isn't.
+	func _neighbourhoods(zone: PackedByteArray) -> void:
+		const BLOCK := 8
+		var lengths := PackedFloat32Array()
+		lengths.resize(BLOCK * BLOCK)
+		for street in _streets:
+			var path: PackedVector2Array = street[0]
+			for i in range(1, path.size()):
+				var c := Vector2i((path[i - 1] + path[i]) * 0.5 / _side * BLOCK)
+				if Rect2i(0, 0, BLOCK, BLOCK).has_point(c):
+					lengths[c.y * BLOCK + c.x] += path[i - 1].distance_to(path[i])
+		for street in _streets:
+			var path: PackedVector2Array = street[0]
+			for i in range(1, path.size()):
+				var c := Vector2i((path[i - 1] + path[i]) * 0.5 / _side * BLOCK).clamp(Vector2i.ZERO, Vector2i.ONE * (BLOCK - 1))
+				if lengths[c.y * BLOCK + c.x] > 520.0:
+					_pave(zone, path.slice(i - 1, i + 1), 34.0)
+
+
+	func _pave(target: PackedByteArray, path: PackedVector2Array, radius: float) -> void:
+		var reach := ceili(radius / PITCH)
+		for i in range(1, path.size()):
+			var n := maxi(1, ceili(path[i - 1].distance_to(path[i]) / maxf(PITCH, radius * 0.4)))
+			for j in n + 1:
+				var p := path[i - 1].lerp(path[i], float(j) / n)
+				var c := Vector2i((p / PITCH).floor())
+				for y in range(maxi(0, c.y - reach), mini(_wide, c.y + reach + 1)):
+					for x in range(maxi(0, c.x - reach), mini(_wide, c.x + reach + 1)):
+						if ((Vector2(x, y) + Vector2.ONE * 0.5) * PITCH).distance_to(p) <= radius:
+							target[y * _wide + x] = 1
+
+
+	func _scan(target: PackedByteArray, path: PackedVector2Array, value: int) -> void:
+		var top := INF
+		var low := -INF
+		for p in path:
+			top = minf(top, p.y)
+			low = maxf(low, p.y)
+		for y in range(maxi(0, floori(top / PITCH)), mini(_wide, ceili(low / PITCH) + 1)):
+			var row := (y + 0.5) * PITCH
+			var crossings := PackedFloat32Array()
+			for i in path.size():
+				var a := path[i - 1]
+				var b := path[i]
+				if (a.y > row) != (b.y > row):
+					crossings.append(lerpf(a.x, b.x, inverse_lerp(a.y, b.y, row)) / PITCH)
+			crossings.sort()
+			for i in range(0, crossings.size() - 1, 2):
+				for x in range(maxi(0, roundi(crossings[i])), mini(_wide, roundi(crossings[i + 1]))):
+					target[y * _wide + x] = value
+
 
 	func _footprint(path: PackedVector2Array, props: Dictionary) -> void:
 		# The Flats include a 2672 m warehouse. Use a normal low-rise
