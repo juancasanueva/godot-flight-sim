@@ -18,6 +18,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
+	ground.shader = preload("res://scenery/cape/terrain/ground.gdshader")
 	if not fields.is_empty() and fields[0].code == "FACT":
 		# Airport grading replaces affected records; never change the cached pack.
 		_survey = _survey.duplicate()
