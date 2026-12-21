@@ -36,6 +36,13 @@ class Zone:
 
 
 var zones: Array[Zone] = []
+# The baked Bay exclusion stops short of SFO's north maintenance ramp.
+# Reserve just the two apron shoulders for scenery, not for DEM grading:
+# the inlet lies inside their bounds and must stay below sea level.
+var _maintenance: Array[Zone] = [
+	Zone.new(Vector2(7360, 20715), Vector2.RIGHT, Vector2(640, 790)),
+	Zone.new(Vector2(7750, 20400), Vector2.RIGHT, Vector2(630, 510)),
+]
 
 
 func _init(fields: Array = Sites.FIELDS) -> void:
@@ -72,6 +79,9 @@ func near_cell(cell: Vector2i) -> Array[Zone]:
 	var step := Vector2.ONE * (32 * PIXEL)
 	# Footprints are owned by their centroid cell; include neighbours.
 	var bounds := Rect2(Vector2(cell) * step + FIRST, step).grow(step.x)
+	for zone in _maintenance:
+		if zone.bounds.intersects(bounds):
+			nearby.append(zone)
 	for zone in zones:
 		if zone.bounds.intersects(bounds):
 			nearby.append(zone)

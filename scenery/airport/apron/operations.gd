@@ -44,7 +44,7 @@ func setup(field: Node3D) -> void:
 	# Match build.py's aerial coordinates. Each row serves one face of a
 	# finger. The last two lists give parked and moving bridge indices.
 	_concourse(Vector2(275, 461), Vector2(294, 416), -21.5, 126, [3, 4], [2, 5])
-	_concourse(Vector2(248, 489), Vector2(193, 460), 20.5, 78, [1, 2, 4, 5, 6, 8], [3, 7])
+	_concourse(Vector2(248, 489), Vector2(193, 460), 20.5, 78, [2, 4, 5, 6, 8], [3, 7])
 	_concourse(Vector2(275, 461), Vector2(294, 416), 21.5, 70, [1, 2, 3, 4, 5])
 	_concourse(Vector2(248, 489), Vector2(193, 460), -20.5, 78, [1, 2, 3, 4, 6, 7, 8])
 	# Leave the inner ring, tower and transverse connector clear.

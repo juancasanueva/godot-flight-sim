@@ -10,6 +10,7 @@ const Sites := preload("res://scenery/airport/sites.gd")
 const Life := preload("res://scenery/airport/airfield_life.gd")
 const Fleet := preload("res://flight/airframe/aircraft.gd")
 const Surface := preload("res://scenery/airport/airfield_pavement.gd")
+const Sfo := preload("res://scenery/airport/sfo/airside.gd")
 const PAVEMENT := 4.18
 const LINER := preload("res://scenery/airport/commuter.glb")
 var lights := MultiMeshInstance3D.new()
@@ -27,6 +28,7 @@ var pavement: Array[ShaderMaterial] = []
 var satellites: Array[Surface] = []
 var _fields: Array = Sites.FIELDS
 var _include_sfo := true
+var _sfo: Sfo
 var _details: Dictionary[int, Life] = {}
 var _incoming_eagles: Array[String] = []
 var _night := false
@@ -88,6 +90,7 @@ func setup(_bay: Node3D) -> void:
 	add_child(apron)
 	if _include_sfo:
 		apron.setup(self)
+		_sfo.park(apron)
 	_process(0)
 	set_night(false)
 
@@ -95,49 +98,30 @@ func _setup_sfo() -> void:
 	liner = apron.stands.AIRLINER.instantiate()
 	shuttle = apron.stands.AIRLINER.instantiate()
 	van = Node3D.new()
-	var terminal := preload("res://scenery/airport/terminal.glb").instantiate()
-	terminal.position.y = 4
-	add_child(terminal)
 	for index in STRIPS.size():
 		var strip: Array = STRIPS[index]
 		var a: Vector2 = strip[0]
 		var b: Vector2 = strip[1]
 		var dir := a.direction_to(b)
 		var side := dir.orthogonal()
-		_road(a,b,false)
-		# Parallel taxiways and short connectors out to the aprons.
-		var offset := side * (-99 if dir.x < 0 else 96)
-		_road(a+offset,b+offset,true)
-		var connectors: Array[Vector2] = []
-		for j in 7:
-			var p := a.lerp(b,0.03+j*0.155)
-			connectors.append(p)
-			_road(p,p+offset,true)
+		surface(self, a, b, false, 61, PAVEMENT + (index + 1) * .001)
 		if index == 1:
-			_traffic.setup(self, a, offset, connectors[0], connectors[3])
+			# The chart includes these same 28L exit and return points.
+			_traffic.setup(self, a, side * -99.0, a.lerp(b, .03), a.lerp(b, .495))
 		for j in range(10, int(a.distance_to(b)), 39):
 			for signum in [-1,1]:
 				_bulb(a+dir*j+side*signum*30,Color(1,0.84,0.56))
-			_bulb(a+dir*j+offset, Color(0.09,0.53,1.0))
 		for j in range(-27,28,3):
 			_bulb(a+side*j,Color(0.15,1,0.46))
 			_bulb(b+side*j,Color(1,0.11,0.04))
+	_sfo = Sfo.new()
+	_sfo.build(self)
 	install_lights(lights,bulbs,colors)
 	add_child(lights)
-	Surface.new().setup(self,{"code":"KSFO"})
-	for i in 8:
-		var parked := LINER.instantiate()
-		add_child(parked)
-		parked.position = Vector3(7340 + i*40,7.6,21920 + i*21)
-		parked.rotation.y = -0.49
 	for i in 4:
 		var vehicle := van if i == 0 else Node3D.new()
 		add_child(vehicle)
 		vehicles.append(vehicle)
-
-func _road(a: Vector2,b: Vector2,taxi: bool) -> void:
-	var height := (4.065 if taxi else PAVEMENT) + (pavement.size()+1)*0.001
-	surface(self,a,b,taxi,22 if taxi else 61,height)
 
 func surface(parent: Node3D,a: Vector2,b: Vector2,taxi: bool,width: float,height: float) -> MeshInstance3D:
 	var patch := MeshInstance3D.new()
@@ -192,6 +176,8 @@ func set_night(on: bool) -> void:
 	for details in _details.values():
 		details.set_night(on)
 	apron.set_night(on)
+	if _sfo:
+		_sfo.set_night(on)
 	for mat in pavement:
 		mat.set_shader_parameter("night",float(on))
 

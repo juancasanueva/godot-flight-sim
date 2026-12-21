@@ -13,9 +13,33 @@ zoom-12 tiles. All three raster assets are offline. Data accessed 2026-12-16.
   16/10484–10495/25360–25371. Both use west-to-east, north-to-south XYZ
   mosaics, JPEG quality 92 and mipmaps.
 - Four strips use projected endpoint pairs from [OurAirports](https://ourairports.com/airports/KSFO/runways.html)
-  ([public domain data](https://ourairports.com/data/)). Surface markings,
-  taxiways, lights, buildings, vehicle paths and traffic are artistic.
+  ([public domain data](https://ourairports.com/data/)). The [offline
+  chart](sfo/README.md) uses OpenStreetMap taxiways, aprons and stand
+  lead-ins. Markings, lights, buildings and operations are illustrative.
   Buildings and traffic here are decorative, not collision models.
+
+## SFO terminal and maintenance ramp
+
+The [Blender terminal](SFO_MODEL.md) wraps the garage and AirTrain guideway.
+The approach from Bayshore passes under the International Terminal and
+joins the curb loop. The tower, departures halls and walkways light up
+with the airport. North of the parallel runways, 17 airliners and their
+service cars occupy the marked maintenance ramp.
+
+The four playable strips sit above the chart. The six passenger piers
+keep their own gate panels, so the mapped pavement sits 2 cm below them.
+The 28L exit and taxi return follow the existing animated circuit. After
+rebaking the chart, run these checks from the project root:
+
+```sh
+godot --headless -s scenery/airport/sfo/grade.gd
+godot --headless --import
+godot --headless -s tests/sfo.gd
+```
+
+The offline grading step raises low, dry samples in `south.png` under the
+chart and hangar slabs to 4 m. It never lowers terrain. If shrinking the
+footprint, start with the pre-expansion peninsula raster.
 
 ## Runway wear across cities
 
@@ -47,8 +71,8 @@ The aircraft commands also replace the corresponding editable files in
 `models/source/`. `Airliner.blend` previews a blue and gold livery; the
 game uses UV finish IDs on one surface for airline colors, lights and
 gear retraction. `Commuter.blend` uses six fixed materials and a cabin
-origin 3.57 m above the tires. It serves the eight remote stands, apron
-transfers, coastal flight and escort mission.
+origin 3.57 m above the tires. It serves apron transfers, the
+coastal flight and the escort mission.
 
 This is a fictional arcade environment, not for navigation.
 
@@ -61,7 +85,7 @@ The player's runway stays clear. There is one arrival and one departure
 every minute from 07:00–10:00 and 16:00–20:00, and every two minutes
 during the rest of the 06:00–23:00 service day.
 
-The six terminal fingers have 55 parked airliners in seven fictional
+The six terminal fingers have 54 parked airliners in seven fictional
 liveries. The stands combine `airliner.glb` and `jetway.glb`.
 The aircraft and equipment have separate transforms so different fuselage
 lengths can share the same bridge position. The runway fleet uses the same

@@ -268,7 +268,10 @@ Try a bank in wet weather for denser condensation.
   Use **P**, then **Tab** to fly a free camera toward the terminals.
   Look left for arrivals and departures on the parallel runway. At the
   [terminal](scenery/airport/README.md), follow the shuttle buses and
-  baggage trains past 55 parked airliners and four moving jet bridges.
+  baggage trains past 54 parked airliners and four moving jet bridges.
+  Follow the access road under the vaulted roof to the garage loop, then
+  fly north for 17 more aircraft at the maintenance bays. At night, green
+  lights trace the mapped taxiways.
 
 [Sunset Relay over Marin](docs/paint.png) · [Flight settings](docs/options.png) · [Rainy approach](docs/glass.png)
 
