@@ -11,9 +11,10 @@ if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
 
 sys.path.insert(0, str(Path(__file__).parent))
-from viper_finish import bake
+from viper_finish import bake, export
 
 vertices, faces, surfaces, palette = [], [], [], []
+moving = []  # Parts that Godot turns: name, frame, first face, end face.
 frame = Matrix.Identity(4)
 
 
@@ -44,6 +45,10 @@ amber = paint('Cautions', 'c59953', light=.2)
 red = paint('Guards', 'cb1921')
 lamp = paint('Green filter', '0c663b', light=.52)
 led = paint('Gear locked', '72ffa0', light=1.6)
+
+
+# Captions that light up in flight; the rest of the matrix is decoration.
+lamps = {title: paint('Lamp '+title,'c59953',light=.2) for title in ('FLCS','ENGINE','OVERHEAT','FUEL LOW','EQUIP')}
 
 
 @contextmanager
@@ -150,29 +155,37 @@ def panel(x, y, w, h, title=''):
         stroke(x-w/2+3,y+h/2-14,x+w/2-3,y+h/2-14,6.3,.7,ink)
 
 
-def toggle(x, y, title, direction=1, guard=False):
+def lever(x, y, z, lean):
+    rod((x,y,z+9),(x,y+lean,z+27),1.8,nickel,8,2.4)
+    loft([oval(x,y+lean,z+h,r,r,10) for h,r in ((24,2.6),(26,4),(29,4),(31,2))], nickel)
+
+
+def toggle(x, y, title, direction=1, guard=False, live=None):
+    # A live lever is its own node, drawn upright; Godot leans it either way.
     text(x,y+15,6.4,title,3.8)
     text(x,y-13,6.4,'OFF',3.3)
     disk(x,y,7,6,2,rubber)
     disk(x,y,9,5,2,nickel,6)
     disk(x,y,10,3.8,2,rubber,8)
-    tip = (x,y+direction*5,27)
-    rod((x,y,9),tip,1.8,nickel,8,2.4)
-    loft([oval(x,tip[1],z,r,r,10) for z,r in ((24,2.6),(26,4),(29,4),(31,2))], nickel)
+    if live:
+        with part('Switch '+live,x,y,9):
+            lever(0,0,-9,0)
+    else:
+        lever(x,y,0,direction*5)
     if guard:
         for i in (-8,8):
             box(x+i,y,17,4,20,11,red,1)
         box(x,y-10,23,20,7,16,red,1.5)
 
 
-def knob(x, y, title, angle=0, r=10, mat=ivory):
+def knob(x, y, title, angle=0, r=10, mat=ivory, live=None):
     text(x,y+r+7,6.4,title,4)
     for i in range(-4,5):
         with local(x,y,6.45,.53*i):
             stroke(0,r+1,0,r+3,0,1,ink)
     disk(x,y,8,r+1,3,rubber)
-    disk(x,y,18,r,10,mat,20)
-    with local(x,y,18,angle):
+    with part('Switch '+live,x,y,18) if live else local(x,y,18,angle):
+        disk(0,0,0,r,10,mat,20)
         box(0,0,6,r,1.96*r,7,mat,2)
         box(0,2,6.4,1.6,r,1,plate if mat==ivory else ink)
 
@@ -183,6 +196,41 @@ def caution(x,y,size):
         q = k*size*.34
         a, b = -size/2+1, size/2-1
         stroke(x+a+max(q,0),y+a-min(q,0),x+b+min(q,0),y+b-max(q,0),7.4,2.6,rubber)
+
+
+@contextmanager
+def part(name, x=0, y=0, z=0):
+    # Frames keep the local Z axis as the pivot; positions convert to metres.
+    first = len(faces)
+    with local(x,y,z):
+        pivot = frame.copy()
+        yield
+    moving.append((name,pivot,first,len(faces)))
+
+
+def needle(name, x, y, r):
+    with part('Needle '+name,x,y,7.3):
+        stroke(0,-5,0,r-4,0,1.2,ink)
+        stroke(0,0,0,r*.58,.15,3,ink)
+
+
+def clock(x,y,r):
+    disk(x,y,4,r+2,6,rim,40)
+    disk(x,y,6,r,3,rubber,40)
+    disk(x,y,6.35,r-2,1,glass,40)
+    for i in range(60):
+        with local(x,y,6.7,-i*tau/60):
+            stroke(0,r-4,0,r-(8 if i%5==0 else 5.5),0,1 if i%5==0 else .6,ink)
+    for i in range(12):
+        a = -i*tau/12
+        text(x-sin(a)*(r-11.5),y+cos(a)*(r-11.5),6.8,str(i or 12),3.6)
+    with part('Needle HOUR',x,y,7.2):
+        stroke(0,-3,0,r*.48,0,2.6,ink)
+    with part('Needle MINUTE',x,y,7.5):
+        stroke(0,-4,0,r*.76,0,1.7,ink)
+    with part('Needle SECOND',x,y,7.8):
+        stroke(0,-7,0,r*.8,0,.7,safety)
+    disk(x,y,9,2.6,2,rim)
 
 
 def gauge(x,y,r,name,step,angle):
@@ -196,10 +244,13 @@ def gauge(x,y,r,name,step,angle):
         if i%5==0:
             text(x-sin(a)*(r-11),y+cos(a)*(r-11),6.8,str(i//5*step),3.4)
     text(x,y-r*.38,6.8,name,r*.106)
-    with local(x,y,7.3,angle):
-        stroke(0,-5,0,r-4,0,1.2,ink)
-        stroke(0,0,0,r*.58,.15,3,ink)
-        disk(0,0,9,3.3,2,rim)
+    if angle is None:
+        needle(name,x,y,r)
+    else:
+        with local(x,y,7.3,angle):
+            stroke(0,-5,0,r-4,0,1.2,ink)
+            stroke(0,0,0,r*.58,.15,3,ink)
+    disk(x,y,16.3,3.3,2,rim)
 
 
 # Sidewall skins, structural channel, weatherstrips, bolted sills and grab bars.
@@ -261,17 +312,20 @@ for s in (-1,1):
 # matrix sits on a narrower face than the rectangular aft switch banks.
 @contextmanager
 def inclined_bay(rise):
-    start = len(vertices)
+    start, first = len(vertices), len(moving)
     yield
-    for point in vertices[start:]:
+    pivots = [entry[1].translation for entry in moving[first:]]
+    for point in vertices[start:]+pivots:
         x, y, z = point
         inset = 107*min(1, max(0,y/360))
         point.x = (1 if x>0 else -1)*(abs(x)+(500-abs(x))*inset/275)
         point.y = 380+y
         point.z = -684+rise*y/360+z
+    for entry, pivot in zip(moving[first:], pivots):
+        entry[1].translation = pivot
 
 with local(0,380,-684,atan(49/360),'X'):
-    gauge(449,311,35,'FUEL',5,.66)
+    gauge(449,311,35,'FUEL',1,None)
     with local(83,0,0):
         panel(286,311,78,84)
         box(286,311,14,72,72,9,rubber,8)
@@ -280,8 +334,8 @@ with local(0,380,-684,atan(49/360),'X'):
         for i in range(-9,10):
             stroke(286+i*3,300,286+i*3,304 if i%3 else 307,15.5,.9,ink)
         stroke(286,299,286,328,16,1.3,ink)
-    gauge(445,218,19,'A',1,-1.7)
-    gauge(462,174,19,'B',1,-1.7)
+    gauge(445,218,19,'A',1,None)
+    gauge(462,174,19,'B',1,None)
     gauge(443,115,31,'OXYGEN',2,.91)
     gauge(447,43,30,'EPU FUEL',10,-1.82)
     panel(368,47,73,73)
@@ -289,8 +343,7 @@ with local(0,380,-684,atan(49/360),'X'):
         gauge(0,0,32,'CABIN',5,1.74)
     panel(287,47,73,73)
     with local(287,47,6):
-        gauge(0,0,32,'CLOCK',1,-.76)
-        stroke(0,0,5,23,7.6,2,ink)
+        clock(0,0,32)
 
 with inclined_bay(49):
     panel(310,238,140,45)
@@ -306,7 +359,7 @@ with inclined_bay(49):
         for i,title in enumerate(row.split('|')):
             x, y = 261+i*30, 196.5-j*13
             box(x,y,8,29,12,2,rubber,1)
-            text(x,y,8.35,title,3.8,amber)
+            text(x,y,8.35,title,3.8,lamps.get(title,amber))
 
 with inclined_bay(98):
     panel(-354,264,238,182)
@@ -331,7 +384,8 @@ with inclined_bay(98):
         disk(x,y,9,8,3,rubber)
         disk(x,y,10,6,2,lamp)
         disk(x,y,11,4.4,1,led)
-    for x,title in [(-443,'GND JETT'),(-400,'BRAKES'),(-355,'PARKING')]:
+    toggle(-443,237,'PARKING',live='BRAKE')  # Outboard, clear of the gear handle.
+    for x,title in [(-400,'BRAKES'),(-355,'GND JETT')]:
         toggle(x,237,title)
     toggle(-443,193,'STORES')
     toggle(-354,193,'LANDING')
@@ -357,7 +411,9 @@ with inclined_bay(98):
     box(-321,148,7,144,15,1,glass,2)
     text(-321,148,7.4,'STATUS   GO     DISPENSE   RDY',5,led)
     box(-312,130,7,121,13,1,glass,2)
-    text(-312,130,7.4,'30       0       45      60',5,led)
+    with part('Screen CMDS',-312,130,7.5):
+        face(range(len(vertices),len(vertices)+4),glass)
+        vertices.extend(frame @ Vector((x,y,0)) for x,y in ((-59,-6),(59,-6),(59,6),(-59,6)))
     text(-389,131,6.4,'CMDS',5)
     for j,label in enumerate(('RWR','01','02','CHAFF','FLARE')):
         toggle(-387+j*32,101,label,-1 if j in (1,2) else 1)
@@ -405,7 +461,7 @@ with local(0,0,-684):
 
     panel(-413,159,73,268,'JET FUEL')
     for i,label in enumerate(['START','ENG CONT','AB RESET','MAX PWR','ENG DATA']):
-        toggle(-409,247-i*49,label,1 if i%2 else -1,i==1)
+        toggle(-409,247-i*49,label,1 if i%2 else -1,i==1,None if i else 'START')
     panel(-307,125,136,134,'AUDIO 1')
     for i,title in enumerate(('COMM 1','COMM 2','VOICE','MSL','UHF','VHF','TF','THREAT')):
         knob(-354+i%4*31,145-i//4*56,title,i*.77,8)
@@ -421,7 +477,7 @@ with local(0,0,-684):
         box(x,y,11,17,20,2,rubber)
         text(x,y,11.4,title,4)
     panel(-415,-41,77,127,'ELEC')
-    toggle(-415,-17,'MAIN PWR')
+    toggle(-415,-17,'MAIN PWR',live='BATT')
     for i,title in enumerate(('FLCS','STBY','MAIN','EPU','PMG','BATT')):
         x,y = -436+i%3*21,-60-i//3*15
         box(x,y,8,20,14,3,rubber)
@@ -435,17 +491,18 @@ with local(0,0,-684):
     disk(-393,-152,10,7,4,lamp)
     # Right console: sensor power, HUD, lighting and air conditioning.
     panel(383,339,180,69,'SENSOR POWER')
-    for i,name in enumerate(('LEFT','RIGHT','FCR','RDR ALT')):
+    for i,name in enumerate(('LEFT','RIGHT','ST STA','RDR ALT')):
         toggle(319+i*42,329,name)
     panel(381,247,143,113,'HUD')
     for i,name in enumerate(('VAH','ATT','DED DATA','DEPR RET','CAS','ALT','DAY','TEST')):
         toggle(329+i%4*34,256-i//4*43,name,(-1)**i)
     panel(381,123,143,133,'LIGHTING')
-    for i,name in enumerate(('CONSOLES','INST PNL','DATA','FLOOD','MAIN','MAL')):
-        knob(335+i%3*46,145-i//3*56,name,.65*i,11)
-    panel(381,16,143,78,'AIR COND')
-    knob(346,5,'TEMP',-.65,13)
-    knob(410,5,'AIR SOURCE',1.28,13)
+    for i,name in enumerate(('CONSOLES','INST PNL','DATA','FLOOD','MAIN','NVIS')):
+        knob(335+i%3*46,145-i//3*56,name,.65*i,11,live={'FLOOD':'FLOOD','NVIS':'NVG'}.get(name))
+    # Behind the side stick, where the pilot can see the start-up switch.
+    panel(381,16,143,78,'AVIONICS POWER')
+    for i,name in enumerate(('UFC','MFD','FCR')):
+        toggle(336+i*45,5,name,live={'MFD':'AVIO','FCR':'RADAR'}.get(name))
     panel(272,62,63,182,'DATA')
     toggle(272,109,'ZEROIZE',-1,True)
     toggle(272,1,'VOICE')
@@ -463,8 +520,8 @@ with local(0,0,-684):
 
     for s,title,rows in [(-1,'FUEL / IFF / EXT LIGHTING',[
         ('MASTER','TANK','FEED','REFUEL'),('IFF','MODE','CNI','CHAN'),
-        ('FLASH','WING','TAIL','FUSELAGE')]),(1,'AVIONICS POWER',[
-        ('MMC','ST STA','MFD','UFC'),('GPS','DL','MAP','INS'),
+        ('FLASH','WING','TAIL','FUSELAGE')]),(1,'AIR COND / NAV',[
+        ('TEMP','MAN','COOL','DEFOG'),('GPS','DL','MAP','INS'),
         ('ANTI ICE','ANT SEL','LIGHTS','AUDIO')])]:
         for j,row in enumerate(rows):
             y = -231-j*88
@@ -485,35 +542,36 @@ with local(340,215,-631):
         disk(31*cos(i*tau/8),31*sin(i*tau/8),88,2.8,3,nickel,6)
     for z,r,h,mat in [(89,26,4,rail),(106,24,17,grip),(109,25,3,rail),(125,21,16,rubber)]:
         disk(0,0,z,r,h,mat,32)
-    loft([oval(0,0,z,r,r*.94,32,.8) for z,r in
-          [(118,23),(121,35),(125,39),(131,39),(135,35),(136,27)]],grip)
-    rings = [(126,0,0,21,22),(138,0,0,19,21),(149,1,1,18,21),(166,3,5,17,20),
-             (181,5,9,17,20),(198,4,11,19,21),(207,1,11,22,22),(214,-4,11,28,25),
-             (224,-5,13,35,27),(241,-6,19,38,28),(249,-6,23,37,25),
-             (257,-6,28,34,19),(262,-6,29,30,12),(264,-6,29,25,7)]
-    loft([oval(x,y,z,a,b,32,.66) for z,x,y,a,b in rings],grip)
-    rod((0,27,217),(0,40,198),10,red)
-    rod((-14,6,171),(-29,4,184),11,grip)
-    rod((-28,4,183),(-35,3,187),10,rubber)
-    rod((-35,3,187),(-41,2,190),8,ivory)
-    with local(-7,-5,237,.99,'X'):
-        loft([oval(0,0,z,a,b,32,.41) for z,a,b in
-              [(-19,38,32),(-5,38,32),(0,35,30)]],grip)
-        for x,y,mat in [(-17,15,red),(-15,-12,rim),(15,-12,rubber),(14,15,ivory)]:
-            disk(x,y,3,12,4,rubber,24)
-            disk(x,y,5,10,3,rim,24)
-            loft([oval(x,y,z,r,r,24) for z,r in
-                  [(4,9),(10,9),(13,8),(14,6)]],mat)
-            if mat==ivory:
-                for i in range(5):
-                    disk(x,y,14+i,9-i*1.35,1,mat,24)
-            elif mat==rim:
-                box(x,y,17,6,12,4,grip,1)
-            elif mat==rubber:
-                for i in range(6):
-                    with local(x,y,9,i*tau/6):
-                        box(0,9,4,4,3,7,rubber,.7)
-        text(14,28,.5,'NOSE DN',2.4)
+    with part('Stick',0,0,112), local(0,0,-112):
+        loft([oval(0,0,z,r,r*.94,32,.8) for z,r in
+              [(118,23),(121,35),(125,39),(131,39),(135,35),(136,27)]],grip)
+        rings = [(126,0,0,21,22),(138,0,0,19,21),(149,1,1,18,21),(166,3,5,17,20),
+                 (181,5,9,17,20),(198,4,11,19,21),(207,1,11,22,22),(214,-4,11,28,25),
+                 (224,-5,13,35,27),(241,-6,19,38,28),(249,-6,23,37,25),
+                 (257,-6,28,34,19),(262,-6,29,30,12),(264,-6,29,25,7)]
+        loft([oval(x,y,z,a,b,32,.66) for z,x,y,a,b in rings],grip)
+        rod((0,27,217),(0,40,198),10,red)
+        rod((-14,6,171),(-29,4,184),11,grip)
+        rod((-28,4,183),(-35,3,187),10,rubber)
+        rod((-35,3,187),(-41,2,190),8,ivory)
+        with local(-7,-5,237,.99,'X'):
+            loft([oval(0,0,z,a,b,32,.41) for z,a,b in
+                  [(-19,38,32),(-5,38,32),(0,35,30)]],grip)
+            for x,y,mat in [(-17,15,red),(-15,-12,rim),(15,-12,rubber),(14,15,ivory)]:
+                disk(x,y,3,12,4,rubber,24)
+                disk(x,y,5,10,3,rim,24)
+                loft([oval(x,y,z,r,r,24) for z,r in
+                      [(4,9),(10,9),(13,8),(14,6)]],mat)
+                if mat==ivory:
+                    for i in range(5):
+                        disk(x,y,14+i,9-i*1.35,1,mat,24)
+                elif mat==rim:
+                    box(x,y,17,6,12,4,grip,1)
+                elif mat==rubber:
+                    for i in range(6):
+                        with local(x,y,9,i*tau/6):
+                            box(0,9,4,4,3,7,rubber,.7)
+            text(14,28,.5,'NOSE DN',2.4)
 
 # Port throttle travels in its own outboard quadrant. The buttons face the pilot.
 with local(-465,137,-684):
@@ -523,30 +581,31 @@ with local(-465,137,-684):
     for i in range(-10,11):
         with local(0,0,-12,i*.123,'X'):
             box(8,0,78,8,4,4,plate)
-    box(0,0,138,26,46,99,rail,5)
-    with local(0,0,102,-.67):
-        loft([oval(x,y,z,w,h,32,.78) for z,x,y,w,h in [
-            (-7,0,0,15,37),(0,0,0,23,54),(11,5,0,30,57),(29,10,0,31,53),
-            (38,11,0,29,43),(44,12,0,21,36),(47,13,0,10,28)]],grip)
-        with local(10,0,19,tau/4,'Y'):
-            loft([oval(0,y,z,w,h,32,.65) for z,y,w,h in [
-                (0,0,26,32),(22,-1,24,27),(56,-3,19,20),(72,-3,19,23),
-                (96,-2,19,26),(107,-2,16,24),(110,-2,12,19)]],grip)
-            for y,mat in [(-11,rim),(10,ivory)]:
-                disk(0,y,114,10,6,rubber)
-                disk(0,y,121,8,7,mat)
-                box(0,y,125,12,4,5,mat,1)
-        for x,y in [(47,-4),(90,1)]:
-            disk(x,y,45,11,18,rubber)
-            disk(x,y,54,10,10,rim)
-            for i in range(12):
-                with local(x,y,54,i*tau/12):
-                    box(0,10,0,2,2,8,ivory)
-        for x in (45,72):
-            rod((x,-8,17),(x,-27,17),9,rubber)
-            rod((x,-27,17),(x,-33,17),8,ivory)
-        box(7,50,24,32,24,21,rubber,3)
-        box(7,51,27,25,22,6,shell,3)
+    with part('Throttle',0,0,-12), local(0,0,12):
+        box(0,0,138,26,46,99,rail,5)
+        with local(0,0,102,-.67):
+            loft([oval(x,y,z,w,h,32,.78) for z,x,y,w,h in [
+                (-7,0,0,15,37),(0,0,0,23,54),(11,5,0,30,57),(29,10,0,31,53),
+                (38,11,0,29,43),(44,12,0,21,36),(47,13,0,10,28)]],grip)
+            with local(10,0,19,tau/4,'Y'):
+                loft([oval(0,y,z,w,h,32,.65) for z,y,w,h in [
+                    (0,0,26,32),(22,-1,24,27),(56,-3,19,20),(72,-3,19,23),
+                    (96,-2,19,26),(107,-2,16,24),(110,-2,12,19)]],grip)
+                for y,mat in [(-11,rim),(10,ivory)]:
+                    disk(0,y,114,10,6,rubber)
+                    disk(0,y,121,8,7,mat)
+                    box(0,y,125,12,4,5,mat,1)
+            for x,y in [(47,-4),(90,1)]:
+                disk(x,y,45,11,18,rubber)
+                disk(x,y,54,10,10,rim)
+                for i in range(12):
+                    with local(x,y,54,i*tau/12):
+                        box(0,10,0,2,2,8,ivory)
+            for x in (45,72):
+                rod((x,-8,17),(x,-27,17),9,rubber)
+                rod((x,-27,17),(x,-33,17),8,ivory)
+            box(7,50,24,32,24,21,rubber,3)
+            box(7,51,27,25,22,6,shell,3)
 
 with local(-456,-131,-684,tau/4):
     box(0,0,50,20,19,50,rim)
@@ -566,10 +625,16 @@ for polygon,(mat,smooth) in zip(mesh.polygons,surfaces):
     polygon.material_index = mat
     polygon.use_smooth = smooth
 assert not mesh.validate(), 'Invalid geometry'
-obj = bpy.data.objects.new('Viper side consoles', mesh)
-bpy.context.collection.objects.link(obj)
-obj.select_set(True)
 bake(mesh, 'sides')
-result = bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')),
-    export_format='GLB', use_selection=True, export_yup=True)
-assert 'FINISHED' in result
+for i, (name, pivot, first, end) in enumerate(moving):
+    if name.startswith('Screen'):
+        # The sloping bay bends its contents, so take the frame from the corners.
+        a, b, _, d = [mesh.vertices[v].co for v in mesh.polygons[first].vertices]
+        across, up = (b-a).normalized(), (d-a).normalized()
+        normal = across.cross(up).normalized()
+        pivot = Matrix((across, normal.cross(across), normal)).transposed().to_4x4()
+        pivot.translation = sum((mesh.vertices[v].co for v in mesh.polygons[first].vertices), Vector())/4
+    else:
+        pivot.translation *= .001
+    moving[i] = (name, pivot, first, end)
+export(mesh, 'Viper side consoles', moving, str(Path(__file__).with_suffix('.glb')))

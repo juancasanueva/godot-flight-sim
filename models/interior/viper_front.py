@@ -1,6 +1,6 @@
 """F-16C center stack, eyebrow annunciators and HUD. Run from repo root in Blender."""
 from math import cos, sin, tau, radians, atan2, hypot
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from pathlib import Path
 import sys
 import bpy
@@ -9,10 +9,11 @@ if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
 
 sys.path.insert(0, str(Path(__file__).parent))
-from viper_finish import bake
+from viper_finish import bake, export
 
 # Draw in panel coordinates (right, down, forward), in mm from the pilot's eyes.
 verts, faces, finishes, palette = [], [], [], []
+moving = []  # Parts that Godot turns: name, frame, first face, end face.
 
 
 def paint(name, rgb, glow=.11, metal=.16, rough=.54):
@@ -43,7 +44,6 @@ ivory = paint('Scale', 'd4d8c6', .32)
 yellow = paint('Cadmium', 'efbc32', .4)
 red = paint('Vermilion', 'd63926', .5)
 light = paint('MFD green', '5df04a', 1.4)
-warn = paint('WarningRed', '592520')
 caution = paint('MasterCaution', '8b641f')
 glass = paint('Combiner', '6aa8a6', .04, .0, .21)
 
@@ -108,6 +108,15 @@ def ring(x,y,z,r,w,color,depth=1,n=60):
 
 def line(x,y,a,b,z,color=ivory,w=.7):
     box((x+a)/2,(y+b)/2,z,hypot(a-x,b-y),w,.45,color,angle=atan2(b-y,a-x))
+
+
+def dial_frame(x,y,z):
+    # Local Z faces the pilot and local Y points up the dial.
+    return Matrix(((1,0,0,x*.001),(0,0,-1,z*.001),(0,1,0,-y*.001),(0,0,0,1)))
+
+
+def lamp(name, rgb):
+    return paint('Lamp '+name, rgb)
 
 
 def label(x,y,z,text,size=5,color=ivory,angle=0):
@@ -299,12 +308,6 @@ corners(-196,235,758,51,51)
 disc(-196,235,756,54,black,4)
 disc(-196,235,755,50,face)
 phosphor = paint('Dormant scope','93844b',.18)
-for radius in (10,28,50):
-    ring(-196,235,754,radius,.52,phosphor)
-for i in range(24):
-    a = tau*i/24
-    r = 10 if i%6==0 else 41 if i%3==0 else 45
-    line(-196+r*cos(a),235+r*sin(a),-196+50*cos(a),235+50*sin(a),754.45,phosphor,.58)
 knob(-245,189,758,6)
 label(-245,203,758,'INT',5.5)
 
@@ -317,39 +320,34 @@ for s in (-1,1):
 box(198,254,758,86,83,20,panel,5,bevel=2)
 corners(198,254,758,36,35)
 disc(198,254,755,36,black,4)
-disc(198,254,754,30,paint('Standby earth','765348'))
-sky = [(198+30*cos(tau*i/64),254-30*sin(tau*i/64)) for i in range(33)]
-plate(sky,753,.75,paint('Standby sky','869dab'))
-for i in range(-3,4):
-    size = 23 if i==0 else 13 if i%2==0 else 6
-    line(198-size,254+i*6,198+size,254+i*6,752,white if i>=0 else boot)
-line(198,232,198,276,751)
-for s in (-1,1):
-    line(198,259,198+s*6,254,750,yellow,1)
-    line(198+s*6,254,198+s*25,254,750,yellow,1)
+disc(198,254,754,30,face)
 knob(232,286,758,7)
 label(232,286,742,'PULL',4)
 box(276,270,758,63,51,18,panel,5,bevel=2)
 corners(276,270,758,25,19)
 box(276,270,757,42,19,3,black,2)
 label(276,255,758,'FUEL FLOW',5.6)
-label(276,269,757,'0 3 7 0 0',8,white)
 label(276,284,758,'PPH',5)
 
-# Eyebrow lights are angled around the coaming.
+# Eyebrow lights are angled around the coaming. Each legend and its frame light together.
 def annunciator(x,y,z,angle,w,h,legend,ink):
     a = radians(angle)
     box(x,y,z,w,h,31,black,1.4,a,1.5)
     box(x,y,z-1,w-4,h-4,2,rim,1,a)
     box(x,y,z-2,w-6,h-6,2,boot,1,a)
     label(x,y,z-2,legend,7 if w>40 else 4.7,ink,a)
+    for s in (-1,1) if ink != ivory else ():
+        u, v = 0, s*(h/2-4.4)
+        box(x-v*sin(a),y+v*cos(a),z-2.6,w-9,.8,.5,ink,angle=a)
+        u = s*(w/2-4.4)
+        box(x+u*cos(a),y+u*sin(a),z-2.6,.8,h-9,.5,ink,angle=a)
 
 
 annunciator(-323,206,733,-49,55,33,'MASTER\nCAUTION\nPUSH',caution)
 for i,word in enumerate(['ENG FIRE','ENGINE','HYD OIL','FLCS','CANOPY']):
-    annunciator(324+i*18,220+i*21,738,49,27,26,word,warn)
+    annunciator(324+i*18,220+i*21,738,49,27,26,word,lamp(word,'8a2a20'))
 for i,word in enumerate(['TF FAIL','OBST','IFF','FAULT']):
-    annunciator(-380-i*19,266+i*22,739,-49,28,26,word,warn if i<2 else ivory)
+    annunciator(-380-i*19,266+i*22,739,-49,28,26,word,lamp(word,'8a2a20' if i<2 else '8b641f'))
 for i,word in enumerate(['F-ACK','IFF IDENT']):
     annunciator(-434,346+i*26,739,-86,25,25,word,ivory)
 plate([(-340,295),(-340,560),(-362,573),(-453,573),(-430,351),(-385,295)],753,135,frame)
@@ -388,7 +386,7 @@ label(-304,286,759,'THREAT WARNING PRIME',5.2)
 plate([(337,305),(434,305),(472,626),(380,626),(343,495)],757,123,frame)
 
 
-def engine(x,y,r,name,numbers,needle):
+def engine(x,y,r,name,numbers):
     disc(x,y,754,r+4,rim,5)
     disc(x,y,752,r+3,black,4)
     disc(x,y,751,r,face)
@@ -403,16 +401,17 @@ def engine(x,y,r,name,numbers,needle):
         if i%5==0:
             label(x+.69*r*cos(a),y+.69*r*sin(a),751,str(numbers[i//5]),r*.19,white)
     label(x,y+r*.31,751,name,r*.175)
-    a = radians(start+sweep*needle)
-    box(x+cos(a)*r*.35,y+sin(a)*r*.35,749,r,2.1,1.5,white,angle=a)
+    first = len(faces)
+    plate([(x-1.25,y+r*.2),(x+1.25,y+r*.2),(x+.9,y-r*.66),(x,y-r*.86),(x-.9,y-r*.66)],748.6,.9,white)
+    moving.append(('Needle '+name.split()[0],dial_frame(x,y,749),first,len(faces)))
     disc(x,y,748,r*.13,rim)
     disc(x,y,747,r*.07,panel)
 
 
-engine(383,352,19,'OIL',[0,20,40,60,80],.61)
-engine(391,412,27,'NOZ POS',[0,20,40,60,80,100],.49)
-engine(402,486,35,'RPM\nPERCENT',range(0,111,10),.69)
-engine(420,573,35,'FTIT\nC x100',range(0,13,2),.53)
+engine(383,352,19,'OIL',[0,20,40,60,80])
+engine(391,412,27,'NOZ POS',[0,20,40,60,80,100])
+engine(402,486,35,'RPM\nPERCENT',range(0,111,10))
+engine(420,573,35,'FTIT\nC x100',range(0,13,2))
 
 # Central sunshade and pedestal; side rails clear the inboard MFD switches.
 box(0,348,681,261,8,94,hood,3,bevel=2)
@@ -459,21 +458,6 @@ for s in (-1,1):
     for y in (532,628):
         for d in (-17,0,17):
             bolt(x+d,y,747,2.3)
-    if s>0:
-        box(x+3,562,744,21,36,2,key)
-    for j in range(-10,11):
-        y = 580+j*3.6
-        ink = boot if j<0 and s>0 else ivory
-        length = 11 if j%5==0 else 7
-        line(x-8,y,x-8+length,y,743,ink,.65)
-        if j%5==0:
-            value = {0:'0', 5:'.5', 10:'1'}[abs(j)] if s>0 else str(abs(j))
-            label(x+8,y,743,value,7,ink)
-    label(x-14,565,745,'A\nO\nA' if s<0 else 'V\nV\nI',6)
-    label(x-14,598,745,'D\nE\nG' if s<0 else 'F\nP\nM',5)
-    for d in (-1,1):
-        plate([(x+d*20,577),(x+d*20,583),(x+d*14,580)],742,1,yellow if s>0 else white)
-    line(x-13,580,x+14,580,742.5)
 box(-94,701,747,62,117,10,panel,5,bevel=1)
 corners(-94,701,747,25,52,2.5)
 label(-94,654,747,'MODE\nTCN NAV',6)
@@ -511,11 +495,5 @@ for poly,(mat,smooth) in zip(mesh.polygons,finishes):
     poly.material_index = mat
     poly.use_smooth = smooth
 assert not mesh.validate(), 'Invalid geometry'
-obj = bpy.data.objects.new('Falcon instruments',mesh)
-bpy.context.collection.objects.link(obj)
-bpy.context.view_layer.objects.active = obj
-obj.select_set(True)
 bake(mesh, 'front')
-result = bpy.ops.export_scene.gltf(filepath='models/interior/viper_front.glb',
-    export_format='GLB', use_selection=True, export_yup=True)
-assert 'FINISHED' in result
+export(mesh, 'Falcon instruments', moving, 'models/interior/viper_front.glb')

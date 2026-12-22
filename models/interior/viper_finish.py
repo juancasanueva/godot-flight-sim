@@ -118,6 +118,59 @@ def bind(mat, image):
     mat.node_tree.links.new(mix.outputs[2],color)
 
 
+def export(mesh, name, parts, path):
+    """Write one GLB with the fixed mesh and every moving part as its own node.
+
+    A part is (name, frame, first face, end face): the frame holds its pivot, with
+    local Z along the axis. Split after the bake, so all of them share one texture set.
+    """
+    import bmesh
+    body = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(body)
+    layer = mesh.uv_layers['Surface'].data
+    objects = [body]
+    for title, frame, first, end in parts:
+        inverse = frame.inverted()
+        points, polygons, coords, looks = [], [], [], []
+        index = {}
+        for poly in mesh.polygons[first:end]:
+            for v in poly.vertices:
+                if v not in index:
+                    index[v] = len(points)
+                    points.append(inverse @ mesh.vertices[v].co)
+            polygons.append([index[v] for v in poly.vertices])
+            coords.extend(layer[i].uv.copy() for i in poly.loop_indices)
+            looks.append((poly.material_index, poly.use_smooth))
+        part = bpy.data.meshes.new(title)
+        part.from_pydata(points, [], polygons)
+        used = sorted({look[0] for look in looks})
+        for slot in used:
+            part.materials.append(mesh.materials[slot])
+        for poly, (slot, smooth) in zip(part.polygons, looks):
+            poly.material_index = used.index(slot)
+            poly.use_smooth = smooth
+        target = part.uv_layers.new(name='Surface').data
+        for loop, uv in zip(target, coords):
+            loop.uv = uv
+        node = bpy.data.objects.new(title, part)
+        node.matrix_world = frame
+        bpy.context.collection.objects.link(node)
+        objects.append(node)
+    cut = bmesh.new()
+    cut.from_mesh(mesh)
+    cut.faces.ensure_lookup_table()
+    doomed = [cut.faces[i] for _, _, first, end in parts for i in range(first, end)]
+    bmesh.ops.delete(cut, geom=doomed, context='FACES')
+    cut.to_mesh(mesh)
+    cut.free()
+    bpy.ops.object.select_all(action='DESELECT')
+    for node in objects:
+        node.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    result = bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True)
+    assert 'FINISHED' in result
+
+
 def bake(mesh, station):
     uv = mesh.uv_layers.new(name='Surface')
     # The front panel faces the pilot along -Y. The side panels face up.
