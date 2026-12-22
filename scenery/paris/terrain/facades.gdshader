@@ -204,7 +204,7 @@ void fragment() {
 		paint *= 1.0 - 0.20 * flue * (1.0 - smoothstep(0.2, 1.2, pixel));
 		ALBEDO = paint * (0.70 + 0.30 * smoothstep(0.0, building.y * 0.8, UV.y));
 	} else {
-		float height = building.y;
+		float height = max(building.y, 1.0); // Slivers would divide by zero.
 		float office = tower ? smoothstep(30.0, 60.0, height) * step(0.34, fract(seed * 151.0)) : 0.0;
 		float curtain = smoothstep(0.40, 0.75, fract(seed * 7.3)) * office;
 		float storey = stone ? 3.1 : mix(2.85, 3.7, office);

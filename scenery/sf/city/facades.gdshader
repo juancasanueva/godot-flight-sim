@@ -30,7 +30,8 @@ void vertex() {
 	// Building parts can share a face. A stable depth priority keeps one in front.
 	vec3 eye = transpose(mat3(MODELVIEW_MATRIX)) * (-MODELVIEW_MATRIX[3].xyz);
 	VERTEX += (eye - VERTEX) * (0.00005 * abs(UV2.x));
-	building = UV2;
+	// A sliver without height would divide by zero, and one NaN lights up the bloom.
+	building = vec2(UV2.x, max(UV2.y, 1.0));
 	facing = NORMAL;
 	wall = COLOR;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

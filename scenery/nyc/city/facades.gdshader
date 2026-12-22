@@ -226,7 +226,7 @@ void fragment() {
 		ALBEDO = paint * (0.62 + 0.38 * smoothstep(0.0, building.y * 0.8, UV.y));
 		EMISSION = paint * vec3(1.0, 0.62, 0.30) * night * 0.16 * exp(-max(UV.y, 0.0) / 6.0);
 	} else {
-		float height = building.y;
+		float height = max(building.y, 1.0); // Slivers would divide by zero.
 		float grounded = step(0.0, building.x);
 		float grand = smoothstep(42.0, 60.0, height);
 		float variety = fract(seed * 263.0);
