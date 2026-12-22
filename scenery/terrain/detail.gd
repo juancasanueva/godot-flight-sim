@@ -145,12 +145,12 @@ func update(camera: Vector3, quality: int, distance_scale := 1.0) -> void:
 	var scale: float = [0.69, 1.0, 1.36][quality]
 	for grove in _groves:
 		var distance := camera.distance_to(grove.get_aabb().get_center()) / scale
-		var level := 0 if distance < 770 else (1 if distance < 1810 else 2)
+		var level := 0 if distance < 520 else (1 if distance < 1450 else 2)
 		var mesh := _trees[_groves[grove] + level]
 		if grove.multimesh.mesh != mesh:
 			grove.multimesh.mesh = mesh
 		grove.visibility_range_end = 5100 * scale * distance_scale
-		grove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if level == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		grove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if distance < 1100 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Cover is wrapped around the view in the shader. Skip both draws when
 	# clear of the headlands, even when looking down from a high altitude.
 	var near := Rect2(-6000, -6000, 10600, 12700).has_point(Vector2(camera.x, camera.z))

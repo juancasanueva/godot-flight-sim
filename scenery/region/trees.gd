@@ -6,6 +6,10 @@ const SAMPLES := 128
 const MAP := preload("res://scenery/region/canopy.png")
 const STEP := 30.19036 * 32.0
 const ORIGIN := Vector2(0.293824, 0.508361092) * STEP * 40.0
+const SPLIT := 3
+const CLOSE := 320.0
+const MIDWAY := 850.0
+const SHADE := 700.0
 
 var _pixels := MAP.get_image().get_data()
 var _airfields := preload("res://scenery/airport/airfield_ground.gd").new()
@@ -63,30 +67,54 @@ func build(cell: Vector2i, height_at: Callable) -> Variant:
 	return stands if populated else null
 
 
+# Plots choose their own detail, so a cell a kilometre wide models only the
+# crowns that are really near.
 func mount(parent: Node3D, stands: Array) -> void:
+	var low := Vector2.INF
+	var high := -Vector2.INF
+	for data: PackedFloat32Array in stands:
+		for i in range(0, data.size(), 16):
+			low = low.min(Vector2(data[i + 3], data[i + 11]))
+			high = high.max(Vector2(data[i + 3], data[i + 11]))
+	var side := ((high - low) / SPLIT).max(Vector2.ONE)
 	for species in 3:
 		var data: PackedFloat32Array = stands[species]
-		if data.is_empty():
-			continue
-		var mesh := MultiMesh.new()
-		mesh.transform_format = MultiMesh.TRANSFORM_3D
-		mesh.use_colors = true
-		mesh.mesh = _meshes[species * 3 + 2]
-		mesh.instance_count = data.size() >> 4
-		mesh.buffer = data
-		var batch := MultiMeshInstance3D.new()
-		batch.name = Detail.SPECIES[species]
-		batch.multimesh = mesh
-		batch.set_meta("species", species)
-		parent.add_child(batch)
+		var plots: Array[PackedFloat32Array] = []
+		plots.resize(SPLIT * SPLIT)
+		for i in range(0, data.size(), 16):
+			var at := Vector2i((Vector2(data[i + 3], data[i + 11]) - low) / side).mini(SPLIT - 1)
+			plots[at.y * SPLIT + at.x].append_array(data.slice(i, i + 16))
+		for index in plots.size():
+			if plots[index].is_empty():
+				continue
+			var mesh := MultiMesh.new()
+			mesh.transform_format = MultiMesh.TRANSFORM_3D
+			mesh.use_colors = true
+			mesh.mesh = _meshes[species * 3 + 2]
+			mesh.instance_count = plots[index].size() >> 4
+			mesh.buffer = plots[index]
+			var batch := MultiMeshInstance3D.new()
+			batch.name = "%s_%d" % [Detail.SPECIES[species], index]
+			batch.multimesh = mesh
+			batch.set_meta("species", species)
+			var center := low + (Vector2(index % SPLIT, index / SPLIT) + Vector2.ONE * 0.5) * side
+			batch.set_meta("plot", Vector3(center.x, plots[index][7], center.y))
+			batch.set_meta("reach", side.length() * 0.5)
+			parent.add_child(batch)
 
 
 func detail(parent: Node3D, distance: float) -> void:
-	var level := 0 if distance < 730 else (1 if distance < 1250 else 2)
+	var camera := parent.get_viewport().get_camera_3d() if parent.is_inside_tree() else null
+	var eye := parent.to_local(camera.global_position) if camera else Vector3.ZERO
+	# The cell decides how many trees stand, so its plots thin out together.
 	var fraction := 1.0 - 0.60 * smoothstep(1250.0, 3400.0, distance)
 	for batch in parent.get_children():
+		var range_m := distance
+		if camera:
+			range_m = eye.distance_to(batch.get_meta("plot")) - batch.get_meta("reach")
+		var level := 0 if range_m < CLOSE else (1 if range_m < MIDWAY else 2)
 		batch.multimesh.visible_instance_count = ceili(batch.multimesh.instance_count * fraction)
 		var index: int = batch.get_meta("species") * 3 + level
 		if batch.multimesh.mesh != _meshes[index]:
 			batch.multimesh.mesh = _meshes[index]
-		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if range_m < SHADE else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

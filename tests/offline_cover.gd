@@ -9,7 +9,7 @@ func _initialize() -> void:
 		var parent := Node3D.new()
 		var trees_in_cell := 0
 		trees.mount(parent, forest)
-		assert(parent.get_child_count() in [1, 2, 3])
+		assert(parent.get_child_count() in range(1, 28))
 		for batch in parent.get_children():
 			assert(batch.multimesh.instance_count > 0)
 			assert(batch.multimesh.mesh != null)

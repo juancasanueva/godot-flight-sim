@@ -17,7 +17,7 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - [x] T2. (S1-S5) Landmarks: Blender kits for the skyline, monuments, stadiums, the Golden Gate Bridge and the East Bay. Inline.
 - [x] T3. (S1, S2) Waterfront: exact shoreline, sea walls and piers in the port. Inline.
 - [x] T4. (S1) Life: cable cars, streetcars, trains, street trees and palms. Inline.
-- [ ] T5. (S2, S5) Full suite, performance comparison and documentation. Inline.
+- [x] T5. (S2, S5) Full suite, performance comparison and documentation. Inline.
 
 ## Log
 
@@ -30,3 +30,9 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - L7. Native review of the branch after T2 was due (high, from `payload.sh`) but the provider refused to start: `lens_context_budget_exceeded`. Nothing was reviewed.
 - L8. T3 done inline. The port edge comes from the map tiles (365 coastal and 224 lake districts, 13,663 moored boats); `tests/sf_shore.gd` covers piers, water, lakes and open coasts. Two traps: the headless renderer returns the texture's own image, so the relief must be copied before levelling; and every other city extends `bay.gd`, so a new constant there must not reuse a name they define (`Geo` did), and San Francisco's own data loads only with its landscape.
 - L9. T4 done inline. 182 trains on 409 km of mapped track, five regattas, sea lions and 866 date palms; `tests/sf_life.gd` checks that each stays on its track, on water or on land, and that the clock alone decides every pose. Bright bare ground behind the sea walls is now concrete.
+- L10. T4 commit `fadb4fa`: assessed high (one kit name in `payload.sh`), review due; the consent question is with the user.
+- L11. GPU after T4, before tuning: residential views +4 to +6 ms over L2. Profiling showed crowns were more than half of the shadow geometry, because each cell picked one level of detail. Stands are now split into nine plots.
+- L12. The comparison views showed white halos: a wall sliver with no height divided by zero, and the bloom spread the NaN. A drifting camera saw it in 71 of 90 frames at the Palace of Fine Arts before the guard in `facades.gdshader` and in none after. New York and Paris share the formula and got the same guard. No headless test can catch this: it needs rendered frames.
+- L13. T5 done inline. All 240 tests ran: 238 pass; `flyby` and `performance` need a GPU display. The one real failure was `mission_combat`: surveyed buildings hid the four tanks of the ground mission from its start, so they moved to open ground close by. The tank columns of TOTAL WAR were probed along their whole routes and stay clear.
+- L14. Final GPU at 1600x900, ms: gate 12.3, gatelow 16.1, fidi 20.3, soma 18.8, ferry 17.3, wharf 17.2, alcatraz 11.6, alamo 24.0, civic 22.8, lombard 23.2, mission 25.1, ggpark 26.0, bayb 12.7, palace 20.4, oakland 14.1, wide 15.6, dusk 17.8, night 16.7. Against L2: open water and the bridge within 1 ms, downtown and residential views +1.5 to +3.5 ms.
+- L15. New York and Paris were photographed again after the facade guard and look the same.
