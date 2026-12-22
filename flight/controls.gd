@@ -161,8 +161,4 @@ func _draw() -> void:
 	group(566, 650, "REPLAY", REPLAY)
 	group(1074, 112, "FLIGHT MAP", MAP)
 	group(1074, 374, "GAMEPAD & JOYSTICK", PAD)
-	var display := DISPLAY
-	if get_parent().regional_city:
-		display = DISPLAY.duplicate()
-		display[0] = ["F3 / Shift + M", "Open flight map"]
-	group(1074, 666, "DISPLAY & AUDIO", display)
+	group(1074, 666, "DISPLAY & AUDIO", DISPLAY)

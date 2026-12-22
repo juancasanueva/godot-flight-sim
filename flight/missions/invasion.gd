@@ -4,6 +4,7 @@ const Field := preload("res://flight/gunnery/range.gd")
 const Cannon := preload("res://flight/gunnery/cannon.gd")
 const Combat := preload("res://flight/missions/combat.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
+const Fighter := preload("res://flight/missions/fighter.gd")
 const Motion := preload("res://flight/motion.gd")
 const START := Vector3(12600, 1450, 16800)
 const TOTAL := 48
@@ -97,33 +98,6 @@ class Contact extends Field.Target:
 		return Transform3D(frame, p)
 
 
-func _fighter() -> Mesh:
-	# Bake the airframe once, not sixteen copies of the flyable rig and stores.
-	var parts := Field.Models.new()
-	if ResourceLoader.exists(Aircraft.FLANKER):
-		var jet := (load(Aircraft.FLANKER) as PackedScene).instantiate()
-		var model := ArrayMesh.new()
-		for name in ["FlankerBody", "FlankerClosed"]:
-			var part := jet.get_node(name) as MeshInstance3D
-			parts._append_textured(model, part, part.transform)
-		var glass := jet.get_node("FlankerCanopy") as MeshInstance3D
-		var canopy := SurfaceTool.new()
-		canopy.append_from(glass.mesh, 0, glass.transform)
-		canopy.set_material(glass.get_active_material(0))
-		canopy.commit(model)
-		jet.free()
-		return model
-	# Optional local model absent: retain a twin-engine, twin-fin silhouette.
-	parts.box(0, 0, 0, 2.4, 2, 22, parts.GREY, .08)
-	parts.box(0, .9, -5, 1.2, 1, 3.8, parts.BLACK, .3)
-	parts.box(0, 0, 1, 15, .35, 8, parts.GREY, .15)
-	for side in [-1, 1]:
-		parts.box(side * 1.3, -.5, 3, 1.4, 1.5, 13, parts.STEEL)
-		parts.box(side * 1.8, 1.6, 8, .2, 3.6, 4, parts.GREY, 1, .4)
-		parts.box(side * 3, 0, 9, 4, .2, 3.4, parts.GREY, .3)
-	return parts.finish()
-
-
 func begin(game: Node) -> void:
 	_gun = game.cannon
 	_plane = game.plane
@@ -137,7 +111,7 @@ func begin(game: Node) -> void:
 			tanks.append(combat._land_model(source.mesh))
 		elif source.kind == Field.SHIP:
 			ship = source.mesh
-	var jet := _fighter()
+	var jet := Fighter.mesh("Flanker")
 	var roster: Array[Field.Target] = []
 	for group in groups():
 		var center: Vector2 = group.center

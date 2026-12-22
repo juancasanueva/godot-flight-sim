@@ -167,6 +167,8 @@ func _draw() -> void:
 	var activity: String = "FREE FLIGHT" if game.missions.id < 0 else "TRAINING"
 	if game.missions.id == game.missions.Board.WAR:
 		activity = "DEFENSE"
+	elif game.missions.id == game.missions.Board.DUEL:
+		activity = "DOGFIGHT"
 	label_at(Vector2(size.x-pad-235,58),airframe + "    /    " + activity,17,CLOUD,true)
 	if game.state == game.READY:
 		label_at(Vector2(size.x-pad-210,86),"Shift + F2    Benchmark",16,CLOUD)
@@ -200,7 +202,7 @@ func _draw() -> void:
 	draw_rect(missions_rect, INK if hot else Color("101b26bf"))
 	draw_rect(missions_rect, GOLD, false, 1.5)
 	var shortcut := "Shift + M" if KEY_F3 in game.settings.keys else "F3"
-	label_at(missions_rect.get_center()+Vector2(0,7),game.settings.hints("M    Flight map" if game.regional_city else shortcut+"    Missions"),19,GOLD,true,true)
+	label_at(missions_rect.get_center()+Vector2(0,7),game.settings.hints(shortcut+"    Missions"),19,GOLD,true,true)
 
 	controls_rect = Rect2(size.x-pad-222,y-65,222,44)
 	var hover := controls_rect.has_point(get_local_mouse_position())

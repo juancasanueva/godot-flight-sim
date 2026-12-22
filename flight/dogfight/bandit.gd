@@ -1,0 +1,261 @@
+extends "res://flight/gunnery/range.gd".Target
+## An enemy fighter. It decides a few times a second, flies every tick and records
+## its path, so shots and replays sample the same flight afterwards.
+const Pilots := preload("res://flight/dogfight/pilots.gd")
+const Arena := preload("res://flight/dogfight/arena.gd")
+
+## HOLD waits out of reach until called in; the rest is the fight.
+enum { HOLD, HUNT, BREAK, EVADE, EXTEND }
+
+const FLOOR := 170.0
+const CEILING := 5500.0
+const EDGE := 1600.0
+const MUZZLE := 870.0
+const SEPARATION := 130.0
+
+var level: Pilots.Level
+var mode := HOLD
+var mode_time := 0.0
+var speed := 210.0
+var frame: Transform3D
+var velocity := Vector3.FORWARD * 210
+var wing := 1.0 # The side this pilot attacks from.
+var turn_rate := 0.0
+var rng := RandomNumberGenerator.new()
+var impact := INF # When the wreck reaches the ground.
+var times := PackedFloat64Array()
+var track: Array[Transform3D] = []
+
+var _wait := 0.0
+var _side := 1.0
+var _climb := 0.0
+var _warned := 0.0
+var _low := false
+
+
+func enlist(skill: Pilots.Level, start: Transform3D, seed: int) -> void:
+	level = skill
+	armor = skill.armor
+	kind = 2 # An airborne target: the range's DRONE.
+	frame = start
+	station = start.origin
+	velocity = -start.basis.z * speed
+	rng.seed = seed
+	wing = 1.0 if seed % 2 else -1.0
+	times.append(0)
+	track.append(start)
+
+
+func nose() -> Vector3:
+	return -frame.basis.z
+
+
+func hurt() -> float:
+	return hits.size() / float(armor)
+
+
+func _choose(next: int) -> void:
+	if next != mode:
+		mode = next
+		mode_time = 0
+
+
+# A decision is only as fresh as the pilot's reactions allow.
+func _decide(arena: Arena, incoming: bool) -> void:
+	var offset := arena.position - frame.origin
+	var distance := offset.length()
+	var bearing := offset / maxf(distance, 1)
+	var exposed := bearing.dot(-nose())
+	var hunted := (arena.attitude.z).dot(bearing) # 1 with the player's nose on us.
+	if not arena.alive:
+		_choose(EXTEND)
+	elif incoming:
+		_choose(EVADE)
+	elif mode == HOLD:
+		return
+	elif distance < 2300 and hunted > .87 and exposed > -.35:
+		if mode != BREAK or mode_time > 3.4:
+			# Reverse now and then: a steady turn is easy to shoot.
+			_side = -_side if mode == BREAK else signf(frame.basis.x.dot(-bearing.cross(Vector3.UP)) + .001)
+			_climb = rng.randf_range(-.5, .55)
+			mode_time = 0
+		_choose(BREAK)
+	elif distance < 420 and bearing.dot(nose()) > .2:
+		# Too close to shoot: fly through and come back.
+		_side = -_side
+		_choose(EXTEND)
+	elif mode == EXTEND and (mode_time < 3.2 and distance < 2600):
+		pass
+	else:
+		_choose(HUNT)
+
+
+func _heading(arena: Arena, threat: Vector3) -> Vector3:
+	var offset := arena.position - frame.origin
+	var distance := offset.length()
+	var bearing := offset / maxf(distance, 1)
+	match mode:
+		HOLD:
+			# A wide racetrack around the station.
+			var home := station - frame.origin
+			home.y *= 4
+			return (nose() + frame.basis.x * wing * .35 + home / 6000.0).normalized()
+		BREAK:
+			var across := bearing.cross(Vector3.UP).normalized() * _side
+			return (across + Vector3.UP * _climb).normalized()
+		EVADE:
+			# Turn square to the missile, on the shorter side, and dive a little.
+			var line := frame.origin.direction_to(threat)
+			var beam := line.cross(Vector3.UP).normalized()
+			if beam.dot(nose()) < 0:
+				beam = -beam
+			return (beam + Vector3.DOWN * .28).normalized()
+		EXTEND:
+			return (-bearing + bearing.cross(Vector3.UP) * _side * .5 + Vector3.UP * .22).normalized()
+	if distance > 3600:
+		# Bracket the player instead of queueing up behind the leader.
+		var flank := bearing.cross(Vector3.UP).normalized() * wing * minf(900, distance * .13)
+		return (arena.position + arena.velocity * minf(distance / 500, 6) + flank - frame.origin).normalized()
+	if distance < level.gun_range * 1.7:
+		return aim(arena)
+	return (arena.position + arena.velocity * .6 - frame.origin).normalized()
+
+
+# Where the barrel has to point for a round to meet the player.
+func aim(arena: Arena) -> Vector3:
+	var time := frame.origin.distance_to(arena.position) / MUZZLE
+	var closing := arena.velocity - velocity
+	return (arena.position + closing * time + Vector3.UP * 4.9 * time * time - frame.origin).normalized()
+
+
+func _pace(arena: Arena) -> float:
+	var distance := frame.origin.distance_to(arena.position)
+	match mode:
+		HOLD: return 190
+		BREAK: return 175
+		EVADE: return 235
+		EXTEND: return 300
+	if distance > 3000:
+		return 300
+	return clampf(arena.velocity.length() + (distance - 480) * .045, 125, 300)
+
+
+# Ground, buildings, the edge of the map and friends outrank any tactic.
+func _safe(arena: Arena, wish: Vector3) -> Vector3:
+	var p := frame.origin
+	_low = false
+	for ahead in [0.0, 1.6, 3.2, 5.0]:
+		var next: Vector3 = p + velocity * ahead
+		if next.y < arena.height_at(next) + FLOOR or (ahead > 0 and arena.solid(next)):
+			_low = true
+			var flat := Vector3(wish.x, 0, wish.z)
+			if flat.length_squared() < .01:
+				flat = Vector3(velocity.x, 0, velocity.z)
+			return (flat.normalized() + Vector3.UP * (1.3 if ahead < 2 else .75)).normalized()
+	# Do not chase the player into the ground: flatten dives early.
+	var room := p.y - arena.height_at(p) - FLOOR
+	wish.y = maxf(wish.y, -clampf(room / 900, 0, .9))
+	if p.y > CEILING:
+		wish.y = minf(wish.y, -.12)
+	var fence := arena.bounds.grow(-EDGE)
+	var flat_position := Vector2(p.x, p.z)
+	if not fence.has_point(flat_position):
+		var home := (arena.bounds.get_center() - flat_position).normalized()
+		wish = (Vector3(home.x, 0, home.y) * 1.6 + wish * .4).normalized()
+	for friend in arena.flight:
+		if friend == self or friend.destroyed < INF:
+			continue
+		var gap: Vector3 = p - friend.frame.origin
+		if gap.length() < SEPARATION:
+			wish += (gap / maxf(gap.length(), 1)) * .8 + Vector3.UP * .1 * wing
+	return wish.normalized()
+
+
+# Bank until the lift points where the nose has to go, then pull.
+func _steer(wish: Vector3, dt: float) -> void:
+	var forward := nose()
+	var angle := forward.angle_to(wish)
+	var pull := wish - forward * forward.dot(wish)
+	if pull.length_squared() < .000001:
+		pull = frame.basis.y if angle > 1 else Vector3.UP
+	var needed := minf(angle * 2.4, .52)
+	var lift := pull.normalized() * needed * speed + Vector3.UP * 9.81
+	lift -= forward * lift.dot(forward)
+	var up := frame.basis.y
+	var roll := up.signed_angle_to(lift.normalized(), forward) if lift.length_squared() > .01 else 0.0
+	var step := clampf(roll, -level.roll * dt, level.roll * dt)
+	up = up.rotated(forward, step)
+	var limit := level.turn * minf(.52, 84.0 / maxf(speed, 1))
+	if _low:
+		limit = minf(.52, 84.0 / maxf(speed, 1))
+	var rate := minf(needed, limit) * maxf(0, cos(roll - step))
+	# Close small errors with the rudder instead of rolling back and forth.
+	turn_rate = minf(rate, angle / dt)
+	var right := forward.cross(up).normalized()
+	if angle < .05:
+		forward = forward.slerp(wish, 1 - exp(-3 * dt))
+	else:
+		forward = forward.rotated(right, turn_rate * dt)
+	frame.basis = Basis.looking_at(forward, up)
+
+
+func fly(arena: Arena, dt: float, threat := Vector3.INF) -> void:
+	mode_time += dt
+	_wait -= dt
+	_warned = _warned + dt if threat.is_finite() else 0.0
+	if _wait <= 0:
+		_wait = level.reaction
+		_decide(arena, _warned > level.reaction * .5)
+	if mode == EVADE and not threat.is_finite():
+		_choose(HUNT)
+	var goal := threat if threat.is_finite() else arena.position
+	_steer(_safe(arena, _heading(arena, goal)), dt)
+	# Climbs and hard turns cost speed; the engine wins it back.
+	var drag := 26.0 * turn_rate / .52 + 9.81 * nose().y
+	var thrust := clampf((_pace(arena) - speed) * .8, -38, 34)
+	speed = clampf(speed + (thrust - (drag if thrust > 0 else 0.0)) * dt, 105, 310)
+	velocity = nose() * speed
+	frame.origin += velocity * dt
+	record(arena.now + dt)
+
+
+func record(t: float) -> void:
+	times.append(t)
+	track.append(frame)
+
+
+# Freeze the last heading and find where the wreck comes down.
+func fall(arena: Arena) -> void:
+	var p := frame.origin
+	var age := 0.0
+	while age < 40:
+		age += .1
+		var next := _wreck(p, age)
+		if next.y <= arena.height_at(next):
+			break
+	impact = destroyed + age
+
+
+func _wreck(p: Vector3, age: float) -> Vector3:
+	var glide := (1 - exp(-.12 * age)) / .12
+	return p + Vector3(velocity.x, 0, velocity.z) * glide + Vector3.UP * (velocity.y * glide - 4.4 * age * age)
+
+
+func pose(t: float) -> Transform3D:
+	var sample := clampf(t, 0, minf(destroyed, times[-1]))
+	var i := times.bsearch(sample)
+	var now := track[i]
+	if i > 0:
+		now = track[i - 1].interpolate_with(now, inverse_lerp(times[i - 1], times[i], sample))
+	if t > destroyed:
+		var age := minf(t, impact) - destroyed
+		now.origin = _wreck(now.origin, age)
+		# A flat spin with the nose dropping.
+		now.basis = Basis(Vector3.UP, wing * age * age * .5) * now.basis
+		now.basis *= Basis(Vector3.RIGHT, -.9 * smoothstep(0, 6, age)) * Basis(Vector3.BACK, wing * 1.7 * age)
+	return now
+
+
+func seek(t: float) -> void:
+	super(t)
+	visible = t < impact

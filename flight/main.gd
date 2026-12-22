@@ -335,11 +335,7 @@ func _look_around(delta: Vector2) -> void:
 	orbit.y = clampf(orbit.y + delta.y * 0.004, -1.04 if instruments else -0.65, 1.13 if instruments else 1.15)
 
 func _briefing() -> void:
-	if regional_city:
-		prepare_overlay()
-		chart.open()
-	else:
-		missions.open()
+	missions.open()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if cinema.movie:
@@ -484,8 +480,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		formation.leave_shot(self)
 	match event.keycode:
 		KEY_COMMA, KEY_PERIOD:
-			if missions.id == missions.Board.WAR:
-				cinema.notice("TOTAL WAR    /    No wingmen available")
+			if missions.id in [missions.Board.WAR, missions.Board.DUEL]:
+				cinema.notice(missions.Board.TITLES[missions.id] + "    /    No wingmen available")
 			elif state == FLYING:
 				formation.command(self, event.keycode, event.shift_pressed)
 				move_camera(0)
@@ -637,6 +633,8 @@ func _physics_process(dt: float) -> void:
 	place_jet()
 	if missions.id in [0, 1]:
 		missions.combat.advance(self, dt)
+	elif missions.id == missions.Board.DUEL:
+		missions.duel.advance(self, dt)
 	cannon.advance(dt,jet.transform,(plane.position-previous)/dt)
 	formation.advance(self, dt)
 	cinema.record(plane,self)

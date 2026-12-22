@@ -49,8 +49,8 @@ Fly over the terminal loop to see the TWA Flight Center, illuminated taxiways
 and parked jets at the [mapped JFK gates](scenery/nyc/airports/JFK.md).
 Look for the Staten Island ferries, the trains on the elevated lines, the Roosevelt Island
 tram, the airship over the East River and, after dark, Times Square.
-San Francisco's missions, carrier and gunnery range stay in San Francisco.
-In New York, the start-screen **Flight map** button and **F3** open the chart.
+San Francisco's other missions, carrier and gunnery range stay in San Francisco;
+the [Dogfight](#dogfight) is flown in every city.
 
 The [built-in area](scenery/nyc/terrain/README.md) spans about 52 × 45 km, with a higher-resolution inset
 over Manhattan. The aerials, elevation, streets, trees, buildings and [Blender
@@ -138,11 +138,12 @@ and traffic are reconstructed for the simulator, not a live feed. Where the map
 has streets but no footprints, chiefly on the Cape Flats, plausible houses fill
 the blocks; they are not surveyed buildings.
 
-## San Francisco missions
+## Missions
 
 Click **Missions** on the start screen or press **F3**. **Shift+M** also
 opens the board if you have reassigned F3. Choose a briefing with **↑/↓**,
-then press **Enter** to launch or open the TOTAL WAR planner. All five are unlocked.
+then press **Enter** to launch or open the TOTAL WAR planner. All six are unlocked.
+The Dogfight is available in all five cities, the others in San Francisco.
 
 | Mission | Objective |
 | --- | --- |
@@ -151,6 +152,7 @@ then press **Enter** to launch or open the TOTAL WAR planner. All five are unloc
 | Guardian | Escort the commuter for 60 seconds. Spend at least 40 seconds within 550 m as it turns across the Bay. |
 | Ravine Marin | Fly through eight gates in order, crossing each below 120 m above the valley floor. |
 | TOTAL WAR | Defend San Francisco alone. Destroy 16 Su-35s, 24 tanks and 8 ships in 12 minutes. |
+| Dogfight | Shoot down four enemy fighters that hunt you and fire back. |
 
 ### TOTAL WAR
 
@@ -168,6 +170,15 @@ next waypoint. After the last point, guidance switches to hostile contacts.
 Long-range missiles start selected. Press **Z** for Mavericks, **T** to
 cycle targets and **Space** to fire when **SHOOT** appears. The clock stops
 while planning. **R** restarts with your route; use **F3** to plan again.
+
+### Dogfight
+
+Four enemy fighters come for you in two pairs. Pick their pilots on the
+briefing with **←/→**: Rookies fly the MiG-29 and earn bronze, Veterans the
+Su-35 and silver, Aces the Su-57 and gold. Better pilots react sooner, hold
+harder turns and aim better. All of them turn away when you get behind them
+and turn square to your missiles, and they obey the same speed and turn limits
+as your jet.
 
 ### Progress and retries
 

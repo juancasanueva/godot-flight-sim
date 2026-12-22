@@ -5,23 +5,27 @@ signal leave
 
 const Title := preload("res://flight/title.gd")
 const WAR := 4
-const TITLES := ["Breakaway", "Iron Valley", "Guardian", "Ravine Marin", "TOTAL WAR"]
-const GOALS := [3, 4, 40, 8, preload("res://flight/missions/invasion.gd").TOTAL]
-const LIMITS := [150, 120, 60, 90, 720]
-const GOLD := [45, 40, 55, 25, 360]
-const SILVER := [80, 70, 48, 40, 540]
-const TYPES := ["AIR TO AIR", "GROUND ATTACK", "ESCORT", "LOW LEVEL", "SOLO DEFENSE"]
-const UNITS := ["Drones", "Tanks", "Seconds close", "Gates", "Destroyed"]
+const DUEL := 5
+const TITLES := ["Breakaway", "Iron Valley", "Guardian", "Ravine Marin", "TOTAL WAR", "Dogfight"]
+const GOALS := [3, 4, 40, 8, preload("res://flight/missions/invasion.gd").TOTAL, 4]
+const LIMITS := [150, 120, 60, 90, 720, 600]
+const GOLD := [45, 40, 55, 25, 360, 0]
+const SILVER := [80, 70, 48, 40, 540, 0]
+const TYPES := ["AIR TO AIR", "GROUND ATTACK", "ESCORT", "LOW LEVEL", "SOLO DEFENSE", "AIR COMBAT"]
+const UNITS := ["Drones", "Tanks", "Seconds close", "Gates", "Destroyed", "Bandits"]
 const ORDERS := [
 	"Destroy all three drones before time runs out.\nKeep each aircraft in the seeker ring as it breaks.",
 	"Destroy four tanks before time runs out.\nFire your Mavericks when the sight reads SHOOT.",
 	"Escort the commuter for the full 60 seconds.\nStay within 550 m for at least 40 seconds in total.",
 	"Fly through all eight gates in order.\nCross each gate below 120 m above the terrain.",
-	"Defend San Francisco alone against Russian forces.\nDestroy 16 Su-35s, 24 tanks and 8 ships in 12 minutes."
+	"Defend San Francisco alone against Russian forces.\nDestroy 16 Su-35s, 24 tanks and 8 ships in 12 minutes.",
+	"Shoot down four enemy fighters that hunt you.\nBetter pilots turn harder and earn a better medal."
 ]
 const FIRE := "Space   Fire       T   Next target       Z   Change weapon"
 const TIPS := [FIRE, FIRE, "Match the commuter’s speed to hold formation.",
-	"Follow the marker to the next gate.", "Z   Switch from air missiles to Mavericks for tanks and ships."]
+	"Follow the marker to the next gate.", "Z   Switch from air missiles to Mavericks for tanks and ships.",
+	"X   Flares       Shift + X   Chaff       Hold Backspace   Eject"]
+const SKILLS := [{title = "Rookies", label = "MiG-29"}, {title = "Veterans", label = "Su-35"}, {title = "Aces", label = "Su-57"}]
 const Hud := preload("res://flight/hud.gd")
 const AMBER := Hud.GOLD
 const WHITE := Hud.CLOUD
@@ -35,6 +39,9 @@ const START := Rect2(810,552,270,58)
 const SECONDARY := Rect2(556,552,238,58)
 const EXIT := Rect2(302,552,238,58)
 
+## Missions offered here, and the enemy pilots chosen for the dogfight.
+var choices: Array = range(TITLES.size())
+var skill := 0
 var modal := false
 var planner := preload("res://flight/missions/planner.gd").new()
 var waypoint := ""
@@ -103,7 +110,7 @@ func close() -> void:
 	hide()
 
 func _row(i: int) -> Rect2:
-	return Rect2(40,138 + 81*i,370,72)
+	return Rect2(40,138 + 67*i,370,61)
 
 func _layout() -> Transform2D:
 	var zoom := minf(1.0,minf(size.x/PANEL.x,size.y/PANEL.y))
@@ -130,8 +137,10 @@ func handle(event: InputEvent) -> void:
 				var step := 1 if event.keycode in [KEY_DOWN, KEY_RIGHT] else -1
 				if _result:
 					_choice = wrapi(_choice - step,0,3)
+				elif _id == DUEL and event.keycode in [KEY_LEFT, KEY_RIGHT]:
+					skill = wrapi(skill + step,0,SKILLS.size())
 				else:
-					_id = wrapi(_id + step,0,TITLES.size())
+					_id = choices[wrapi(choices.find(_id) + step,0,choices.size())]
 	elif event is InputEventMouse:
 		var p: Vector2 = _layout().affine_inverse() * event.position
 		var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
@@ -145,11 +154,14 @@ func handle(event: InputEvent) -> void:
 		if click and _hover >= 0:
 			_activate(_hover)
 		elif not _result:
-			for i in TITLES.size():
+			for i in choices.size():
 				if _row(i).has_point(p):
 					_hover = i + 3
 					if click:
-						_id = i
+						_id = choices[i]
+			for i in SKILLS.size():
+				if _id == DUEL and _pilot(i).has_point(p) and click:
+					skill = i
 	queue_redraw()
 
 func _label(x: float, y: float, text: String, px := 18, color := WHITE, bold := false, centered := false) -> void:
@@ -182,24 +194,25 @@ func _draw() -> void:
 		draw_line(a,a+Vector2(10,-19),AMBER,6,true)
 	_label(92,50,Title.TEXT + "     /     MISSIONS",16,AMBER,true)
 	_label(39,104,"After action" if _result else "Mission board",38,WHITE,true)
-	_label(888,98,"COMPLETED    %02d / %02d" % [_bests.size()-_bests.count(0),TITLES.size()],17,TEAL,true)
+	_label(888,98,"COMPLETED    %02d / %02d" % [choices.filter(func(i): return _bests[i] > 0).size(),choices.size()],17,TEAL,true)
 	if _result:
 		_report()
 	else:
-		for i in TITLES.size():
+		for i in choices.size():
+			var id: int = choices[i]
 			var box := _row(i)
-			var active := i == _id
+			var active := id == _id
 			draw_rect(box,Color("2a4256") if active or i+3 == _hover else BLUE)
 			if active:
 				draw_rect(Rect2(box.position,Vector2(5,box.size.y)),AMBER)
 			var y := box.get_center().y
 			_label(62,y+7,"%02d" % (i+1),20,AMBER if active else DIM,true)
-			_label(116,y-10,TYPES[i],14,AMBER if active else DIM,true)
-			_label(115,y+23,TITLES[i],24,WHITE,true)
-			if _bests[i]:
-				_ribbon(Vector2(369,y),_bests[i])
+			_label(116,y-8,TYPES[id],13,AMBER if active else DIM,true)
+			_label(115,y+18,TITLES[id],22,WHITE,true)
+			if _bests[id]:
+				_ribbon(Vector2(369,y),_bests[id])
 	_brief()
-	_label(40,587,"← →   Select     Enter   Confirm" if _result else "↑  ↓     Choose a mission",16,DIM)
+	_label(40,587,"← →   Select     Enter   Confirm" if _result else ("↑  ↓     Mission       ←  →     Pilots" if _id == DUEL else "↑  ↓     Choose a mission"),16,DIM)
 	var action := "Retry" if _result else "Launch     /     Enter"
 	_button(0,START,"Plan route     /     Enter" if _id == WAR else action)
 	if _result:
@@ -229,6 +242,9 @@ func _brief() -> void:
 		tip = hints.call(tip)
 	_label(468,360,tip,17,AMBER,true)
 	draw_line(Vector2(468,392),Vector2(1046,392),BLUE,2)
+	if _id == DUEL:
+		_pilots()
+		return
 	_label(468,427,"TIME IN FORMATION" if _id == 2 else "FINISH WITHIN",14,DIM,true)
 	var bronze: int = GOALS[_id] if _id == 2 else LIMITS[_id]
 	for i in 3:
@@ -237,8 +253,23 @@ func _brief() -> void:
 		_label(x+30,472,AWARD[3-i],16,METAL[3-i],true)
 		_label(x+30,500,_time_limit([GOLD[_id],SILVER[_id],bronze][i]),22,WHITE,true)
 
+func _pilot(i: int) -> Rect2:
+	return Rect2(468 + i*196,440,184,74)
+
+# Pick the opposition; each level shows the medal it is worth.
+func _pilots() -> void:
+	_label(468,427,"ENEMY PILOTS",14,DIM,true)
+	for i in SKILLS.size():
+		var box := _pilot(i)
+		draw_rect(box,Color("2a4256") if i == skill else BLUE)
+		if i == skill:
+			draw_rect(box,AMBER,false,2)
+		_ribbon(box.position + Vector2(26,33),i+1)
+		_label(box.position.x+50,box.position.y+32,SKILLS[i].title,19,WHITE,true)
+		_label(box.position.x+50,box.position.y+56,SKILLS[i].label,15,DIM)
+
 func _time_limit(seconds: int) -> String:
-	return "%d min" % (seconds / 60) if _id == WAR else "%d s" % seconds
+	return "%d min" % (seconds / 60) if _id in [WAR, DUEL] else "%d s" % seconds
 
 func _report() -> void:
 	draw_rect(Rect2(40,138,370,396),BLUE)
@@ -285,7 +316,7 @@ func _waypoint() -> void:
 	if not behind:
 		delta = _camera.unproject_position(_marker) - center
 		# The weapon sight already frames visible targets.
-		if _id < 2 and Rect2(Vector2.ZERO,size).has_point(center+delta):
+		if (_id < 2 or _id == DUEL) and Rect2(Vector2.ZERO,size).has_point(center+delta):
 			return
 	elif delta.is_zero_approx():
 		delta = Vector2.RIGHT
@@ -305,5 +336,5 @@ func _waypoint() -> void:
 	var label := center + delta + Vector2(0,34)
 	draw_rect(Rect2(label-Vector2(48,13),Vector2(96,26)),Color("101b26de"))
 	var meters := _distance if is_finite(_distance) else offset.length()
-	var distance_text := "%.1f km" % (meters/1000) if _id == WAR and meters >= 1000 else "%.0f m" % meters
+	var distance_text := "%.1f km" % (meters/1000) if _id in [WAR, DUEL] and meters >= 1000 else "%.0f m" % meters
 	_label(label.x,label.y+6,distance_text,16,WHITE,true,true)

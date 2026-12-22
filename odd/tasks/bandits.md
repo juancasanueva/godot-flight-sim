@@ -1,0 +1,40 @@
+# Bandits: intelligent enemy aircraft
+
+Objective: enemy fighters that hunt the player, shoot back and can be fought, dodged and survived. Branch `feat/bandits`, base `f042953`, delivery ask-on-risk (nothing is pushed without a request).
+Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a time under a 7 GB memory cap.
+
+## Specs
+
+- S1. "Enemy fighters that actively hunt you and fire back."
+- S2. "Dogfights with evasive maneuvers."
+- S3. "Incoming missile warnings and warning tones."
+- S4. "Flares and chaff."
+- S5. "Different enemy pilot skill levels."
+- S6. "Aircraft damage, engine fires and ejection."
+- S7. (assumption) The fight is a new mission, "Dogfight", on the F3 board, in all five cities. Four bandits arrive in two pairs. Beating Rookies earns bronze, Veterans silver and Aces gold.
+- S8. (assumption) The five existing missions, the range and free flight keep their behaviour. TOTAL WAR's Su-35s stay passive.
+- S9. (assumption) Every letter key is taken, so in the dogfight only, X releases flares and Shift+X chaff in place of the spotting camera. Holding Backspace for a second ejects, in any flight.
+- S10. (assumption) Replay shows the fight as it happened: poses, shots, decoys, smoke and fire are functions of the sortie clock.
+- S11. (assumption) No local model is required: a checkout without `models/local` gets simple shapes.
+
+## Tasks
+
+- [x] T1. (S1, S2, S5, S7, S8, S10, S11) Bandit flight, tactics, skill levels, the mission and its board. Inline.
+- [ ] T2. (S1, S6, S10) Enemy cannon and guided missiles; damage, engine fire and loss of the player's jet. Inline.
+- [ ] T3. (S3, S4, S9, S10) Threat display, warning tones, flares and chaff for both sides. Inline.
+- [ ] T4. (S6, S9, S10) Ejection for both sides, with a Blender-built seat and parachute. Inline.
+- [ ] T5. (S1-S11) All cities, balance, frame cost, documentation and the full suite. Inline.
+
+## Log
+
+- L1. (2026-12-22) "lets implement a new feature: Intelligent enemy aircraft
+
+    Enemy fighters that actively hunt you and fire back.
+    Dogfights with evasive maneuvers.
+    Incoming missile warnings and warning tones.
+    Flares and chaff.
+    Different enemy pilot skill levels.
+    Aircraft damage, engine fires and ejection."
+- L2. Findings: mission targets already run on the sortie clock with locks, shots, hits and replay (`flight/gunnery/range.gd`), but nothing shoots back and the player has no health. The player's missiles never miss, so a bandit needs a way to spoof them. The mission board opens in San Francisco only.
+
+- L3. (T1) `flight/dogfight/{pilots,arena,bandit,duel}.gd`: bandits fly inside the player's own turn and speed limits, record their path and replay it. The board has a sixth row with the pilot choice; regional cities now open the board on F3 with only the Dogfight (it opened the flight map before, which stays on M). RED first: `dogfight` failed with "No dogfight on the board". GREEN: dogfight, bandit_flight, missions, mission_board, total_war, invasion, mission_combat, controls, offline_replay_cuts, nyc_flight, cape_flight, paris_transitions.

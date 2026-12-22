@@ -16,6 +16,7 @@ func test() -> void:
 	ops.bests.fill(0)
 	key(KEY_F3)
 	key(KEY_UP)
+	key(KEY_UP)
 	if not board.TITLES.has("TOTAL WAR"):
 		push_error("TOTAL WAR must be selectable on the mission board")
 		quit(1)

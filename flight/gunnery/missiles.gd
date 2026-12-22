@@ -68,6 +68,13 @@ func pending(target: Field.Target) -> bool:
 			return true
 	return false
 
+# Where the shot at this target is now; infinite without one.
+func threat(target: Field.Target, t: float) -> Vector3:
+	for shot in shots:
+		if shot.target == target and not shot.resolved:
+			return shot.point(t)
+	return Vector3.INF
+
 func launch(target: Field.Target, t: float, jet: Transform3D, profile: Profile) -> bool:
 	if target.kind not in profile.kinds or target.destroyed <= t or pending(target):
 		return false

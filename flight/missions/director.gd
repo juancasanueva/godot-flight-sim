@@ -3,19 +3,21 @@ extends Node3D
 const Board := preload("res://flight/missions/board.gd")
 const Course := preload("res://flight/missions/course.gd")
 const Combat := preload("res://flight/missions/combat.gd")
+const Duel := preload("res://flight/dogfight/duel.gd")
 const Invasion := preload("res://flight/missions/invasion.gd")
 const Field := preload("res://flight/gunnery/range.gd")
-const RECORDS := ["breakaway", "iron-valley", "guardian", "ravine", "total-war"]
+const RECORDS := ["breakaway", "iron-valley", "guardian", "ravine", "total-war", "dogfight"]
 var board := Board.new()
 var course := Course.new()
 var combat := Combat.new()
 var invasion := Invasion.new()
+var duel := Duel.new()
 var route := PackedVector2Array()
 var leg := 0
 var id := -1
 var selected := 0
 var finished := false
-var bests := [0, 0, 0, 0, 0]
+var bests := [0, 0, 0, 0, 0, 0]
 var folder := "user://bay-medals"
 var game: Node
 
@@ -23,8 +25,12 @@ var game: Node
 func _ready() -> void:
 	game = get_parent()
 	add_child(course)
+	add_child(duel)
 	add_child(board)
 	board.hints = game.settings.hints
+	if game.regional_city:
+		board.choices = [Board.DUEL]
+		selected = Board.DUEL
 	board.launch.connect(_briefed)
 	board.planner.confirmed.connect(_fly_plan)
 	board.planner.cancelled.connect(board.show_board.bind(Board.WAR, bests))
@@ -94,6 +100,7 @@ func launch(index: int) -> void:
 func reset() -> void:
 	board.close()
 	course.clear()
+	duel.clear()
 	finished = false
 	id = -1
 
@@ -104,6 +111,8 @@ func begin(index: int) -> void:
 	if id == Board.WAR:
 		leg = 0
 		invasion.begin(game)
+	elif id == Board.DUEL:
+		duel.begin(game, board.skill)
 	elif id < Course.ESCORT:
 		combat.begin(game, id)
 	else:
@@ -111,6 +120,8 @@ func begin(index: int) -> void:
 
 
 func _grade(seconds: float, count: int) -> int:
+	if id == Board.DUEL:
+		return duel.skill + 1 # Better pilots are worth more than a quick win.
 	# Escort rewards time on station; the other missions reward a quick finish.
 	for tier in [3, 2]:
 		var cutoff: int = Board.GOLD[id] if tier == 3 else Board.SILVER[id]
@@ -122,6 +133,8 @@ func _grade(seconds: float, count: int) -> int:
 func progress() -> int:
 	if id == Board.WAR:
 		return invasion.progress()
+	if id == Board.DUEL:
+		return duel.progress()
 	return combat.progress() if id < Course.ESCORT else course.progress()
 
 
@@ -150,6 +163,8 @@ func advance(dt: float) -> void:
 		if leg < route.size() and Vector2(p.x, p.z).distance_to(route[leg]) <= 450:
 			leg += 1
 		complete = invasion.progress() == Invasion.TOTAL
+	elif id == Board.DUEL:
+		complete = duel.progress() == Duel.COUNT
 	elif id >= Course.ESCORT:
 		course.advance(game, dt)
 		if course.failure():
@@ -167,6 +182,8 @@ func advance(dt: float) -> void:
 
 func _guidance() -> Vector3:
 	board.waypoint = ""
+	if id == Board.DUEL:
+		return duel.marker()
 	if id != Board.WAR:
 		return combat.marker() if id < Course.ESCORT else course.marker()
 	var counts := [0, 0, 0, 0]
@@ -190,7 +207,7 @@ func present() -> void:
 		return
 	var reel = game.cinema
 	var now: float = game.cannon.rounds.elapsed
-	if id >= Course.ESCORT and id != Board.WAR:
+	if id in [Course.ESCORT, Course.RAVINE]:
 		course.present(reel.gun_time if reel.replay else now)
 	if reel.photo or reel.replay:
 		board.hide()

@@ -89,7 +89,7 @@ func test() -> void:
 	check(ops.board.modal and ops.bests[3] == 3, "All gates scored")
 	ops.bests.fill(0)
 	ops.load_medals()
-	check(ops.bests == [3,2,3,3,0], "Best medals survive reload")
+	check(ops.bests == [3,2,3,3,0,0], "Best medals survive reload")
 	key(KEY_ESCAPE)
 	game._process(.01)
 	await shot("home")
