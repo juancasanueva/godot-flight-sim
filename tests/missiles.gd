@@ -19,14 +19,14 @@ func check_diamond() -> void:
 	var image := screen.get_texture().get_image()
 	var center: Vector2i = Vector2i(lock.contacts.filter(func(c): return c.id == lock.locked)[0].box.get_center())
 	# Sample the diamond diagonals, not the surrounding square or the target itself.
-	var green := 0
+	var red := 0
 	for x in range(-10, 11):
 		for y in range(-10, 11):
 			if absi(absi(x) + absi(y) - 10) <= 2:
 				var pixel := image.get_pixelv(center + Vector2i(x, y))
-				if pixel.g > .75 and pixel.r < .55 and pixel.b < .65:
-					green += 1
-	check((green > 30) == lock.shoot, "Rendered diamond matches SHOOT for the selected target")
+				if pixel.r > .75 and pixel.g < .6 and pixel.b < .6:
+					red += 1
+	check((red > 30) == lock.shoot, "Rendered diamond matches SHOOT for the selected target")
 
 func test() -> void:
 	screen.size = Vector2i(1600, 900)

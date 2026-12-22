@@ -99,10 +99,10 @@ func single_lock() -> void:
 	screen.add_child(camera)
 	var field := preload("res://flight/gunnery/range.gd").new()
 	root.add_child(field)
-	field.hide()
 	for x in [-500, 500]:
 		var target := field.Target.new()
 		target.mesh = BoxMesh.new()
+		target.layers = 0 # Eligible for a lock, but not drawn behind the HUD.
 		target.position = Vector3(x, -200, -1000 if x < 0 else -1100)
 		field.add_child(target)
 		target.add_child(target.fire)
@@ -119,8 +119,8 @@ func single_lock() -> void:
 		for contact in sight.targets.contacts:
 			var center := Vector2i(contact.box.get_center())
 			var visible := false
-			for y in range(center.y + 5, center.y + 17):
+			for y in range(center.y + 11, center.y + 17):
 				var pixel := image.get_pixel(center.x, y)
 				visible = visible or (pixel.g > .5 and pixel.a > .3)
-			check(visible == (contact.id == id), "Only the locked target has a green box")
+			check(visible == (contact.id == id), "Only the locked target has a full-size box")
 		sight.targets.cycle()

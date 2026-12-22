@@ -25,7 +25,7 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - [x] T1. (S1, S2, S5, S7, S8, S10, S11) Bandit flight, tactics, skill levels, the mission and its board. Inline.
 - [x] T2. (S1, S6, S10) Enemy cannon and guided missiles; damage, engine fire and loss of the player's jet. Inline.
 - [x] T3. (S3, S4, S9, S10) Threat display, warning tones, flares and chaff for both sides. Inline.
-- [ ] T3b. (S3, S12, S14) Combat HUD with radar, weapon list, damage, containers and warnings. Inline.
+- [x] T3b. (S3, S12, S14) Combat HUD with radar, weapon list, damage, containers and warnings. Inline.
 - [ ] T4. (S6, S9, S10) Ejection for both sides, with a Blender-built seat and parachute. Inline.
 - [ ] T5. (S1-S11) All cities, balance, frame cost, documentation and the full suite. Inline.
 
@@ -46,3 +46,4 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - L5. (2026-12-22) "I want a better HUD when we have weapons on, something like Ace Combat 8"
 - L6. (2026-12-22) "we should also have a radar to know were the enemies are"
 - L7. (T3) `decoys.gd`, `alarms.gd`, seekers that can be fooled in `threats.gd`, bandits that release their own salvos, missile stock in `cannon.gd` (empty means unlimited). Two well-timed salvos leave a missile hitting about one time in six; bare it always hits a jet flying straight.
+- L8. (T3b) `stroke.gd` (vector lettering), `combat_hud.gd` (state gathered in `refresh()`, tested; drawing apart), restyled containers in `target_lock.gd`; the mission panel and the flight instruments give way while it shows. RED: no `combat` on the cannon. Found on the way: `Vector2` rounded the start of an engine fire past the present moment (`hull.gd` now keeps 64-bit times), and `tests/gun_rounds.gd` failed on a real display since before this branch because it hid its own targets. `missiles` and `gun_rounds` also pass on the GPU, where they read pixels.

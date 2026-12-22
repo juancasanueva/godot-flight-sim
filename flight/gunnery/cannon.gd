@@ -14,6 +14,7 @@ var training := Field.new()
 var lens := preload("res://flight/gunnery/shot_camera.gd").new()
 var sight := preload("res://flight/gunnery/sight.gd").new()
 var missiles := Missiles.new()
+var combat := preload("res://flight/gunnery/combat_hud.gd").new()
 var _profiles := {
 	Weapon.SHORT: Missiles.Profile.new("AIM9X", "AA-S", 3, .15, [Field.DRONE]),
 	Weapon.LONG: Missiles.Profile.new("AIM120", "AA-L", 9, .18, [Field.DRONE]),
@@ -44,6 +45,7 @@ func _ready() -> void:
 	add_child(flash)
 	flash.material.set_shader_parameter("field", training.field)
 	add_child(sight)
+	add_child(combat)
 	sight.hide()
 
 func reset(model: String, on_range: bool) -> void:
@@ -59,6 +61,9 @@ func reset(model: String, on_range: bool) -> void:
 	training.visible = on_range
 	if on_range:
 		training.reset()
+
+func profile(weapon: Weapon) -> Missiles.Profile:
+	return _profiles.get(weapon)
 
 func fitted() -> bool:
 	if rounds.unarmed:
@@ -98,6 +103,7 @@ func release() -> void:
 	tapped = false
 	flash.sound.stop()
 	sight.hide()
+	combat.hide()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -136,8 +142,14 @@ func present(game: Node, moving: bool) -> void:
 	flash.present(rounds,t,game.jet.transform,game.camera,inside,game.weather.night_amount,
 		moving and (armed or reel.replay) and not reel.movie and not reel.scrubbing, eye_offset)
 	sight.visible = armed and live and game.show_hud and not reel.tracking
+	# A mission with enemies needs its radar and warnings even with weapons safe.
+	var hunted: bool = game.missions.id >= 0 and training.visible
+	combat.visible = (armed or hunted) and live and game.show_hud and not reel.tracking and not game.panel.switches.active
 	if sight.visible:
 		sight.update_sight(game,self)
+	if combat.visible:
+		combat.refresh(game, self)
+		sight.color = combat.ink
 	if training.visible:
 		var reveal := mode == Weapon.MAVERICK and sight.visible
 		training.reveal_surface(game.camera.global_position, sight.targets.locked if reveal else -1)

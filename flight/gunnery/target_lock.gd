@@ -3,7 +3,9 @@ extends RefCounted
 const Missiles := preload("res://flight/gunnery/missiles.gd")
 const RangeField := preload("res://flight/gunnery/range.gd")
 const NAMES := ["BOARD", "SHIP", "DRONE", "TANK"]
-const SHADOW := Color(.012, .045, .032, .9)
+const Stroke := preload("res://flight/gunnery/stroke.gd")
+const CALM := Color("50ff70")
+const LOCKED := Color("ff4a35")
 const LOCK_SIZE := 32.0
 const VIPER_RING_SCALE := .34  # Keep the largest ring between the HUD tapes.
 
@@ -121,52 +123,48 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 	acquired = missile != null and _inside(_selection)
 	shoot = acquired and _selection.distance <= missile.reach
 
+## Squares mark aircraft and hexagons surface targets. The selected one is complete,
+## with its name and range, and turns red once a missile can take it.
 func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 	hud.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	var pen := Stroke.new()
 	if radius > 0:
-		for outline in [true, false]:
-			var pen := SHADOW if outline else ink
-			var width := (3.4 if outline else 1.6) * scale_ui
-			hud.draw_arc(ring_center, radius, 0, TAU, 160, pen, width, true)
-			for axis: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-				var mark := ring_center + axis * radius
-				hud.draw_line(mark, mark - axis * 10 * scale_ui, pen, width, true)
+		pen.arc(ring_center, radius, 0, TAU, 120)
+		for axis: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			pen.line(ring_center + axis * radius, ring_center + axis * (radius - 10 * scale_ui))
+		pen.flush(hud, Color(ink, .8), scale_ui, 1.4)
+	for contact in contacts:
+		if contact == _selection:
+			continue
+		_container(pen, contact, .62)
+		if contact.distance < 4000:
+			pen.text(contact.box.get_center() + Vector2(15, 4) * scale_ui, contact.label.to_upper(), 8 * scale_ui)
+	pen.flush(hud, Color(CALM, .6), scale_ui, 1.2)
 	if not _selection:
 		return
-	var frame := _selection.box
+	var color := LOCKED if shoot else CALM
+	var center := _selection.box.get_center()
+	_container(pen, _selection, 1)
+	if shoot:
+		var r := 10.5 * scale_ui
+		pen.path([center + Vector2.UP * r, center + Vector2.RIGHT * r, center + Vector2.DOWN * r, center + Vector2.LEFT * r], true)
+	# Keep the caption on screen: it moves to the other side near the right edge.
+	var gap := _selection.box.size.x * .5 + 9 * scale_ui
+	var text := _selection.label.to_upper()
+	var left := center.x + gap + Stroke.width(text, 12 * scale_ui) > hud.size.x - 6
+	var start := center + Vector2(-gap if left else gap, -1 * scale_ui)
+	pen.text(start, text, 12 * scale_ui, 1.0 if left else 0.0)
+	pen.text(start + Vector2(0, 17 * scale_ui), _selection.range_text(), 11 * scale_ui, 1.0 if left else 0.0)
+	pen.flush(hud, color, scale_ui, 2)
 
-	var center := frame.get_center()
-	var text := ["LOCK  %s %02d" % [_selection.label, locked + 1],
-		"RNG   " + _selection.range_text(), "BRG   %03d°" % _selection.bearing]
-	if _selection.heading >= 0:
-		text.append("HDG   %03d°" % _selection.heading)
-	var label_size := Vector2(148, text.size() * 18 + 10) * scale_ui
-	var space := 42 * scale_ui + label_size.x
-	var right := frame.position.x < space or (center.x >= hud.size.x * .5 - 8 * scale_ui and frame.end.x + space < hud.size.x)
-	var edge := Vector2(frame.end.x if right else frame.position.x, center.y)
-	var x := edge.x + 42 * scale_ui if right else edge.x - label_size.x - 42 * scale_ui
-	var label := Vector2(x, center.y - label_size.y - 20 * scale_ui)
-	label = label.clamp(Vector2.ONE * 6, (hud.size - label_size - Vector2.ONE * 6).max(Vector2.ZERO))
-	var joint := label + Vector2(0 if right else label_size.x, label_size.y * .75)
-	for outline in [true, false]:
-		var pen := SHADOW if outline else ink
-		var width := (4.0 if outline else 2.0) * scale_ui
-		hud.draw_rect(frame, pen, false, width, true)
-		if shoot:
-			var r := 10.5 * scale_ui
-			hud.draw_polyline(PackedVector2Array([center + Vector2.UP * r, center + Vector2.RIGHT * r,
-				center + Vector2.DOWN * r, center + Vector2.LEFT * r, center + Vector2.UP * r]), pen, width, true)
-			var top := Vector2(center.x - 46 * scale_ui, frame.position.y - 7 * scale_ui)
-			var font_size := roundi(18 * scale_ui)
-			if outline:
-				hud.draw_rect(Rect2(top + Vector2(9, -18) * scale_ui, Vector2(74, 23) * scale_ui), pen)
-			else:
-				hud.draw_string(ThemeDB.fallback_font, top, "SHOOT", HORIZONTAL_ALIGNMENT_CENTER,
-					92 * scale_ui, font_size, pen)
-		hud.draw_line(edge, joint, pen, width * .75, true)
-	hud.draw_set_transform(label, 0, Vector2.ONE * scale_ui)
-	hud.draw_rect(Rect2(Vector2.ZERO, label_size / scale_ui), Color(SHADOW, .72))
-	hud.draw_rect(Rect2(0, 0, 2, label_size.y / scale_ui), ink)
-	for i in text.size():
-		hud.draw_string(ThemeDB.fallback_font, Vector2(10, 18 + 18*i), text[i],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
+
+func _container(pen: Stroke, contact: Contact, share: float) -> void:
+	var center := contact.box.get_center()
+	var half := contact.box.size.x * .5 * share
+	if contact.kind == RangeField.DRONE:
+		pen.box(Rect2(center - Vector2.ONE * half, Vector2.ONE * half * 2))
+		return
+	var hexagon := PackedVector2Array()
+	for i in 6:
+		hexagon.append(center + Vector2.from_angle(i * PI / 3) * half * 1.15)
+	pen.path(hexagon, true)

@@ -42,6 +42,7 @@ const EXIT := Rect2(302,552,238,58)
 ## Missions offered here, and the enemy pilots chosen for the dogfight.
 var choices: Array = range(TITLES.size())
 var skill := 0
+var framed := true # The combat HUD shows the tally and clock itself.
 var modal := false
 var planner := preload("res://flight/missions/planner.gd").new()
 var waypoint := ""
@@ -291,6 +292,13 @@ func _count() -> String:
 	return "%d / %d" % [_progress,GOALS[_id]]
 
 func _objective() -> void:
+	if framed:
+		_panel()
+	if not is_instance_valid(_camera) or not _marker.is_finite():
+		return
+	_waypoint()
+
+func _panel() -> void:
 	var x := size.x-392
 	draw_rect(Rect2(x,32,360,70),Color("101b26de"))
 	draw_rect(Rect2(x,32,4,70),AMBER)
@@ -303,9 +311,6 @@ func _objective() -> void:
 	if _id == WAR:
 		draw_rect(Rect2(x,102,360,35),BLUE)
 		_label(x+20,125,remaining,16,WHITE,true)
-	if not is_instance_valid(_camera) or not _marker.is_finite():
-		return
-	_waypoint()
 
 func _waypoint() -> void:
 	var offset := _camera.to_local(_marker)

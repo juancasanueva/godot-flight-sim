@@ -94,11 +94,13 @@ func _draw() -> void:
 		var hint_y := y - 150 if mode.hint in game.cannon.WEAPON_NOTICES or game.cannon.missile_range > 0 else 108.0
 		label_at(Vector2(x,hint_y),mode.hint,18,GOLD,true,true)
 	var cruising: bool = game.state == game.FLYING
+	var fighting: bool = game.cannon.combat.visible # Speed, height and course are on the combat HUD.
 	draw_texture_rect(fade,Rect2(0,y-310,size.x,310),false,Color(1,1,1,0.49 if cruising else 0.89))
-	draw_set_transform(Vector2(size.x,180),PI)
-	draw_texture_rect(fade,Rect2(0,0,size.x,180),false,Color(1,1,1,0.32))
-	draw_set_transform(Vector2.ZERO)
-	if cruising:
+	if not fighting:
+		draw_set_transform(Vector2(size.x,180),PI)
+		draw_texture_rect(fade,Rect2(0,0,size.x,180),false,Color(1,1,1,0.32))
+		draw_set_transform(Vector2.ZERO)
+	if cruising and not fighting:
 		var course := wrapf(-rad_to_deg(plane.yaw),0,360)
 		for tick in range(int(course)-28,int(course)+29):
 			if tick % 5 == 0:
@@ -113,6 +115,7 @@ func _draw() -> void:
 		label_at(Vector2(size.x-214,y-50),str(roundi(plane.position.y * 3.28084)),46,CLOUD,true)
 		draw_rect(Rect2(pad,y-34,144,4),Color(1,1,1,0.35))
 		draw_rect(Rect2(pad,y-34,144*plane.throttle,4),GOLD)
+	if cruising:
 		var book = game.book
 		if book.finished:
 			label_at(Vector2(x,137),book.result,20,GOLD,true,true)

@@ -1,0 +1,165 @@
+extends "res://tests/controls.gd"
+## The HUD that replaces the flight instruments while a weapon is selected.
+const Stroke := preload("res://flight/gunnery/stroke.gd")
+const DT := 1.0 / 60
+
+var combat
+var duel
+
+
+func fly(seconds: float) -> void:
+	for i in roundi(seconds * 60):
+		game._physics_process(DT)
+	game._process(0)
+
+
+func row(label: String) -> Array:
+	for item in combat.rows:
+		if item[0] == label:
+			return item
+	return []
+
+
+func test() -> void:
+	screen.size = Vector2i(1600, 900)
+	root.add_child(screen)
+	game = load("res://flight.tscn").instantiate()
+	screen.add_child(game)
+	game.set_physics_process(false)
+	combat = game.cannon.combat
+	duel = game.missions.duel
+	key(KEY_SPACE)
+	fly(.1)
+	check(not combat.visible, "Weapons safe: the flight instruments stay")
+	key(KEY_Z)
+	fly(.1)
+	check(combat.visible and row("GUN") == ["GUN", "4800", true], "Guns selected: %s" % [combat.rows])
+	check(row("AA-S")[1] == "∞" and not row("AA-S")[2], "Unlimited missiles in free flight")
+	check(row("FLR").is_empty() and row("DMG").is_empty() and combat.blips.is_empty(), "Nothing to fight")
+	for i in 4:
+		key(KEY_Z)
+	game._process(0)
+	check(not combat.visible, "Safe again")
+	_radar()
+	_warnings()
+	_messages()
+	_views()
+	_range()
+	for text in ["TIME SCORE TARGET SPEED ALT GUN AA-S AA-L AGM FLR CHF DMG 0123456789 % : . - + / > < ∞",
+			"MISSILE ALERT WARNING SHOOT HIT DESTROYED MISSED ENGINE FIRE THROTTLE IDLE BANDITS SU-57 MIG-29 KM"]:
+		for i in text.length():
+			check(text[i] == " " or Stroke.GLYPHS.has(text[i]), "The stroke font draws '%s'" % text[i])
+	print("Combat HUD: ", "FAILED" if failed else "OK")
+	quit(int(failed))
+
+
+func _radar() -> void:
+	game.missions.board.skill = 2
+	duel.seed = 4
+	game.missions.launch(game.missions.board.DUEL)
+	fly(.1)
+	check(combat.visible and combat.blips.size() == 4, "Every bandit is on the radar")
+	var lead: Dictionary = combat.blips[0]
+	check(lead.at.y < -.5 and absf(lead.at.x) < .1, "Ahead is up: %s" % lead.at)
+	check(absf(absf(lead.heading) - PI) < .2, "Its nose points at us: %s" % lead.heading)
+	var yaw: float = game.plane.yaw
+	game.plane.yaw = yaw - PI / 2
+	game.place_jet()
+	game._process(0)
+	check(combat.blips[0].at.x < -.5, "Turn right and it moves to the left: %s" % combat.blips[0].at)
+	game.plane.yaw = yaw
+	game.place_jet()
+	duel.bandits[3].frame.origin += Vector3(0, 0, 40000)
+	duel.bandits[3].track[-1].origin += Vector3(0, 0, 40000)
+	game._process(0)
+	var far: Dictionary = combat.blips.filter(func(b): return b.beyond).back()
+	check(maxf(absf(far.at.x), absf(far.at.y)) <= 1, "Out of range it waits at the edge: %s" % far.at)
+	check(combat.blips.filter(func(b): return b.locked).size() == 1, "The locked one is marked")
+	game.cannon.mode = game.cannon.Weapon.SAFE
+	game._process(0)
+	check(combat.visible and combat.blips.size() == 4, "The radar works with weapons safe")
+	game.cannon.mode = game.cannon.Weapon.LONG
+
+
+func _warnings() -> void:
+	var calm: Color = combat.ink
+	check(combat.alert == "" and calm.g > calm.r, "Green and quiet")
+	duel.bandits[0].locking = 2.2
+	game._process(0)
+	check(combat.alert == "WARNING" and combat.ink.r > combat.ink.g, "Red when an enemy locks on")
+	check(game.cannon.sight.color == combat.ink, "The whole sight turns")
+	duel.threats.fire(duel.bandits[0], false, duel.arena)
+	game._process(0)
+	check(combat.alert == "MISSILE ALERT" and combat.incoming.size() == 1, "Missile in the air")
+	check(combat.blips.filter(func(b): return b.missile).size() == 1, "And on the radar")
+	check(absf(angle_difference(combat.incoming[0], 0)) < .4, "From the front: %s" % combat.incoming)
+	duel.threats.shots[0].fooled = duel.decoys.release(1, 0, game.jet.transform, Vector3.ZERO)
+	duel.bandits[0].locking = 0
+	game._process(0)
+	check(combat.alert == "" and combat.incoming.is_empty(), "Decoyed: no longer a threat")
+	check(row("FLR")[1] == "12" and row("CHF")[1] == "12" and row("AA-L")[1] == "4", "Stores: %s" % [combat.rows])
+	duel.hull.hit(38, game.cannon.rounds.elapsed)
+	game._process(0)
+	check(row("DMG")[1] == "38%", "Damage: %s" % [row("DMG")])
+	duel.hull.hit(30, game.cannon.rounds.elapsed)
+	game._process(0)
+	check(combat.caution == "ENGINE FIRE   THROTTLE IDLE", "Fire drill")
+
+
+func _messages() -> void:
+	game.missions.launch(game.missions.board.DUEL)
+	fly(.1)
+	check(combat.message == "", "No news yet")
+	var gun = game.cannon.rounds
+	gun.journal({"surface": "metal", "time": gun.elapsed, "target_id": 0, "position": Vector3.ZERO, "normal": Vector3.UP, "velocity": Vector3.UP})
+	game._process(0)
+	check(combat.message == "HIT", "Hit")
+	gun.journal({"surface": "metal", "time": gun.elapsed, "enemy": true, "position": Vector3.ZERO, "normal": Vector3.UP, "velocity": Vector3.UP})
+	game._process(0)
+	check(combat.message == "HIT", "Their hits are not ours")
+	gun.journal({"surface": "explosion", "time": gun.elapsed, "target_id": 0, "position": Vector3.ZERO, "normal": Vector3.UP, "velocity": Vector3.UP})
+	game._process(0)
+	check(combat.message == "DESTROYED", "Kill")
+	fly(2)
+	check(combat.message == "", "Then it clears")
+	key(KEY_SPACE)
+	check(game.cannon.missiles.shots.size() == 1, "Launch")
+	var shot = game.cannon.missiles.shots[0]
+	shot.lure(gun.elapsed, game.plane.position + Vector3(0, 0, -3000))
+	duel._answered[shot] = true
+	fly(shot.end - gun.elapsed + .1)
+	check(combat.message == "MISSED", "A decoyed missile: %s" % combat.message)
+
+
+func _views() -> void:
+	game.missions.launch(game.missions.board.DUEL)
+	fly(.1)
+	check(combat.time.begins_with("09:59") and combat.tally == "BANDITS   0 / 4", "Clock and tally: %s %s" % [combat.time, combat.tally])
+	check(combat.target.begins_with("SU-57"), "Target: %s" % combat.target)
+	check(combat.instruments, "Speed and altitude beside the centre")
+	key(KEY_I)
+	game._process(0)
+	check(combat.visible and not combat.instruments, "The cockpit has its own")
+	key(KEY_I)
+	key(KEY_H)
+	game._process(0)
+	check(not combat.visible, "H hides everything")
+	key(KEY_H)
+	for code in [KEY_P, KEY_L, KEY_ESCAPE]:
+		key(code)
+		game._process(0)
+		check(not combat.visible, "Not in photos, replays or the pause screen")
+		key(code)
+	game._process(0)
+	check(combat.visible, "And back")
+
+
+func _range() -> void:
+	game.start(game.RANGE, game.FLYING)
+	fly(.1)
+	check(not combat.visible, "The range starts safe")
+	key(KEY_Z)
+	game._process(0)
+	check(combat.tally == "RANGE   0 / 22" and combat.time.begins_with("00:00"), "Range: %s %s" % [combat.time, combat.tally])
+	check(combat.blips.size() == 22 and combat.blips.any(func(b): return b.surface) and combat.blips.any(func(b): return not b.surface),
+		"Surface and air targets")

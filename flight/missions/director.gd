@@ -221,6 +221,7 @@ func present() -> void:
 	elif game.state == game.CRASH and game.impact.age >= 1.3:
 		_finish("Aircraft lost")
 	elif game.state == game.FLYING and game.show_hud and not reel.tracking and not game.panel.switches.active:
+		board.framed = not game.cannon.combat.visible
 		board.live(id, progress(), now, _guidance(), game.camera, game.plane.position)
 	else:
 		board.hide()

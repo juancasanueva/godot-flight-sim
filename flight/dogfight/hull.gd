@@ -12,7 +12,7 @@ var health := FULL
 var lost := INF
 var times := PackedFloat64Array([0.0])
 var levels := PackedFloat32Array([FULL])
-var blazes: Array[Vector2] = [] # Start and end of each engine fire.
+var blazes: Array[PackedFloat64Array] = [] # Start and end of each engine fire; a Vector2 would round the clock.
 var struck := -INF # Last hit, for the shake and the warning light.
 var _idle := 0.0
 
@@ -31,7 +31,7 @@ func hit(amount: float, now: float) -> void:
 	health = maxf(0, health - amount)
 	_log(now)
 	if health < FIRE_BELOW and not burning(now):
-		blazes.append(Vector2(now, INF))
+		blazes.append(PackedFloat64Array([now, INF]))
 		_idle = 0
 
 
@@ -40,7 +40,7 @@ func advance(dt: float, throttle: float, now: float) -> void:
 		return
 	_idle = _idle + dt if throttle < IDLE else 0.0
 	if _idle >= STARVE:
-		blazes[-1].y = now
+		blazes[-1][1] = now
 		return
 	health = maxf(0, health - BURN * dt)
 	_log(now)
@@ -65,4 +65,4 @@ func condition(t: float) -> float:
 
 
 func burning(t: float) -> bool:
-	return not blazes.is_empty() and blazes.any(func(b: Vector2) -> bool: return t >= b.x and t < b.y)
+	return blazes.any(func(b: PackedFloat64Array) -> bool: return t >= b[0] and t < b[1])

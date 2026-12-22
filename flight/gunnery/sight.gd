@@ -108,17 +108,6 @@ func _scale_ui() -> float:
 func _draw() -> void:
 	var scale_ui := _scale_ui()
 	targets.draw(self, color, scale_ui)
-	draw_set_transform(Vector2(32,32)*scale_ui, 0, Vector2.ONE*scale_ui)
-	var label := "GUN    %04d" % ammo if available else "NO PODS"
-	if not missile_label.is_empty():
-		label = missile_label
-	var ink := color if not missile_label.is_empty() or (available and ammo) else GOLD
-	var font := ThemeDB.fallback_font
-	draw_rect(Rect2(0,0,131,34 if not tally else 62),SHADOW)
-	draw_rect(Rect2(0,0,3,34 if not tally else 62),ink)
-	draw_string(font, Vector2(15,23), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ink)
-	if tally:
-		draw_string(font, Vector2(15,50), tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GOLD)
 	if not available or not missile_label.is_empty():
 		return
 	var crosshair := (bore - aim) / scale_ui
