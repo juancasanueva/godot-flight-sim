@@ -492,7 +492,7 @@ click **Close**, to return to the previous view.
 | Z | Cycle guns → short-range missiles → long-range missiles → Maverick → safe |
 | T | Cycle visible range targets for the selected weapon |
 | Space or left mouse | Hold for gunfire or press once per missile when SHOOT appears |
-| Right mouse drag | Look around; release to recenter |
+| Right mouse drag | Look around; release to recenter. In the cockpit the view stays |
 | U | Jump to 07:00, noon, 17:30 or 23:00 PST |
 | Y | Start or stop the continuous four-minute day/night cycle |
 | [ / ] | Step the clock back / forward 15 minutes and stop the cycle |
@@ -501,6 +501,8 @@ click **Close**, to return to the previous view.
 | I | Toggle the 3D cockpit; drag the right mouse button to look around |
 | Shift + I | Open cockpit switches in flight; click or press 5–8, then Esc to return |
 | Shift + N | Toggle night vision in the cockpit |
+| J | Cockpit: look forward again. In the F-16 and Barak II it also leans in to read the panel; press it again to lean back |
+| - / = | F-16 and Barak II cockpit: next page of the left / right display; add Shift to go back |
 | G / Shift+G | Toggle the automatic flyby reel / cut to the next shot |
 | Comma (,) | Call two AI wingmen and frame the group, or dismiss them |
 | Shift + Comma | Switch between delta, line abreast and open wedge |
@@ -595,7 +597,8 @@ or shoulders adjust power. A starts or pauses, Back opens the map, the
 D-pad selects a route and A launches it. On a **CH Combatstick**, use
 **button 2** or **Z** to cycle weapons, the trigger to fire and the small
 hat to look around.
-Release the hat to recenter in flight. See [input and audio](flight/pilot/README.md)
+Release the hat to recenter; in the cockpit the view stays until you press
+**J**. See [input and audio](flight/pilot/README.md)
 for joystick mapping, rumble and sound effects.
 
 **Photo mode:** Drag the right mouse button to orbit. The wheel or **+ / −**
