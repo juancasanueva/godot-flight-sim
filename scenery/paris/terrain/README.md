@@ -30,7 +30,7 @@ It keeps courtyards and marks which walls are free, shared with a neighbour or
 fit for a chimney stack. The compiler clips buildings to
 districts, indexes collisions, records streets and excludes airport and
 custom model footprints. The north and south packs together hold 1,727,832
-building parts, not unique buildings. The permanent skyline covers 267
+building parts, not unique buildings. The permanent skyline covers 269
 districts. Nearby detail, vehicle routes and inferred vegetation use the
 same worker pipeline as New York. Traffic and tree locations are approximate.
 The park and woodland masks select candidate positions. The [grove bake](groves.gd)

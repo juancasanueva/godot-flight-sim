@@ -74,10 +74,14 @@ contributors](https://www.openstreetmap.org/copyright).
 
 **F2 → Paris only** uses the [51.5 km square survey](scenery/paris/terrain/README.md)
 with IGN aerials, OpenStreetMap streets and buildings, local traffic and trees.
-The [Blender models](models/paris/README.md) include seven landmarks, including
-the Luxor obelisk at Place de la Concorde, ten bridge spans and three flyovers.
-Ten river boats run between the quays, with lights,
-wakes and reflections. Try night or stormy weather from the same route.
+Haussmann blocks have stone façades, balconies, zinc mansards, chimneys and
+courtyards, and about 450,000 trees line the avenues and gardens. The Seine runs
+between stone quays with moored barges and ten sightseeing boats.
+The [Blender models](models/paris/README.md) include 26 landmarks, from the
+Grande Arche to the Stade de France, 39 bridge spans and three flyovers.
+Look for the Patrouille de France along the historic axis and the balloon over
+parc André-Citroën. After dark the Eiffel Tower sweeps its searchlights and
+glitters for one minute in every three.
 Scenery is reconstructed for flight, not a street-level replica: roofs and
 façades are procedural, the river and runways are graded, airport taxiways
 are approximate and traffic is simulated.
