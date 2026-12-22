@@ -520,7 +520,8 @@ The compass shows heading in degrees. Speed is in knots; altitude is in feet
 above sea level. The low-altitude warning uses terrain clearance.
 
 **Runway game:** On route **6**, start and hold **W** and **Down** to accelerate
-and lift off. On route **7**, hold **S** from the start to follow the assisted
+and lift off. The nose answers the stick as the air speeds up, rises about the
+main wheels, and the jet flies off at about 150 to 160 knots. On route **7**, hold **S** from the start to follow the assisted
 arcade descent and brake to a stop. Steer or accelerate to cancel assistance.
 The field also accepts gentle manual touchdowns. See [SFO](scenery/airport/README.md).
 

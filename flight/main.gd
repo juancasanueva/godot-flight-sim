@@ -263,6 +263,7 @@ func _attach_aircraft() -> void:
 	jet.add_child(effects)
 	effects.trim.environment(weather, bay)
 	effects.trim.strip_test = runway.strip_index
+	runway.main_wheels = effects.trim.main_wheels
 	if regional_city:
 		effects.trim.glass.set_shader_parameter("bay", bay.map_texture)
 		effects.trim.glass.set_shader_parameter("gate_uv", -flight_bounds.position / flight_bounds.size)

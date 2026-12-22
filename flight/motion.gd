@@ -181,6 +181,16 @@ func _steer(dt: float, stick: Vector3) -> void:
 		turn = 9.81 * lift * cos(pitch) * (1.0 - .8 * rolling) / maxf(speed, 1.0)
 	yaw += (turn - stick.z * 0.23) * dt
 
+# On its wheels the jet travels level, whatever the nose does.
+func roll_out(dt: float) -> void:
+	_path = -Basis(Vector3.UP, yaw).z
+	position += _path * speed * dt
+
+# Leave the ground with the nose still turning, so flight carries on from there.
+func take_off(rotation: float) -> void:
+	_rates.y = rotation
+	_pitch_hold = PITCH_RAMP
+
 func limit_altitude() -> void:
 	if position.y < FLIGHT_CEILING:
 		return

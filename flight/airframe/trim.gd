@@ -34,6 +34,7 @@ var sweep := Sweep.new()
 var brakes := preload("res://flight/airframe/airbrakes.gd").new()
 const Runway := preload("res://flight/runway.gd")
 var strip_test := Runway.Field.strip_index
+var main_wheels := 0.0
 var pedals := 0.0
 var rest_tip: Vector3
 var rest_trail: Vector3
@@ -219,6 +220,7 @@ func _ready() -> void:
 		var leg := preload("res://flight/airframe/rig.gd").new()
 		gear.add_child(leg)
 		leg.attach(jet, self, label)
+		main_wheels = leg.position.z + leg.wheel.position.z
 	# Fit before recording ground compression, including multi-mesh groups.
 	Wings.fit(jet, airframe)
 	preload("res://flight/airframe/us_native.gd").fit(jet, airframe)
@@ -389,6 +391,7 @@ func animate(plane: RefCounted, dt: float) -> void:
 	# Let the shell settle on the tires without changing the flight transform.
 
 	var contact: bool = extension == 1.0 and (on_deck or plane.position.y <= Runway.FLOOR + 0.01 \
+		+ main_wheels * sin(maxf(plane.pitch, 0)) \
 		and strip_test.call(plane.position) >= 0)
 	var load_height := 0.105 - 0.036 * smoothstep(0, 85, plane.speed) if contact else 0.0
 	if not contact and squat == 0.0 and extension == 0.0:

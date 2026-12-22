@@ -128,7 +128,7 @@ func _runway(p: Vector3, speed: float) -> void:
 		contact_strip = strip
 	if strip >= 0:
 		strips[strip].set_shader_parameter("contact", p)
-	spray.visible = strip >= 0 and absf(height) < 0.1 and wetness > 0 and speed > 8
+	spray.visible = strip >= 0 and absf(height) < 0.6 and wetness > 0 and speed > 8
 	if spray.visible:
 		spray.global_transform = game.jet.global_transform
 		mist.set_shader_parameter("speed",speed)

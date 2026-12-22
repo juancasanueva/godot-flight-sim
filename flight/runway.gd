@@ -3,6 +3,10 @@ extends RefCounted
 const Field := preload("res://scenery/airport/field.gd")
 const Sites := preload("res://scenery/airport/sites.gd")
 const FLOOR := Field.PAVEMENT + 2.0
+const LIFT_SPEED := 76.0 # With the nose at ROTATION. A lower nose needs more speed.
+const ROTATION := 0.17
+const ROTATION_RATE := 0.13
+const CLIMB_OUT := 1.5 # Seconds from the wheels leaving to full control and thrust.
 const THRESHOLD: Vector2 = Field.STRIPS[0][0]
 var threshold := THRESHOLD
 var axis := THRESHOLD.direction_to(Field.STRIPS[0][1])
@@ -12,6 +16,9 @@ var rolling := false
 var landed := false
 var hard_contact := false
 var assist := false
+var main_wheels := 1.5 # Distance behind the point the jet turns about.
+var _turning := 0.0
+var _airborne := 1.0
 var _fields: Array = Sites.FIELDS
 var _include_sfo := true
 
@@ -32,6 +39,8 @@ func reset() -> void:
 	landed = false
 	hard_contact = false
 	assist = false
+	_turning = 0.0
+	_airborne = 1.0
 
 func strip_index(p: Vector3) -> int:
 	return Field.strip_index(p) if _include_sfo else Field.regional_strip(p, _fields)
@@ -82,18 +91,46 @@ func crosswind(wind: Vector3) -> float:
 	# Positive pushes the aircraft to the right of the inbound centerline.
 	return axis.cross(Vector2(wind.x,wind.z))
 
+# The elevator lifts the nose about the main wheels as the air speeds up. True
+# once the wings carry the jet.
+func _rotate(plane: RefCounted, dt: float, pull: float) -> bool:
+	var aim := ROTATION * clampf(pull * 1.6, 0, 1) * smoothstep(40.0, LIFT_SPEED, plane.speed)
+	var rate := clampf((aim - plane.pitch) * 4.0, -ROTATION_RATE, ROTATION_RATE)
+	_turning = lerpf(_turning, rate, 1.0 - exp(-dt * 6.0))
+	plane.pitch += _turning * dt
+	if plane.pitch <= 0:
+		plane.pitch = 0
+		_turning = 0.0
+	return pull > 0.05 and plane.speed >= LIFT_SPEED * sqrt((ROTATION + .08) / (plane.pitch + .08))
+
+# Control, climb, wind and thrust build up together after the wheels leave.
+func _climb_out(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind: Vector3) -> void:
+	_airborne = minf(_airborne + dt / CLIMB_OUT, 1)
+	var share := smoothstep(0, 1, _airborne)
+	var height: float = plane.position.y
+	var speed: float = plane.speed
+	if stick.y > 0:
+		stick.y *= lerpf(.25, 1, share)
+	plane.step(dt, stick, thrust)
+	plane.speed = minf(plane.speed, speed + lerpf(19, 46, share) * dt)
+	plane.position += wind * dt
+	plane.position.y = lerpf(height, plane.position.y, share)
+
 func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := Vector3.ZERO) -> void:
 	if rolling:
 		plane.throttle = clampf(plane.throttle + thrust*dt*0.65,0,1)
 		plane.speed = move_toward(plane.speed,plane.throttle*145,dt*(26 if thrust < 0 else 19))
-		plane.position -= plane.attitude().z * plane.speed * dt
+		plane.roll_out(dt)
+		var lifted := _rotate(plane, dt, stick.y)
+		plane.position.y = FLOOR + main_wheels * sin(plane.pitch)
 		if strip_index(plane.position) < 0:
 			hard_contact = true
-		elif plane.speed >= 76 and stick.y > 0.2:
+		elif lifted:
 			rolling = false
 			landed = false
-			plane.pitch = 0.17
-			plane.position.y += 0.2
+			_airborne = 0.0
+			plane.take_off(_turning)
+			_turning = 0.0
 		return
 
 	var p: Vector3 = plane.position
@@ -114,8 +151,11 @@ func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := V
 			var ground_speed := speed*cos(crab) + axis.dot(Vector2(wind.x,wind.z))
 			var descent := (FLOOR - p.y - 0.06) * ground_speed / maxf(1,distance)
 			plane.pitch = clampf(atan2(descent - wind.y, speed), -0.16, 0.05)
-	plane.step(dt,stick,thrust)
-	plane.position += wind * dt
+	if _airborne < 1:
+		_climb_out(plane, dt, stick, thrust, wind)
+	else:
+		plane.step(dt,stick,thrust)
+		plane.position += wind * dt
 	if plane.position.y > FLOOR:
 		return
 	var index := strip_index(plane.position)
