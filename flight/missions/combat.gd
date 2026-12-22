@@ -5,7 +5,8 @@ const Cannon := preload("res://flight/gunnery/cannon.gd")
 const AIR_START := Vector3(13000, 1200, 16600)
 const AIR_OFFSETS := [Vector3(0, 0, -3200), Vector3(-360, 140, -4600), Vector3(480, -90, -5900)]
 const GROUND_START := Vector3(18000, 185, -1500)
-const ARMOR := [Vector2(18000, -5000), Vector2(17780, -5650), Vector2(18280, -6400), Vector2(17900, -7250)]
+# Open streets and yards of Berkeley, in sight of the start.
+const ARMOR := [Vector2(17920, -4940), Vector2(17760, -5590), Vector2(18000, -6410), Vector2(17820, -7390)]
 
 var _gun: Cannon
 
