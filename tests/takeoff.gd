@@ -3,6 +3,7 @@ extends SceneTree
 
 const Motion := preload("res://flight/motion.gd")
 const Runway := preload("res://flight/runway.gd")
+const Deck := preload("res://flight/deck.gd")
 const DT := 1.0 / 60
 var failed := false
 
@@ -16,6 +17,9 @@ func _init() -> void:
 		_depart(rate, 1.0, 0.0)
 		_depart(rate, 1.0, 100.0)
 		_depart(rate, .4, 0.0)
+		for pull in [0.0, 1.0, -1.0]:
+			_catapult(false, rate, pull)
+			_catapult(true, rate, pull)
 	_hold_down()
 	_nose_returns()
 	_gear.call_deferred()
@@ -68,6 +72,52 @@ func _depart(rate: bool, pull: float, from: float) -> void:
 	check(bounce < 2, name + "the climb builds up (%.1f m/s in a frame)" % bounce)
 	check(push < 47 * DT, name + "thrust")
 	check(y > runway.FLOOR + 5, name + "climbs away (%.1f m)" % (y - runway.FLOOR))
+
+# Off the bow the nose rises by itself, unless the pilot flies.
+func _catapult(enterprise: bool, rate: bool, pull: float) -> void:
+	var name := "%s, %s stick %.0f: " % ["Enterprise" if enterprise else "Carrier", "rate" if rate else "direct", pull]
+	var plane := Motion.new()
+	var deck := Deck.new(enterprise)
+	var runway := Runway.new()
+	deck.start(plane, false)
+	var left := -1.0
+	var turn := 0.0
+	var climb := 0.0
+	var sharpest := 0.0
+	var bounce := 0.0
+	var steepest := 0.0
+	var stutter := 0.0
+	for tick in 900:
+		var before: Vector3 = plane.position
+		var pitch: float = plane.pitch
+		var flying: bool = left >= 0
+		var stick: Vector3 = plane.select_controls(Vector3.ZERO, Vector3(0, pull if flying else 0.0, 0), rate)
+		if not deck.drive(plane, DT, stick, 1):
+			runway.step(plane, DT, stick, 1)
+		deck.contact(plane, before)
+		if not deck.restrained and not deck.launching:
+			left = maxf(left, 0) + DT
+		if plane.speed > 60 and left < .2:
+			var travel := Vector2(plane.position.x - before.x, plane.position.z - before.z).length()
+			stutter = maxf(stutter, absf(travel / DT - plane.speed * cos(plane.pitch)))
+		var rotation: float = (plane.pitch - pitch) / DT
+		var rise: float = (plane.position.y - before.y) / DT
+		sharpest = maxf(sharpest, absf(rotation - turn))
+		bounce = maxf(bounce, absf(rise - climb))
+		turn = rotation
+		climb = rise
+		steepest = maxf(steepest, plane.pitch)
+		if left > (.5 if pull < 0 else 4.0):
+			break
+	check(left > 0 and not deck.hard_contact and not runway.landed, name + "leaves the ship")
+	# A deflected stick commands the nose at once when it does not steer by rate.
+	check(rad_to_deg(sharpest) < (9.0 if rate or pull == 0 else 90.0), name + "the nose turns smoothly (%.1f deg/s in a frame)" % rad_to_deg(sharpest))
+	check(bounce < 2, name + "the climb builds up (%.1f m/s in a frame)" % bounce)
+	check(stutter < 6, name + "even speed over the bow (%.1f m/s)" % stutter)
+	if pull >= 0:
+		check(steepest > .15 and plane.position.y > deck.FLOOR + 10, name + "climbs away (%.1f deg, %.0f m)" % [rad_to_deg(steepest), plane.position.y - deck.FLOOR])
+	else:
+		check(plane.pitch < -.005, name + "the pilot can push the nose down")
 
 func _hold_down() -> void:
 	var plane := Motion.new()

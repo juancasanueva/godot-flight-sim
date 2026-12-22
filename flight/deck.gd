@@ -11,6 +11,7 @@ var shuttle := Vector3(6, FLOOR, -46)
 var rail_angle := 0.0
 var island := AABB(Vector3(19, 0, -15), Vector3(10, 62, 56))
 const AIM := 116.0
+const STROKE := 46.0
 var _outline := PackedVector2Array([
 	Vector2(-17, -165), Vector2(18, -165), Vector2(30, -130), Vector2(30, 138),
 	Vector2(21, 165), Vector2(-22, 165), Vector2(-31, 115), Vector2(-31, 30),
@@ -91,12 +92,10 @@ func drive(plane: RefCounted, dt: float, stick: Vector3, thrust: float) -> bool:
 			launching = true
 		return true
 	if launching:
-		plane.speed += 46 * dt
+		plane.speed += STROKE * dt
 		plane.position -= plane.attitude().z * plane.speed * dt
 		if plane.position.z <= CENTER.z - 151:
-			plane.position.z = CENTER.z - 151
-			plane.position.y += 0.2
-			plane.pitch = 0.18
+			plane.take_off(0, STROKE, 0.18)
 			launching = false
 		return true
 	if arresting:
@@ -132,7 +131,7 @@ func contact(plane: RefCounted, previous: Vector3) -> void:
 	if island.has_point(p):
 		hard_contact = true
 		return
-	if p.y > FLOOR:
+	if p.y > FLOOR or plane.launched:
 		return
 	if not enterprise and p.x >= 30 and (absf(p.z + 55) <= 11.5 or absf(p.z - 85) <= 11.5):
 		hard_contact = true

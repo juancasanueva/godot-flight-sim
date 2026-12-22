@@ -17,6 +17,8 @@ const RATE_RESPONSE := .03
 const MAX_PULL_ACCEL := 84.0
 const PATH_RESPONSE := .15
 const FLIGHT_CEILING := 5800.0
+const THRUST := 46.0
+const CLIMB_OUT := 1.5 # Seconds from leaving the ground to full control and thrust.
 var _rate_axes := [false, false]
 var _bank_pressure := 0.0
 var _pitch_hold := 0.0
@@ -25,6 +27,12 @@ var _diagonal := Vector3.ZERO
 var _path := Vector3.ZERO
 var seat_acceleration := Vector3.ZERO
 var rate_flight := false
+var _airborne := 2.0 # CLIMB_OUTs since the ground: control returns over one, a launch ends in two.
+var _push := THRUST
+var _launch_nose := 0.0
+# The catapult has just let go and the nose comes up by itself.
+var launched: bool:
+	get: return _launch_nose > 0 and _airborne < 1
 var climb: float:
 	get: return speed * (sin(pitch) if _path == Vector3.ZERO else _path.y)
 # Bank of the camera/formation horizon. It follows a loop through vertical
@@ -72,6 +80,7 @@ func auto_level() -> void:
 	_diagonal = Vector3.ZERO
 	_path = Vector3.ZERO
 	seat_acceleration = Vector3.ZERO
+	_airborne = 2.0
 
 func select_controls(keys: Vector3, pad: Vector3, rate_based: bool, sensitivity := 1.0) -> Vector3:
 	# A held key wins on its own axis. Use the same command for the rate
@@ -187,9 +196,31 @@ func roll_out(dt: float) -> void:
 	position += _path * speed * dt
 
 # Leave the ground with the nose still turning, so flight carries on from there.
-func take_off(rotation: float) -> void:
+# Push is the acceleration so far. A launch raises the nose without the pilot.
+func take_off(rotation: float, push: float, nose := 0.0) -> void:
 	_rates.y = rotation
-	_pitch_hold = PITCH_RAMP
+	if rotation > 0:
+		_pitch_hold = PITCH_RAMP
+	_push = push
+	_launch_nose = nose
+	_airborne = 0.0
+
+# How much the air carries the jet: 0 as the wheels leave, 1 in normal flight.
+func lift_share() -> float:
+	return smoothstep(0, 1, _airborne)
+
+func _climb_out(dt: float, stick: Vector3, thrust: float) -> void:
+	_airborne += dt / CLIMB_OUT
+	var share := lift_share()
+	var height := position.y
+	var limit := speed + lerpf(_push, THRUST, share) * dt
+	if stick.y > 0:
+		stick.y *= lerpf(.25, 1, share)
+	_advance(dt, stick, thrust)
+	speed = minf(speed, limit)
+	if stick.y > -.1:
+		pitch = maxf(pitch, _launch_nose * share * (1 - smoothstep(1, 2, _airborne)))
+	position.y = lerpf(height, position.y, share)
 
 func limit_altitude() -> void:
 	if position.y < FLIGHT_CEILING:
@@ -207,9 +238,15 @@ func limit_altitude() -> void:
 func step(dt: float, stick: Vector3, thrust: float) -> void:
 	if dt <= 0:
 		return
+	if _airborne < 2:
+		_climb_out(dt, stick, thrust)
+	else:
+		_advance(dt, stick, thrust)
+
+func _advance(dt: float, stick: Vector3, thrust: float) -> void:
 	var old_speed := speed
 	throttle = clampf(throttle + thrust * dt * 0.41, 0, 1)
-	speed = move_toward(speed, 68 + throttle * 257, 46 * dt)
+	speed = move_toward(speed, 68 + throttle * 257, THRUST * dt)
 	if rate_flight and _path == Vector3.ZERO:
 		_path = -attitude().z
 	_steer(dt, stick)

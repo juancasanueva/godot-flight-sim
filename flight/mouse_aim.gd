@@ -85,7 +85,7 @@ func _aim_point(game: Node) -> Vector2:
 func _follow_direction(game: Node) -> Vector3:
 	var plane = game.plane
 	if direction == Vector3.ZERO:
-		if game.runway.assist or game.deck.assist:
+		if game.runway.assist or game.deck.assist or plane.launched:
 			return Vector3.ZERO
 		direction = -plane.attitude().z
 	var error := angle_difference(plane.yaw, atan2(-direction.x, -direction.z))
