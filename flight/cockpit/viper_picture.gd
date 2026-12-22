@@ -1,5 +1,5 @@
 extends RefCounted
-## Everything the F-16 displays show, gathered once per refresh. The pages only draw it.
+## Everything the displays of a modelled cockpit show, gathered once per refresh. The pages only draw it.
 const Systems := preload("res://flight/cockpit/viper_systems.gd")
 const FlightPanel := preload("res://flight/cockpit/panel.gd")
 const Avionics := preload("res://flight/cockpit/avionics.gd")
@@ -22,11 +22,13 @@ class Contact:
 
 var panel: FlightPanel
 var nav: Avionics
-var systems := Systems.new()
+var systems: Systems
 var contacts: Array[Contact] = []
 var target: Contact
 var now := 0.0
 var position: Vector3
+var eye := Vector3.ZERO # Of the pilot, in the aircraft frame.
+var slip := 0.0 # Sideways load, in g.
 var frame := Basis.IDENTITY
 var heading := 0.0 # Radians, clockwise from north.
 var speed := 0.0
@@ -35,6 +37,7 @@ var throttle := 0.0
 var warning := 0 # As in alarms.gd: quiet, lock, launch.
 var weapons: Array[Dictionary] = [] # name, code, count (-1 without limit), selected
 var weapon := ""
+var stations := PackedInt32Array() # Store on each of the A-10's pylons, left to right.
 var reach := 0.0 # Range of the selected missile, metres.
 var shoot := false
 var flares := -1
@@ -43,6 +46,10 @@ var shot: RefCounted # The player's latest missile in the air.
 var gear := false
 var hour := 12.0
 var _chosen := -1 # Index of the designated target.
+
+
+func _init(engine := Systems.new()) -> void:
+	systems = engine
 
 
 func gather(game: Node, dt: float, spool: float) -> void:
@@ -54,6 +61,8 @@ func gather(game: Node, dt: float, spool: float) -> void:
 	frame = plane.attitude()
 	heading = -plane.yaw
 	speed = plane.speed
+	eye = game.panel.eye
+	slip = plane.seat_acceleration.x / 9.81 if plane.rate_flight else 0.0
 	throttle = plane.throttle
 	hour = game.weather.hour
 	gear = game.effects.gear_down

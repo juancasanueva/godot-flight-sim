@@ -32,7 +32,7 @@ static func draw(on: Control, pen: Stroke, see: Picture) -> void:
 static func _tank(on: Control, pen: Stroke, jet: Systems) -> void:
 	var rail := Rect2(28, 376, 250, 26)
 	var color := AMBER if jet.lit("FUEL LOW") else CYAN
-	on.draw_rect(Rect2(rail.position, Vector2(rail.size.x * jet.fuel / jet.FULL, rail.size.y)), Color(color, .8))
+	on.draw_rect(Rect2(rail.position, Vector2(rail.size.x * jet.fuel / jet.full, rail.size.y)), Color(color, .8))
 	pen.box(rail)
 	pen.text(Vector2(28, 364), "FUEL", 21)
 	pen.text(Vector2(278, 364), "%d" % (roundi(jet.fuel / 10) * 10), 26, 1)

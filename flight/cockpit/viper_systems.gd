@@ -14,6 +14,8 @@ var ftit := 0.0 # Degrees Celsius.
 var nozzle := 0.0 # Percent open.
 var oil := 0.0 # PSI.
 var flow := 0.0 # Pounds per hour.
+var full := FULL
+var bingo := BINGO
 var fuel := FULL
 var alpha := 0.0 # Degrees.
 var load := 1.0 # In g.
@@ -29,7 +31,7 @@ var _sink := false
 
 
 func reset() -> void:
-	fuel = FULL
+	fuel = full
 	faults.clear()
 	_clock = -INF
 
@@ -83,15 +85,20 @@ func _air(plane: RefCounted, share: float) -> void:
 
 
 func _lamps(now: float) -> void:
-	var states := {
-		"ENG FIRE": burning, "ENGINE": burning or condition <= .45, "HYD OIL": condition <= .4,
-		"FLCS": condition <= .6, "FAULT": condition < 1, "FUEL LOW": fuel < BINGO,
-		"LOW": _low, "SINK": _sink}
+	var states := _states()
 	for title: String in states:
 		if not states[title]:
 			faults.erase(title)
 		elif not faults.has(title):
 			faults[title] = now
+
+
+# Every lamp of the aircraft and whether it should be lit.
+func _states() -> Dictionary:
+	return {
+		"ENG FIRE": burning, "ENGINE": burning or condition <= .45, "HYD OIL": condition <= .4,
+		"FLCS": condition <= .6, "FAULT": condition < 1, "FUEL LOW": fuel < bingo,
+		"LOW": _low, "SINK": _sink}
 
 
 func lit(title: String) -> bool:
