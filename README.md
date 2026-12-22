@@ -45,6 +45,8 @@ departures and approaches at [JFK, LaGuardia and Newark](scenery/nyc/airports/RE
 **6 / 7** start on the runway or on final at JFK; **0** starts a rainy arrival at dusk.
 Fly over the terminal loop to see the TWA Flight Center, illuminated taxiways
 and parked jets at the [mapped JFK gates](scenery/nyc/airports/JFK.md).
+Look for the Staten Island ferries, the trains on the elevated lines, the Roosevelt Island
+tram, the airship over the East River and, after dark, Times Square.
 San Francisco's missions, carrier and gunnery range stay in San Francisco.
 In New York, the start-screen **Flight map** button and **F3** open the chart.
 
