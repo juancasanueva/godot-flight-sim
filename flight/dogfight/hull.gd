@@ -2,8 +2,8 @@ extends RefCounted
 ## Condition of the player's jet. Changes are logged on the sortie clock, so a replay
 ## shows the smoke and fire of each moment.
 const FULL := 100.0
-const FIRE_BELOW := 45.0
-const BURN := 2.2 # Points lost per second of fire.
+const FIRE_BELOW := 40.0
+const BURN := 1.6 # Points lost per second of fire.
 const IDLE := .15 # Throttle that starves an engine fire...
 const STARVE := 3.0 # ...after this many seconds.
 const DOOMED := 7.0 # Seconds between losing the jet and the explosion.

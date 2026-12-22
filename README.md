@@ -183,7 +183,7 @@ as your jet.
 They open fire with cannon at close range and launch missiles once you have
 been in their sights for a few seconds. Enemy missiles really fly: they have a
 short motor, a turn limit and a seeker, so distance and hard turns work
-against them. Hits cost thrust and control. Below 45% the engine catches fire
+against them. Hits cost thrust and control. Below 40% the engine catches fire
 and keeps burning until you close the throttle for three seconds. At zero you
 have seven seconds before the jet explodes: enough to eject.
 

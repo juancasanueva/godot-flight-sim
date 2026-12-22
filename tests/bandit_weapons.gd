@@ -94,12 +94,12 @@ func _hull() -> void:
 	check(hull.power() == 1 and hull.authority() == 1 and not hull.burning(0), "Healthy")
 	hull.hit(20, 1)
 	check(hull.power() == 1 and not hull.burning(1), "A scratch costs nothing")
-	hull.hit(40, 2)
+	hull.hit(45, 2)
 	check(hull.burning(2) and not hull.burning(1.9), "Heavy damage lights the engine")
 	check(hull.power() < .9 and hull.authority() < 1, "And costs thrust and control", [hull.power(), hull.authority()])
 	for i in 60:
 		hull.advance(DT, .8, 2 + i * DT)
-	check(hull.health < 39 and hull.health > 35, "The fire keeps eating the jet", hull.health)
+	check(hull.health < 34 and hull.health > 32, "The fire keeps eating the jet", hull.health)
 	for i in 240:
 		hull.advance(DT, .1, 3 + i * DT)
 	check(not hull.burning(7), "Closing the throttle starves it")

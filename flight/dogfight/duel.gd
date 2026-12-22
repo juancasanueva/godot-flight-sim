@@ -22,7 +22,7 @@ const STOCK := 12 # Salvos of flares, and as many of chaff.
 const RELOAD := .35 # Seconds between salvos.
 const RAILS := 4 # Missiles of each kind.
 enum { QUIET, LOCK, LAUNCH } # As in alarms.gd.
-const GRACE := 6.0 # Seconds before the first enemy missile.
+const GRACE := 9.0 # Seconds before the first enemy missile.
 const SHELL := 6.0 # Damage of one cannon round.
 const RAM := 13.0 # Two jets this close have collided.
 const TAIL := Vector3(0, .2, 6.5)
@@ -96,6 +96,7 @@ func begin(game: Node, choice: int) -> void:
 	arena.alive = true
 	hull = Hull.new()
 	threats.reset()
+	threats.prepare()
 	decoys.reset()
 	for escape in escapes:
 		escape.clear()

@@ -11,7 +11,7 @@ const MOTOR := 3.5
 const LIFETIME := 14.0
 const TURN := 330.0 # Acceleration limit at top speed; it falls with dynamic pressure.
 const FUSE := 12.0
-const DAMAGE := Vector2(62, 30) # Direct hit to the edge of the blast.
+const DAMAGE := Vector2(48, 24) # Direct hit to the edge of the blast.
 
 static var _bodies := {}
 var rng := RandomNumberGenerator.new()
@@ -43,6 +43,18 @@ class Threat extends Shot:
 		path.append(place)
 
 
+## Load the models and the sound with the mission: the first launch must not stall the fight.
+func prepare() -> void:
+	if not sound.stream:
+		sound.stream = _whoosh()
+	if not _bodies.is_empty() or not ResourceLoader.exists(PACK):
+		return
+	var source := (load(PACK) as PackedScene).instantiate()
+	for part: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
+		_bodies[String(part.get_parent().name)] = part.mesh
+	source.free()
+
+
 func fire(bandit: Object, heat: bool, arena: Arena) -> void:
 	var shot := Threat.new()
 	shot.heat = heat
@@ -62,18 +74,11 @@ func fire(bandit: Object, heat: bool, arena: Arena) -> void:
 	add_child(shot.model)
 	shots.append(shot)
 	if is_inside_tree():
-		if not sound.stream:
-			sound.stream = _whoosh()
 		sound.volume_db = -4 - linear_to_db(maxf(1, shot.place.distance_to(arena.position) / 250))
 		sound.play()
 
 
 func _body(heat: bool) -> MeshInstance3D:
-	if _bodies.is_empty() and ResourceLoader.exists(PACK):
-		var source := (load(PACK) as PackedScene).instantiate()
-		for part: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
-			_bodies[String(part.get_parent().name)] = part.mesh
-		source.free()
 	var mesh: Mesh = _bodies.get("ru_r-73" if heat else "ru_r-77")
 	if not mesh:
 		return null
@@ -101,7 +106,7 @@ func tempt(salvo: Decoys.Salvo, arena: Arena, throttle: float) -> void:
 			chance = lerpf(.58, .3, throttle)
 		elif not shot.heat and salvo.kind == Decoys.CHAFF:
 			var crossing := 1 - absf(arena.velocity.normalized().dot(line / maxf(distance, 1)))
-			chance = lerpf(.1, .52, smoothstep(.1, .75, crossing))
+			chance = lerpf(.16, .52, smoothstep(.1, .75, crossing))
 		# Too early and the seeker sorts the decoy out; too late and it no longer matters.
 		chance *= smoothstep(120, 350, distance) * (1 - .6 * smoothstep(1500, 3000, distance))
 		if rng.randf() < chance / shot.agility:

@@ -212,8 +212,8 @@ func _safe(arena: Arena, wish: Vector3) -> Vector3:
 	# Do not chase the player into the ground: flatten dives early.
 	var room := p.y - arena.height_at(p) - FLOOR
 	wish.y = maxf(wish.y, -clampf(room / 900, 0, .9))
-	if p.y > CEILING:
-		wish.y = minf(wish.y, -.12)
+	# Level off before the ceiling: a steep climb takes seconds to stop.
+	wish.y = minf(wish.y, (CEILING - p.y - 3 * maxf(0, velocity.y)) / 900)
 	var fence := arena.bounds.grow(-EDGE)
 	var flat_position := Vector2(p.x, p.z)
 	if not fence.has_point(flat_position):

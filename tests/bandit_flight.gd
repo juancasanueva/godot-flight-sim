@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_break()
 	_evade()
 	_ground()
+	_ceiling()
 	_recording()
 	_friends()
 	print("Bandit flight: ", "FAILED" if failed else "OK")
@@ -142,6 +143,24 @@ func _ground() -> void:
 					return
 			check(low > 15, "Keeps off the ridges", [skill, seed, low])
 			drop(bandit)
+
+
+# The player's jet stops climbing at 5,800 m, so a bandit that zooms after it must come back at once.
+func _ceiling() -> void:
+	for skill in 3:
+		var arena := arena_at(Vector3(0, 3500, 0))
+		arena.velocity = Vector3(0, 219, -140)
+		var bandit := enlist(skill, Vector3(200, 3100, 500))
+		var top := 0.0
+		for i in 60 * 60:
+			bandit.fly(arena, DT)
+			lead(arena, 0)
+			if arena.position.y > 5800:
+				arena.position.y = 5800
+				arena.velocity = Vector3(170, 0, 170)
+			top = maxf(top, bandit.frame.origin.y)
+		check(top < 6500, "Stays within the player's reach", [skill, top])
+		drop(bandit)
 
 
 func _recording() -> void:

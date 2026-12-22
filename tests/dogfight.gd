@@ -147,6 +147,7 @@ func test() -> void:
 	var duel = ops.duel
 	var field = game.cannon.training
 	check(ops.id == board.DUEL and game.state == game.FLYING, "Launches")
+	check(duel.threats._bodies.size() > 0 or not ResourceLoader.exists(duel.threats.PACK), "Enemy missiles are loaded before the fight")
 	check(field.visible and field.total() == 4 and game.cannon.mode == game.cannon.Weapon.LONG, "Four bandits, armed")
 	check(field.targets.all(func(b): return b is Bandit and b.level.title == "Rookies"), "Of the chosen skill")
 	check(field.targets.filter(func(b): return b.mode != Bandit.HOLD).size() == 2, "The second pair waits")
