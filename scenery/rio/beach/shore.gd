@@ -212,6 +212,10 @@ func _glider(kit: Node3D, index: int) -> void:
 
 
 func seek(seconds: float) -> void:
+	var ground: ShaderMaterial = _city.get("ground")
+	if ground:
+		for stone in _walks:
+			stone.set_shader_parameter("distance_haze", ground.get_shader_parameter("distance_haze"))
 	for i in _gliders.size():
 		var t := fposmod(seconds / FLIGHT + float(i) / GLIDERS, 1.0)
 		var curve := _paths[i]

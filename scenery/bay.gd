@@ -211,6 +211,9 @@ func set_street_weather(wetness: float, night: float) -> void:
 	peninsula.set_shader_parameter("night", night)
 	var haze = ground.get_shader_parameter("distance_haze")
 	var hour = facades.get_shader_parameter("hour") if facades else null
+	# Set this before the landmarks, which copy it: a facade without it turns black in the distance.
+	if facades:
+		facades.set_shader_parameter("distance_haze", haze)
 	if _region:
 		_region.sync(_elapsed, wetness, night, 12.0 if hour == null else hour, haze)
 	if landmarks:
