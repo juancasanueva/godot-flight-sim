@@ -2,13 +2,17 @@
 
 Press **I** in flight to enter the cockpit. Look around to see the side panels
 and lower console. The view stays where you leave it; press **J** to look forward
-again (twice in the F-16 and Barak II, where the first press leans in to the panel).
+again (twice in the F-16, Barak II and A-10, where the first press leans in to the panel).
 **H** hides the entire interior, including the canopy.
 
 The F-16C and Barak II share a Blender cockpit with an unobstructed bubble
 canopy, without a front frame or rear-view mirrors. Hold the right mouse
 button and look down to see the compass and pedals, left for the throttle
 or right for the side stick.
+
+The A-10C has a Blender cockpit of its own, with the bolted canopy bow and its two
+mirrors, twin throttles, a center stick and two color displays between the gauges of
+both engines.
 
 The Hornet puts the radar and map
 screens in raised pods, the Eagle II uses digital tapes across a glass strip,
@@ -28,9 +32,11 @@ Click the highlighted switch or use its number:
 3. **START** spins up the engine. Wait for **IDLE**.
 4. **BRAKE** releases the parking brake and returns you to the pilot view.
 
-In the F-16C and Barak II these are the real switches of the cockpit: MAIN PWR on the
+In the F-16C, Barak II and A-10C these are the real switches of the cockpit. In the F-16: MAIN PWR on the
 left console, MFD on the right one, START on the jet fuel panel and PARKING beside the
-gear handle. Your head turns to each in time, and to the displays and the engine page
+gear handle. In the A-10: BATTERY on the right console, CICU at the foot of the armament
+panel, the START switch behind the throttles and PARKING on the left console; the left
+engine starts first, then the right one. Your head turns to each in time, and to the displays and the engine page
 as they come alive. Look around whenever you like: the view stays yours until the next
 step. The other jets use a rail of keys on the panel.
 
@@ -43,10 +49,12 @@ The usual **6** shortcut skips the procedure.
 **Shift+I** opens the switch panel. The jet keeps flying. Mouse steering
 and firing are disabled while you click. **Esc** returns to the pilot view.
 
-In the F-16C and Barak II there is no extra panel, and you do not need **Shift+I**:
+In the F-16C, Barak II and A-10C there is no extra panel, and you do not need **Shift+I**:
 point at a control and click it at any time in flight. A ring names it and shows its
 setting. RADAR is the FCR switch and NVG the NVIS knob, both on the right console with
-the FLOOD knob; RANGE is the rocker with two arrows below the keypad. Clicks anywhere
+the FLOOD knob; RANGE is the rocker with two arrows below the keypad. The A-10 has no
+radar: its switch 5 is JTRS, the data link that puts other aircraft on the map, and RANGE
+is the DATA rocker of the keypad under the HUD. Clicks anywhere
 else still fire. If the mouse steers the jet, press **J** first: leaning in frees it.
 
 | Switch | Action |
@@ -56,7 +64,7 @@ else still fire. If the mouse steers the jet, press **J** first: leaning in free
 | 7 FLOOD | Cycle night lighting through high, dim and off |
 | 8 NVG | Toggle night vision, also available with **Shift+N** in pilot view |
 
-Except in the F-16, the left display is heading-up: straight ahead is always at the top.
+Except in the F-16 and the A-10, the left display is heading-up: straight ahead is always at the top.
 Mint contacts are traffic, cyan contacts are wingmen, and amber contacts
 are range targets. A ring marks your lock. The right display is north-up
 and shows your position, landmarks and course guidance. On jets with a
@@ -94,6 +102,26 @@ Fuel and engine readings are indications only: the jet never runs dry. Radio
 frequencies and most switches are decoration. Use **Shift+I** for the interactive
 controls.
 
+### A-10C
+
+**J**, **-**, **=** and clicks work as in the F-16. The five buttons under each
+display go straight to a page:
+
+| Page | Shows |
+| --- | --- |
+| TAD | Moving map, heading up: the route, and contacts while the data link is on |
+| DSMS | The eleven stations as loaded in the hangar, the selected weapon and the gun |
+| TGP | Targeting camera |
+| STAT | Both engines, the auxiliary power unit, fuel, airframe condition and faults |
+| PFD | Flight display |
+
+HUD symbols stay on the world when your head moves: the pitch ladder lies on the real
+horizon, the circle shows where the jet is going and the small square marks the next
+steerpoint. The twelve engine gauges, both fuel needles and counters, hydraulics, flaps,
+airspeed, altimeter, climb, g, angle of attack, both horizons, the course indicator, the
+steering bars, the clock and the standby compass follow the flight. Faults light the
+caution panel on the right console and the fire handles under the glareshield.
+
 On the other dashboards, the center instrument shows the horizon behind fixed wings as the aircraft
 banks and pitches. The heading strip above it wraps at north. The two main
 readouts show speed in knots and altitude above sea level in feet. The small
@@ -123,6 +151,13 @@ everything and moves the needles, lamps and controls. The export keeps each movi
 part as its own node, with its local up axis as the axis of the dial, and each
 warning light as a `Lamp <name>` material.
 
+`station.gd` holds what the F-16 and the A-10 share: mounting, switches, lamps, clicks and
+lighting. The A-10 adds `warthog.gd`, `warthog_systems.gd` with its two engines,
+`warthog_faces.gd` with the HUD, caution panel and counters, and `warthog_page.gd` with the
+pages of `warthog_pages/`. Its gauges print their scales in `warthog_front.py`; the needle
+angles in `warthog.gd` follow the same formulas, so change both together.
+`front_kit.py` and `tray_kit.py` are the drawing kits of the Blender scripts.
+
 Positions far from the center of the map are only accurate to about 2 mm, which would
 make the panel shake and flicker. `steady.gd` tells every part of the cockpit where the
 eye is, and `steady.gdshaderinc` draws the part from there. New spatial shaders for the
@@ -136,8 +171,13 @@ the project root, run the following, then reimport in Godot:
 for part in front sides seat; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/viper_$part.py"
 done
+for part in front sides canopy; do
+  blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/warthog_$part.py"
+done
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/viper_seat.py -- warthog
 godot --headless --import
 godot --headless -s tests/viper.gd
+godot --headless -s tests/warthog_cockpit.gd
 ```
 
 For rendered checks, set `BAY_CAPTURE` to an existing output directory and run

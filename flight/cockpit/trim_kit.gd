@@ -21,7 +21,6 @@ const STATIONS := {
 	"Flanker": ["387476", "a7ffe3", 65, 244, 138, Type.ROTARY],
 	"Fulcrum": ["418785", "ffd47a", 73, 321, 142, Type.GUARDS],
 	"Flagon": ["3a7e75", "ffc049", 88, 229, 140, Type.ROTARY],
-	"Warthog": ["585e48", "ffbd52", 86, 346, 149, Type.GUARDS],
 	"Raptor": ["303d4a", "97ffe8", 43, 376, 146, Type.KEYS],
 	"Felon": ["38616b", "8ae6d5", 57, 293, 137, Type.KEYS],
 	"Lightning": ["3f5366", "87e1fa", 34, 222, 138, Type.KEYS],

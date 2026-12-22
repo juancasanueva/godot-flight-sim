@@ -35,6 +35,15 @@ func test() -> void:
 			check(cockpit.dashboard == dash and cockpit.atlas == atlas, id + ": reuse cockpit")
 			previous = consoles
 			continue
+		if id == "Warthog":
+			for part in ["Panel", "Consoles", "Seat", "Canopy", "CombinerHUD", "LeftDisplay", "RightDisplay"]:
+				check(dash.has_node(part), id + ": cockpit assembly, " + part)
+			var bow: MeshInstance3D = dash.get_node("Canopy")
+			check(bow.get_aabb().end.y > .2, id + ": canopy bow above the eye")
+			cockpit.select_aircraft(id)
+			check(cockpit.dashboard == dash and cockpit.atlas == atlas, id + ": reuse cockpit")
+			previous = bow
+			continue
 		var kit := dash.get_node_or_null("TrimKit") as MeshInstance3D
 		check(is_instance_valid(kit), id + ": cockpit fittings installed")
 		if not kit:

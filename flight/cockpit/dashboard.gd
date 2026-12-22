@@ -23,7 +23,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Flanker": _flanker(s)
 			"Fulcrum": _fulcrum(s)
 			"Flagon": _flagon(s)
-			"Warthog": _warthog(s)
 			"Raptor": _raptor(s)
 			"Felon": _felon(s)
 			"Lightning": _lightning(s)
@@ -157,18 +156,6 @@ func _kurnass(s: int) -> void:
 	for i in 4:
 		_box(s*(.313+i*.032), -.207, -.603, .024, .012, .012, Color("ffa846") if i < 2 else SEAL)
 		_knob(s*(.146+i*.039), -.371, .012, STEEL)
-
-func _warthog(s: int) -> void:
-	# Square displays beside the center instruments, analog gauges outboard.
-	_box(s*.271, -.292, -.638, .336, .224, .059, BODY)
-	_box(s*.199, -.255, -.605, .18, .18, .024, SEAL)
-	_face(s, true, .199, -.255, .144)
-	for i in 5:
-		for y in [-.181, -.329]:
-			_box(s*(.139+i*.03), y, -.589, .015, .012, .009, STEEL)
-	_round(s, .364, -.263, .128, STEEL)
-	for i in 3:
-		_knob(s*(.314+i*.049), -.368, .014, Color("f5ac42") if i == 0 else STEEL)
 
 func _raptor(s: int) -> void:
 	# Raised inboard displays with smaller side repeaters under stepped brows.

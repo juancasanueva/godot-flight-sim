@@ -1,0 +1,158 @@
+extends "res://tests/cockpit_systems.gd"
+## The A-10C cockpit: gauges, pages, switches, head-up display and mirrors.
+const Page := preload("res://flight/cockpit/warthog_page.gd")
+const Faces := preload("res://flight/cockpit/warthog_faces.gd")
+const Station := preload("res://flight/cockpit/warthog.gd")
+const Stores := preload("res://flight/airframe/warthog_stores.gd")
+
+
+func test() -> void:
+	screen.size = Vector2i(1600, 900)
+	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(screen)
+	game = load("res://flight.tscn").instantiate()
+	screen.add_child(game)
+	game.set_physics_process(false)
+	key(KEY_6)
+	key(KEY_ENTER)
+	key(KEY_I)
+	game.effects.trim.airframe = "Warthog" # The model of the jet itself is optional.
+	game.move_camera(0)
+	var pit = game.panel
+	var dash = pit.dashboard
+	if not dash is Station:
+		push_error("The A-10 needs its modelled cockpit")
+		quit(1)
+		return
+	check(not pit.switches.visible and not pit.lights.is_visible_in_tree(), "No arcade overlays")
+	for part in ["LeftDisplay", "RightDisplay", "CombinerHUD", "Attitude", "Course", "Threats"]:
+		check(dash.get_node(part).is_visible_in_tree()
+			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
+	check(pit.optics.get_node("Left").visible and pit.optics.get_node("Right").visible, "Mirrors under the bow")
+	check_dials(dash)
+	check_glass()
+	check_pages(dash)
+	check_lamps(dash)
+	check_stores(dash)
+	check_start(pit)
+	pit.select_aircraft("Falcon")
+	check(not pit.optics.get_node("Left").visible, "No mirrors in the F-16")
+	pit.select_aircraft("Hornet")
+	check(pit.optics.get_node("Left").visible
+		and pit.optics.get_node("Right").position.is_equal_approx(pit.optics.PLACE), "The shared mirrors go back to their place")
+	print("A-10C cockpit: ", "FAILED" if failed else "OK")
+	quit(1 if failed else 0)
+
+
+# Degrees clockwise of a needle from where the model has it.
+func angle(dash: Node3D, title: String) -> float:
+	var turn: Basis = dash._rest[title].basis.inverse() * dash.moving[title].transform.basis
+	return fposmod(rad_to_deg(-turn.get_euler().y), 360)
+
+
+func check_dials(dash: Node3D) -> void:
+	for pair in [[0, 0], [100, 45], [150, 82.5], [300, 180], [500, 325], [700, 350]]:
+		check(is_equal_approx(Station.speed_angle(pair[0]), pair[1]), "Airspeed dial at %d kt" % pair[0])
+	for pair in [[0, 270], [1, 312], [-1, 228], [2, 350], [-6, 95], [9, 445]]:
+		check(is_equal_approx(Station.climb_angle(pair[0]), pair[1]), "Climb dial at %d" % pair[0])
+	game.plane.speed = 150.0
+	game.plane.throttle = .7
+	game.move_camera(0)
+	for i in 80:
+		game.move_camera(.05)
+	var jet: Station.Systems = dash.picture.systems
+	var knots: int = game.panel.panel.speed_kt
+	check(absf(angle(dash, "SPEED") - Station.speed_angle(knots)) < 1, "The airspeed needle follows the jet")
+	check(absf(angle(dash, "ALTITUDE") - fposmod(game.panel.panel.altitude_ft, 1000) * .36) < 1, "One turn per 1000 feet")
+	for title in ["CORE L", "CORE R"]:
+		check(absf(angle(dash, title) - jet.core["LR".find(title[-1])] * 3.05) < 1 and jet.core[0] > 60, "Live gauge " + title)
+	check(angle(dash, "FUEL L") > 180 and angle(dash, "FUEL R") < 180, "Each fuel needle climbs its own side")
+
+
+# Symbols stay on the world: the same direction meets the same spot of the scene from any head position.
+func check_glass() -> void:
+	check(Faces.project(Vector3.FORWARD).length() < 20, "Straight ahead is the middle of the glass")
+	for eye in [Vector3.ZERO, Vector3(.015, -.01, .01)]:
+		for way in [Vector3(0, 0, -1), Vector3(.08, .06, -1), Vector3(-.05, -.09, -1)]:
+			var spot: Vector2 = Faces.project(way.normalized(), eye) / Faces.SCALE
+			var up := Vector3(0, cos(Faces.LEAN), sin(Faces.LEAN))
+			var at := Faces.GLASS + Vector3.RIGHT * spot.x - up * spot.y
+			check((at - eye).normalized().is_equal_approx(way.normalized()), "Collimated symbol at %s from %s" % [way, eye])
+	check(Faces.project(Vector3.BACK) == Vector2.INF, "Nothing behind the pilot")
+
+
+func check_pages(dash: Node3D) -> void:
+	var screens: Array = dash.displays.screens
+	check(screens[0].page == Page.DSMS and screens[1].page == Page.TAD, "Stores left, map right")
+	var camera: Camera3D = game.camera
+	for side in 2:
+		var glass: Node3D = dash.get_node(dash.monitors[side])
+		for i in 5:
+			var at: Vector2 = camera.unproject_position(glass.global_transform * Vector3((i - 2) * .022, -.0745, 0))
+			check(game.panel.switches.use(camera, at) and screens[side].page == i, "Button %s opens its page on side %d" % [Page.NAMES[i], side])
+			game.move_camera(0)
+			check(screens[side]._chart.visible == (i == Page.TAD) and screens[side]._video.visible == (i == Page.POD), "Layers of " + Page.NAMES[i])
+		var middle: Vector2 = camera.unproject_position(glass.global_position)
+		game.panel.switches.use(camera, middle)
+		check(screens[side].page == Page.TAD, "A click on the glass turns the page")
+	key(KEY_MINUS)
+	check(screens[0].page == Page.DSMS, "- turns the left page")
+
+
+func check_lamps(dash: Node3D) -> void:
+	var jet: Station.Systems = dash.picture.systems
+	game.move_camera(0)
+	var fire: StandardMaterial3D = dash.lamps["FIRE R"][0]
+	var dark := fire.emission_energy_multiplier
+	jet.faults["FIRE R"] = 0.0
+	dash.picture.now = 0.0
+	dash._lights(true, 1)
+	check(fire.emission_energy_multiplier > dark * 5, "The fire handle lights up")
+	jet.faults.clear()
+	check(not dash.faces.alight("R-GEN"), "Dark caption")
+	jet.faults["R-GEN"] = 0.0
+	check(dash.faces.alight("R-GEN"), "Lit caption")
+	jet.faults.clear()
+	for caption: String in Faces.CAPTIONS:
+		check(caption.is_empty() or caption.length() < 20, "Caption fits: " + caption)
+	for title: String in jet._states():
+		check(title in ["FIRE L", "FIRE R", "FIRE APU", "ENG FIRE", "LOW", "HYD OIL"]
+			or Faces.CAPTIONS.any(func(caption: String) -> bool: return caption.replace("\n", " ") == title), "The panel can show " + title)
+
+
+func check_stores(dash: Node3D) -> void:
+	var rack := Node3D.new()
+	for i in 11:
+		var pylon := Node3D.new()
+		pylon.name = Stores.KIT.parts[i]
+		rack.add_child(pylon)
+		for code in [Stores.MAVERICK, Stores.PAVEWAY]:
+			var store := Node3D.new()
+			store.set_meta("store_code", code)
+			store.visible = code == Stores.MAVERICK
+			pylon.add_child(store)
+		pylon.visible = i != 5
+	dash._load(rack)
+	check(dash.picture.stations[0] == Stores.MAVERICK and dash.picture.stations[5] == Stores.EMPTY, "The page lists what hangs from the wings")
+	rack.free()
+	dash._load(game.jet)
+	check(dash.picture.stations.size() == 11, "Eleven stations")
+
+
+func check_start(pit: Node3D) -> void:
+	key(KEY_I)
+	key(KEY_I)
+	if not game.instruments:
+		key(KEY_I)
+	shift(KEY_6)
+	var bank = pit.switches
+	for step in 4:
+		check(bank.cold and bank.pending() == step, "Start-up step %d" % (step + 1))
+		for i in 120:
+			game.move_camera(.05)
+		if step < 3:
+			check(bank.center(step).distance_to(Vector2(screen.size) * .5) < 260 or pit.reading, "The pilot looks at step %d" % (step + 1))
+		key(KEY_1 + step)
+		for i in 90:
+			game.move_camera(.05)
+	check(not bank.cold and pit.panel.powered, "Ready to go")
