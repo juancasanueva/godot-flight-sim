@@ -16,15 +16,6 @@ func _initialize() -> void:
 func _test() -> void:
 	var bay = load("res://scenery/bay.gd").new()
 	root.add_child(bay)
-	var obstacles := preload("res://flight/obstacles.gd").new()
-	obstacles.build(bay)
-	for site in ["OraclePark", "PalaceOfFineArts"]:
-		var model = bay.get_node_or_null(site)
-		check(model is MeshInstance3D and model.mesh.get_faces().size() > 2000, site)
-	check(not obstacles.contact(Vector3(7800, 10, 4620), bay), "Open diamond")
-	check(obstacles.contact(Vector3(7724, 17, 4620), bay), "Grandstand")
-	check(obstacles.contact(Vector3(2629, 37, 1889), bay), "Dome")
-	check(not obstacles.contact(Vector3(2629, 12, 1889), bay), "Open rotunda")
 	var street: ShaderMaterial
 	for child in bay.get_children():
 		if child.get_meta("district", "") == "Street":

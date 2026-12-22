@@ -48,17 +48,45 @@ func build(bay: Node3D) -> void:
 					box = box.expand(Vector3(vertex.x, prism[2], vertex.y))
 			_insert(box.grow(1.5), prism)
 
-func contact(p: Vector3, bridge: Node3D) -> bool:
-	var local := bridge.to_local(p)
-	if absf(local.x) < 17 and local.z > -1400 and local.z < 1700:
-		if local.y > 62 and local.y < 76:
+## The Golden Gate as models/sf/gate.py builds it: deck, stepped towers with
+## their portals and braces, cast pylons, trestles and the arch at Fort Point.
+static func _bridge(p: Vector3) -> bool:
+	var x := absf(p.x)
+	if x > 47 or p.y > 229 or p.z < -1400 or p.z > 1700:
+		return false
+	if x < 17 and p.y > 62 and p.y < 76:
+		return true
+	if absf(absf(p.z) - 640) < 27 and p.y < 5 and p.z > 0:
+		return true
+	if absf(absf(p.z) - 640) < 8 and x < 22:
+		if x > 10 or p.y < 12:
 			return true
-	if absf(absf(local.z)-640) < 8 and absf(local.x) < 22 and local.y < 229:
-		if absf(local.x) > 10 or local.y < 21:
-			return true
-		for bar in [28,58,98,133,164,191,215]:
-			if absf(local.y-bar) < 5:
+		for strut in [25, 51]:
+			if absf(p.y - strut) < 2.5:
 				return true
+		for portal in [116, 156, 189, 219]:
+			if absf(p.y - portal) < 5.5:
+				return true
+		for panel in [[11, 24], [26, 50], [52, 63]]:
+			var rise: float = (p.y - panel[0]) / (panel[1] - panel[0])
+			if rise > 0 and rise < 1 and absf(x - 10.6 * absf(1.0 - 2.0 * rise)) < 1.5:
+				return true
+	if p.y > 62:
+		return false
+	for pylon in [-1260, -1120, -984, 984, 1116]:
+		if absf(p.z - pylon) < 8 and x > 9.5 and x < 20:
+			return true
+	if x > 10 and x < 14:
+		if absf(p.z - 1050) < 57:
+			var u := (p.z - 1050) / 57.0
+			return p.y > 13 + 38 * (1 - u * u) and p.y < 15 + 44 * (1 - u * u) + 7 * u * u
+		return p.z < -1323 and p.z > -1327 or p.z > 1178 and absf(fposmod(p.z - 1180 + 32, 64) - 32) < 2
+	return false
+
+
+func contact(p: Vector3, bridge: Node3D) -> bool:
+	if _bridge(bridge.to_local(p)):
+		return true
 	for entry in near(_cell(p)):
 		if not entry[0].has_point(p):
 			continue

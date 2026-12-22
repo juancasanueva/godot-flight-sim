@@ -162,7 +162,7 @@ func draw_distance(menu: Control) -> void:
 	for node in bay.get_children():
 		if node.get_meta("district", "") == "StreetFar":
 			street = node
-		if node is MeshInstance3D and node.has_meta("prisms"):
+		if node is MeshInstance3D and not shell and node.visibility_range_end > 0.0:
 			shell = node
 	var base := shell.visibility_range_end
 	check(index == 13 and menu.TITLES[index] == "Scenery draw distance", "Append after World scenery")
@@ -181,7 +181,7 @@ func draw_distance(menu: Control) -> void:
 		key(KEY_ENTER)
 		bay._process(0.0)
 		check(bay.distance_scale == scale and game.presentation.quality == 1, "Apply independently of preset")
-		check(freeway.visibility_range_end == 10500 * scale and tower.visibility_range_end == 9500 * scale,
+		check(freeway.visibility_range_end == 10500 * scale and tower.visibility_range_end == 30000 * scale,
 			"Extend roads and landmarks without drift")
 		check(cars.visibility_range_end == 3700 * scale, "Freeway traffic scaling")
 		check(bay._region._distance_scale == scale and bay._pages._distance_scale == scale, "Live scenery update")

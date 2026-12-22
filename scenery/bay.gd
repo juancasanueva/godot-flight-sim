@@ -34,7 +34,7 @@ var _traffic: Array[ShaderMaterial] = []
 var freeway_materials: Array[ShaderMaterial] = []
 var facades: ShaderMaterial
 var city: City
-var models: ShaderMaterial
+var landmarks: Node3D
 var ground := ShaderMaterial.new()
 var peninsula := ShaderMaterial.new()
 var _tiles := Tiles.new()
@@ -128,12 +128,10 @@ func set_street_weather(wetness: float, night: float) -> void:
 	peninsula.set_shader_parameter("night", night)
 	var haze = ground.get_shader_parameter("distance_haze")
 	var hour = facades.get_shader_parameter("hour") if facades else null
-	if models:
-		models.set_shader_parameter("distance_haze", haze)
-		models.set_shader_parameter("night", night)
-		models.set_shader_parameter("hour", 12.0 if hour == null else hour)
 	if _region:
 		_region.sync(_elapsed, wetness, night, 12.0 if hour == null else hour, haze)
+	if landmarks:
+		landmarks.follow(facades, _elapsed)
 	if stream:
 		stream.sync_streets(_elapsed, wetness, night)
 	street.set_shader_parameter("wetness", wetness)
@@ -248,7 +246,10 @@ func _city() -> void:
 	facades = city.facades
 	for key in ["bay", "gate_uv", "span"]:
 		facades.set_shader_parameter(key, ground.get_shader_parameter(key))
-	preload("res://scenery/buildings/city.gd").build(self)
+	preload("res://scenery/buildings/districts/blocks.gd").new().install(self)
+	landmarks = preload("res://scenery/sf/landmarks/landmarks.gd").new()
+	add_child(landmarks)
+	landmarks.setup(self)
 
 
 func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, limit: float) -> MultiMeshInstance3D:

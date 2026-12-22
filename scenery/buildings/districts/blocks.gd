@@ -1,5 +1,5 @@
 extends RefCounted
-## Streets, parked cars and two monuments, batched in 1 km cells.
+## Streets and parked cars, batched in 1 km cells.
 
 const Coast := preload("res://scenery/waterfront/coast.gd")
 const LIMITS := {"Street": 2400, "Parked": 1400}
@@ -82,9 +82,6 @@ func _streets(open_curbs := true) -> void:
 
 func install(bay: Node3D) -> void:
 	_streets()
-	var kit := preload("res://scenery/buildings/districts/kit.glb").instantiate()
-	var finish := ShaderMaterial.new()
-	finish.shader = preload("res://scenery/harbor/paint.gdshader")
 	var street = bay.street
 	street.shader = preload("res://scenery/buildings/districts/avenue.gdshader")
 	street.drape(bay)
@@ -124,23 +121,3 @@ func install(bay: Node3D) -> void:
 			node.material_override = street
 			node.extra_cull_margin = 320
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for name in ["CoitTower", "CityHall"]:
-		var model: MeshInstance3D = kit.get_node(name)
-		var p := Vector2(6372,1948) if name == "CoitTower" else Vector2(5190,4521)
-		var y: float = bay.height_at(p.x, p.y)
-		model.owner = null
-		model.reparent(bay, false)
-		model.position = Vector3(p.x, y, p.y)
-		model.rotation.y = -GRID
-		model.material_override = finish
-		model.visibility_range_end = 9500
-		bay.register_scenery(model)
-		var prisms := []
-		var levels := [[8.0,4,64]] if name == "CoitTower" else [[25,24,57],[19,57,76],[7,76,96]]
-		for level in levels:
-			var circle := PackedVector2Array()
-			for i in 16:
-				circle.append(p + Vector2.from_angle(i * TAU / 16) * level[0])
-			prisms.append([circle, y + level[1], y + level[2]])
-		model.set_meta("prisms", prisms)
-	kit.free()

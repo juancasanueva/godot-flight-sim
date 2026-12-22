@@ -14,7 +14,7 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 ## Tasks
 
 - [x] T1. (S1-S5) City: current survey of the whole Bay, San Francisco building styles, bay windows, roofs, skyline and distant blocks. Inline.
-- [ ] T2. (S1-S5) Landmarks: Blender kits for the skyline, monuments, stadiums, the Golden Gate Bridge and the East Bay. Inline.
+- [x] T2. (S1-S5) Landmarks: Blender kits for the skyline, monuments, stadiums, the Golden Gate Bridge and the East Bay. Inline.
 - [ ] T3. (S1, S2) Waterfront: exact shoreline, sea walls and piers in the port. Inline.
 - [ ] T4. (S1) Life: cable cars, streetcars, trains, street trees and palms. Inline.
 - [ ] T5. (S2, S5) Full suite, performance comparison and documentation. Inline.
@@ -26,3 +26,4 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - L3. The capture script used for the New York overhaul let the chase camera lift the streaming focus to 3 km. Measured correctly, New York is at 20.6 (midtown), 22.3 (Times Square) and 21.5 ms (Central Park), not the 16-18 ms reported then.
 - L4. OpenFreeMap build 20261220: 560 zoom-14 tiles, 686,375 footprints. Heights are surveyed in San Francisco and mostly the 5 m default elsewhere, so those need an estimate.
 - L5. T1 done inline. 625,335 buildings in 1,142 cells; `tests/sf_city.gd` and 20 related tests pass. The shared New York survey was made parametric; rebaking New York gives byte-identical packs. GPU against L2: residential views +2 to +4 ms (alamo 24.8, mission 26.2), downtown +2, others unchanged.
+- L6. T2 done inline. 66 models in three kits plus a new Golden Gate Bridge; 625,038 buildings after clearing the plots. `tests/sf_landmarks.gd` was seen failing before the kits were mounted. It and 22 related tests pass, including `gun_world`.

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://y7jabcayfxr2"
-path="res://.godot/imported/kit.glb-9bcc7fbdf0584aeb958a937b15ca5564.scn"
+uid="uid://32jxivk8ol1t"
+path="res://.godot/imported/downtown.glb-8c203fa4b45c2df3c72c88ccf52ade84.scn"
 
 [deps]
 
-source_file="res://scenery/buildings/districts/kit.glb"
-dest_files=["res://.godot/imported/kit.glb-9bcc7fbdf0584aeb958a937b15ca5564.scn"]
+source_file="res://models/sf/downtown.glb"
+dest_files=["res://.godot/imported/downtown.glb-8c203fa4b45c2df3c72c88ccf52ade84.scn"]
 
 [params]
 

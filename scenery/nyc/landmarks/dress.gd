@@ -75,6 +75,8 @@ static func _wash(part: String) -> float:
 	for word in ["lawn", "seats", "clay", "chalk", "court", "falling", "fountain", "spray"]:
 		if word in part:
 			return 0.40 # Lit by the stadium masts or from under water.
+	if "international" in part:
+		return 0.16 # The Golden Gate towers under their floodlights.
 	if "copper" in part:
 		return 0.20
 	return 0.05

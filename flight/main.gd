@@ -118,6 +118,8 @@ func _ready() -> void:
 		obstacles.build(bay)
 	bridge.rotation.y = 0.10
 	add_child(bridge)
+	if not regional_city:
+		bay.landmarks.dress.apply(bridge.get_node("gate"))
 	add_child(harbor)
 	harbor.setup(bay, weather)
 	add_child(coast)

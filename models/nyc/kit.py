@@ -1,4 +1,5 @@
-# Shared by the New York kits; payload.sh puts it after the mesh builders.
+# Shared by the New York and San Francisco kits; each payload.sh puts it after
+# the mesh builders.
 # Model frames are metres: X across town towards the East River, Y down town.
 # The site and heading of each model live in scenery/nyc/landmarks/reserves.gd.
 
@@ -71,8 +72,8 @@ def pyramid(m, x0, x1, y0, y1, z, height, share=.02):
     loft(m, [rect(x0, x1, y0, y1, z), rect(cx+(x0-cx)*share, cx+(x1-cx)*share, cy+(y0-cy)*share, cy+(y1-cy)*share, z+height)])
 
 
-def export(kit):
-    bpy.ops.export_scene.gltf(filepath=f"models/nyc/{kit}.glb", use_selection=True,
+def export(kit, city="nyc"):
+    bpy.ops.export_scene.gltf(filepath=f"models/{city}/{kit}.glb", use_selection=True,
                               export_extras=True, export_animations=False)
     print(kit, "kit:", len(objects), "objects;", sum(len(o.data.vertices) for o in objects), "vertices")
 

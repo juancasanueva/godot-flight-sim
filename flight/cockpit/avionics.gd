@@ -3,7 +3,7 @@ extends Control
 const Bay := preload("res://scenery/bay.gd")
 const Field := preload("res://scenery/airport/field.gd")
 const Deck := preload("res://flight/deck.gd")
-const City := preload("res://scenery/buildings/landmarks.gd")
+const City := preload("res://scenery/sf/landmarks/reserves.gd")
 const RADIUS := 37.0
 const CYAN := Color("71e4ff")
 const GOLD := Color("ffcb51")
@@ -140,7 +140,7 @@ func _chart() -> void:
 			overlay.draw_line(project(strip[0]), project(strip[1]), Color.WHITE, 2, true)
 		var gate := Vector2.DOWN.rotated(-.10) * 1360
 		overlay.draw_line(project(-gate), project(gate), GOLD, 2, true)
-		locations = {"GG": Vector2.ZERO, "SF": City.HOME, "SFO": Field.STRIPS[0][0],
+		locations = {"GG": Vector2.ZERO, "SF": City.frame("OraclePark").origin, "SFO": Field.STRIPS[0][0],
 			"CV": flat(Deck.CENTER)}
 		sites = preload("res://scenery/airport/sites.gd").FIELDS
 	for site in sites:

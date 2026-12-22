@@ -1,8 +1,7 @@
-# San Francisco landmarks and streets
+# San Francisco streets
 
-The city's buildings come from the [Bay survey](../sf/README.md). This folder
-holds the hand-made landmarks, the street strips with their parked cars, and
-`sf.res`, an older footprint set that only the offline
+The city's buildings and landmarks come from the [Bay survey](../sf/README.md).
+This folder holds the street strips with their parked cars, and `sf.res`, an older footprint set that only the offline
 [side street tool](../waterfront/side_streets.gd) still reads.
 
 `sf.res` is an offline conversion of [Building Footprints, City and County
@@ -31,14 +30,6 @@ reserves five source IDs for custom landmarks. The compressed resource
 holds 162,036 footprints. Each record starts with (vertex count, median
 height in meters from `hgt_median_m`), then its (east, south) vertices.
 
-## Landmarks
-
-Salesforce Tower, the Transamerica Pyramid and Sutro Tower are original,
-hand-shaped geometry. The collision grid uses their outlines, interpolating
-the section of tapered buildings at the aircraft's height.
-Coit Tower (6372, 1948) and the City Hall dome (5190, 4521) have simplified
-contact volumes. Blender is not required to fly.
-
 ## Streets
 
 Street strips follow the [traffic centerlines](../waterfront/README.md)
@@ -49,29 +40,10 @@ steep terrain or vegetation. Detail batches retire by 2.4 km. A lighter
 strip continues the asphalt to 5.4 km to meet [regional roads](../region/roads.md).
 District curbs and parking open at mapped cross streets.
 
-## Ballpark and rotunda
-
-Fly over **Oracle Park** (7810, 4610) from the bay to see the open
-diamond, stepped grandstand, canopy, lights and scoreboard. The **Palace
-of Fine Arts** (2629, 1889) replaces the sealed rotunda and flank shells
-with an open dome, paired columns and curved colonnades. These are original
-interpretations of the local aerials, not measured architectural models.
-The same section outlines drive collision even when distant details retire.
+## Furniture
 
 Curbside furniture streams in one kilometre cell per frame, nearest first.
 Signals, lamps and benches shrink into the pavement at the preset limit.
 Rain darkens the asphalt; projected highlights approximate reflections of
 the paired lamps, without tracing rays through other buildings. Check these
 districts after import with `godot --headless -s tests/neighborhoods.gd`.
-
-## Rebuild district kit
-
-To regenerate the meshes locally, run the Blender command below from
-the project root. The bundled copy was built with Blender MCP's local
-code executor in offline Blender 5.3.
-
-```sh
-blender -b --factory-startup --offline-mode --python-exit-code 1 -P scenery/buildings/districts/build.py
-godot --headless --import
-godot --headless -s tests/districts.gd
-```

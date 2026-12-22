@@ -585,9 +585,7 @@ hills and Pacific.
 - [Blender MCP artwork](models/README.md): original unarmed jet and Golden Gate
   Bridge, with a fictional livery.
 - [Geographic data and credits](scenery/README.md): Mapzen elevation and USGS
-  orthoimagery covering roughly 38.6 × 54.1 km including the southern extension. The [city](scenery/buildings/README.md)
-  uses 162,036 simplified historical DataSF footprints with LiDAR-derived
-  heights. Landmark silhouettes, windows and rooftops are approximations,
+  orthoimagery covering roughly 38.6 × 54.1 km including the southern extension. Landmark silhouettes, windows and rooftops are approximations,
   not current photogrammetry. The [terrain insets](scenery/terrain/README.md)
   add ~1.89 m/texel detail around Marin, the Presidio and downtown; the
   relief inset from southern Marin past Twin Peaks samples at ~3.77 m, with a ~30 m
@@ -598,8 +596,9 @@ hills and Pacific.
   image-derived trees. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
   via Geofabrik. Quality controls nearby detail; Ultra keeps up to eight
   local photo pages around the camera. No online cache is required.
-- [Waterfront](scenery/waterfront/README.md): Alcatraz, the Bay Bridge,
-  Ferry Building, piers, marinas, port cranes and moving road traffic.
+- [San Francisco](scenery/sf/README.md): 625,038 mapped buildings and 66
+  [Blender landmarks](models/sf/README.md), from Salesforce Tower to Alcatraz.
+- [Waterfront](scenery/waterfront/README.md): the Bay Bridge, piers, marinas, port cranes and moving road traffic.
 - [Street lights](scenery/lights/README.md) follow DataSF road centerlines.
   At night, floor-by-floor window lights blend into average brightness in the
   distance. The moon, stars, weather presets and illumination are artistic.

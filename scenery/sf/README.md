@@ -6,7 +6,7 @@ New York and Paris can read it.
 
 ## Buildings (`city/`)
 
-`north.res` and `south.res` hold 625,335 buildings and building parts from
+`north.res` and `south.res` hold 625,038 buildings and building parts from
 OpenStreetMap, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)), through the
 [OpenFreeMap](https://openfreemap.org) zoom-14 tiles of 2026-12-20. Heights in
@@ -33,6 +33,13 @@ Everything surveyed is solid. `flight/obstacles.gd` asks `city.gd` for the
 buildings in a 128 m square the first time something comes near it. Runways,
 ramps and taxiways are kept clear when the pack is baked, and so are the plots
 of the landmark models (`landmarks/reserves.gd`).
+
+## Landmarks (`landmarks/`)
+
+`landmarks.gd` places the 66 models of the [Blender kits](../../models/sf/README.md)
+and registers their contact shapes. `reserves.gd` lists where each one stands
+and the ground it needs; buildings whose centre falls inside a plot are left
+out of the survey, and so are those under the two big bridges.
 
 ### Rebuild
 

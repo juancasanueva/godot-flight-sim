@@ -73,105 +73,6 @@ def finish(name):
         data.clear()
 
 
-def alcatraz():
-    frame(4885,-757,.69)
-    # Cellhouse, mess hall, glazed clerestory and barred windows.
-    for x,w,z in [(0,102,57),(-68,34,52)]:
-        box(x,0,z-16,w,41,32,cream,solid=True)
-        box(x,0,z,w+1,42,1.2,gray)
-        box(x,0,z+1,w-4,38,1,sand)
-        box(x,0,z+2,w-9,6,2,slate)
-        for side in (-1,1):
-            box(x,side*20.55,z-14,w+.1,.44,.74,sand)
-            box(x,side*20.55,z-1,w+.1,.52,.62,sand)
-            for i in range(1,w,8):
-                box(x-w/2+i-1,side*20.7,z-8,.61,.7,15,cream)
-        for i in range(4,w,16):
-            box(x-w/2+i,11,z+1.6,3,3,2,slate)
-            box(x-w/2+i,11,z+2.7,3.2,3.2,.36,steel)
-        for i in range(5,w-4,4):
-            for side in (-1,1):
-                box(x-w/2+i,20.55*side,z-7,1.9,.18,9,glass)
-                box(x-w/2+i,20.67*side,z-7,2,.1,.4,sand)
-            box(x-w/2+i,0,z+3.1,.24,7,.21,white)
-    for y in (-20,20):
-        box(-112,y,29,55,1.6,20,sand)
-    box(-139,0,26,2,41,25,sand)
-    box(-112,0,25,54,39,14,gray)
-    for x,y,z,w,d in [(-192,-29,26,79,24),(-155,-34,29,55,21),(56,-67,27,69,21),
-                      (126,4,22,44,31),(117,45,19,57,20),(80,25,33,23,20)]:
-        box(x,y,z/2,w,d,z,sand,solid=True)
-        box(x,y,z,w+1,d+1,1.1,gray)
-        for i in range(3,w-1,4):
-            box(x-w/2+i,y,z-4,2,d+.15,3,glass)
-    # Flared lantern gallery and tapered lighthouse shaft.
-    for z,h,r,t,c in [(29,32,4,.68,cream),(61,1,4,1,white),(62,3,2.1,1,lamp),
-                       (65,2,3,.12,iron)]:
-        beam((66,27,z),(66,27,z+h),r,c,12,t)
-    for i in range(10):
-        a = i*tau/10
-        x,y = 66+3.8*cos(a),27+3.8*sin(a)
-        beam((x,y,61),(x,y,63),.12,iron)
-    for z,h,r,s in [(30,16,7,1),(46,2,7,1),(48,1,7,.1)]:
-        beam((-106,-30,z),(-106,-30,z+h),r,slate,16,s)
-    for i in range(5):
-        a = i*tau/5
-        beam((-106+6*cos(a),-30+6*sin(a),8),(-106+4*cos(a),-30+4*sin(a),30),.43,iron)
-    for i in range(45):
-        x,y = rng.uniform(-90,76),rng.choice([-1,1])*rng.uniform(25,41)
-        z = 36-abs(x)*.1+rng.random()*5
-        shade = rng.choice(["34432a","445536","445332","536337"])
-        beam((x,y,z-16),(x,y,z+2),4,shade,7,1.43)
-        beam((x,y,z+2),(x,y,z+7),5.72,shade,7,.38)
-    # Terrace and dock along the eastern shoreline.
-    frame(4937,-831,.61)
-    box(0,0,1.2,124,13,3,gray)
-    for i in range(-60,61,12):
-        box(i,-6.5,2,1.1,1.1,5,iron)
-    for x in (-34,28):
-        box(x,-17,.5,5,24,1,sand)
-    box(-48,3,8,4,5,12,cream)
-    box(-48,3,15,6,7,3,glass)
-    box(-48,3,17,7,8,2,red,.45)
-    finish("Alcatraz")
-
-
-def ferry():
-    frame(7442,2729,.94)
-    # The surveyed hall remains in place. Add arcades, skylights and the campanile.
-    box(0,-24,1,219,83,4,gray)
-    for y in (-3.5,-55):
-        for i in range(-96,97,6):
-            if y>-5 and -28<i<23:
-                continue
-            box(i,y,9,1.25,2.4,16,cream)
-            box(i+3,y,14,5.1,2.1,5,cream)
-            for k in (-1,1):
-                beam((i+3+k*2.7,y,9.3),(i+3+k*1.1,y,11.3),.95,sand)
-            box(i+3,y,11.5,4,1.5,.4,slate)
-        box(-2,y,17,206,3,1.2,sand)
-    for y in (-16,-42):
-        box(0,y,18,202,15,2,gray)
-        box(0,y,20,199,9,3,sea,.86)
-    for z,w,h,c,t in [(29,15,31,cream,1),(44,18,2,sand,1),(51,15,13,cream,1),
-                      (58,18,1.4,sand,1),(62,12,8,cream,1),(66,15,1.2,sand,1),
-                      (71,13,9,sea,.18),(77,2,4,cream,1),(81,.5,5,lamp,.25)]:
-        box(0,0,z,w,w,h,c,t,True)
-    for j in range(4):
-        frame(7442,2729,.94+tau*j/4)
-        for x in (-4,0,4):
-            box(x,7.53,31,1.6,.15,19,glass)
-            box(x,6.03,62,2,.15,6,iron)
-        beam((0,7.53,51),(0,7.9,51),4.6,iron,32)
-        beam((0,7.9,51),(0,8,51),4.1,lamp,32)
-        for i in range(12):
-            a = tau*i/12
-            box(3.55*cos(a),8.1,51+3.55*sin(a),.34,.3,.38,iron)
-        beam((0,8.2,51),(2.3,8.2,52.3),.24,iron)
-        beam((0,8.2,51),(-1,8.2,54),.21,iron)
-    finish("FerryBuilding")
-
-
 def deck(length, y, level, width):
     box(length/2,y,level-2,length+.4,width,4,shade,solid=True,flow=-1 if y<=0 else 1)
     box(length/2,y,level,length+.3,width-1,.24,"474747")
@@ -376,8 +277,6 @@ def cranes():
     finish("PortCranes")
 
 
-alcatraz()
-ferry()
 docks()
 cranes()
 west()

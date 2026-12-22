@@ -1,13 +1,12 @@
 # Bay waterfront
 
-The eight original Blender miniatures in `landmarks.glb` use the [terrain
-frame](../README.md). Alcatraz includes the cellhouse, service buildings,
-water tank, lighthouse and landing. The western Bay Bridge has twin
-suspension spans, a trussed double deck and central anchorage; the eastern
-span has an asymmetric fan and a curved approach. The Ferry Building adds
-arcades, roof lights and a four-faced clock above its existing DataSF hall.
-Pier 39, the waterfront wheel, fishing piers, yacht slips and Oakland's
-container cranes are stylized, not a reconstruction of current operations.
+The original Blender miniatures in `landmarks.glb` use the [terrain
+frame](../README.md). The western Bay Bridge has twin suspension spans, a
+trussed double deck and central anchorage; the eastern span has an asymmetric
+fan and a curved approach. Pier 39, the fishing piers, yacht slips and
+Oakland's container cranes are stylized, not a reconstruction of current
+operations. Alcatraz, the Ferry Building and the wheel belong to the
+[San Francisco kits](../../models/sf/README.md).
 
 The main volumes have oriented contact boxes stored in glTF extras. Small
 details, cable runs, vehicles and ramps are decorative. Terrain, shorelines

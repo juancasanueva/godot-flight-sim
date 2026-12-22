@@ -84,8 +84,9 @@ func bridges(game: Scene) -> void:
 	var a := pose * Vector3(0, 40, -675)
 	var b := pose * Vector3(0, 40, -600)
 	check(World.trace(game, a, b).is_empty(), "Gap between tower braces")
-	expect(game, a + Vector3.UP*18, b + Vector3.UP*18, "metal",
-			pose * Vector3(0,58,-645), pose.basis * Vector3.FORWARD)
+	# Vertices of the 3 km model land on a 5 cm lattice when it is imported.
+	expect(game, a + Vector3.DOWN*15, b + Vector3.DOWN*15, "metal",
+			pose * Vector3(0,25,-643.04), pose.basis * Vector3.FORWARD)
 	pose = Transform3D(Basis(Vector3.UP,.76), Vector3(2500,50,4000))
 	var box := AABB(Vector3(-2,-5,-3), Vector3(4,10,6)).grow(1.5)
 	game.coast.obstacles.append([pose * box, [[pose.inverse(), box]]])

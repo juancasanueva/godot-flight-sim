@@ -7,7 +7,8 @@ static func profile(bay: Node3D) -> ImageTexture:
 	var sectors := []
 	for sector in bay.get_children():
 		sectors.append(sector.get_meta("prisms", []))
-	sectors.append(bay.city.prisms(Rect2(4170, 500, 5300, 5300), 22.0).map(func(entry: Array) -> Array: return entry[1]))
+	if bay.city:
+		sectors.append(bay.city.prisms(Rect2(4170, 500, 5300, 5300), 22.0).map(func(entry: Array) -> Array: return entry[1]))
 	for prisms: Array in sectors:
 		for prism in prisms:
 			var roof: float = prism[2]
