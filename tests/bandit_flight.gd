@@ -4,6 +4,7 @@ const Bandit := preload("res://flight/dogfight/bandit.gd")
 const Arena := preload("res://flight/dogfight/arena.gd")
 const Pilots := preload("res://flight/dogfight/pilots.gd")
 const DT := 1.0 / 60
+const CLOUDS := 1350.0 # The bottom of the low deck in sky/clouds.gdshaderinc.
 
 var failed := false
 
@@ -19,7 +20,7 @@ func _initialize() -> void:
 	_break()
 	_evade()
 	_ground()
-	_ceiling()
+	_clouds()
 	_recording()
 	_friends()
 	print("Bandit flight: ", "FAILED" if failed else "OK")
@@ -58,8 +59,8 @@ func _hunt() -> void:
 	for skill in 3:
 		var time := 0.0
 		for turn in [0.0, .18, -.3]:
-			var arena := arena_at(Vector3(0, 2000, 0))
-			var bandit := enlist(skill, Vector3(1500, 2300, -7000), PI)
+			var arena := arena_at(Vector3(0, 800, 0))
+			var bandit := enlist(skill, Vector3(1500, 1000, -7000), PI)
 			var first := INF
 			for i in 60 * 90:
 				bandit.fly(arena, DT)
@@ -81,8 +82,8 @@ func _hunt() -> void:
 
 func _break() -> void:
 	for skill in 3:
-		var arena := arena_at(Vector3(0, 2000, 900))
-		var bandit := enlist(skill, Vector3(0, 2000, 0))
+		var arena := arena_at(Vector3(0, 800, 900))
+		var bandit := enlist(skill, Vector3(0, 800, 0))
 		var swing := 0.0
 		for i in 60 * 7:
 			bandit.fly(arena, DT)
@@ -101,8 +102,8 @@ func _break() -> void:
 func _evade() -> void:
 	var delays := []
 	for skill in 3:
-		var arena := arena_at(Vector3(0, 2000, 5000))
-		var bandit := enlist(skill, Vector3(0, 2000, 0))
+		var arena := arena_at(Vector3(0, 800, 5000))
+		var bandit := enlist(skill, Vector3(0, 800, 0))
 		var beam := INF
 		for i in 60 * 9:
 			var threat := bandit.frame.origin + Vector3(0, 0, 2500)
@@ -145,27 +146,34 @@ func _ground() -> void:
 			drop(bandit)
 
 
-# The player's jet stops climbing at 5,800 m, so a bandit that zooms after it must come back at once.
-func _ceiling() -> void:
+# The low cloud deck starts at CLOUDS. Bandits stay in sight below it, wherever the player goes.
+func _clouds() -> void:
 	for skill in 3:
-		var arena := arena_at(Vector3(0, 3500, 0))
-		arena.velocity = Vector3(0, 219, -140)
-		var bandit := enlist(skill, Vector3(200, 3100, 500))
-		var top := 0.0
-		for i in 60 * 60:
-			bandit.fly(arena, DT)
-			lead(arena, 0)
-			if arena.position.y > 5800:
-				arena.position.y = 5800
-				arena.velocity = Vector3(170, 0, 170)
-			top = maxf(top, bandit.frame.origin.y)
-		check(top < 6500, "Stays within the player's reach", [skill, top])
-		drop(bandit)
+		for climb in [40.0, 120.0, 219.0]:
+			for seed in [2, 3]:
+				# A steep zoom from low down, with a bandit in trail, then circles far above.
+				var arena := arena_at(Vector3(0, 500, 0))
+				arena.velocity = Vector3(0, climb, -140)
+				var bandit := enlist(skill, Vector3(200, 350, 500), 0, seed)
+				var top := 0.0
+				var low := INF
+				for i in 60 * 90:
+					# Missiles now and then, so that every mode is flown.
+					var threat := bandit.frame.origin + Vector3(1800, 400, 900) if fmod(arena.now, 20) > 16 else Vector3.INF
+					bandit.fly(arena, DT, threat)
+					lead(arena, .1)
+					if arena.position.y > 4500:
+						arena.velocity = Vector3(170, 0, 170)
+					top = maxf(top, bandit.frame.origin.y)
+					low = minf(low, bandit.frame.origin.y)
+				check(top < CLOUDS, "Stays out of the clouds", [skill, climb, seed, top])
+				check(low > 60, "and off the ground", [skill, climb, seed, low])
+				drop(bandit)
 
 
 func _recording() -> void:
-	var arena := arena_at(Vector3(0, 2000, 0))
-	var bandit := enlist(Pilots.VETERAN, Vector3(0, 2000, -5000), PI)
+	var arena := arena_at(Vector3(0, 800, 0))
+	var bandit := enlist(Pilots.VETERAN, Vector3(0, 800, -5000), PI)
 	var seen := {}
 	for i in 60 * 30:
 		bandit.fly(arena, DT)
@@ -186,9 +194,9 @@ func _recording() -> void:
 
 
 func _friends() -> void:
-	var arena := arena_at(Vector3(0, 2000, 0))
+	var arena := arena_at(Vector3(0, 800, 0))
 	for i in 4:
-		arena.flight.append(enlist(Pilots.ACE, Vector3(200 * i, 2000, -6000), PI, i + 1))
+		arena.flight.append(enlist(Pilots.ACE, Vector3(200 * i, 800, -6000), PI, i + 1))
 	var close := INF
 	for i in 60 * 60:
 		for bandit in arena.flight:

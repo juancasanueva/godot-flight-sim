@@ -6,7 +6,8 @@ const Combat := preload("res://flight/missions/combat.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Fighter := preload("res://flight/missions/fighter.gd")
 const Motion := preload("res://flight/motion.gd")
-const START := Vector3(12600, 1450, 16800)
+# Every squadron flies below the clouds, which start at 1,350 m.
+const START := Vector3(12600, 1100, 16800)
 const TOTAL := 48
 const CITY := Vector2(4500, 5000)
 var _gun: Cannon
@@ -15,10 +16,10 @@ var _plane: Motion
 
 static func groups() -> Array[Dictionary]:
 	return [
-		_squadron(Vector2(12600, 11800), 1450),
-		_squadron(Vector2(-7400, 5000), 1150),
-		_squadron(Vector2(3000, -3500), 1750),
-		_squadron(Vector2(16400, 2400), 2050),
+		_squadron(Vector2(12600, 11800), 1100),
+		_squadron(Vector2(-7400, 5000), 950),
+		_squadron(Vector2(3000, -3500), 1180),
+		_squadron(Vector2(16400, 2400), 1250),
 		# Crissy Field, Golden Gate Park, Ocean Beach and the southern approach.
 		_column(Vector2(1813, 1779), -9, 1300),
 		_column(Vector2(-2582, 6140), -3, 1400),

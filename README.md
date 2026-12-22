@@ -178,7 +178,8 @@ briefing with **←/→**: Rookies fly the MiG-29 and earn bronze, Veterans the
 Su-35 and silver, Aces the Su-57 and gold. Better pilots react sooner, hold
 harder turns and aim better. All of them turn away when you get behind them
 and turn square to your missiles, and they obey the same speed and turn limits
-as your jet.
+as your jet. The fight starts below the clouds, and they stay there to keep in
+sight.
 
 They open fire with cannon at close range and launch missiles once you have
 been in their sights for a few seconds. Enemy missiles really fly: they have a

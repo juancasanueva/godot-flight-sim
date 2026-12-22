@@ -15,7 +15,7 @@ const Alarms := preload("res://flight/dogfight/alarms.gd")
 const Flash := preload("res://flight/gunnery/flash.gd")
 const World := preload("res://flight/gunnery/world.gd")
 const COUNT := 4
-const ALTITUDE := 1500.0
+const ALTITUDE := 950.0 # The whole fight stays below the clouds.
 const CONTACT := 7500.0 # Metres to the first pair.
 const RESERVE := 11000.0
 const STOCK := 12 # Salvos of flares, and as many of chaff.
@@ -78,7 +78,7 @@ func _place(game: Node) -> Transform3D:
 	if not bounds.grow(-2500).has_point(Vector2(ahead.x, ahead.z)):
 		var home := bounds.get_center() - Vector2(origin.x, origin.z)
 		heading = atan2(-home.x, -home.y)
-	origin.y = maxf(ALTITUDE, game.bay.height_at(origin.x, origin.z) + 700)
+	origin.y = clampf(game.bay.height_at(origin.x, origin.z) + 400, ALTITUDE, Bandit.CEILING)
 	return Transform3D(Basis(Vector3.UP, heading), origin)
 
 
@@ -118,13 +118,13 @@ func begin(game: Node, choice: int) -> void:
 	for i in COUNT:
 		var bandit := Bandit.new()
 		var side := 1.0 if i % 2 else -1.0
-		var offset := Vector3(side * 260, 250 + 60 * side, -CONTACT)
+		var offset := Vector3(side * 260, 100 + 60 * side, -CONTACT)
 		if i > 1:
-			offset = Vector3(RESERVE * .5 + side * 200, 500, -RESERVE * .85)
+			offset = Vector3(RESERVE * .5 + side * 200, 200, -RESERVE * .85)
 		var at := start * offset
 		at.x = clampf(at.x, arena.bounds.position.x + 2000, arena.bounds.end.x - 2000)
 		at.z = clampf(at.z, arena.bounds.position.y + 2000, arena.bounds.end.y - 2000)
-		at.y = maxf(at.y, arena.height_at(at) + 600)
+		at.y = maxf(minf(at.y, Bandit.CEILING), arena.height_at(at) + 2 * Bandit.FLOOR)
 		bandit.enlist(level, Transform3D(start.basis.rotated(Vector3.UP, PI), at), draw + i)
 		bandit.mesh = jet
 		bandit.set_meta("contact_name", Fighter.Aircraft.LABELS[level.airframe])

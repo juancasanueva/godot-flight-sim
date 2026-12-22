@@ -2,6 +2,7 @@ extends "res://tests/controls.gd"
 ## The mission: from the board to a result, and the old missions beside it.
 const Bandit := preload("res://flight/dogfight/bandit.gd")
 const DT := 1.0 / 60
+const CLOUDS := 1350.0 # The bottom of the low deck in sky/clouds.gdshaderinc.
 
 var ops
 
@@ -105,6 +106,8 @@ func _fired_upon(duel) -> void:
 	check(game.plane.position.y > 50 or duel.hull.lost < INF, "By damage")
 	check(worst < 1, "Damage takes thrust away")
 	check(duel.threats.shots.size() > 0, "With missiles")
+	for bandit in duel.bandits:
+		check(bandit.track.all(func(frame): return frame.origin.y < CLOUDS), "No bandit flew into the clouds")
 	game.cinema.seek(0)
 	key(KEY_L)
 	var end: float = game.cannon.rounds.elapsed
@@ -151,6 +154,8 @@ func test() -> void:
 	check(field.visible and field.total() == 4 and game.cannon.mode == game.cannon.Weapon.LONG, "Four bandits, armed")
 	check(field.targets.all(func(b): return b is Bandit and b.level.title == "Rookies"), "Of the chosen skill")
 	check(field.targets.filter(func(b): return b.mode != Bandit.HOLD).size() == 2, "The second pair waits")
+	check(game.plane.position.y < CLOUDS and field.targets.all(func(b): return b.frame.origin.y < CLOUDS),
+		"Everyone starts below the clouds")
 	game._process(0)
 	check(game.cannon.sight.tally == "", "No range tally")
 	fly(20)

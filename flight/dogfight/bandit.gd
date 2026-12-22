@@ -9,7 +9,7 @@ const Rounds := preload("res://flight/gunnery/rounds.gd")
 enum { HOLD, HUNT, BREAK, EVADE, EXTEND }
 
 const FLOOR := 170.0
-const CEILING := 5500.0
+const CEILING := 1130.0 # Leaves room to level off below the clouds, which start at 1,350 m.
 const EDGE := 1600.0
 const MUZZLE := 870.0
 const SEPARATION := 130.0
@@ -35,8 +35,9 @@ var locking := 0.0 # Seconds the player has been in this seeker.
 var _wait := 0.0
 var _side := 1.0
 var _climb := 0.0
+var _rolling := 1.0
 var _warned := 0.0
-var _low := false
+var _urgent := false # Too close to the ground or the clouds.
 var _burst := 0.0
 var _rest := 0.0
 
@@ -197,23 +198,9 @@ func _pace(arena: Arena) -> float:
 	return clampf(arena.velocity.length() + (distance - 480) * .045, 125, 300)
 
 
-# Ground, buildings, the edge of the map and friends outrank any tactic.
+# The edge of the map, friends, the clouds, buildings and the ground outrank any tactic, in that order.
 func _safe(arena: Arena, wish: Vector3) -> Vector3:
 	var p := frame.origin
-	_low = false
-	for ahead in [0.0, 1.6, 3.2, 5.0]:
-		var next: Vector3 = p + velocity * ahead
-		if next.y < arena.height_at(next) + FLOOR or (ahead > 0 and arena.solid(next)):
-			_low = true
-			var flat := Vector3(wish.x, 0, wish.z)
-			if flat.length_squared() < .01:
-				flat = Vector3(velocity.x, 0, velocity.z)
-			return (flat.normalized() + Vector3.UP * (1.3 if ahead < 2 else .75)).normalized()
-	# Do not chase the player into the ground: flatten dives early.
-	var room := p.y - arena.height_at(p) - FLOOR
-	wish.y = maxf(wish.y, -clampf(room / 900, 0, .9))
-	# Level off before the ceiling: a steep climb takes seconds to stop.
-	wish.y = minf(wish.y, (CEILING - p.y - 3 * maxf(0, velocity.y)) / 900)
 	var fence := arena.bounds.grow(-EDGE)
 	var flat_position := Vector2(p.x, p.z)
 	if not fence.has_point(flat_position):
@@ -225,7 +212,30 @@ func _safe(arena: Arena, wish: Vector3) -> Vector3:
 		var gap: Vector3 = p - friend.frame.origin
 		if gap.length() < SEPARATION:
 			wish += (gap / maxf(gap.length(), 1)) * .8 + Vector3.UP * .1 * wing
-	return wish.normalized()
+	wish = wish.normalized()
+	_urgent = false
+	for ahead in [0.0, 1.6, 3.2, 5.0]:
+		var next: Vector3 = p + velocity * ahead
+		if next.y < arena.height_at(next) + FLOOR or (ahead > 0 and arena.solid(next)):
+			_urgent = true
+			return _level(wish, .8 if ahead < 2 else (.6 if ahead < 4 else .45))
+	# Level off before the ceiling: a steep climb takes seconds to stop.
+	var highest := (CEILING - p.y - 3 * maxf(0, velocity.y)) / 450
+	_urgent = highest < -.3 and velocity.y > 0
+	# Do not chase the player into the ground: flatten dives early.
+	var room := p.y - arena.height_at(p) - FLOOR
+	return _level(wish, maxf(minf(wish.y, clampf(highest, -.5, .9)), -clampf(room / 900, 0, .9)))
+
+
+# Head for a wish at this slope. The space between the ground and the clouds is too
+# low for loops, so a pilot comes about sideways even when a loop is shorter.
+func _level(wish: Vector3, slope: float) -> Vector3:
+	var ahead := Vector3(velocity.x, 0, velocity.z).normalized()
+	var flat := Vector3(wish.x, 0, wish.z)
+	flat -= ahead * minf(0, flat.dot(ahead))
+	if flat.length_squared() < .01:
+		flat = ahead + ahead.cross(Vector3.UP) * _side
+	return flat.normalized() * sqrt(1 - minf(1, slope * slope)) + Vector3.UP * slope
 
 
 # Bank until the lift points where the nose has to go, then pull.
@@ -240,11 +250,16 @@ func _steer(wish: Vector3, dt: float) -> void:
 	lift -= forward * lift.dot(forward)
 	var up := frame.basis.y
 	var roll := up.signed_angle_to(lift.normalized(), forward) if lift.length_squared() > .01 else 0.0
+	# Rolling upside down, both ways are as short: finish the one that was started.
+	if absf(roll) > 2.4:
+		roll = absf(roll) * _rolling
+	else:
+		_rolling = 1.0 if roll >= 0 else -1.0
 	var step := clampf(roll, -level.roll * dt, level.roll * dt)
 	up = up.rotated(forward, step)
 	# A shot-up jet turns worse.
 	var limit := level.turn * (1 - .35 * hurt()) * minf(.52, 84.0 / maxf(speed, 1))
-	if _low:
+	if _urgent:
 		limit = minf(.52, 84.0 / maxf(speed, 1))
 	var rate := minf(needed, limit) * maxf(0, cos(roll - step))
 	# Close small errors with the rudder instead of rolling back and forth.

@@ -14,9 +14,9 @@ func _initialize() -> void:
 
 # Seconds of fire on the player from a good position behind them.
 func gun_hits(skill: int, weave: float) -> int:
-	var arena := arena_at(Vector3(0, 2000, 0))
+	var arena := arena_at(Vector3(0, 800, 0))
 	arena.velocity = Vector3(0, 0, -200)
-	var bandit := enlist(skill, Vector3(30, 2030, 560))
+	var bandit := enlist(skill, Vector3(30, 830, 560))
 	var hits := 0
 	for i in roundi(20 / DT):
 		var turn := weave * signf(sin(arena.now * 1.3))

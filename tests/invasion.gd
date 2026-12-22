@@ -38,6 +38,7 @@ func check_course(target: Field.Target) -> void:
 		else:
 			check(p.y > floor_y + 500 and p.distance_to(Vector3(4500, 0, 5000)) < 15000,
 				"Fighters remain airborne and in theater")
+			check(p.y < 1350, "Fighters stay below the low cloud deck")
 	check(moved.is_equal_approx(target.pose(15)), "Seek restores the same formation")
 
 
