@@ -17,13 +17,13 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 
 ## Tasks
 
-- [ ] T1. Shared cockpit base and Blender kits, F-16 unchanged (S4, S9) — inline
-- [ ] T2. Blender: front panel, glareshield, keypad, HUD frame, windscreen posts and canopy bow (S1, S2, S3) — inline
-- [ ] T3. Blender: consoles, caution panel, centre stick, twin throttles, seat (S2, S3) — inline
-- [ ] T4. Twin-engine systems and lamps (S6, S9) — inline
-- [ ] T5. Gauges, balls, lamps and HUD symbols (S2, S6) — inline
-- [ ] T6. MFCD pages (S4, S5) — inline
-- [ ] T7. Switches, start-up, lean in, mirrors, night lighting (S7, S8) — inline
+- [x] T1. Shared cockpit base and Blender kits, F-16 unchanged (S4, S9) — inline, 695be99
+- [x] T2. Blender: front panel, glareshield, keypad, HUD frame, windscreen posts and canopy bow (S1, S2, S3) — inline, 8f94158
+- [x] T3. Blender: consoles, caution panel, centre stick, twin throttles, seat (S2, S3) — inline, 8f94158
+- [x] T4. Twin-engine systems and lamps (S6, S9) — inline, 3dedc69
+- [x] T5. Gauges, balls, lamps and HUD symbols (S2, S6) — inline, 645915d
+- [x] T6. MFCD pages (S4, S5) — inline, 645915d
+- [x] T7. Switches, start-up, lean in, mirrors, night lighting (S7, S8) — inline, 1022cdd, 645915d
 - [ ] T8. Documentation, visual checks in day and night, full suite (S1, S9) — inline
 
 ## Log
@@ -31,3 +31,4 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - L1 (2026-12-22, user, verbatim): "now lets do the A-10C cockpit. It has to be incredible! like the F16... we will do the A10C version that has two MFD. like these images: [4 images] look for more material if you need it, and use blender. You can reuse some stuff from the F16 I guess, like the MDFs, horizontal horizon, etc."
 - L2 (2026-12-22): Sources read: the four pictures, a public list of the cockpit's controls and a public flight manual (layout of consoles, caution panel legends, HUD and stores page). Only layout and names were taken; every model, texture and symbol is drawn here.
 - L3 (2026-12-22): Routes are inline: the parts depend on one another and share the coordinates of the panel.
+- L4 (2026-12-22): Checks: `warthog_cockpit`, `warthog_systems`, `cockpit_kit`, `cockpit_systems` and the F-16 tests pass; the F-16 GLBs are byte-identical after the kits changed. Rendered at noon, dawn, night, start-up, with an engine fire and over the carrier; frame cost equals the F-16's (16 ms on the integrated GPU). The first pass was too blue: the kits gained `recolor()` for the jet's brownish greys.
