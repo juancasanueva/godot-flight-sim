@@ -7,6 +7,8 @@ const Duel := preload("res://flight/dogfight/duel.gd")
 const Invasion := preload("res://flight/missions/invasion.gd")
 const Field := preload("res://flight/gunnery/range.gd")
 const RECORDS := ["breakaway", "iron-valley", "guardian", "ravine", "total-war", "dogfight"]
+const LINGER := 2.0 # Seconds with every wreck at rest before the debrief.
+const WATCH := 20.0 # A wreck that takes longer to come down does not hold it up.
 var board := Board.new()
 var course := Course.new()
 var combat := Combat.new()
@@ -17,6 +19,7 @@ var leg := 0
 var id := -1
 var selected := 0
 var finished := false
+var won := INF # The last kill, on the sortie clock. The debrief follows once the wreck is down.
 var bests := [0, 0, 0, 0, 0, 0]
 var folder := "user://bay-medals"
 var game: Node
@@ -102,6 +105,7 @@ func reset() -> void:
 	course.clear()
 	duel.clear()
 	finished = false
+	won = INF
 	id = -1
 
 
@@ -145,13 +149,23 @@ func progress() -> int:
 
 func _finish(reason: String) -> void:
 	finished = true
-	var seconds: float = game.cannon.rounds.elapsed
+	var seconds: float = minf(won, game.cannon.rounds.elapsed)
+	if won < INF:
+		reason = "" # Nothing that happens to the jet afterwards takes the win away.
 	var count := progress()
 	var tier := _grade(seconds, count) if reason.is_empty() else 0
 	var saved := _award(tier)
 	game.prepare_overlay()
 	game.hud.hide()
 	board.debrief(id, count, seconds, tier, reason, bests, saved)
+
+
+# Wrecks fall, sink or burn on the spot; all of them have come to rest.
+func _settled(now: float) -> bool:
+	if now - won < LINGER or now - won > WATCH:
+		return now - won > WATCH
+	return game.cannon.training.targets.all(func(target):
+		return target.pose(now).origin.is_equal_approx(target.pose(now - LINGER).origin))
 
 
 func advance(dt: float) -> void:
@@ -161,6 +175,10 @@ func advance(dt: float) -> void:
 		return # Let the impact play before presenting the debrief.
 	if game.state == game.LIMIT:
 		_finish("Left the flight area")
+		return
+	if won < INF:
+		if _settled(game.cannon.rounds.elapsed):
+			_finish("")
 		return
 	var complete: bool
 	if id == Board.WAR:
@@ -180,13 +198,20 @@ func advance(dt: float) -> void:
 		complete = combat.progress() == combat.goal()
 	var seconds: float = game.cannon.rounds.elapsed
 	if complete and seconds <= Board.LIMITS[id] + .000001:
-		_finish("")
+		if id in [Course.ESCORT, Course.RAVINE]:
+			_finish("")
+			return
+		won = seconds
+		_award(_grade(seconds, progress()))
+		game.cinema.notice("Mission complete")
 	elif seconds >= Board.LIMITS[id]:
 		_finish("Time expired")
 
 
 func _guidance() -> Vector3:
 	board.waypoint = ""
+	if won < INF and id != Board.WAR:
+		return Vector3.INF
 	if id == Board.DUEL:
 		return duel.marker()
 	if id != Board.WAR:
@@ -196,6 +221,8 @@ func _guidance() -> Vector3:
 		if contact.destroyed == INF:
 			counts[contact.kind] += 1
 	board.remaining = "AIR %02d     LAND %02d     SEA %02d" % [counts[Field.DRONE], counts[Field.TANK], counts[Field.SHIP]]
+	if won < INF:
+		return Vector3.INF
 	if leg >= route.size():
 		if game.cannon.sight.visible and game.cannon.sight.targets.locked >= 0:
 			return Vector3.INF
@@ -223,6 +250,6 @@ func present() -> void:
 	elif game.state == game.FLYING and game.show_hud and not reel.tracking \
 			and not game.panel.switches.active and game.panel.closeness < .5:
 		board.framed = not game.cannon.combat.visible
-		board.live(id, progress(), now, _guidance(), game.camera, game.plane.position)
+		board.live(id, progress(), minf(now, won), _guidance(), game.camera, game.plane.position)
 	else:
 		board.hide()

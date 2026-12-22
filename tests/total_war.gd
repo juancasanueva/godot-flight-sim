@@ -99,7 +99,11 @@ func test() -> void:
 		gun.rounds.elapsed += 2.5
 		gun.missiles.advance(gun.rounds,field)
 		ops.advance(.01)
-	check(ops.progress() == 48 and board.modal and ops.bests[4] == 3, "All hostiles down wins medal")
+	check(ops.progress() == 48 and ops.bests[4] == 3, "All hostiles down wins medal")
+	check(not board.modal and ops._guidance() == Vector3.INF, "Time to watch the last one go down, with nothing left to point at")
+	gun.rounds.elapsed += 30
+	ops.advance(.01)
+	check(board.modal and board._medal == 3, "Then the debrief")
 	check(FileAccess.get_file_as_string(ops.folder.path_join("total-war-3.medal")) == "total-war",
 		"Victory medal persisted")
 	await shot("victory")

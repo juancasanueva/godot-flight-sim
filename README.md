@@ -224,7 +224,8 @@ point to each missile in the air.
 The briefing lists medal thresholds. The live display shows your objective and
 time remaining. **R** retries the sortie. Opening the mission board pauses the
 flight; **Esc** returns without launching. Changing aircraft restarts the mission.
-After a flight, choose **Retry**, **Missions** or **Free flight**. The game saves
+After the last kill the clock stops and you keep flying until the wreck is down;
+then the results appear. After a flight, choose **Retry**, **Missions** or **Free flight**. The game saves
 your best bronze, silver or gold medal per mission locally in `user://bay-medals`.
 Free flight, sightseeing and the SF Bay range are still available without a timer.
 

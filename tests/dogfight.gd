@@ -18,6 +18,17 @@ func kill(target) -> void:
 		game.cannon.training.strike(id, game.cannon.rounds.elapsed)
 
 
+# The last wreck reaches the ground before the debrief covers it.
+func aftermath() -> void:
+	var last: float = game.cannon.training.targets.map(func(b): return b.impact).max()
+	var won: float = game.cannon.rounds.elapsed
+	check(not ops.board.modal and last > won + 1 and last < INF, "The last bandit is still falling: %s of %s" % [won, last])
+	while not ops.board.modal and game.cannon.rounds.elapsed < won + 40:
+		fly(.1)
+	var shown: float = game.cannon.rounds.elapsed
+	check(shown > minf(last, won + ops.WATCH - 1) and shown < last + 5, "Debrief at %s, wreck down at %s" % [shown, last])
+
+
 func shifted(code: int) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
@@ -180,6 +191,7 @@ func test() -> void:
 	for bandit in field.targets.slice(2):
 		kill(bandit)
 	fly(.1)
+	aftermath()
 	check(board.modal and ops.bests[board.DUEL] == 1, "Rookies earn bronze")
 	key(KEY_RIGHT) # Results: Free flight.
 	key(KEY_LEFT)
@@ -191,6 +203,7 @@ func test() -> void:
 		check(bandit.level.title == "Aces", "A new choice applies on retry")
 		kill(bandit)
 	fly(.1)
+	aftermath()
 	check(board.modal and ops.bests[board.DUEL] == 3, "Aces earn gold")
 	ops.bests.fill(0)
 	ops.load_medals()
