@@ -98,6 +98,13 @@ func _survey(bay: Node3D) -> void:
 		var at: Vector2 = Reserves.frame(title).origin
 		for shell in bay.city.prisms(Rect2(at - Vector2.ONE, Vector2.ONE * 2), 1.0):
 			check(not Geometry2D.is_point_in_polygon(at, shell[1][0]), "A surveyed shell inside", title)
+	# The map also draws the bridges' towers as buildings, a few metres from ours.
+	for tower in [Vector2(-82, -624), Vector2(36, 655), Vector2(10534, 516)]:
+		var foot := Rect2(tower - Vector2.ONE * 22, Vector2.ONE * 44)
+		for shell in bay.city.prisms(foot, 1.0):
+			var box: AABB = shell[0]
+			check(not foot.intersects(Rect2(box.position.x, box.position.z, box.size.x, box.size.z)),
+					"A surveyed bridge tower", tower)
 
 
 func _lighting(bay: Node3D, marks: Node3D) -> void:

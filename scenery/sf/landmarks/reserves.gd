@@ -81,6 +81,10 @@ const CIRCLES := [[2600, 1800, 60], [2590, 1960, 60]]
 const SPANS := [
 	[0, 0, 84.27, -1420, 1720, -52, 24], # Golden Gate
 	[7740, 3700, -49.45, 60, 3290, -36, 36], # Bay Bridge, western crossing
+	# The survey's own bridge towers, which stand up to 140 m from the modelled ones.
+	[-82, -624, 84.27, -34, 34, -34, 34], # Golden Gate, north
+	[36, 655, 84.27, -34, 34, -34, 34], # Golden Gate, south
+	[10534, 516, -45, -34, 34, -34, 34], # Bay Bridge, east
 ]
 
 

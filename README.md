@@ -596,7 +596,7 @@ hills and Pacific.
   image-derived trees. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
   via Geofabrik. Quality controls nearby detail; Ultra keeps up to eight
   local photo pages around the camera. No online cache is required.
-- [San Francisco](scenery/sf/README.md): 625,038 mapped buildings and 66
+- [San Francisco](scenery/sf/README.md): 625,015 mapped buildings and 66
   [Blender landmarks](models/sf/README.md), from Salesforce Tower to Alcatraz.
   Cable cars climb Hyde and California Streets, BART and Caltrain follow
   their mapped lines, and sea lions bask west of Pier 39.

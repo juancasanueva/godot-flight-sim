@@ -6,7 +6,7 @@ New York and Paris can read it.
 
 ## Buildings (`city/`)
 
-`north.res` and `south.res` hold 625,038 buildings and building parts from
+`north.res` and `south.res` hold 625,015 buildings and building parts from
 OpenStreetMap, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)), through the
 [OpenFreeMap](https://openfreemap.org) zoom-14 tiles of 2026-12-20. Heights in
