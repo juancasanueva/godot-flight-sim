@@ -13,6 +13,9 @@ if not bpy.app.background or bpy.data.filepath:
 sys.path.insert(0, str(Path(__file__).parent))
 from viper_finish import bake
 
+# `-- warthog` builds the A-10 seat: handles beside the thighs, none in front of the stick.
+WARTHOG = 'warthog' in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else False
+
 # Model in millimetres. Keep all components in one mesh, split only by finish.
 vertices, faces, surfaces, palette = [], [], [], []
 
@@ -32,12 +35,12 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
 leather = paint('Sage cushion', '798379', .02, .93)
 piping = paint('Rolled cushion edge', 'a6afa2', .02, .81)
 seam = paint('Cushion crease', '484c45', .02, .84)
-webbing = paint('Harness webbing', '607c82', .04, .89)
-alloy = paint('Seat castings', '9499a7', .33)
-rim = paint('Machined edges', 'b9bfcc', .48, .34)
-slate = paint('Seat frame', '616876', .31)
+webbing = paint('Harness webbing', '62644f' if WARTHOG else '607c82', .04, .89)
+alloy = paint('Seat castings', '86817a' if WARTHOG else '9499a7', .33)
+rim = paint('Machined edges', 'b4aea4' if WARTHOG else 'b9bfcc', .48, .34)
+slate = paint('Seat frame', '5d5953' if WARTHOG else '616876', .31)
 pad = paint('Headrest', '484f56', .02, .75)
-dark = paint('Floor', '1d2027', .04, .93)
+dark = paint('Floor', '211f1d' if WARTHOG else '1d2027', .04, .93)
 black = paint('Black enamel', '13151a')
 yellow = paint('Rescue yellow', 'ffb91e', .12, .38)
 green = paint('Oxygen green', '679237', .27, .39)
@@ -226,32 +229,48 @@ for a,b,r,mat in [(-420,-382,26,alloy),(-488,-467,9,green),(-505,-486,7,brass)]:
 casting(-172,21,-401,23,48,37,alloy)
 rod((-196,rail(-505)+6,-505),(-196,rail(-505)+44,-505),12,brass,24)
 
-# Flat stock eject loop, its central web and painted pull legend.
-box(0,268,-687,44,69,57,slate,6)
-loop = [(-50,0),(-50,-61),(-14,-95),(-14,-80),(-38,-57),(-38,-14),
-        (-7,-14),(-7,-92),(7,-92),(7,-14),(38,-14),(38,-57),(14,-80),
-        (14,-95),(50,-61),(50,0)]
-plate(rounded(loop,10),lambda x,z,d:(x,274+d,z-570),24,yellow)
-for i in range(-4,5):
-    x = i*9
-    plate([(x-5,-11),(x-2,-11),(x+5,11),(x+2,11)],
-          lambda u,v,d:(u,274+v,-569.9+d),.5,black)
-box(0,274,-569,78,14,1,black,0)
-font = bpy.data.curves.new('Pull tab', 'FONT')
-font.body = 'PULL TO EJECT'
-font.align_x = font.align_y = 'CENTER'
-font.resolution_u = 3
-font.offset = .022
-label = bpy.data.objects.new('Pull tab',font)
-bpy.context.collection.objects.link(label)
-bpy.context.view_layer.update()
-scale = 74/label.dimensions.x
-letters = label.to_mesh()
-text = ring((v.co.x*scale,274+v.co.y*scale,-568) for v in letters.vertices)
-for poly in letters.polygons:
-    face([text[i] for i in poly.vertices],white)
-label.to_mesh_clear()
-bpy.data.objects.remove(label,do_unlink=True)
+def side_handles():
+    """Striped ejection handles on both edges of the seat pan."""
+    for s in (-1,1):
+        outer = rounded([(150,-650),(168,-520),(204,-488),(262,-488),(300,-522),(318,-650)],22)
+        inner = rounded([(176,-640),(190,-532),(212,-512),(256,-512),(278,-534),(292,-640)],16)
+        plate(outer,lambda y,z,d:(s*196+d,y,z),17,yellow,[inner])
+        for x in (-9.2,9.2):
+            for y,z in [(163,-590),(172,-540),(206,-499),(236,-500),(266,-499),(296,-545),(305,-600)]:
+                plate([(y-6,z-7),(y+1,z-7),(y+8,z+7),(y+1,z+7)],lambda u,v,d:(s*196+x+d,u,v),.5,black)
+        box(s*196,234,-655,34,190,40,slate)
+
+
+def centre_loop():
+    # Flat stock eject loop, its central web and painted pull legend.
+    box(0,268,-687,44,69,57,slate,6)
+    loop = [(-50,0),(-50,-61),(-14,-95),(-14,-80),(-38,-57),(-38,-14),
+            (-7,-14),(-7,-92),(7,-92),(7,-14),(38,-14),(38,-57),(14,-80),
+            (14,-95),(50,-61),(50,0)]
+    plate(rounded(loop,10),lambda x,z,d:(x,274+d,z-570),24,yellow)
+    for i in range(-4,5):
+        x = i*9
+        plate([(x-5,-11),(x-2,-11),(x+5,11),(x+2,11)],
+              lambda u,v,d:(u,274+v,-569.9+d),.5,black)
+    box(0,274,-569,78,14,1,black,0)
+    font = bpy.data.curves.new('Pull tab', 'FONT')
+    font.body = 'PULL TO EJECT'
+    font.align_x = font.align_y = 'CENTER'
+    font.resolution_u = 3
+    font.offset = .022
+    label = bpy.data.objects.new('Pull tab',font)
+    bpy.context.collection.objects.link(label)
+    bpy.context.view_layer.update()
+    scale = 74/label.dimensions.x
+    letters = label.to_mesh()
+    text = ring((v.co.x*scale,274+v.co.y*scale,-568) for v in letters.vertices)
+    for poly in letters.polygons:
+        face([text[i] for i in poly.vertices],white)
+    label.to_mesh_clear()
+    bpy.data.objects.remove(label,do_unlink=True)
+
+
+side_handles() if WARTHOG else centre_loop()
 
 # Side guards and the two different safety handles.
 for s in (-1,1):
@@ -262,20 +281,21 @@ for s in (-1,1):
            rounded([(185,-633),(185,-561),(195,-561),(243,-633)],7)])
     for y in (-83,66,184,294):
         rod((s*202,y,-670),(s*208,y,-670),6,rim,6)
-plate(rect(14,-612,131,65,11),lambda y,z,d:(206+d,y,z),18,yellow,
-      [rect(y,-612,49,44,6) for y in (-16,44)])
-for y in range(-32,57,21):
-    plate([(197,y),(215,y+11),(215,y+15),(197,y+4)],
-          lambda x,y,d:(x,y,-579+d),.4,black)
-plate(rounded([(99,-626),(134,-537),(151,-537),(169,-595)],8),
-      lambda y,z,d:(-203+d,y,z),25,yellow,
-      [rounded([(111,-616),(138,-545),(146,-545),(161,-591)],4)])
-box(-203,123,-637,21,29,60,slate)
-for col in (-1,0,1):
-    for j in range(7):
-        x,z = -203+col*8, -550-j*9
-        plate([(x-3.5,z),(x,z-4),(x+3.5,z),(x,z+4)],
-              lambda x,z,d:(x,99+(z+626)*35/89-.5+d,z),.4,black)
+if not WARTHOG:
+    plate(rect(14,-612,131,65,11),lambda y,z,d:(206+d,y,z),18,yellow,
+          [rect(y,-612,49,44,6) for y in (-16,44)])
+    for y in range(-32,57,21):
+        plate([(197,y),(215,y+11),(215,y+15),(197,y+4)],
+              lambda x,y,d:(x,y,-579+d),.4,black)
+    plate(rounded([(99,-626),(134,-537),(151,-537),(169,-595)],8),
+          lambda y,z,d:(-203+d,y,z),25,yellow,
+          [rounded([(111,-616),(138,-545),(146,-545),(161,-591)],4)])
+    box(-203,123,-637,21,29,60,slate)
+    for col in (-1,0,1):
+        for j in range(7):
+            x,z = -203+col*8, -550-j*9
+            plate([(x-3.5,z),(x,z-4),(x+3.5,z),(x,z+4)],
+                  lambda x,z,d:(x,99+(z+626)*35/89-.5+d,z),.4,black)
 
 # Dark curved rear bulkhead and twin seven-blade ventilation grilles.
 wall = [(-505,-918),(505,-918)] + [(505*cos(i*tau/64),-180+82*sin(i*tau/64))
@@ -334,7 +354,8 @@ for poly in mesh.polygons:
     if poly.material_index == white and poly.normal.z < 0:
         poly.flip()
 mesh.update()
-bake(mesh, 'seat')
-result = bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')),
+bake(mesh, 'seat', 'Warthog' if WARTHOG else 'Viper')
+target = Path(__file__).with_name('warthog_seat.glb' if WARTHOG else 'viper_seat.glb')
+result = bpy.ops.export_scene.gltf(filepath=str(target),
     export_format='GLB', use_selection=True, export_yup=True)
 assert 'FINISHED' in result

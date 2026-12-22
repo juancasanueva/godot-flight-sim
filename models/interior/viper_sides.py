@@ -306,33 +306,7 @@ with local(340,215,-631):
     with part('Stick',0,0,112), local(0,0,-112):
         loft([oval(0,0,z,r,r*.94,32,.8) for z,r in
               [(118,23),(121,35),(125,39),(131,39),(135,35),(136,27)]],grip)
-        rings = [(126,0,0,21,22),(138,0,0,19,21),(149,1,1,18,21),(166,3,5,17,20),
-                 (181,5,9,17,20),(198,4,11,19,21),(207,1,11,22,22),(214,-4,11,28,25),
-                 (224,-5,13,35,27),(241,-6,19,38,28),(249,-6,23,37,25),
-                 (257,-6,28,34,19),(262,-6,29,30,12),(264,-6,29,25,7)]
-        loft([oval(x,y,z,a,b,32,.66) for z,x,y,a,b in rings],grip)
-        rod((0,27,217),(0,40,198),10,red)
-        rod((-14,6,171),(-29,4,184),11,grip)
-        rod((-28,4,183),(-35,3,187),10,rubber)
-        rod((-35,3,187),(-41,2,190),8,ivory)
-        with local(-7,-5,237,.99,'X'):
-            loft([oval(0,0,z,a,b,32,.41) for z,a,b in
-                  [(-19,38,32),(-5,38,32),(0,35,30)]],grip)
-            for x,y,mat in [(-17,15,red),(-15,-12,rim),(15,-12,rubber),(14,15,ivory)]:
-                disk(x,y,3,12,4,rubber,24)
-                disk(x,y,5,10,3,rim,24)
-                loft([oval(x,y,z,r,r,24) for z,r in
-                      [(4,9),(10,9),(13,8),(14,6)]],mat)
-                if mat==ivory:
-                    for i in range(5):
-                        disk(x,y,14+i,9-i*1.35,1,mat,24)
-                elif mat==rim:
-                    box(x,y,17,6,12,4,grip,1)
-                elif mat==rubber:
-                    for i in range(6):
-                        with local(x,y,9,i*tau/6):
-                            box(0,9,4,4,3,7,rubber,.7)
-            text(14,28,.5,'NOSE DN',2.4)
+        stick_grip()
 
 # Port throttle travels in its own outboard quadrant. The buttons face the pilot.
 with local(-465,137,-684):

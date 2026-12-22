@@ -24,6 +24,13 @@ def paint(name, rgb, glow=.11, metal=.16, rough=.54):
     return len(palette)-1
 
 
+def recolor(index, rgb):
+    """Give a paint of the kit another colour for one aircraft."""
+    args = palette[index].node_tree.nodes['Principled BSDF'].inputs
+    col = tuple((c/255)**2.2 for c in bytes.fromhex(rgb)) + (1,)
+    args['Base Color'].default_value = args['Emission Color'].default_value = col
+
+
 frame = paint('Cast magnesium', '656e77')
 rim = paint('Parkerized', '515659', .10, .45, .32)
 screw = paint('Gunmetal', '727570', .10, .60, .33)
@@ -164,7 +171,7 @@ def knob(x,y,z,r):
     disc(x,y,z-16,r-.6,panel)
 
 
-def build(name, path, *finish):
+def build(name, path, *finish, station='front'):
     """Join everything drawn so far, bake its paint and write the GLB."""
     bpy.ops.object.select_all(action='DESELECT')
     mesh = bpy.data.meshes.new(name)
@@ -175,5 +182,5 @@ def build(name, path, *finish):
         poly.material_index = mat
         poly.use_smooth = smooth
     assert not mesh.validate(), 'Invalid geometry'
-    bake(mesh, 'front', *finish)
+    bake(mesh, station, *finish)
     export(mesh, name, moving, path)
