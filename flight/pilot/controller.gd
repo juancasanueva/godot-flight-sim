@@ -45,6 +45,10 @@ func accept(event: InputEvent) -> Key:
 			return BUTTONS.get(event.button_index,KEY_NONE)
 	return KEY_NONE
 
+## Both sticks clicked in: the ejection handle.
+func sticks_pressed() -> bool:
+	return not combatstick and buttons.get(JOY_BUTTON_LEFT_STICK, 0) > 0 and buttons.get(JOY_BUTTON_RIGHT_STICK, 0) > 0
+
 func hat() -> Vector2:
 	if not combatstick:
 		return Vector2.ZERO

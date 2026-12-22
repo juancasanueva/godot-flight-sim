@@ -176,6 +176,8 @@ func _draw() -> void:
 	if game.state == game.READY:
 		label_at(Vector2(size.x-pad-210,86),"Shift + F2    Benchmark",16,CLOUD)
 	var contact := "Water impact" if game.state == game.CRASH and game.impact.water else "Ground contact"
+	if game.ejection.active:
+		contact = game.ejection.title(game.sortie_time())
 	var titles := [game.start_name(game.route),"","Flight paused",contact,"Flight area limit"]
 	var city := "PARIS" if game.paris else ("NEW YORK" if game.nyc else "SAN FRANCISCO")
 	if game.rio:

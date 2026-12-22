@@ -20,6 +20,7 @@ const FLIGHT := [
 	["Z", "Guns → AA-S → AA-L → AGM → Safe"],
 	["Space / left mouse", "Hold for guns • Tap for missile"],
 	["T", "Next range target when armed"],
+	["Hold Backspace", "Eject"],
 ]
 const VIEWS := [
 	["C", "Cycle chase and forward views"],
@@ -27,7 +28,7 @@ const VIEWS := [
 	["V", "Side view • Hangar: walk (WASD)"],
 	["Right drag", "Look around or orbit in photo"],
 	["G / Shift + G", "Flyby / next • Hangar: service gear"],
-	["X", "Spotting cameras • Dogfight: flares (Shift: chaff)"],
+	["X", "Spotter • Dogfight: flares / + Shift chaff"],
 	["Comma / Shift + ,", "Wingmen on or off / change formation"],
 	["Period", "Next formation shot / return"],
 	["H / Shift + N", "Instruments / cockpit night vision"],
@@ -67,6 +68,7 @@ const DISPLAY := [
 	["Tab", "Hangar: ←/→ jet • 5 kit • U: crew • Y fold"],
 	["Shift + F2", "Benchmark on start screen"],
 ]
+const PITCH := {"FLIGHT": 20.5, "STARTING LOCATIONS": 25, "DISPLAY & AUDIO": 25, "PHOTO & DRONE": 27.5}
 const MAP := [
 	["M", "Flight map • 13–14 Carrier • 15 Range"],
 	["Tab   •   ↑ / ↓", "Routes or airports • select a start"],
@@ -138,11 +140,13 @@ func group(x: float, y: float, title: String, rows: Array) -> void:
 	for row in rows:
 		var cap_text: String = row[0] if title == "GAMEPAD & JOYSTICK" else get_parent().settings.hints(row[0])
 		var width := bold.get_string_size(cap_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		var cap := Rect2(x, y+36, maxf(34,width+18), 22 if title == "FLIGHT" else 24)
+		var pitch: float = PITCH.get(title, 30)
+		var tall := minf(24, pitch-1.5)
+		var cap := Rect2(x, y+48-tall*0.5, maxf(34,width+18), tall)
 		draw_rect(cap, KEY_BG)
 		label(Vector2(cap.get_center().x-width*0.5,y+54), cap_text, 16, TEAL, true)
 		label(Vector2(x+174,y+54), row[1], 17, Hud.CLOUD)
-		y += 22 if title == "FLIGHT" else (25 if title in ["STARTING LOCATIONS", "DISPLAY & AUDIO"] else 30)
+		y += pitch
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size), Color("0d1925"))

@@ -45,6 +45,7 @@ func ignite(point: Vector3, yaw: float, sea: bool, wind: Vector3, night: float) 
 	age = 0.0
 	show()
 	advance(0)
+	sound.volume_db = 0
 	if sound.stream:
 		sound.pitch_scale = 1.16 if sea else .93
 		sound.play()

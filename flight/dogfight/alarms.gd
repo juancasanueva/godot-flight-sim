@@ -20,16 +20,16 @@ func _ready() -> void:
 	_knock.volume_db = -3
 	_pop.volume_db = -9
 	_clips = {
-		LOCK: _clip(.5, true, func(t: float) -> float: return .5 * _square(880, t) * float(t < .16)),
-		LAUNCH: _clip(.24, true, func(t: float) -> float: return .6 * _square(1480 if t < .12 else 1110, t)),
+		LOCK: clip(.5, true, func(t: float) -> float: return .5 * _square(880, t) * float(t < .16)),
+		LAUNCH: clip(.24, true, func(t: float) -> float: return .6 * _square(1480 if t < .12 else 1110, t)),
 	}
-	_bell.stream = _clip(.62, true, func(t: float) -> float:
+	_bell.stream = clip(.62, true, func(t: float) -> float:
 		return (sin(TAU * 660 * t) + .5 * sin(TAU * 1320 * t)) * .5 * exp(-5 * fposmod(t, .31)))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
-	_knock.stream = _clip(.5, false, func(t: float) -> float:
+	_knock.stream = clip(.5, false, func(t: float) -> float:
 		return rng.randf_range(-1, 1) * exp(-26 * t) + sin(TAU * 74 * t) * exp(-9 * t) + .3 * sin(TAU * 410 * t) * exp(-18 * t))
-	_pop.stream = _clip(.4, false, func(t: float) -> float:
+	_pop.stream = clip(.4, false, func(t: float) -> float:
 		return rng.randf_range(-1, 1) * (exp(-60 * t) + .5 * exp(-60 * maxf(0, t - .08)) * float(t > .08)) + .2 * rng.randf_range(-1, 1) * exp(-7 * t))
 
 
@@ -38,7 +38,7 @@ func _square(pitch: float, t: float) -> float:
 	return tanh(3 * sin(TAU * pitch * t))
 
 
-func _clip(length: float, loop: bool, wave: Callable) -> AudioStreamWAV:
+static func clip(length: float, loop: bool, wave: Callable) -> AudioStreamWAV:
 	var clip := AudioStreamWAV.new()
 	clip.format = AudioStreamWAV.FORMAT_16_BITS
 	clip.mix_rate = RATE

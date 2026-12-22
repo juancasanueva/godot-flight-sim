@@ -78,6 +78,17 @@ blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/aircr
 godot --headless --import
 ```
 
+## Ejection
+
+`ejection.glb` holds the pilot with full legs, seated and hanging, the ejection
+seat and a 28-gore parachute. All four share the pilot's chest as origin, and
+the suit comes from `aircrew.glb`, so regenerate that one first:
+
+```sh
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/ejection.py
+godot --headless --import
+```
+
 ## Hangar ground service
 
 `service.glb` contains the ground crew, tow tractor, scissor lift and linked

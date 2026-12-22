@@ -10,6 +10,7 @@ const Hull := preload("res://flight/dogfight/hull.gd")
 const Threats := preload("res://flight/dogfight/threats.gd")
 const Wake := preload("res://flight/dogfight/wake.gd")
 const Decoys := preload("res://flight/dogfight/decoys.gd")
+const Escape := preload("res://flight/ejection/escape.gd")
 const Alarms := preload("res://flight/dogfight/alarms.gd")
 const Flash := preload("res://flight/gunnery/flash.gd")
 const World := preload("res://flight/gunnery/world.gd")
@@ -25,6 +26,8 @@ const GRACE := 6.0 # Seconds before the first enemy missile.
 const SHELL := 6.0 # Damage of one cannon round.
 const RAM := 13.0 # Two jets this close have collided.
 const TAIL := Vector3(0, .2, 6.5)
+const BAIL := .7 # Seconds before the pilot of a falling bandit gets out.
+const SEAT := Vector3(0, .9, -4) # Roughly the cockpit of the three enemy types.
 const JOIN := [100.0, 70.0, 45.0] # Seconds until the second pair comes anyway.
 
 var arena := Arena.new()
@@ -35,6 +38,7 @@ var hull := Hull.new()
 var threats := Threats.new()
 var decoys := Decoys.new()
 var alarms := Alarms.new()
+var escapes: Array[Escape] = []
 var flares := STOCK
 var chaff := STOCK
 var _gun: Cannon
@@ -59,6 +63,9 @@ func _ready() -> void:
 		var flash := Flash.new()
 		add_child(flash)
 		_flashes.append(flash)
+		var escape := Escape.new()
+		add_child(escape)
+		escapes.append(escape)
 	hide()
 
 
@@ -90,6 +97,8 @@ func begin(game: Node, choice: int) -> void:
 	hull = Hull.new()
 	threats.reset()
 	decoys.reset()
+	for escape in escapes:
+		escape.clear()
 	flares = STOCK
 	chaff = STOCK
 	_dispensed = -INF
@@ -136,6 +145,8 @@ func clear() -> void:
 	arena.flight = []
 	threats.reset()
 	decoys.reset()
+	for escape in escapes:
+		escape.clear()
 	quiet()
 	hide()
 
@@ -204,12 +215,14 @@ func advance(game: Node, dt: float) -> void:
 	var pose: Transform3D = game.jet.transform
 	_times.append(arena.now + dt)
 	_tails.append(pose * TAIL)
-	arena.alive = hull.lost == INF
+	var aboard: bool = not game.ejection.active
+	arena.alive = hull.lost == INF and aboard
 	for bandit in bandits:
 		_shoot(game, bandit, dt, pose)
 		if bandit.destroyed < INF:
 			if bandit.impact == INF:
 				bandit.fall(arena)
+				_bail_out(bandit, game.presentation.wind)
 			continue
 		if bandit.mode == Bandit.HOLD and (first_pair_down or arena.now > JOIN[skill]):
 			bandit._choose(Bandit.HUNT)
@@ -220,7 +233,7 @@ func advance(game: Node, dt: float) -> void:
 			bandit.locking = 0
 			_launched = arena.now + level.pause
 			threats.fire(bandit, bandit.frame.origin.distance_to(arena.position) < Threats.HEAT_RANGE.y, arena)
-		if bandit.frame.origin.distance_to(arena.position) < RAM:
+		if aboard and bandit.frame.origin.distance_to(arena.position) < RAM:
 			_ram(bandit)
 	threats.step(dt, arena, _hurt)
 	_throttle = game.plane.throttle
@@ -261,8 +274,20 @@ func _shoot(game: Node, bandit: Bandit, dt: float, pose: Transform3D) -> void:
 
 
 func _hurt(amount: float, now: float) -> void:
-	alarms.knock()
+	if arena.alive:
+		alarms.knock()
 	hull.hit(amount, now)
+
+
+# Nobody gets out of a collision, or of a jet that is already at the ground.
+func _bail_out(bandit: Bandit, wind: Vector3) -> void:
+	var now := bandit.destroyed + BAIL
+	if bandit.impact < now + .5:
+		return
+	var frame := bandit.pose(now)
+	var velocity := (bandit.pose(now + .02).origin - frame.origin) / .02
+	escapes[bandits.find(bandit)].launch(frame * Transform3D(Basis.IDENTITY, SEAT), velocity, now,
+		arena.height_at, arena.solid, wind)
 
 
 func _ram(bandit: Bandit) -> void:
@@ -304,10 +329,12 @@ func present(game: Node, t: float) -> void:
 	threats.present(t, camera)
 	decoys.present(t, night)
 	_wake.begin(night)
-	if _times.size() > 1 and hull.levels.size() > 1 and (game.state != game.CRASH or game.cinema.replay):
+	var whole: bool = game.state != game.CRASH or game.cinema.replay or game.ejection.active
+	if _times.size() > 1 and hull.levels.size() > 1 and whole and t < game.ejection.wreck:
 		_wake.trail(t, _tail, _state)
 	for i in bandits.size():
 		var bandit := bandits[i]
+		escapes[i].seek(t, night)
 		_flashes[i].present(bandit.rounds, t, bandit.pose(t), camera, false, night, live)
 		if not bandit.hits.is_empty():
 			_wake.trail(t, _bandit_tail.bind(bandit), _bandit_state.bind(bandit))

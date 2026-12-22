@@ -74,6 +74,7 @@ var contrails := preload("res://flight/contrails.gd").new()
 var cannon := preload("res://flight/gunnery/cannon.gd").new()
 var mouse_aim := preload("res://flight/mouse_aim.gd").new()
 var impact := preload("res://flight/impact.gd").new()
+var ejection := preload("res://flight/ejection/ejection.gd").new()
 const Hangar := preload("res://flight/director/hangar.gd")
 var hangar: Hangar
 var loadout: Fleet.Loadout
@@ -105,6 +106,7 @@ func _ready() -> void:
 		weather.fair_air_density = BAY_FAIR_DENSITY
 	add_child(weather)
 	add_child(impact)
+	add_child(ejection)
 	impact.setup(weather.ocean.get_shader_parameter("field"))
 	add_child(bay)
 	weather.light_ground(bay.ground, bay.peninsula)
@@ -183,6 +185,7 @@ func start(index: int, mode := READY, mission := -1) -> void:
 	route = index
 	state = mode
 	impact.clear()
+	ejection.clear()
 	mouse_aim.reset()
 	cannon.reset(effects.trim.airframe, not regional_city and route == RANGE)
 	formation.clear(self)
@@ -610,13 +613,17 @@ func held(key: Key) -> float:
 func _physics_process(dt: float) -> void:
 	if panel.switches.cold or missions.board.modal:
 		return
-	if benchmark or state != FLYING or (hangar and hangar.visible) or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
+	var falling: bool = state == CRASH and ejection.active
+	if benchmark or (state != FLYING and not falling) or (hangar and hangar.visible) or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
 		return
 	if bay.stream and not bay.stream.covered(plane.position):
 		# Never treat missing terrain as open water. Retry remains available.
 		var status := "Waiting for terrain" if bay.stream.source.online else "Terrain not cached — F2 for Online"
 		cinema.notice(status + "    /    R   Retry flight")
 		cinema.hint_time = .15
+		return
+	if falling:
+		ejection.step(self, dt)
 		return
 	var keys := Vector3(
 		maxf(held(KEY_D),held(KEY_RIGHT)) - maxf(held(KEY_A),held(KEY_LEFT)),
@@ -642,10 +649,7 @@ func _physics_process(dt: float) -> void:
 		deck.contact(plane, previous)
 		carrier.advance(deck, plane.position, dt)
 	place_jet()
-	if missions.id in [0, 1]:
-		missions.combat.advance(self, dt)
-	elif missions.id == missions.Board.DUEL:
-		missions.duel.advance(self, dt)
+	advance_combat(dt)
 	cannon.advance(dt,jet.transform,(plane.position-previous)/dt)
 	formation.advance(self, dt)
 	cinema.record(plane,self)
@@ -667,9 +671,17 @@ func _physics_process(dt: float) -> void:
 		state = LIMIT
 	if state == FLYING:
 		book.advance(plane,runway,dt)
+		var handle := held(KEY_BACKSPACE) > 0 and KEY_BACKSPACE not in settings.keys
+		ejection.handle(self, handle or pad.sticks_pressed(), (p - previous) / dt, dt)
 	elif not formation.wingmen.jets.is_empty():
 		formation.clear(self)
 	missions.advance(dt)
+
+func advance_combat(dt: float) -> void:
+	if missions.id in [0, 1]:
+		missions.combat.advance(self, dt)
+	elif missions.id == missions.Board.DUEL:
+		missions.duel.advance(self, dt)
 
 func _contact(p: Vector3) -> bool:
 	if regional_city:
@@ -725,6 +737,7 @@ func _process(dt: float) -> void:
 		if not cinema.photo and not cinema.replay:
 			impact.advance(dt)
 	move_camera(dt)
+	ejection.present(self, sortie_time())
 	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo and not panel.switches.cold)
 	var inbound := subject.position.z > Deck.CENTER.z - 165 or subject.position.y < 40
 	effects.gear_down = (subject.position.y < 190 and runway.near_field(subject.position)) or (not regional_city and inbound and deck.nearby(subject.position))
@@ -759,6 +772,9 @@ func _process(dt: float) -> void:
 	missions.present()
 	hud.queue_redraw()
 
+func sortie_time() -> float:
+	return cinema.gun_time if cinema.replay else cannon.rounds.elapsed
+
 func move_camera(dt: float) -> void:
 	var hat := Vector2.ZERO
 	if not benchmark and not cinema.movie and not cinema.replay and not panel.switches.active \
@@ -767,15 +783,20 @@ func move_camera(dt: float) -> void:
 		if hat != Vector2.ZERO:
 			_look_around(hat * 420.0 * dt)
 	if state == CRASH and not cinema.replay and not cinema.photo:
-		jet.hide()
 		panel.hide()
-		hud.visible = show_hud and impact.age > 1.4
 		cinema.focus_lens(camera)
+		if ejection.active:
+			jet.show()
+			hud.visible = show_hud and ejection.over(sortie_time())
+			ejection.frame(camera, bay, sortie_time(), orbit)
+			return
+		jet.hide()
+		hud.visible = show_hud and impact.age > 1.4
 		impact.frame(camera, bay)
 		return
 	if cinema.photo or cinema.replay or (cinema.tracking and state == FLYING):
 		panel.visible = false
-		jet.visible = state != CRASH or cinema.replay
+		jet.visible = state != CRASH or cinema.replay or ejection.active
 		hud.visible = show_hud and cinema.shutter == 0 and not cinema.movie
 		if formation.shot >= 0 and not cinema.photo and not cinema.replay:
 			formation.frame(self, dt)
@@ -786,7 +807,7 @@ func move_camera(dt: float) -> void:
 		if cinema.replay and cannon.lens.frame(camera,cinema.gun_time,bay):
 			cinema.focus_lens(camera)
 			return
-		cinema.frame(camera,cinema.proxy if cinema.replay else plane,bay,dt)
+		cinema.frame(camera,ejection.subject(cinema.proxy if cinema.replay else plane, sortie_time()),bay,dt)
 		return
 	cinema.focus_lens(camera)
 	var rush := smoothstep(160, 325, plane.speed)
