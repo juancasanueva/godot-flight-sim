@@ -108,6 +108,9 @@ func _kits(city: Node3D, banks: Node3D) -> void:
 		var middle := art.get_aabb().get_center()
 		var ring: Array = art.get_meta("extras").drums
 		check(Vector2(ring[0], ring[1]).distance_to(Vector2(middle.x, middle.z)) < 0.6, stadium + " contact is centred")
+	var pipes := city.find_child("Pompidou", true, false) as MeshInstance3D
+	check(city.contact(pipes.to_global(Vector3(-34.5, 20, 0)))
+			and not city.contact(pipes.to_global(Vector3(27.5, 20, 0))), "Pompidou contact follows its pipes")
 	check(city.find_child("Change", true, false).get_meta("extras").piers.size() == 4, "three arches at Pont au Change")
 	# Every crossing carries its deck at mid span and leaves the water free.
 	const Reserves := preload("res://scenery/paris/landmarks/reserves.gd")
