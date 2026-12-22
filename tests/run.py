@@ -46,19 +46,25 @@ def parse() -> argparse.Namespace:
     options = parser.parse_args()
     if options.memory <= 0 or options.jobs < 1 or options.timeout <= 0:
         parser.error("--memory, --jobs and --timeout must be positive")
-    if not shutil.which(options.godot):
+    if not sys.platform.startswith("linux"):
+        parser.error("this runner needs Linux to isolate player data and measure memory")
+    found = shutil.which(options.godot)
+    if not found:
         parser.error(f"cannot find the Godot executable '{options.godot}'")
+    # Tests run from the project folder, wherever the runner was started.
+    options.godot = os.path.abspath(found)
     return options
 
 
 def cap(options: argparse.Namespace) -> None:
     """Restart inside a systemd scope, so the kernel enforces the budget too."""
-    if options.capped or not shutil.which("systemd-run"):
+    if options.capped:
         return
     scope = ["systemd-run", "--user", "--scope", "--quiet", "-p", f"MemoryMax={int(options.memory * 1024)}M",
              "-p", "MemorySwapMax=0", "-p", "OOMPolicy=continue"]
-    if subprocess.run([*scope, "true"], capture_output=True).returncode == 0:
+    if shutil.which(scope[0]) and subprocess.run([*scope, "true"], capture_output=True).returncode == 0:
         os.execvp(scope[0], [*scope, sys.executable, str(Path(__file__).resolve()), "--capped", *sys.argv[1:]])
+    print("systemd cannot enforce the memory budget here; it rests on estimates alone.", flush=True)
 
 
 def choose(names: list[str]) -> list[str]:
@@ -204,7 +210,8 @@ def main() -> int:
     options = parse()
     names = choose(options.names)
     cap(options)
-    signal.signal(signal.SIGTERM, interrupt)
+    for request in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(request, interrupt)
     scratch = Path(tempfile.mkdtemp(prefix="skyline-tests-"))
     suite = Suite(options, names, scratch)
     began = time.monotonic()

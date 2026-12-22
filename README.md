@@ -716,7 +716,7 @@ To inspect the new views, use **5** for the low pass, **F** to compare clear
 air, or **2** then **U** three times from sunrise for night. Use **I** to see
 the gauges.
 
-Run every headless test with one command, or name the ones you want:
+On Linux, run every headless test with one command, or name the ones you want:
 
 ```sh
 python3 tests/run.py
@@ -728,7 +728,7 @@ change that with `--memory` (in GB) and `--jobs`. Each test uses its own empty d
 folder, so your preferences, records and photos are safe. A test passes when it
 exits with 0 and prints no engine error; the log of a failed test is kept and its
 path printed. Durations and peak memory are remembered in `.godot/`, so runs after
-the first are scheduled better.
+the first are scheduled better. `python3 tests/offline_runner.py` checks the runner itself.
 
 To run the additional rendered checks and the fixed-route benchmarks:
 
