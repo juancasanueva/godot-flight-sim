@@ -1,5 +1,5 @@
 """A-10C instrument panel, glareshield, keypad and HUD frame. Run from repo root in Blender."""
-from math import cos, sin, tau, radians
+from math import cos, sin, tau, radians, hypot, atan2
 from pathlib import Path
 import sys
 import bpy
@@ -22,80 +22,10 @@ maroon = paint('Molded resin', '4a2a2c', .10, .02, .7)
 PANEL = 752  # Front of the instrument boards.
 
 
-def way(degrees):
-    """Clockwise from the top of a dial."""
-    return sin(radians(degrees)), -cos(radians(degrees))
-
-
-def arc(x, y, z, r, w, a, b, color):
-    steps = max(2, int(abs(b-a)/6))
-    start = len(verts)
-    for i in range(steps+1):
-        u, v = way(a+(b-a)*i/steps)
-        verts.extend([(x+u*r,y+v*r,z), (x+u*(r-w),y+v*(r-w),z)])
-    for i in range(0, 2*steps, 2):
-        face_ids((start+i,start+i+1,start+i+3,start+i+2), color)
-
-
-def stripes(x, y, z, w, h, angle=0, step=9):
-    """Yellow and black danger border."""
-    box(x,y,z,w,h,1,yellow,angle=angle)
-    c, s = cos(angle), sin(angle)
-    u = -w/2
-    while u+step*.5+h*.7 < w/2:
-        corners_ = [(u,h/2),(u+step*.5,h/2),(u+step*.5+h*.7,-h/2),(u+h*.7,-h/2)]
-        plate([(x+a*c-b*s,y+a*s+b*c) for a,b in corners_],z-.25,.3,boot)
-        u += step
-
-
 def board(x, y, w, h, z=PANEL, color=panel, inset=7):
     box(x,y,z,w,h,14,color,4,bevel=1.5)
     if inset:
         corners(x,y,z,w/2-inset,h/2-inset,2.8)
-
-
-def lever(name, x, y, z, long=22):
-    """A lever that Godot leans: up is on."""
-    disc(x,y,z-1,7.5,boot)
-    rod((x,y,z-4),(x,y,z),5.6,alloy,6,6.6)
-    disc(x,y,z-5,3.6,black)
-    first = len(faces)
-    rod((x,y,z-long),(x,y,z-4),3.2,screw,14,2.0)
-    rod((x,y,z-long-7),(x,y,z-long),4.1,alloy,16,4.1)
-    disc(x,y,z-long-8,3.3,alloy,1)
-    moving.append(('Switch '+name,dial_frame(x,y,z-4),first,len(faces)))
-
-
-def still(x, y, z, up):
-    disc(x,y,z-1,7.5,boot)
-    rod((x,y,z-4),(x,y,z),5.6,alloy,6,6.6)
-    d = -6*up
-    rod((x,y+d,z-24),(x,y,z-4),3.2,screw,14,2.0)
-    rod((x,y+d*1.3,z-30),(x,y+d,z-24),4.1,alloy,16)
-
-
-def needle(name, x, y, z, r, tail=.24, w=2.4, color=white, hub=.15):
-    first = len(faces)
-    plate([(x-w*.55,y+r*tail),(x+w*.55,y+r*tail),(x+w*.5,y-r*.62),(x,y-r*.94),(x-w*.5,y-r*.62)],z,.8,color)
-    if hub:
-        disc(x,y,z-1.2,r*hub,rim,2)
-    moving.append(('Needle '+name,dial_frame(x,y,z),first,len(faces)))
-
-
-def scale_marks(x, y, z, r, f, majors, minors, w=.95, color=ivory, long=.17):
-    for value in minors:
-        u, v = way(f(value))
-        line(x+u*r*.92,y+v*r*.92,x+u*r,y+v*r,z,color,w*.55)
-    for value in majors:
-        u, v = way(f(value))
-        line(x+u*r*(1-long),y+v*r*(1-long),x+u*r,y+v*r,z,color,w)
-
-
-def well(x, y, z, r, collar=rim):
-    """Bezel, wall and black face of a round instrument."""
-    disc(x,y,z,r+3.4,collar,5)
-    ring(x,y,z-1.6,r+3.4,2.6,boot,3)
-    disc(x,y,z-.7,r+.9,face,4)
 
 
 # --- Structure -------------------------------------------------------------------------

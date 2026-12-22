@@ -2,7 +2,8 @@
 
 Panel coordinates are (right, down, forward) in mm from the pilot's eyes.
 """
-from math import cos, sin, tau, atan2, hypot
+from contextlib import contextmanager
+from math import cos, sin, tau, atan2, hypot, radians
 from mathutils import Matrix, Vector
 import bpy
 
@@ -169,6 +170,118 @@ def knob(x,y,z,r):
         a = tau*j/18
         box(x+r*cos(a),y+r*sin(a),z-14,1.1,1.3,11,rim,angle=a)
     disc(x,y,z-16,r-.6,panel)
+
+
+def way(degrees):
+    """Clockwise from the top of a dial."""
+    return sin(radians(degrees)), -cos(radians(degrees))
+
+
+def arc(x, y, z, r, w, a, b, color):
+    steps = max(2, int(abs(b-a)/6))
+    start = len(verts)
+    for i in range(steps+1):
+        u, v = way(a+(b-a)*i/steps)
+        verts.extend([(x+u*r,y+v*r,z), (x+u*(r-w),y+v*(r-w),z)])
+    for i in range(0, 2*steps, 2):
+        face_ids((start+i,start+i+1,start+i+3,start+i+2), color)
+
+
+def stripes(x, y, z, w, h, angle=0, step=9):
+    """Yellow and black danger border."""
+    box(x,y,z,w,h,1,yellow,angle=angle)
+    c, s = cos(angle), sin(angle)
+    u = -w/2
+    while u+step*.5+h*.7 < w/2:
+        corners_ = [(u,h/2),(u+step*.5,h/2),(u+step*.5+h*.7,-h/2),(u+h*.7,-h/2)]
+        plate([(x+a*c-b*s,y+a*s+b*c) for a,b in corners_],z-.25,.3,boot)
+        u += step
+
+
+def lever(name, x, y, z, long=22):
+    """A lever that Godot leans: up is on."""
+    disc(x,y,z-1,7.5,boot)
+    rod((x,y,z-4),(x,y,z),5.6,alloy,6,6.6)
+    disc(x,y,z-5,3.6,black)
+    first = len(faces)
+    rod((x,y,z-long),(x,y,z-4),3.2,screw,14,2.0)
+    rod((x,y,z-long-7),(x,y,z-long),4.1,alloy,16,4.1)
+    disc(x,y,z-long-8,3.3,alloy,1)
+    moving.append(('Switch '+name,dial_frame(x,y,z-4),first,len(faces)))
+
+
+def still(x, y, z, up):
+    disc(x,y,z-1,7.5,boot)
+    rod((x,y,z-4),(x,y,z),5.6,alloy,6,6.6)
+    d = -6*up
+    rod((x,y+d,z-24),(x,y,z-4),3.2,screw,14,2.0)
+    rod((x,y+d*1.3,z-30),(x,y+d,z-24),4.1,alloy,16)
+
+
+def needle(name, x, y, z, r, tail=.24, w=2.4, color=white, hub=.15):
+    first = len(faces)
+    plate([(x-w*.55,y+r*tail),(x+w*.55,y+r*tail),(x+w*.5,y-r*.62),(x,y-r*.94),(x-w*.5,y-r*.62)],z,.8,color)
+    if hub:
+        disc(x,y,z-1.2,r*hub,rim,2)
+    moving.append(('Needle '+name,dial_frame(x,y,z),first,len(faces)))
+
+
+def scale_marks(x, y, z, r, f, majors, minors, w=.95, color=ivory, long=.17):
+    for value in minors:
+        u, v = way(f(value))
+        line(x+u*r*.92,y+v*r*.92,x+u*r,y+v*r,z,color,w*.55)
+    for value in majors:
+        u, v = way(f(value))
+        line(x+u*r*(1-long),y+v*r*(1-long),x+u*r,y+v*r,z,color,w)
+
+
+def well(x, y, z, r, collar=rim):
+    """Bezel, wall and black face of a round instrument."""
+    disc(x,y,z,r+3.4,collar,5)
+    ring(x,y,z-1.6,r+3.4,2.6,boot,3)
+    disc(x,y,z-.7,r+.9,face,4)
+
+
+def sweep(path, section, color, across):
+    """Run a closed section along a path. `across(p, tangent)` gives its first axis."""
+    rings = []
+    for i,p in enumerate(path):
+        p = Vector(p)
+        d = (Vector(path[min(i+1,len(path)-1)])-Vector(path[max(i-1,0)])).normalized()
+        u = across(p,d)
+        u = (u-d*u.dot(d)).normalized()
+        v = d.cross(u)
+        rings.append([p+u*a+v*b for a,b in section])
+    loft(rings,color,len(section) > 6)
+
+
+def slab(w, h, r):
+    a,b = w/2, h/2
+    return [(-a+r,-b),(a-r,-b),(a,-b+r),(a,b-r),(a-r,b),(-a+r,b),(-a,b-r),(-a,-b+r)]
+
+
+@contextmanager
+def turned(x, z, angle):
+    """Swing what the block draws about a vertical hinge; a positive angle brings the right side nearer."""
+    first, parts = len(verts), len(moving)
+    yield
+    c, s = cos(angle), sin(angle)
+    for i in range(first,len(verts)):
+        a,b,d = verts[i]
+        verts[i] = (x+(a-x)*c+(d-z)*s, b, z-(a-x)*s+(d-z)*c)
+    hinge = Matrix.Translation((x*.001,z*.001,0))
+    swing = hinge @ Matrix.Rotation(-angle,4,'Z') @ hinge.inverted()
+    for i in range(parts,len(moving)):
+        name, pivot, start, end = moving[i]
+        moving[i] = (name, swing @ pivot, start, end)
+
+
+def screen(name, x, y, z, w, h, color):
+    """A window that keeps its own frame, so that Godot can lay a live face on it."""
+    first, i = len(faces), len(verts)
+    verts.extend([(x+u*w/2,y+v*h/2,z) for u,v in ((-1,1),(1,1),(1,-1),(-1,-1))])
+    face_ids(range(i,i+4),color)
+    moving.append(('Screen '+name,dial_frame(x,y,z),first,len(faces)))
 
 
 def build(name, path, *finish, station='front'):

@@ -14,7 +14,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 from viper_finish import bake
 
 # `-- warthog` builds the A-10 seat: handles beside the thighs, none in front of the stick.
-WARTHOG = 'warthog' in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else False
+# `-- hornet` builds the F/A-18 seat: a round striped loop, steel pedals and a pale footwell.
+STATION = sys.argv[-1] if '--' in sys.argv else 'viper'
+WARTHOG, HORNET = STATION == 'warthog', STATION == 'hornet'
+assert STATION in ('viper','warthog','hornet')
 
 # Model in millimetres. Keep all components in one mesh, split only by finish.
 vertices, faces, surfaces, palette = [], [], [], []
@@ -32,13 +35,13 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
     return len(palette) - 1
 
 
-leather = paint('Sage cushion', '798379', .02, .93)
-piping = paint('Rolled cushion edge', 'a6afa2', .02, .81)
-seam = paint('Cushion crease', '484c45', .02, .84)
-webbing = paint('Harness webbing', '62644f' if WARTHOG else '607c82', .04, .89)
+leather = paint('Sage cushion', '6a6d4d' if HORNET else '798379', .02, .93)
+piping = paint('Rolled cushion edge', '7b7e5c' if HORNET else 'a6afa2', .02, .81)
+seam = paint('Cushion crease', '3c3e2c' if HORNET else '484c45', .02, .84)
+webbing = paint('Harness webbing', '62644f' if WARTHOG else '555a48' if HORNET else '607c82', .04, .89)
 alloy = paint('Seat castings', '86817a' if WARTHOG else '9499a7', .33)
 rim = paint('Machined edges', 'b4aea4' if WARTHOG else 'b9bfcc', .48, .34)
-slate = paint('Seat frame', '5d5953' if WARTHOG else '616876', .31)
+slate = paint('Seat frame', '5d5953' if WARTHOG else '3a3f46' if HORNET else '616876', .31)
 pad = paint('Headrest', '484f56', .02, .75)
 dark = paint('Floor', '211f1d' if WARTHOG else '1d2027', .04, .93)
 black = paint('Black enamel', '13151a')
@@ -46,6 +49,8 @@ yellow = paint('Rescue yellow', 'ffb91e', .12, .38)
 green = paint('Oxygen green', '679237', .27, .39)
 brass = paint('Valve', 'c5a779', .55, .28)
 white = paint('Rescue stencil', 'fff8df', .01)
+well = paint('Cockpit enamel', '6f7e91', .10, .68) if HORNET else dark
+steel = paint('Brushed steel', '8f979f', .5, .42) if HORNET else slate
 
 
 def face(indices, color, smooth=False):
@@ -270,7 +275,32 @@ def centre_loop():
     bpy.data.objects.remove(label,do_unlink=True)
 
 
-side_handles() if WARTHOG else centre_loop()
+def round_loop():
+    """Thick striped loop on two ribbed stalks at the front of the cushion."""
+    base, top, lean = -690, -596, .20
+    box(0,296,-700,92,74,40,slate,8)
+    plate(rect(0,0,30,24,11),lambda x,y,d:(x,292+y,-679+d),5,rim,[rect(0,0,17,12,5)])
+    last, count = None, 72
+    for i in range(count+1):
+        a = .42+i/count*(tau-.84)
+        out = Vector((-sin(a),0,-cos(a)))
+        middle = Vector((0,300+(top-base)*lean,top))+Vector((out.x*39,out.z*39*lean,out.z*39))
+        path = ring(middle+(out*cos(b*tau/14)+Vector((0,1,0))*sin(b*tau/14))*10.5 for b in range(14))
+        if last:
+            bridge(last,path,(yellow,black)[i//6%2],True)
+        else:
+            face(path,black)
+        last = path
+    face(last,black)
+    for s in (-1,1):
+        a, b = Vector((s*20,296,base+4)), Vector((s*16.5,300+(top-36-base)*lean,top-36))
+        rod(a,b,8,black,16)
+        for i in range(9):
+            p = a+(b-a)*(i+.5)/9
+            rod(p-(b-a)/60,p+(b-a)/60,9.6,black,16)
+
+
+side_handles() if WARTHOG else round_loop() if HORNET else centre_loop()
 
 # Side guards and the two different safety handles.
 for s in (-1,1):
@@ -316,17 +346,25 @@ for s in (-1,1):
 box(0,252,-922,1020,1450,24,dark,0)
 box(0,972,-625,1020,24,578,dark,0)
 box(0,865,-350,1020,212,24,dark,0)
-box(0,825,-845,141,136,127,slate)
+box(0,825,-845,141,136,127,well if HORNET else slate)
 for s in (-1,1):
-    box(s*502,244,-623,20,1440,580,dark,0)
+    box(s*502,244,-623,20,1440,580,well,0)
     x = s*140
-    box(x,641,-907,145,419,7,slate)
+    box(x,641,-907,145,419,7,well if HORNET else slate)
     box(x,641,-902,123,397,5,dark)
     rod((s*47,834,-812),(s*205,834,-812),13,slate,24)
     rod((s*204,834,-812),(s*209,834,-812),8,rim,6)
     box(x,847,-829,104,61,9,alloy)
     for u in (-1,1):
         rod((x+u*44,834,-812),(x+u*44,917,-886),8,slate)
+    if HORNET:
+        # Plain steel pedals with three round holes across the top and a turned edge.
+        holes = [rounded([(u+15*cos(k*tau/8),38+15*sin(k*tau/8)) for k in range(8)],8) for u in (-40,0,40)]
+        plate(rect(0,0,132,150,10),lambda u,v,d:(x+u,860+.37*v+d,-742+v),9,steel,holes)
+        for v in (-52,-36,-20):
+            rod((x-54,860+.37*v-7,-742+v),(x+54,860+.37*v-7,-742+v),3,rim,8)
+        rod((x-62,834,-810),(x+62,834,-810),11,alloy,24)
+        continue
     holes = [rect(u,v,w,h,4) for u in (-30,30) for v,w,h in [(57,49,28),(14,49,33)]]
     holes.extend(rect(s*u,-36,25,30,4) for u in (11,43))
     plate(rect(0,0,127,157,14),lambda u,v,d:(x+u,860+.37*v+d,-742+v),19,slate,holes)
@@ -354,8 +392,8 @@ for poly in mesh.polygons:
     if poly.material_index == white and poly.normal.z < 0:
         poly.flip()
 mesh.update()
-bake(mesh, 'seat', 'Warthog' if WARTHOG else 'Viper')
-target = Path(__file__).with_name('warthog_seat.glb' if WARTHOG else 'viper_seat.glb')
+bake(mesh, 'seat', STATION.capitalize())
+target = Path(__file__).with_name(STATION+'_seat.glb')
 result = bpy.ops.export_scene.gltf(filepath=str(target),
     export_format='GLB', use_selection=True, export_yup=True)
 assert 'FINISHED' in result

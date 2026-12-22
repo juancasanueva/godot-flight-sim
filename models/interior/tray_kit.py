@@ -292,6 +292,39 @@ def screen(name, x, y, z, w, h, mat=glass):
         vertices.extend(frame @ Vector((u*w/2,v*h/2,0)) for u,v in ((-1,-1),(1,-1),(1,1),(-1,1)))
 
 
+def keycap(x, y, w, h, title='', size=4, mat=ivory, ink_=None):
+    box(x,y,8,w+2,h+2,4,rubber,1)
+    box(x,y,11.4,w,h,4,mat,1)
+    if title:
+        text(x,y,11.8,title,size,plate if ink_ is None else ink_)
+
+
+def counter(x, y, digits, w=11, h=16):
+    for i,c in enumerate(digits):
+        u = x+(i-(len(digits)-1)/2)*(w+1.5)
+        box(u,y,7.4,w,h,2,glass,1)
+        text(u,y,7.8,c,h*.72)
+
+
+def frame_lines(x, y, w, h):
+    for a,b,c,d in [(-1,-1,1,-1),(1,-1,1,1),(1,1,-1,1),(-1,1,-1,-1)]:
+        stroke(x+a*w/2,y+b*h/2,x+c*w/2,y+d*h/2,6.4,.8,ink)
+
+
+def danger(x, y, w, h, t=6):
+    """Striped border around the emergency controls."""
+    for horizontal,at in [(True,y-h/2),(True,y+h/2),(False,x-w/2),(False,x+w/2)]:
+        long = w if horizontal else h
+        box(x if horizontal else at, at if horizontal else y, 6.5, long if horizontal else t, t if horizontal else long, 1, safety)
+        n = int(long/11)
+        for i in range(n):
+            q = -long/2+(i+.5)*long/n
+            if horizontal:
+                stroke(x+q-2,at-t/2+.6,x+q+2,at+t/2-.6,6.7,3.4,rubber)
+            else:
+                stroke(at-t/2+.6,y+q-2,at+t/2-.6,y+q+2,6.7,3.4,rubber)
+
+
 def build(name, path, *finish):
     """Join everything drawn so far, bake its paint and write the GLB."""
     bpy.ops.object.select_all(action='DESELECT')

@@ -20,24 +20,6 @@ seal = paint('Rubber', '14171a', .08, .0, .85)
 bare = paint('Phosphate', '77736c', .10, .2, .6)
 
 
-def sweep(path, section, color, across):
-    """Run a closed section along a path. `across(p, tangent)` gives its first axis."""
-    rings = []
-    for i,p in enumerate(path):
-        p = Vector(p)
-        d = (Vector(path[min(i+1,len(path)-1)])-Vector(path[max(i-1,0)])).normalized()
-        u = across(p,d)
-        u = (u-d*u.dot(d)).normalized()
-        v = d.cross(u)
-        rings.append([p+u*a+v*b for a,b in section])
-    loft(rings,color,len(section) > 6)
-
-
-def slab(w, h, r):
-    a,b = w/2, h/2
-    return [(-a+r,-b),(a-r,-b),(a,-b+r),(a,b-r),(a-r,b),(-a+r,b),(-a,b-r),(-a,-b+r)]
-
-
 def bow_point(t):
     """Right half of the bow: 0 at the sill, 1 at the crown."""
     if t < .38:
