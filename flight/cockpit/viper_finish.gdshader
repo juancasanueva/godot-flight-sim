@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://flight/cockpit/steady.gdshaderinc"
 uniform sampler2D finish_map : source_color, filter_linear_mipmap_anisotropic;
 uniform vec4 tint : source_color;
 uniform float roughness;
@@ -7,6 +8,7 @@ uniform vec3 sun_local;
 varying vec3 point;
 
 void vertex() {
+	HOLD_STEADY
 	point = VERTEX;
 }
 

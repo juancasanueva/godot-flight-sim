@@ -1,7 +1,9 @@
+#include "res://flight/cockpit/steady.gdshaderinc"
 uniform vec3 sun_local;
 varying vec3 point;
 
 void vertex() {
+	HOLD_STEADY
 	point = VERTEX;
 }
 

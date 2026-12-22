@@ -1,8 +1,13 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled;
+#include "res://flight/cockpit/steady.gdshaderinc"
 
 uniform sampler2D aft : source_color, filter_linear, repeat_disable;
 uniform float side;
+
+void vertex() {
+	HOLD_STEADY
+}
 
 void fragment() {
 	vec2 p = (UV - 0.5) * vec2(2.0, 1.0);

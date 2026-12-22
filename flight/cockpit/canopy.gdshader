@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_front, unshaded, fog_disabled, depth_draw_never, blend_add;
+#include "res://flight/cockpit/steady.gdshaderinc"
 
 uniform sampler2D instruments : source_color, filter_linear, repeat_disable;
 uniform bool falcon = false;
@@ -13,6 +14,7 @@ uniform float dust;
 
 varying vec3 local;
 void vertex() {
+	HOLD_STEADY
 	local = VERTEX;
 	// Keep the glass outside the deeper F-16C tub so the pedals and
 	// consoles occlude its reflections, grit and rain.
@@ -132,18 +134,31 @@ vec3 rainfall(vec3 dir, vec2 screen, float light) {
 	return (delta + reflection) * water.z * smoothstep(0.0, 0.25, rain);
 }
 
+// Thin rings around a point, of which only short random pieces are scratched.
+float scratches(vec2 from, float rings) {
+	float r = length(from) * rings;
+	float ring = floor(r);
+	float turn = (atan(from.y, from.x) + PI) * (3.0 + 4.0 * drop_seed(vec2(ring, 1.7)).x);
+	vec3 seed = drop_seed(vec2(ring, floor(turn)) + 0.31);
+	float s = fract(turn);
+	float pixel = fwidth(r);
+	float width = 0.03 + 0.5 * pixel;
+	float line = 1.0 - smoothstep(width, width + pixel, abs(fract(r) - 0.5));
+	return line * step(0.94, seed.x) * (0.3 + 0.7 * seed.y) * 4.0 * s * (1.0 - s)
+		* min(1.0, 0.1 / width);
+}
+
 void fragment() {
 	vec3 ray = -(INV_VIEW_MATRIX * vec4(VIEW,0.0)).xyz;
 	float light = max(dot(ray,sun),0.0);
 	float flare = pow(light,20.0) * 0.1 + pow(light,370.0) * 0.33;
 	float edge = 1.0 - abs(dot(VIEW, NORMAL));
 	vec2 p = normalize(local).xy;
-	// Scattered arcs catch the light as the sun moves across the bubble.
-	vec2 scratch = vec2(length(p-vec2(0.13,-0.41)),length(p+vec2(0.2,0.09)));
-	vec2 grooves = sin(scratch*vec2(840.0,720.0) + 2.4*sin(scratch*107.0));
-	float scuffs = pow(max(0.0,grooves.x*grooves.y),4.0) * (1.0 - smoothstep(0.0, 0.55, rain));
+	// A few hairline arcs from polishing catch the light as the sun moves across the bubble.
+	float scuffs = (scratches(p - vec2(0.13, -0.41), 134.0) + scratches(p + vec2(0.2, 0.09), 115.0))
+		* (1.0 - smoothstep(0.0, 0.55, rain));
 	vec3 sky = vec3(0.42,0.68,1.0) * (0.008 + edge*edge*0.49);
-	vec3 shine = vec3(1.0,0.72,0.4) * (flare + scuffs*(0.01+0.19*pow(light,4.0)));
+	vec3 shine = vec3(1.0,0.72,0.4) * (flare + scuffs*(0.002+0.12*pow(light,8.0)));
 	// Fine grit and dried splash rings stick to the bubble, not the camera.
 	vec2 cells = p * 42.0;
 	float seed = fract(sin(dot(floor(cells), vec2(17.91, 23.88))) * 783.41);
@@ -152,7 +167,7 @@ void fragment() {
 	float grit = 1.0 - smoothstep(0.01, 0.073, radius);
 	float stain = 1.0 - smoothstep(0.0, 0.035, abs(radius - 0.14));
 	float residue = grit * smoothstep(0.67, 1.0, seed) + 0.21 * stain * step(0.95, seed);
-	shine += vec3(1.0, 0.89, 0.71) * dust * residue * (0.15 + 0.81 * light * light)
+	shine += vec3(1.0, 0.89, 0.71) * dust * residue * (0.05 + 0.81 * light * light)
 		* (1.0 - 0.9 * rain);
 	// Reflect the local eye ray in the curved glass and intersect the
 	// dashboard plane. A head shift slides the reflected instruments.
