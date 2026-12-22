@@ -9,7 +9,7 @@ func _ready() -> void:
 	flight_bounds = Geo.BOUNDS
 	regional_fields = preload("res://scenery/nyc/airports/sites.gd").fields()
 	configure_region(preload("res://scenery/nyc/terrain/new_york.gd").new(),
-		preload("res://scenery/nyc/harbor.gd").new(),
+		preload("res://scenery/nyc/life/fleet.gd").new(),
 		preload("res://scenery/nyc/landmarks/landmarks.gd").new(), "user://nyc-logbook")
 	book.tours = [
 		[Geo.world(-74.025,40.710,310), Geo.world(-74.018,40.730,360),
