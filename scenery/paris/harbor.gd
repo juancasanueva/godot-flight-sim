@@ -1,7 +1,9 @@
 extends "res://scenery/harbor/harbor.gd"
-## Two-way river services along the Seine, using the existing ferry at launch
-## scale. Keep both lanes between the banks and turn within the channel.
+## Two-way sightseeing boats along the Seine, with barges moored at the quays.
+## Keep both lanes between the banks and turn within the channel.
 const Geo := preload("res://scenery/paris/geo.gd")
+const Kit := preload("res://scenery/paris/life/kit.gd")
+const Moorings := preload("res://scenery/paris/life/moorings.gd")
 const CENTRAL := [
 	[2.2905,48.8588], [2.293,48.86061], [2.295,48.86194], [2.297,48.86269],
 	[2.299,48.86325], [2.301,48.86348], [2.305,48.86353], [2.309,48.86361],
@@ -42,25 +44,27 @@ class RiverRoute extends Route:
 		pose.basis = frame * pose.basis
 		return pose
 
+func _init() -> void:
+	exposure = 0.12
+
+
 func _shore(bay: Node3D) -> void:
+	ocean.set_shader_parameter("river", 1.0)
 	ocean.set_shader_parameter("regional_map", Geo.BOUNDS.size)
 	ocean.set_shader_parameter("relief", bay.elevation)
 	ocean.set_shader_parameter("shore_photo", bay.map_texture)
 	ocean.set_shader_parameter("span", Geo.BOUNDS.size.x)
 	ocean.set_shader_parameter("gate_uv", -Geo.BOUNDS.position / Geo.BOUNDS.size.x)
 	ocean.set_shader_parameter("river_fleet",true)
+	var berths = bay.get("berths")
+	if berths:
+		var moorings := Moorings.new()
+		add_child(moorings)
+		moorings.setup(berths, paint)
 
 func _populate_fleet() -> void:
-	# Scale the shared mesh once so wakes, steering and buoyancy also use
-	# its river dimensions, not those of the full 52 m catamaran.
-	var ferry := preload("res://models/ferry.glb").instantiate()
-	var source: Mesh = ferry.get_node("Tideline").mesh
-	var launch := ArrayMesh.new()
-	for i in source.get_surface_count():
-		var arrays := source.surface_get_arrays(i)
-		arrays[Mesh.ARRAY_VERTEX] = Transform3D.IDENTITY.scaled(Vector3.ONE * 0.26) * arrays[Mesh.ARRAY_VERTEX]
-		launch.add_surface_from_arrays(source.surface_get_primitive_type(i),arrays)
-	ferry.free()
+	wash.set_shader_parameter("churn", Vector3(0.50, 0.57, 0.47)) # Silt, not sea foam.
+	var launch := Kit.painted("Mouche")
 	for i in 7:
 		_launch("Seine_%d" % i,launch,RiverRoute.new(CENTRAL,(i+0.25)/7.0,4.7))
 	for i in 3:

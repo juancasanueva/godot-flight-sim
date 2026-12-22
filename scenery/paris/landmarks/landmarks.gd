@@ -5,6 +5,12 @@ extends Node3D
 const Geo := preload("res://scenery/paris/geo.gd")
 const Reserves := preload("res://scenery/paris/landmarks/reserves.gd")
 const Kit := preload("res://models/paris/landmarks.glb")
+const Solids := preload("res://scenery/world/solids.gd")
+const Patrouille := preload("res://scenery/paris/life/patrouille.gd")
+const NightDress := preload("res://scenery/paris/life/eiffel.gd")
+const Balloon := preload("res://scenery/paris/life/balloon.gd")
+const KITS := [preload("res://models/paris/monuments.glb"), preload("res://models/paris/modern.glb")]
+const MILL_AXLE := Vector3(0, 17.6, 6.4)
 const PAINT := [Color.WHITE, Color.SILVER, Color.DIM_GRAY, Color.STEEL_BLUE,
 		Color.DARK_RED, Color.GOLDENROD]
 
@@ -16,16 +22,27 @@ var _floodlit: Array[StandardMaterial3D] = []
 var _flyover: MeshInstance3D
 var _routes: Array[Curve3D] = []
 var _time := 0.0
+var _shapes: Array = []
+var _sails: MeshInstance3D
+var _air := Patrouille.new()
+var _dress := NightDress.new()
+var _balloon := Balloon.new()
 
 
 func setup(city: Node3D) -> void:
 	var kit := Kit.instantiate()
 	add_child(kit)
+	for scene: PackedScene in KITS:
+		var part := scene.instantiate()
+		for art in part.get_children():
+			art.owner = null
+			art.reparent(kit, false)
+		part.free()
 	_lights.name = "BridgeLights"
 	add_child(_lights)
 	var count := 0
 	for obj: MeshInstance3D in kit.get_children():
-		if obj.name == &"Sedan" or obj.name.ends_with("Lights"):
+		if obj.name in [&"Sedan", &"MoulinSails"] or obj.name.ends_with("Lights"):
 			continue
 		var data: Dictionary = obj.get_meta("extras")
 		if data.has("bridge"):
@@ -34,7 +51,7 @@ func setup(city: Node3D) -> void:
 			var delta := Geo.world(geo[2], geo[3], 0) - obj.position
 			obj.rotation.y = -atan2(delta.z, delta.x)
 			_bridges.append(obj)
-			count += _lanes(geo[4]) * _per_lane(data.length)
+			count += _lanes(geo) * _per_lane(data.length)
 		else:
 			if data.has("ramps"):
 				obj.position = Geo.world(2.3587, 48.9004, 0)
@@ -48,14 +65,30 @@ func setup(city: Node3D) -> void:
 			else:
 				var site: Array = Reserves.SITES[data.site]
 				obj.position = Geo.world(site[0], site[1], 0)
-				obj.rotation_degrees.y = data.yaw
-				_sites.append(obj)
+				if data.has("solids"):
+					obj.rotation_degrees.y = -data.heading
+					_shapes.append([obj, obj.get_aabb(), data.solids, data.drums])
+				else:
+					obj.rotation_degrees.y = data.yaw
+					_sites.append(obj)
 				_floodlight(obj)
 			obj.position.y = city.height_at(obj.position.x, obj.position.z)
 		var lamps := kit.get_node_or_null(str(obj.name) + "Lights") as MeshInstance3D
 		if lamps:
 			lamps.reparent(_lights, false)
 			lamps.transform = obj.transform
+	_sails = kit.get_node("MoulinSails")
+	_sails.reparent(kit.get_node("MoulinRouge"), false)
+	_sails.position = MILL_AXLE
+	_floodlight(_sails)
+	add_child(_air)
+	_air.setup(preload("res://scenery/terrain/micro.png"))
+	add_child(_balloon)
+	_balloon.setup(city)
+	var tower := kit.get_node("Eiffel") as MeshInstance3D
+	add_child(_dress)
+	_dress.setup(tower.get_meta("extras").section)
+	_dress.transform = tower.transform
 	var sedan := kit.get_node("Sedan") as MeshInstance3D
 	sedan.visible = false
 	_traffic.mesh = sedan.mesh.duplicate()
@@ -82,18 +115,55 @@ func _floodlight(obj: MeshInstance3D) -> void:
 		if not mat.emission_enabled:
 			mat = mat.duplicate()
 			mat.emission = mat.albedo_color * Color("ffcd88")
-			mat.emission_energy_multiplier = 1.1 if obj.name == &"Eiffel" else 0.47
+			mat.emission_energy_multiplier = 2.6 if obj.name == &"Eiffel" else 0.47
+			if mat.resource_name.begins_with("Paris "):
+				_wash(mat)
 			obj.set_surface_override_material(i, mat)
 			_floodlit.append(mat)
 
 
+# Warm light on the stone, lit rooms behind the glass, gilding that glows.
+func _wash(material: StandardMaterial3D) -> void:
+	var part := material.resource_name
+	var glow := .30
+	if "lamp" in part:
+		glow = 9.0
+	elif "window" in part:
+		glow = 1.3
+		material.emission = Color("ffbf78")
+	elif "stained" in part:
+		glow = .55
+		material.emission = Color("6d7fc4")
+	elif "skylight" in part or "sail" in part:
+		glow = .42
+		material.emission = Color("ffe0ae")
+	elif "gilding" in part:
+		glow = .85
+	elif "roof" in part or "zinc" in part or "slate" in part or "cladding" in part:
+		glow = .10
+	elif "turf" in part or "seats" in part:
+		glow = .55
+		material.emission = material.albedo_color
+	elif "mill" in part:
+		glow = 1.6
+		material.emission = Color("c02418")
+	elif "mirror" in part or "pool" in part or "paving" in part:
+		glow = .04
+	material.emission_energy_multiplier = glow
+
+
 func set_night(on: bool) -> void:
 	_lights.visible = on
+	_dress.set_night(on)
+	_air.set_night(1.0 if on else 0.0)
 	for mat in _floodlit:
 		mat.emission_enabled = on
 
 
-static func _lanes(width: float) -> int:
+static func _lanes(span: Array) -> int:
+	if span.size() > 5:
+		return span[5]
+	var width: float = span[4]
 	return 0 if width < 6 else (2 if width <= 25 else 4)
 
 
@@ -102,7 +172,7 @@ static func _per_lane(length: float) -> int:
 
 
 static func _deck(x: float, length: float) -> float:
-	return 10.0 - 5.0 * pow(2.0 * x / length - 1.0, 2)
+	return 5.0 + 5.0 * minf(1.0, length / 90.0) * (1.0 - pow(2.0 * x / length - 1.0, 2))
 
 
 func advance(delta: float) -> void:
@@ -111,12 +181,17 @@ func advance(delta: float) -> void:
 
 func seek(seconds: float) -> void:
 	_time = seconds
+	_air.seek(seconds)
+	_dress.seek(seconds)
+	_balloon.seek(seconds)
+	if _sails:
+		_sails.rotation.z = -fposmod(seconds * 0.42, TAU)
 	var idx := 0
 	for span in _bridges:
 		var data: Dictionary = span.get_meta("extras")
 		var width: float = Reserves.BRIDGES[data.bridge][4]
 		var count := _per_lane(data.length)
-		for lane in _lanes(width):
+		for lane in _lanes(Reserves.BRIDGES[data.bridge]):
 			var direction := -1.0 if lane % 2 == 0 else 1.0
 			var offset := width * (0.12 if lane < 2 else 0.28)
 			if span.name == &"BirHakeim":
@@ -144,6 +219,10 @@ func seek(seconds: float) -> void:
 
 
 func contact(p: Vector3) -> bool:
+	for shape: Array in _shapes:
+		var inside: Vector3 = shape[0].to_local(p)
+		if shape[1].has_point(inside) and Solids.contact(shape[2], shape[3], inside):
+			return true
 	for site in _sites:
 		var local := site.to_local(p)
 		if p.y >= site.position.y and _site_contact(site, local):
@@ -213,14 +292,8 @@ static func _site_contact(site: MeshInstance3D, local: Vector3) -> bool:
 			var main := p.z < 9 and p.y < 20 + sqrt(81 - p.z * p.z)
 			var side := p.x < 4 and p.y < 15 + sqrt(16 - p.x * p.x)
 			return not main and not side
-		&"NotreDame":
-			var towers := local.x <= -46 and p.z >= 5 and p.z <= 21
-			return (p.x <= 65 and p.z <= 24 and p.y <= (69 if towers else 45)) or (w <= 5 and p.y <= 96)
 		&"Louvre":
 			return w <= 18 - 0.82 * p.y
-		&"SacreCoeur":
-			var belfry := p.x < 7 and absf(local.z + 34) < 7
-			return (p.x < 26 and p.z < 40 and p.y < 36) or ((belfry or w < 14) and p.y < 84)
 		&"Montparnasse":
 			return p.x < 32 and p.z < 16 and p.y < 210
 		&"Obelisk":
