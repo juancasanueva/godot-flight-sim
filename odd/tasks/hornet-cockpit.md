@@ -25,7 +25,7 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - [x] T6. Display pages, third display (S4) — inline
 - [x] T7. Switches, start-up, lean in, mirrors, night lighting (S7, S8) — inline
 - [x] T8. Documentation, visual checks in day and night, full suite (S1, S9) — inline
-- [x] T9. Run the headless suite in parallel with one command (L9) — inline, `0c172d1`
+- [x] T9. Run the headless suite in parallel with one command (L9) — inline, `0c172d1`, `7db1400`
 
 T1–T8 are in `addf99e` (Blender kits), `e23207a` (shared cockpit code) and `e3b5c08` (the F/A-18F).
 
@@ -41,3 +41,5 @@ T1–T8 are in `addf99e` (Blender kits), `e23207a` (shared cockpit code) and `e3
 - L8 (2026-12-22, user, verbatim): "There is a problem with the distant building and the fog... the building are visible and look like floating. It happens in Paris, NY, and Rio... check it out". Buildings beyond 9.5 km faded to black, because `6782b2e` stopped passing the haze colour to the facades of every city but San Francisco. Fixed on its own, with `tests/city_haze.gd` (failed in four cities before the fix, passes in all five).
 - L9 (2026-12-22, user, verbatim): "why do the test take so long to run (35mins) cant we run them faster?", then "yes" to a project script that runs them all with one command. Added `tests/run.py`: one process per test, as many at once as fit in 7 GB, slowest first. Its first full run, before it knew the memory each test needs, took 11 min 05 s against about 34 min in sequence.
 - L10 (2026-12-22): 254 of 254 headless tests pass on the committed code. `flyby` and `performance` are rendered benchmarks and were not run.
+- L11 (2026-12-22): Two native reviews, both granted by the user and approved: `0c172d1` and `7db1400`. The first led to the second commit: a hangup stops the tests, and `tests/offline_runner.py` checks the runner's verdicts. Open notes, not blocking: a run under `nohup` also stops when the terminal closes, and the notice about a missing memory cap has no test.
+- L12 (2026-12-22): The second full run, with the measurements of the first, passed 254 of 254 in 7 min 04 s.
