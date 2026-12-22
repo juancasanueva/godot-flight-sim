@@ -19,7 +19,8 @@ seal = paint('Rubber', '14171a', .08, .0, .85)
 shroud = paint('Shroud', '08090a', .02, .0, .95)
 bare = paint('Phosphate', '6f7e91', .10, .1, .66)
 WIDE, WAIST, HIGH = 392, 90, -236 # Half width, height where the arch is widest, and crown.
-NARROW, KNEE, CORNER = 358, 259, 75 # It draws in down to the knee and curls aft into the sill.
+NARROW, KNEE, CORNER = 385, 259, 93.5 # It draws in down to the knee and curls aft onto the sill.
+RAIL = [(388,337.3,612),(430,364,-460)] # The right sill runs straight aft from the foot of the arch.
 SIDE, TOP = .250, .480 # Radii of the bent mirrors, in metres as in optics.gd.
 
 
@@ -28,15 +29,30 @@ def lean(y):
     return 612-.13*y
 
 
+def on_rail(z):
+    """Middle of the right sill at that distance ahead of the eye."""
+    a,b = RAIL
+    return Vector(a).lerp(Vector(b),(a[2]-z)/(a[2]-b[2]))
+
+
+LANDING = lean(KNEE)-CORNER # Here the arch lies flat on the sill, its edge in line with the sill's.
+
+
 def half_bow():
     """Right half, from the sill to the crown."""
-    path = [(414,354,lean(KNEE)-CORNER-90), (413,347,lean(KNEE)-CORNER-45)]
-    for i in range(12):
-        a = tau/4*(1-i/12)
-        k = 1-i/12
-        path.append((NARROW+54*k*k*(3-2*k), KNEE+CORNER*sin(a), lean(KNEE)-CORNER*(1-cos(a))))
-    for i in range(12):
-        y = KNEE+(WAIST-KNEE)*i/12
+    landing = on_rail(LANDING)+Vector((-8,12,0))
+    run = on_rail(LANDING-1)-on_rail(LANDING)
+    # Past it the end sinks into the sill, so that only the sill's own edge goes on.
+    path = [tuple(landing+run*32+Vector((3,4,0))), tuple(landing+run*8)]
+    for i in range(20):
+        k = 1-i/20
+        a = tau/4*k
+        # It arrives along the sill, without a corner.
+        ease = (k-1)*k*k*CORNER*tau/4
+        path.append((NARROW+(landing.x-NARROW)*k*k*(3-2*k)+run.x*ease, KNEE+(landing.y-KNEE)*sin(a)+run.y*ease,
+            lean(KNEE)-CORNER*(1-cos(a))))
+    for i in range(18):
+        y = KNEE+(WAIST-KNEE)*i/18
         path.append((WIDE-(WIDE-NARROW)*sin((y-WAIST)/(KNEE-WAIST)*tau/4)**2, y, lean(y)))
     for i in range(31):
         a = tau/4*i/30
@@ -84,7 +100,7 @@ for p,u,n in frames(bow):
         run = 0
         q = last-u*21
         # The mirrors cover those behind them.
-        if not (-62 < q.y < 164 or (q.y < 0 and abs(q.x) < 122)):
+        if last.z > LANDING and not (-62 < q.y < 164 or (q.y < 0 and abs(q.x) < 122)):
             rod(q-n*28.4,q-n*24,5.4,steel,12)
             rod(q-n*29,q-n*28,2.6,boot,6)
         if count%2 == 1 and last.y < KNEE:
@@ -106,12 +122,15 @@ for s in (-1,1):
         rod(q,(q.x,q.y,q.z+22),9.5,hood,16)
         rod((q.x,q.y,q.z-8.4),(q.x,q.y,q.z-7),4,steel,6)
     # Slotted cells at the root of the arch, one above the other.
-    root = [(p,u,n) for p,u,n in frames(half) if 196 < p.y < 332]
-    for i in range(0,len(root)-2,3):
-        ends = [root[i],root[min(i+2,len(root)-1)]]
+    root = [(p,u,n) for p,u,n in frames(half) if 196 < p.y < 345]
+    reach = [0]
+    for a,b in zip(root,root[1:]):
+        reach.append(reach[-1]+(b[0]-a[0]).length)
+    for i in range(int((reach[-1]-20)//36)+1):
+        cell = [q for q,t in zip(root,reach) if i*36 <= t <= i*36+27]
         for off in (0,17):
-            line = [tuple(Vector((s*(p+u*off-n*26).x,(p+u*off-n*26).y,(p+u*off-n*26).z))) for p,u,n in root[i:i+3]]
-            sweep(line,slab(14,3,.8),seal,lambda p,d: Vector((s,0,0)))
+            line = [p+u*off-n*26 for p,u,n in cell]
+            sweep([(s*q.x,q.y,q.z) for q in line],slab(14,3,.8),seal,lambda p,d: Vector((s,0,0)))
     # Foot of the windscreen, from the nose to the sill.
     foot = [(s*x,y,z) for x,y,z in [(0,142,1016),(150,146,990),(250,168,920),(330,220,820),(372,290,712),(392,336,626)]]
     for p,q in zip(foot,foot[1:]):
@@ -125,18 +144,21 @@ for s in (-1,1):
         for j in (0,1):
             face_ids((skirt+i+j,skirt+i+j+1,skirt+i+j+4,skirt+i+j+3),shroud)
     # Broad black sill with lightening holes and rivets, over a pale inner rail.
-    rail = [(s*x,y,z) for x,y,z in [(412,334,612),(424,350,300),(430,364,-460)]]
+    rail = [(s*x,y,z) for x,y,z in [on_rail(LANDING+22),RAIL[1]]] # Clear of the quarter panels.
+    edge = [(s*x,y,z) for x,y,z in [on_rail(LANDING),RAIL[1]]]
     outer_ = lambda p,d: Vector((s,0,0))
     sweep(rail,slab(74,26,5),sill,outer_)
     sweep([Vector(p)+Vector((-s*31,34,0)) for p in rail],slab(11,48,3),sill,outer_)
     sweep([Vector(p)+Vector((-s*26,66,0)) for p in rail],slab(16,18,3),bare,outer_)
-    sweep([Vector(p)+Vector((-s*36,-12,0)) for p in rail],slab(4,3,1),steel,outer_)
-    sweep([Vector(p)+Vector((s*14,-15,0)) for p in rail],slab(24,8,2),seal,outer_)
-    for i in range(15):
-        z = 560-i*66
-        k = (612-z)/312 if z > 300 else 1+(300-z)/760
-        x = 412+12*min(k,1)+6*max(0,k-1)-37
-        y = 334+16*min(k,1)+14*max(0,k-1)+34
+    sweep([Vector(p)+Vector((-s*36,-12,0)) for p in edge],slab(4,3,1),steel,outer_)
+    sweep([Vector(p)+Vector((s*21,-14,0)) for p in edge],slab(3.6,3,.5),bare,outer_)
+    # Outboard of it a lower deck reaches the canopy's seal.
+    deck = [(s*x,y,z) for x,y,z in [(412,337,612),(424,353,300),(430,367,-460)]]
+    sweep(deck,slab(74,26,5),sill,outer_)
+    sweep([Vector(p)+Vector((s*24,-16,0)) for p in deck],slab(18,10,2),seal,outer_)
+    for i in range(14):
+        z = 494-i*66
+        x, y = on_rail(z).x-37, on_rail(z).y+34
         rod((s*x,y,z),(s*(x-.8),y,z),9,seal,20)
         for d in (-26,26):
             rod((s*x,y-14,z+d),(s*(x-1.6),y-14,z+d),2.6,steel,8)
@@ -182,16 +204,16 @@ rod((-160,-176,574),(-159,-173,572.6),11.5,boot,24)
 rod((-168,-200,590),(-172,-208,622),8,rim,16)
 
 # The canopy handle in its stripes on the left sill.
-box(-398,356,420,8,40,86,yellow,3)
+box(-363,357,364,8,40,86,yellow,3)
 for i in range(6):
-    box(-393.6,356,428+i*13,1,40,5,boot)
-rod((-392,350,440),(-372,338,440),4,steel,12)
-rod((-392,350,486),(-372,338,486),4,steel,12)
-rod((-372,338,430),(-372,338,496),7,red,18)
+    box(-358.6,357,372+i*13,1,40,5,boot)
+rod((-357,351,384),(-337,339,384),4,steel,12)
+rod((-357,351,430),(-337,339,430),4,steel,12)
+rod((-337,339,374),(-337,339,440),7,red,18)
 
 # Emergency jettison mushroom of the canopy, marked DISP.
-rod((-352,372,560),(-352,372,548),17,rim,28)
-rod((-352,372,548),(-352,372,526),15,red,28,19)
-label(-352,372,526,'DISP',9,white,-.2)
+rod((-338,376,536),(-338,376,524),17,rim,28)
+rod((-338,376,524),(-338,376,502),15,red,28,19)
+label(-338,376,502,'DISP',9,white,-.2)
 
 build('Hornet canopy', 'models/interior/hornet_canopy.glb', 'Hornet_canopy', station='seat')
