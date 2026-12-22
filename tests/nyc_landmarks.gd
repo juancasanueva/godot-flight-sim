@@ -99,6 +99,9 @@ func _test() -> void:
 	check(not city.contact(_on("YankeeStadium", 0, 0, 20)), "open sky over the infield")
 	check(city.contact(_on("HellGate", 8, 10, 42)) and not city.contact(_on("HellGate", 8, 10, 20)),
 			"Hell Gate carries trains over the river")
+	check(city.contact(_on("HellGate", -110.7, -94.8, 55)), "Hell Gate portal tower")
+	check(city.contact(_on("HellGate", 1.5, 16.5, 72)), "Hell Gate arch")
+	check(not city.contact(_on("HellGate", 8, 10, 55)), "clear between the Hell Gate trusses")
 	_test_arch(city)
 	_test_bustle(city)
 	check(city.contact(Geo.world(-73.99690, 40.70615, 44)), "Brooklyn deck")

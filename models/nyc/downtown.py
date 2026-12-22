@@ -317,14 +317,14 @@ def municipal():
 
 def hudson_street():
     """30 Hudson Street, the tall curved face of the Jersey City shore."""
-    def plan(k, y):
+    def plan(k):
         w = 28*k
         return [(x, y_) for x, y_ in [(-w, 27*k), (-w, -26*k), (w*.5, -27*k), (w*.82, -23*k), (w, -12*k), (w*1.04, 0), (w, 12*k), (w*.82, 22*k), (w*.5, 27*k)]]
     for k, z0, z1 in [(1.1, -5, 52), (1.05, 52, 146), (1.01, 146, 182), (.96, 182, 212), (.88, 212, 230)]:
-        prism(blue, [(x+20, y) for x, y in plan(k, 0)], z0, z1)
-        prism(steel, [(20+x*1.01, y*1.01) for x, y in plan(k, 0)], z1-1, z1+.4)
+        prism(blue, [(x+20, y) for x, y in plan(k)], z0, z1)
+        prism(steel, [(20+x*1.01, y*1.01) for x, y in plan(k)], z1-1, z1+.4)
         solid(20-27*k, 20+27*k, -20*k, 20*k, z0, z1)
-    prism(clear, [(x*1+20, y) for x, y in plan(.8, 0)], 230, 238)
+    prism(clear, [(x*1+20, y) for x, y in plan(.8)], 230, 238)
     block(blue, -48, -10, -30, 30, -5, 34, True)
     stand("HudsonStreet30")
 

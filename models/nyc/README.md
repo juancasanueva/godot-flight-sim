@@ -42,6 +42,7 @@ parts by `payload.sh`. Run either in a **separate disposable** factory-startup
 Blender 5.3 from the repository root, never in a session containing work:
 
 ```sh
+scratch=$(mktemp -d)
 bash models/nyc/payload.sh midtown > "$scratch/midtown.py"
 blender --background --factory-startup --python-exit-code 1 --python "$scratch/midtown.py"
 ```

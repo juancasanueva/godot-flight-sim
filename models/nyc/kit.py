@@ -37,6 +37,11 @@ def solid(x0, x1, y0, y1, z0, z1):
     solids.extend([min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1), z0, z1])
 
 
+def drum(x, y, r, z0, z1, hole=0.):
+    """A round contact shape; hole is the open share of the radius."""
+    drums.extend([x, y, r, r, hole, z0, z1])
+
+
 def rise(m, stages, cap=None, low=-5., coping=1.):
     """Stacked boxes: west, east, north, south and top of each stage."""
     for x0, x1, y0, y1, top in stages:

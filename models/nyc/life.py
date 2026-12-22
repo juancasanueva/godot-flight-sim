@@ -8,7 +8,7 @@ black = paint("NY rubber", "1b1d1f")
 deck = paint("NY boat deck", "7c7f78")
 # The game reads "window", "lamp", "red lamp" and "green lamp" in these names.
 glass = paint("NY boat window", "24333d")
-port, starboard = paint("NY red lamp", "ff3020"), paint("NY green lamp", "30ff50")
+port, starboard = beacon, paint("NY green lamp", "30ff50")
 headlamp = paint("NY lamp", "fff4d8")
 ribbed = paint("NY subway steel", "aeb4b6", .7)
 fabric = paint("NY airship silver", "d9dcdd", .15)
@@ -213,7 +213,7 @@ def tram_tower():
     block(red, -8, 8, -2, 2, 68, 69.6)
     for s in sides:
         block(steel, s*5.4-1, s*5.4+1, -3, 3, 69.2, 70)
-    box(paint("NY red lamp", "ff3020"), 0, 0, 70.2, .6, .6, .6)
+    box(beacon, 0, 0, 70.2, .6, .6, .6)
     mesh("TramTower")
 
 

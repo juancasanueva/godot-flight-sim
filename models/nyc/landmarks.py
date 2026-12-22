@@ -95,6 +95,7 @@ def box(m, x, y, z, w, d, h):
              for height in (z-h/2, z+h/2)])
 
 
+# payload.sh gives the other kits everything above the next line.
 stone = paint("Granite", "b19a7b")
 trim = paint("Limestone", "dccbae")
 shadow = paint("Recess", "342f30")
@@ -274,7 +275,7 @@ def bridge(name, west, east, width, deck, height, center, span, steel):
                 beam(pier, (x, s*half*.7, 0), (x, s*half*.7, deck-4), 5, 5)
             continue
         if stayed:
-            # Paired masts lean apart and carry a fan of stays on both sides.
+            # Outer masts lean away from an upright one on the centre line and carry a fan of stays on both sides.
             for s in (-1, 0, 1):
                 tube(pier, (x, s*(half+1.6), 0), (x, s*(half+3.4 if s else 0), height), 3, 1.7, 8)
                 tube(red, (x, s*(half+3.4 if s else 0), height), (x, s*(half+3.4 if s else 0), height+1), .8)
@@ -364,6 +365,8 @@ def bridge(name, west, east, width, deck, height, center, span, steel):
                 y = s*(half-.5)
                 tube(steel, (x, y, z+1), (x, y, z+6), .15)
                 lights.append((x, y, z+6))
+    # An arch bridge has no towers above its deck: height is the deck there,
+    # and arch holds the ends, foot and crown (x0, x1, foot, crown).
     extras = {"arch": [towers[0], towers[1], float(foot_z), float(height)]} if arch else {}
     mesh(name, geo=[*west[:2], *east[:2]], profile=profile, towers=towers, width=width,
          height=deck if arch else height, depth=depth, **extras)

@@ -162,8 +162,7 @@ def tennis_center():
         q = octagon(62, 52)[k]
         beam(white, (p[0], p[1], -2), q, 2, 2)
     membrane = paint("NY fabric roof", "e9e9e4")
-    ring_ = octagon(76, 50)
-    inner = [(-32, -32), (32, -32), (32, 32), (-32, 32)]
+    # The square opening is painted on a closed roof: void, apron and court.
     loft(membrane, [[(x*r, y*r, z) for x, y, _ in octagon(1, 0)] for r, z in ((79, 47), (74, 52.4))])
     block(void, -31, 31, -38, 38, 52.4, 52.7)
     block(court, -8, 8, -15, 15, 52.7, 52.8)
@@ -608,6 +607,7 @@ def hell_gate():
         for s in sides:
             q = c+across*s*9.6
             loft(granite, [[q+along*(i*w)+across*(j*d)+Z*(h-42) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for h, w, d in ((-6, 10, 6), (44, 8.4, 5), (67, 7.6, 4.6))])
+            drum(q.x, q.y, 6.5, -6, 67)
         beam(granite, c-across*15+Z*21, c+across*15+Z*21, 15, 8)
         beam(limestone, c-across*16+Z*26, c+across*16+Z*26, 17, 1.6)
         beam(granite, c-across*14+Z*28.6, c+across*14+Z*28.6, 13, 4)
@@ -622,6 +622,7 @@ def hell_gate():
             low = p+Z*(8-42+59*(1-t*t))
             high = p+Z*(8-42+59*(1-t*t)+12+16*t*t)
             beam(iron_, low, high, .8, .8)
+            drum(p.x, p.y, 6.6, low.z-1, high.z+1)
             if low.z > 44:
                 beam(iron_, (p.x, p.y, 42), low, .5, .5)
             elif low.z < 38:
