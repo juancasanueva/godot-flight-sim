@@ -260,7 +260,7 @@ def bridge(index, name, arches, m):
         "NeufNorth": [0, .10, .20, .31, .70, .80, .90, 1],
         "Carrousel": [0, .29, .71, 1],
         "Arts": [0, .15, .30, .44, .61, .78, .89, 1],
-        "Change": [0, .17, .48, .80, 1],
+        "Change": [0, .17, .80, 1],
         "PontNotreDame": [0, .20, .79, 1],
         "Tournelle": [0, .15, .85, 1],
         "Austerlitz": [0, .14, .28, .47, .66, .83, 1],
@@ -271,7 +271,7 @@ def bridge(index, name, arches, m):
         "Mirabeau": [0, .19, .81, 1],
         "Amont": [0, .20, .455, .70, 1],
     }.get(name, [i/arches for i in range(arches+1)])
-    arches = len(fractions)-1
+    assert len(fractions) == arches+1, name
     piers = [f*length for f in fractions]
     for i, x in enumerate(piers):
         w = 6 if i in (0, arches) else 3.4

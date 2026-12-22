@@ -28,6 +28,10 @@ solids, drums = [], []
 def place(name, site, heading, dx=0, dy=0):
     for i, p in enumerate(points):
         points[i] = (p[0]+dx, p[1]+dy, p[2])
+    for shape in range(0, len(solids), 6):
+        solids[shape:shape+4] = [solids[shape]+dx, solids[shape+1]+dx, solids[shape+2]+dy, solids[shape+3]+dy]
+    for shape in range(0, len(drums), 7):
+        drums[shape:shape+2] = [drums[shape]+dx, drums[shape+1]+dy]
     mesh(name, site=site, heading=heading, solids=[float(v) for v in solids], drums=[float(v) for v in drums])
     solids.clear()
     drums.clear()

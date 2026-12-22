@@ -102,6 +102,13 @@ func _kits(city: Node3D, banks: Node3D) -> void:
 			["Notre-Dame", 2.34990, 48.85297, 20, true], ["Sacré-Cœur dome", 2.34306, 48.88670, 55, true]]:
 		var p := Geo.world(row[1], row[2], 6.0 + row[3])
 		check(city.contact(p) == row[4], row[0])
+	# The bowls sit off their anchors; contact must follow the stands.
+	for stadium: String in ["StadeDeFrance", "ParcDesPrinces"]:
+		var art := city.find_child(stadium, true, false) as MeshInstance3D
+		var middle := art.get_aabb().get_center()
+		var ring: Array = art.get_meta("extras").drums
+		check(Vector2(ring[0], ring[1]).distance_to(Vector2(middle.x, middle.z)) < 0.6, stadium + " contact is centred")
+	check(city.find_child("Change", true, false).get_meta("extras").piers.size() == 4, "three arches at Pont au Change")
 	# Every crossing carries its deck at mid span and leaves the water free.
 	const Reserves := preload("res://scenery/paris/landmarks/reserves.gd")
 	var spans := {}

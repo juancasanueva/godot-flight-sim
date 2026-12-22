@@ -42,8 +42,8 @@ factory-startup Blender 5.3 for each kit, never a scene containing work.
 
   ```sh
   for kit in landmarks monuments modern life; do
-      models/paris/payload.sh $kit > "/tmp/$kit.py"
-      blender -b --factory-startup --offline-mode --python-exit-code 1 --python "/tmp/$kit.py"
+      models/paris/payload.sh $kit > "/tmp/$kit.py" && \
+          blender -b --factory-startup --offline-mode --python-exit-code 1 --python "/tmp/$kit.py" || break
   done
   ```
 
