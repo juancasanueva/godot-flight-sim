@@ -2,6 +2,8 @@ extends "res://flight/cockpit/station.gd"
 ## F-16C pilot stations.
 const LOOK_DOWN := .05  # Keep the forward sightline just above screen center.
 const READING := Vector2(33, -.475) # Lens and pitch of the view that leans in.
+const MONITORS := Vector2(.235, -.396) # Middle of the right display.
+const MIRRORS := Vector3.ZERO # The one-piece canopy has none.
 const DIAL := PI * 1.4833 # Sweep of the engine dials; they start at the lower left.
 const START := -PI * .75
 

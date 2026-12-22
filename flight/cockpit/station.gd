@@ -4,6 +4,7 @@ extends Node3D
 const Faces := preload("res://flight/cockpit/viper_faces.gd")
 const Displays := preload("res://flight/cockpit/viper_displays.gd")
 const Picture := preload("res://flight/cockpit/viper_picture.gd")
+const Page := preload("res://flight/cockpit/viper_page.gd")
 const Glass := preload("res://flight/cockpit/viper_glass.gdshader")
 const Ball := preload("res://flight/cockpit/viper_ball.gdshader")
 const LAMP_TEST := 1.6 # Seconds that every lamp stays lit after power up.
@@ -13,6 +14,11 @@ var faces: Faces
 var displays: Displays
 ## What differs from one cockpit to the next.
 var monitors := ["Radar", "Map"] # Left and right display.
+var engines := 1
+var edge := .145 # Side of a display, metres.
+var spacing := Page.Look.KEYS # Pixels between the buttons below a display.
+## Names of the eight controls, in the order of switches.gd.
+var placards := ["MAIN POWER", "AVIONICS", "ENGINE START", "PARKING BRAKE", "RADAR", "MAP RANGE", "FLOOD LIGHT", "NIGHT VISION"]
 var levers := {} # Start-up lever and its place in switches.gd.
 var knobs := {"FLOOD": "Switch FLOOD", "NVG": "Switch NVG"}
 var meaning := {} # Lamps whose name differs from the fault that lights them.
@@ -87,7 +93,7 @@ func _mount(scene: PackedScene, station: String) -> MeshInstance3D:
 func _dress(part: MeshInstance3D, station: String) -> void:
 	for i in part.mesh.get_surface_count():
 		var source := part.mesh.surface_get_material(i) as StandardMaterial3D
-		var title := source.resource_name
+		var title := source.resource_name.get_slice(".", 0) # Blender numbers its copies.
 		match title:
 			"Combiner":
 				var glass := StandardMaterial3D.new()
@@ -239,24 +245,31 @@ func touch(camera: Camera3D, point: Vector2) -> Vector2i:
 		var face: Node3D = get_node(monitors[side])
 		var corner := func(x: float, y: float) -> Vector2:
 			return camera.unproject_position(face.global_transform * Vector3(x, y, 0))
-		var a: Vector2 = corner.call(-.0725, .0725)
-		var across: Vector2 = corner.call(.0725, .0725) - a
-		var down: Vector2 = corner.call(-.0725, -.0725) - a
+		var half := edge * .5
+		var a: Vector2 = corner.call(-half, half)
+		var across: Vector2 = corner.call(half, half) - a
+		var down: Vector2 = corner.call(-half, -half) - a
 		var place := Transform2D(across, down, a).affine_inverse() * point
 		# The keys below the glass belong to it too.
 		if place.x > 0 and place.x < 1 and place.y > 0 and place.y < 1.2:
-			var key := clampi(roundi((place.x - .5) * 512 / 82.4), -2, 2)
-			return Vector2i(side, key if place.y > .88 and key else 1)
+			var key := clampi(roundi((place.x - .5) * 512 / spacing), -2, 2)
+			return Vector2i(side, _steps(side, key, place.y > .88))
 	return Vector2i(-1, 0)
+
+
+# How far a click turns the page. `key` counts from the middle button.
+func _steps(_side: int, key: int, under: bool) -> int:
+	return key if under and key else 1
 
 
 ## The edge of a display on the screen.
 func outline(camera: Camera3D, side: int) -> PackedVector2Array:
 	var face: Node3D = get_node(monitors[side])
-	var edge := PackedVector2Array()
+	var half := edge * .5 + .0015
+	var line := PackedVector2Array()
 	for corner in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1)]:
-		edge.append(camera.unproject_position(face.global_transform * Vector3(corner.x * .074, corner.y * .074, 0)))
-	return edge
+		line.append(camera.unproject_position(face.global_transform * Vector3(corner.x * half, corner.y * half, 0)))
+	return line
 
 
 ## Everything that depends on the sortie. refresh() follows it with the light.
@@ -320,17 +333,23 @@ func _controls(dt: float) -> void:
 				Basis(Vector3.RIGHT, lerpf(.36, -.42, picture.throttle)), Vector3.ZERO)
 
 
+# Whether a lamp of the model burns, given power.
+func _lit(title: String) -> bool:
+	return picture.systems.lit(meaning.get(title, title))
+
+
 func _lights(power: bool, illumination: float) -> void:
 	var jet := picture.systems
 	var testing := power and displays.screens[0].awake < LAMP_TEST
 	for title: String in lamps:
-		var on := power and (testing or jet.lit(meaning.get(title, title)))
+		var on := power and (testing or _lit(title))
 		if on and title in urgent and not testing:
 			on = fposmod(picture.now, .5) < .34
 		for bulb: StandardMaterial3D in lamps[title]:
 			bulb.emission_energy_multiplier = 16.0 if on else .35
 	caution.emission_energy_multiplier = 14.0 if power and (testing or jet.caution(picture.now)) else .5
-	indicators.emission_energy_multiplier = 1.4 if power else 0.0
+	if indicators:
+		indicators.emission_energy_multiplier = 1.4 if power else 0.0
 	var speed := jet.indexer()
 	for i in 3:
 		_indexer[i].emission_energy_multiplier = (2.6 if i == 0 else 14.0) if power and (testing or speed == i - 1) else (.08 if i == 0 else .5)

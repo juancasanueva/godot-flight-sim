@@ -1,10 +1,9 @@
 extends Node3D
 ## Physical switch rail and a guided, optional SFO start. Cockpit coordinates
 ## are in metres; hit areas follow the actual keys through lean and resizing.
-## The F-16 has no rail: its own levers and knobs do the work, and the start-up
+## The F-16 and the A-10 have no rail: their own levers and knobs do the work, and the start-up
 ## turns the pilot's head from one to the next.
 const LEGENDS := ["BATT", "AVIO", "START", "BRAKE", "RADAR", "RANGE", "FLOOD", "NVG"]
-const PLACARDS := ["MAIN POWER", "AVIONICS", "ENGINE START", "PARKING BRAKE", "RADAR", "MAP RANGE", "FLOOD LIGHT", "NIGHT VISION"]
 const TIP := Vector3(0, .02, 0) # Where the finger goes, above the base of a lever.
 const GREEN := Color("79ffce")
 const GOLD := Color("ffcb73")
@@ -32,7 +31,7 @@ var parts: Array[Node3D] = [] # The switches of the cockpit itself, if it has th
 var keys: Array[MeshInstance3D] = []
 var camera: Camera3D
 var hovered := -1
-var display := -1 # Side of the F-16 display under the pointer.
+var display := -1 # Side of the display under the pointer.
 var _pointer := Vector2.INF
 var _rested := INF # Seconds since the pointer moved.
 var _cue := "" # What the pilot is looking at during the start-up.
@@ -85,6 +84,10 @@ func _block(at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
 func fit(real: Array[Node3D]) -> void:
 	parts = real
 	_borrowed = -1
+
+
+func _station() -> Node3D:
+	return get_parent().dashboard
 
 
 func on_rail() -> bool:
@@ -144,7 +147,7 @@ func _leave() -> void:
 
 func _restore_page() -> void:
 	if _borrowed >= 0:
-		get_parent().dashboard.displays.screens[1].page = _borrowed
+		_station().displays.screens[1].page = _borrowed
 		_borrowed = -1
 
 
@@ -179,7 +182,7 @@ func advance(dt: float) -> void:
 func _direct(dt: float) -> void:
 	var step := pending()
 	var cue: String = LEGENDS[step] if step >= 0 else "ENGINE"
-	if step == 2 and get_parent().dashboard.displays.screens[0].awake < Page.TEST + .6:
+	if step == 2 and _station().displays.screens[0].awake < Page.TEST + .6:
 		cue = "DISPLAYS"
 	if cue != _cue:
 		_wait -= dt
@@ -188,9 +191,9 @@ func _direct(dt: float) -> void:
 		_cue = cue
 		_wait = .45 # Long enough to see the lever move.
 		if cue == "ENGINE":
-			var screen = get_parent().dashboard.displays.screens[1]
+			var screen = _station().displays.screens[1]
 			_borrowed = screen.page
-			screen.page = Page.ENG
+			screen.page = screen.engine_page
 		if cue in ["DISPLAYS", "ENGINE"]:
 			get_parent().read_panel()
 		else:
@@ -273,7 +276,7 @@ func hover(lens: Camera3D, point: Vector2) -> void:
 	_rested = 0
 
 
-## Work the F-16 control or display at this point; false when there is none.
+## Work the control or display at this point; false when there is none.
 func use(lens: Camera3D, point: Vector2) -> bool:
 	if on_rail():
 		return false
@@ -292,7 +295,7 @@ func _seek(point: Vector2) -> void:
 		return
 	hovered = _hit(point)
 	if hovered < 0:
-		display = get_parent().dashboard.touch(camera, point).x
+		display = _station().touch(camera, point).x
 
 
 func _hit(point: Vector2) -> int:
@@ -359,25 +362,25 @@ func _values() -> Array:
 		"ON" if goggles else "OFF"]
 
 
-# In the F-16: one line of help, and a name beside the switch in question.
+# Without the rail: one line of help, and a name beside the switch in question.
 func _draw_station() -> void:
 	var unit := _unit()
 	var step := pending()
 	var help := "Click a switch, a display, or press 5–8   •   Right drag to look around   •   Esc to fly"
 	if cold:
-		var action := "Engine starting   %d%%" % int(spool * 100)
+		var action := "%s starting   %d%%" % ["Engine" if _station().engines == 1 else "Engines", int(spool * 100)]
 		if not cranking:
-			action = "%d of 4   %s" % [step + 1, ["Main power on", "Avionics on", "Start the engine", "Release the parking brake"][step]]
+			action = "%d of 4   %s" % [step + 1, ["Main power on", "Avionics on", "Start the engine" if _station().engines == 1 else "Start the engines", "Release the parking brake"][step]]
 		help = "%s   •   %s   •   Esc to cancel" % [field_name, action]
 	if display >= 0:
-		var edge: PackedVector2Array = get_parent().dashboard.outline(camera, display)
+		var edge: PackedVector2Array = _station().outline(camera, display)
 		guide.draw_polyline(edge, Color(GREEN, .8), 1.6 * unit, true)
 	if active:
 		_draw_help(help, unit)
 	if step >= 0 and _cue == LEGENDS[step]:
-		_tag(step, "%d   %s" % [step + 1, PLACARDS[step]], GOLD)
+		_tag(step, "%d   %s" % [step + 1, _station().placards[step]], GOLD)
 	if hovered >= 0 and hovered != step:
-		_tag(hovered, "%s:  %s" % [PLACARDS[hovered], _values()[hovered]], GREEN)
+		_tag(hovered, "%s:  %s" % [_station().placards[hovered], _values()[hovered]], GREEN)
 
 
 func _draw_help(help: String, unit: float) -> void:

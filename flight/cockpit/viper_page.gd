@@ -1,5 +1,6 @@
 extends Control
-## One F-16 multifunction display: a chart or camera layer, and the page drawn over it.
+## One multifunction display: a chart or camera layer, and the page drawn over it.
+## The pages are those of the F-16; warthog_page.gd has the A-10's.
 const Look := preload("res://flight/cockpit/viper_pages/look.gd")
 const Radar := preload("res://flight/cockpit/viper_pages/radar.gd")
 const Map := preload("res://flight/cockpit/viper_pages/map.gd")
@@ -15,7 +16,11 @@ enum { FCR, HSD, SMS, ENG, PFD, TGP }
 
 var see: Picture
 var pod: Pod
-var page := FCR
+var page: int = FCR
+var titles := TITLES
+var map_page: int = HSD
+var pod_page: int = TGP
+var engine_page: int = ENG
 var awake := INF # Seconds since the power came on; negative without power.
 var _chart := ColorRect.new()
 var _video := TextureRect.new()
@@ -38,7 +43,7 @@ func _ready() -> void:
 
 
 func turn(steps: int) -> void:
-	page = posmod(page + steps, TITLES.size())
+	page = posmod(page + steps, titles.size())
 
 
 func shown() -> bool:
@@ -46,8 +51,8 @@ func shown() -> bool:
 
 
 func refresh() -> void:
-	_chart.visible = shown() and page == HSD
-	_video.visible = shown() and page == TGP
+	_chart.visible = shown() and page == map_page
+	_video.visible = shown() and page == pod_page
 	if _chart.visible:
 		Map.place(_chart, see)
 	if _video.visible:
@@ -68,6 +73,12 @@ func _draw_page() -> void:
 	if not shown():
 		_self_test(pen)
 		return
+	_body(pen)
+	_tabs(pen)
+	_alert(pen)
+
+
+func _body(pen: Look.Stroke) -> void:
 	match page:
 		FCR: Radar.draw(_ink, pen, see)
 		HSD: Map.draw(_ink, pen, see)
@@ -75,17 +86,19 @@ func _draw_page() -> void:
 		ENG: Engine_.draw(_ink, pen, see)
 		PFD: Flight.draw(_ink, pen, see)
 		TGP: Camera.draw(_ink, pen, see, pod)
-	# The five buttons below: the current page in the middle, its neighbours beside it.
+
+
+# The five buttons below: the current page in the middle, its neighbours beside it.
+func _tabs(pen: Look.Stroke) -> void:
 	_ink.draw_rect(Rect2(0, 466, Look.SIZE, 46), Look.BACK)
 	for i in range(-2, 3):
 		var at := Vector2(256 + i * Look.KEYS, 490)
-		var title: String = TITLES[posmod(page + i, TITLES.size())]
+		var title: String = titles[posmod(page + i, titles.size())]
 		if i == 0:
 			Look.tab(_ink, at, title, 22, Look.GREEN)
 		else:
 			pen.text(at + Vector2(0, 11), title, 19, .5)
 	pen.flush(_ink, Look.GREEN, 1, 2.8)
-	_alert(pen)
 
 
 # Whatever the page shows, a missile matters more.
@@ -106,8 +119,8 @@ func _self_test(pen: Look.Stroke) -> void:
 	if awake < .7:
 		_ink.draw_rect(Rect2(Vector2.ZERO, size), Color(.35, .8, .55)) # The backlight warms up.
 		return
-	var lines := ["MMC", "FCR", "INS", "SMS", "DATA LINK", "ENGINE"]
-	pen.text(Vector2(256, 66), "F-16C  BLOCK 50", 27, .5)
+	var lines := _equipment()
+	pen.text(Vector2(256, 66), lines.pop_front(), 27, .5)
 	pen.flush(_ink, Look.WHITE, 1, 3.2)
 	for i in lines.size():
 		var since := awake - .8 - i * .22
@@ -121,3 +134,8 @@ func _self_test(pen: Look.Stroke) -> void:
 	_ink.draw_rect(Rect2(rail.position, Vector2(rail.size.x * clampf((awake - .7) / (TEST - .7), 0, 1), rail.size.y)), Look.GREEN)
 	pen.box(rail)
 	pen.flush(_ink, Look.GREEN, 1, 2.6)
+
+
+# The jet and the computers that report at power up.
+func _equipment() -> Array:
+	return ["F-16C  BLOCK 50", "MMC", "FCR", "INS", "SMS", "DATA LINK", "ENGINE"]

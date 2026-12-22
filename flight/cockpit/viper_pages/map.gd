@@ -1,5 +1,5 @@
 extends "res://flight/cockpit/viper_pages/look.gd"
-## HSD: heading-up moving map with the route, the airfields and everything in the air.
+## HSD, or TAD in the A-10: heading-up moving map with the route, the airfields and everything in the air.
 const OWN := Vector2(256, 318)
 const RING := 236.0 # Pixels to the selected range.
 const THREAT := 2600.0 # Reach of the enemy heat seekers.
@@ -18,7 +18,7 @@ static func place(chart: Control, see: Picture) -> void:
 	chart.rotation = -see.heading
 
 
-static func draw(on: Control, pen: Stroke, see: Picture) -> void:
+static func draw(on: Control, pen: Stroke, see: Picture, traffic := true) -> void:
 	on.draw_rect(Rect2(0, 0, SIZE, SIZE), Color(0, .03, .04, .25)) # Mute the chart under the symbols.
 	for strip in see.nav.runways():
 		on.draw_line(project(strip[0], see), project(strip[1], see), WHITE, 4, true)
@@ -43,7 +43,7 @@ static func draw(on: Control, pen: Stroke, see: Picture) -> void:
 		pen.arc(at, 9, 0, TAU, 14)
 		last = at
 	pen.flush(on, PINK, 1, 3.6)
-	for contact in see.contacts:
+	for contact in see.contacts if traffic else []:
 		_contact(on, pen, see, contact)
 	aircraft(on, OWN, 0, 20, WHITE)
 	pen.line(OWN + Vector2(0, -26), OWN + Vector2(0, -RING))

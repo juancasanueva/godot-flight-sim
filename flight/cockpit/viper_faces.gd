@@ -240,8 +240,8 @@ static func threat(contact: Picture.Contact) -> Vector2:
 	return Vector2.UP.rotated(contact.bearing) * clampf(.2 + .75 * contact.distance / SCOPE, .2, .95)
 
 
-func _threats() -> void:
-	draw_set_transform(THREATS.get_center())
+func _threats(face := THREATS) -> void:
+	draw_set_transform(face.get_center(), 0, face.size / 384)
 	const R := 182.0
 	draw_circle(Vector2.ZERO, R, Color("06140d"))
 	var line := Color("3c9a5c")

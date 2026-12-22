@@ -3,7 +3,8 @@ render_mode cull_front, unshaded, fog_disabled, depth_draw_never, blend_add;
 #include "res://flight/cockpit/steady.gdshaderinc"
 
 uniform sampler2D instruments : source_color, filter_linear, repeat_disable;
-uniform bool falcon = false;
+uniform bool falcon = false; // A modelled cockpit, first made for the F-16.
+uniform vec2 monitor = vec2(0.235, -0.396); // Middle of its right display.
 uniform vec3 sun;
 uniform vec3 eye;
 uniform sampler2D outside : hint_screen_texture, filter_linear, repeat_disable;
@@ -178,9 +179,9 @@ void fragment() {
 	vec2 hit = bubble.xy + bounce.xy * travel_to_dash;
 	vec2 uv = vec2(0.5+hit.x/0.86, (-hit.y-0.14)/0.28);
 	if (falcon) {
-		// Only the two live MFDs share the fleet atlas in the F-16C.
+		// Only the two live MFDs share the fleet atlas in a modelled cockpit.
 		float side = sign(hit.x);
-		vec2 screen = (hit - vec2(side * 0.235, -0.396)) / vec2(0.143,-0.143);
+		vec2 screen = (hit - vec2(side * monitor.x, monitor.y)) / vec2(0.143,-0.143);
 		uv = (vec2(512.0 + 430.0 * side, 196.0) + screen * vec2(134.0,108.0)) / vec2(1024.0,268.0);
 		uv *= step(max(abs(screen.x), abs(screen.y)), 0.5);
 	}

@@ -4,6 +4,8 @@ extends Node3D
 const CABIN := 1 << 18
 const REFRESH := 1.0 / 15.0
 
+const PLACE := Vector3(.343, .218, -.552) # Of the right mirror.
+
 var rear := SubViewport.new()
 var lens := Camera3D.new()
 var goggles := ColorRect.new()
@@ -44,7 +46,9 @@ func _ready() -> void:
 	goggles.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	suspend()
 
-func fit(interior: Node3D, mirrors: bool = true) -> void:
+func fit(interior: Node3D, mirrors := true, place := PLACE) -> void:
+	$Left.position = place * Vector3(-1, 1, 1)
+	$Right.position = place
 	mirrors_enabled = mirrors
 	$Left.visible = mirrors
 	$Right.visible = mirrors
@@ -83,7 +87,7 @@ func suspend() -> void:
 func _mount(side: int) -> void:
 	var housing := Node3D.new()
 	housing.name = "Left" if side < 0 else "Right"
-	housing.position = Vector3(.343 * side, .218, -.552)
+	housing.position = PLACE * Vector3(side, 1, 1)
 	housing.rotation = Vector3(.14, -.24 * side, -.095 * side)
 	add_child(housing)
 	# A pinned stem joins the back of each mirror to the sloping canopy bow.

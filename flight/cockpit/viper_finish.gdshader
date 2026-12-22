@@ -5,6 +5,9 @@ uniform vec4 tint : source_color;
 uniform float roughness;
 uniform float metallic;
 uniform vec3 sun_local;
+uniform vec3 brow = vec3(0.145, 0.30, 1.16); // Its drop, where it bends down and how steeply.
+uniform vec3 ambient = vec3(0.12, 0.17, 0.23); // Skylight that reaches the panel.
+uniform float keypad = 1.0; // Strength of the shadow under a projecting keypad.
 varying vec3 point;
 
 void vertex() {
@@ -14,10 +17,10 @@ void vertex() {
 
 void fragment() {
 	// Occlusion just under the eyebrow and at the foot of the projecting keypad.
-	float rim = 0.145 + max(0.0, abs(point.x) - 0.30) * 1.16;
+	float rim = brow.x + max(0.0, abs(point.x) - brow.y) * brow.z;
 	float depth = smoothstep(0.697, 0.755, -point.z);
 	float lip = 1.0 - smoothstep(0.0, 0.115, -point.y - rim);
-	float pad = (1.0 - smoothstep(0.128, 0.167, abs(point.x))) *
+	float pad = keypad * (1.0 - smoothstep(0.128, 0.167, abs(point.x))) *
 			(1.0 - smoothstep(0.35, 0.411, -point.y));
 	// No canopy bow on either F-16. The hood shades the panel most
 	// when the sun is overhead rather than behind the pilot.
@@ -29,5 +32,5 @@ void fragment() {
 	ROUGHNESS = clamp(roughness + 0.17 - 0.27 * polished, 0.25, 0.95);
 	METALLIC = metallic;
 	SPECULAR = 0.15 + 0.2 * polished;
-	EMISSION = enamel * vec3(0.12, 0.17, 0.23) * shade;
+	EMISSION = enamel * ambient * shade;
 }
