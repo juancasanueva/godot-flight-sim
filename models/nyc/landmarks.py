@@ -191,88 +191,6 @@ def liberty():
     mesh("LibertyLights")
 
 
-def skyline():
-    box(dark, 0, 0, 27, 63, 63, 60)
-    # Alternating triangular facets taper from a square to a diamond.
-    for i in range(4):
-        a = i*pi/2
-        u, v = X*cos(a)+Y*sin(a), Y*cos(a)-X*sin(a)
-        a, b = 32*u-32*v+Z*57, 32*u+32*v+Z*57
-        c, d = 32*u+Z*417, 32*v+Z*417
-        for color, tri in [(glass, [a, b, c]), (dark, [b, c, d])]:
-            loft(color, [tri, [p-Z*.5 for p in tri]])
-        for p in (a, b):
-            tube(alloy, p, c, .62)
-        for level in range(59, 417, 5):
-            k = (level-57)/360
-            tube(alloy, a.lerp(c, k), b.lerp(c, k), .19, n=4)
-            tube(glass, b.lerp(c, k), b.lerp(d, k), .21, n=4)
-    loft(alloy, [ring(0, 0, z, 32, 32, 4) for z in (416, 418)])
-    for z in (425, 431, 437):
-        tube(alloy, (0, 0, z), (0, 0, z+1), 18, n=24)
-    tube(alloy, (0, 0, 418), (0, 0, 541), 3, 1, 12)
-    tube(red, (0, 0, 540), (0, 0, 542), 1.2)
-    mesh("OneWorld", site=[-74.01338, 40.71274, -12., 542., 32.])
-    for level in range(59, 417, 5):
-        w = 32*(417-level)/360
-        for s in sides:
-            for i in range(-int(w)+2, int(w)-1, 4):
-                if (level+7*i+s*11) % 17 < 6:
-                    box(window, s*32, i, level+2, .25, 2.7, 2.1)
-                if (level-3*i+s*5) % 17 < 5:
-                    box(white, i, s*32, level+2, 2.7, .25, 2.1)
-    tube(white, (0, 0, 419), (0, 0, 540), 2.5, 1.2)
-    mesh("OneWorldLights")
-    for name, lon, lat, floors in [
-        ("EmpireState", -73.98566, 40.74844, [(30, 119, 56), (70, 87, 47), (102, 69, 42),
-                                              (258, 46, 38), (299, 37, 32), (320, 27, 25)]),
-        ("Chrysler", -73.97537, 40.75162, [(57, 57, 54), (130, 45, 37), (222, 35, 33)])]:
-        low = -5
-        for top, w, d in floors:
-            mid = (low+top)/2
-            box(dark, 0, 0, mid, w, d, top-low)
-            for s in sides:
-                for i in range(1, w, 4):
-                    box(trim, i-w/2, s*d/2, mid, 2.45, 1.4, top-low)
-                for i in range(1, d, 4):
-                    box(trim, s*w/2, i-d/2, mid, 1.4, 2.45, top-low)
-            for h in range(low+4, top, 4):
-                box(stone, 0, 0, h, w+.62, d+.62, 1.25)
-            box(trim, 0, 0, top, w+1.5, d+1.5, 2)
-            low = top
-        if name == "EmpireState":
-            tube(trim, (0, 0, 320), (0, 0, 370), 12, 6.5, 12)
-            for h in (344, 369, 374, 379):
-                tube(alloy, (0, 0, h), (0, 0, h+2), 9, n=16)
-            tube(alloy, (0, 0, 370), (0, 0, 443), 3, .7, 12)
-            height = 443
-        else:
-            for i in range(7):
-                h, r = 220+i*9, 23-2.6*i
-                tube(alloy, (0, 0, h), (0, 0, h+14), r, r*.65, 16)
-                for j in range(16):
-                    a = j*tau/16
-                    v = X*cos(a)+Y*sin(a)
-                    tube(dark, v*r+Z*(h+1), v*r*.8+Z*(h+8), 1.6, .05, 3)
-            tube(alloy, (0, 0, 281), (0, 0, 319), 2, .3)
-            height = 319
-        tube(red, (0, 0, height-1), (0, 0, height+1), 1)
-        mesh(name, site=[lon, lat, -29., float(height), 20.])
-        low = 0
-        for top, w, d in floors:
-            for h in range(low+2, top, 4):
-                for s in sides:
-                    for i in range(3, w, 4):
-                        if (h*3+i*5+s*2) % 19 < 6:
-                            box(window, i-w/2, s*d/2, h, 1.3, .3, 2.2)
-                    for i in range(3, d, 4):
-                        if (h*7-i*4+s*5) % 17 < 5:
-                            box(window, s*w/2, i-d/2, h, .3, 1.3, 2.2)
-            low = top
-        tube(white, (0, 0, height-34), (0, 0, height-2), 1.8, .86)
-        mesh(name+"Lights")
-
-
 road = paint("Asphalt", "4d535b")
 stripe = paint("Marking", "e9e5d7")
 median = paint("Divider", "e1b343")
@@ -291,6 +209,9 @@ def bridge(name, west, east, width, deck, height, center, span, steel):
     towers = [middle-span/2, middle+span/2]
     brooklyn = name == "Brooklyn"
     cantilever = name == "Queensboro"
+    # A steel arch springs from the shores, above the deck or under it.
+    arch = name in ("Bayonne", "HenryHudson")
+    stayed = name == "Goethals"
     if cantilever:
         towers = [middle-505, middle-145, middle+145, middle+455]
     half = width/2
@@ -324,8 +245,44 @@ def bridge(name, west, east, width, deck, height, center, span, steel):
                 box(pier, x, 0, z-1.4, 6, width, 3)
                 for s in sides:
                     tube(pier, (x, s*half*.6, -3), (x, s*half*.6, z), 2.3, n=8)
+    foot_z = min(west[2], east[2], 6)
+    def crown(x):
+        t = 2*(x-towers[0])/span-1
+        return foot_z+(height-foot_z)*(1-t*t)
+    if arch:
+        n = 2*round(span/28)
+        for s in sides:
+            y = s*(half+1.4)
+            for i in range(n):
+                a, b = (towers[0]+span*k/n for k in (i, i+1))
+                rib = 7+5*abs(2*i/n-1)
+                p, q = Vector((a, y, crown(a))), Vector((b, y, crown(b)))
+                for lift in (0, -rib):
+                    tube(steel, p+Z*lift, q+Z*lift, 1.1, n=6)
+                tube(steel, p-Z*(rib if i % 2 else 0), q-Z*(0 if i % 2 else rib), .55, n=4)
+                tube(steel, p, p-Z*rib, .55, n=4)
+                near = p.z-(rib if p.z > deck else 0)
+                if i and abs(near-deck) > 3:
+                    tube(steel, (a, y, deck-2), (a, y, near), .5, n=4)
+                if s > 0 and i % 2 == 0 and (p.z > deck+12 or p.z < deck-10):
+                    tube(steel, p, p-Y*2*y, .7, n=4)
     for x in towers:
         box(pier, x, 0, 1, 21, width+13, 9)
+        if arch:
+            box(stone, x, 0, foot_z+4, 16, width+9, 14)
+            for s in sides:
+                beam(pier, (x, s*half*.7, 0), (x, s*half*.7, deck-4), 5, 5)
+            continue
+        if stayed:
+            # Paired masts lean apart and carry a fan of stays on both sides.
+            for s in (-1, 0, 1):
+                tube(pier, (x, s*(half+1.6), 0), (x, s*(half+3.4 if s else 0), height), 3, 1.7, 8)
+                tube(red, (x, s*(half+3.4 if s else 0), height), (x, s*(half+3.4 if s else 0), height+1), .8)
+                for sign in sides:
+                    for i in range(1, 11):
+                        tube(cable, (x, s*(half+3.2 if s else 0), height-1-i*1.6), (x+sign*i*span*.049, s*(half-.6), deck+.4), .22, n=4)
+            box(steel, x, 0, deck-6, 5, width+6, 3)
+            continue
         box(stone if brooklyn else steel, x, 0, deck-9, 14, width+7, 7)
         for s in sides:
             y = s*(half+1.9)
@@ -377,7 +334,7 @@ def bridge(name, west, east, width, deck, height, center, span, steel):
                     x = a+(b-a)*i/n
                     tube(steel, (x, y, deck), (x, y, h+(k-h)*i/n), .82)
                     tube(steel, (x, y, deck), (x+(b-a)/n, y, h+(k-h)*(i+1)/n), .9)
-    else:
+    elif not arch and not stayed:
         for s in sides:
             y = s*(half-.8)
             for (a, h), (b, k) in zip(sections, sections[1:]):
@@ -407,13 +364,19 @@ def bridge(name, west, east, width, deck, height, center, span, steel):
                 y = s*(half-.5)
                 tube(steel, (x, y, z+1), (x, y, z+6), .15)
                 lights.append((x, y, z+6))
+    extras = {"arch": [towers[0], towers[1], float(foot_z), float(height)]} if arch else {}
     mesh(name, geo=[*west[:2], *east[:2]], profile=profile, towers=towers, width=width,
-         height=height, depth=depth)
+         height=deck if arch else height, depth=depth, **extras)
     for pos in lights:
         box(lamp, *pos, 2.2, 2.2, 1.3)
     for pos in bulbs:
         box(white, *pos, 1.9, 1.9, 1.9)
-    for x in towers:
+    if arch:
+        for i in range(1, 32):
+            x = towers[0]+span*i/32
+            for s in sides:
+                box(white, x, s*(half+1.6), crown(x)+1.4, 1.2, 1.2, 1)
+    for x in [] if arch else towers:
         for s in sides:
             tube(white, (x, s*(half+6.6), deck+3), (x, s*(half+5.2), height), .85)
     mesh(name+"Lights")
@@ -452,13 +415,18 @@ def flyovers():
 
 
 liberty()
-skyline()
 bridge("Brooklyn", (-74.00417, 40.71191, 11.), (-73.98964, 40.70040, 21.), 27, 44, 84, .505, 486, iron)
 bridge("Manhattan", (-73.99464, 40.71448, 13.), (-73.98538, 40.69782, 17.), 37, 51, 102, .438, 448, blue)
 bridge("Williamsburg", (-73.98580, 40.71773, 9.), (-73.96110, 40.71025, 16.), 39, 46, 102, .48, 488, iron)
 bridge("Queensboro", (-73.96262, 40.76036, 18.7), (-73.94081, 40.75088, 7.), 32, 54, 95, .38, 0, stone)
 bridge("Washington", (-73.96065, 40.85323, 69.), (-73.94139, 40.84944, 55.), 47, 78, 184, .423, 1067, silver)
 bridge("Verrazzano", (-74.05929, 40.60191, 39.), (-74.03180, 40.61076, 11.), 34, 81, 211, .51, 1298, silver)
+bridge("Triborough", (-73.93000, 40.78400, 10.), (-73.92290, 40.77470, 15.), 32, 44, 96, .46, 421, silver)
+bridge("Whitestone", (-73.83602, 40.81185, 10.), (-73.82509, 40.79480, 17.), 30, 46, 115, .62, 701, blue)
+bridge("ThrogsNeck", (-73.79545, 40.81407, 8.), (-73.79300, 40.79123, 8.), 32, 45, 110, .55, 549, silver)
+bridge("Bayonne", (-74.14526, 40.63424, 21.), (-74.13880, 40.64930, 11.), 26, 65, 99, .516, 510, blue)
+bridge("Goethals", (-74.20530, 40.64000, 9.), (-74.18706, 40.63037, 8.), 44, 43, 83, .48, 274, silver)
+bridge("HenryHudson", (-73.92516, 40.87581, 55.), (-73.91903, 40.87977, 55.), 26, 48, 39, .5, 256, blue)
 flyovers()
 box(stripe, 0, 0, .68, 4.6, 1.96, 1.2)
 box(dark, -.18, 0, 1.49, 2.8, 1.77, .63)
