@@ -3,6 +3,7 @@ extends "res://flight/gunnery/range.gd".Target
 ## its path, so shots and replays sample the same flight afterwards.
 const Pilots := preload("res://flight/dogfight/pilots.gd")
 const Arena := preload("res://flight/dogfight/arena.gd")
+const Rounds := preload("res://flight/gunnery/rounds.gd")
 
 ## HOLD waits out of reach until called in; the rest is the fight.
 enum { HOLD, HUNT, BREAK, EVADE, EXTEND }
@@ -12,6 +13,7 @@ const CEILING := 5500.0
 const EDGE := 1600.0
 const MUZZLE := 870.0
 const SEPARATION := 130.0
+const PLAYER := AABB(Vector3(-5, -1.4, -7.5), Vector3(10, 3, 15))
 
 var level: Pilots.Level
 var mode := HOLD
@@ -25,17 +27,24 @@ var rng := RandomNumberGenerator.new()
 var impact := INF # When the wreck reaches the ground.
 var times := PackedFloat64Array()
 var track: Array[Transform3D] = []
+var rounds := Rounds.new()
+var missiles := 0
+var locking := 0.0 # Seconds the player has been in this seeker.
 
 var _wait := 0.0
 var _side := 1.0
 var _climb := 0.0
 var _warned := 0.0
 var _low := false
+var _burst := 0.0
+var _rest := 0.0
 
 
 func enlist(skill: Pilots.Level, start: Transform3D, seed: int) -> void:
 	level = skill
 	armor = skill.armor
+	missiles = skill.missiles
+	rounds.reset(skill.airframe)
 	kind = 2 # An airborne target: the range's DRONE.
 	frame = start
 	station = start.origin
@@ -128,6 +137,52 @@ func aim(arena: Arena) -> Vector3:
 	return (arena.position + closing * time + Vector3.UP * 4.9 * time * time - frame.origin).normalized()
 
 
+# Pilots fire short bursts once the lead is right; the error is theirs, not the gun's.
+# Returns how many rounds struck the player, whose jet moved from before to after.
+func shoot(arena: Arena, dt: float, before: Transform3D, after: Transform3D, trace: Callable) -> int:
+	var solution := aim(arena)
+	var distance := frame.origin.distance_to(arena.position)
+	_rest -= dt
+	var firing := mode == HUNT and destroyed == INF and arena.alive and _rest <= 0 \
+		and distance < level.gun_range and nose().angle_to(solution) < .04
+	if firing:
+		_burst += dt
+		if _burst >= level.burst:
+			_burst = 0
+			_rest = rng.randf_range(.7, 1.5)
+	elif _burst > 0:
+		_burst = 0
+		_rest = .4
+	var phase := arena.now * 1.7 + wing
+	var error := (frame.basis.x * sin(phase) + frame.basis.y * cos(phase * 1.31)) * level.aim
+	var barrel := frame
+	if firing:
+		barrel.basis = Basis.looking_at(solution + error, frame.basis.y)
+	var struck := [0]
+	var start := rounds.elapsed
+	rounds.step(dt, barrel, velocity, firing, func(a: Vector3, b: Vector3, from: float, to: float) -> Dictionary:
+		var p := before.interpolate_with(after, (from - start) / dt).affine_inverse() * a
+		var q := before.interpolate_with(after, (to - start) / dt).affine_inverse() * b
+		var contact = PLAYER.intersects_segment(p, q)
+		if contact == null:
+			return trace.call(a, b)
+		struck[0] += 1
+		var fraction: float = p.distance_to(contact) / maxf(p.distance_to(q), .001)
+		return {"fraction": fraction, "position": a.lerp(b, fraction), "normal": Vector3.UP, "surface": "metal"},
+		func(_id, _time): return false)
+	return struck[0]
+
+
+# Seconds of steady tracking before a launch. True when the missile should go.
+func track_player(arena: Arena, dt: float) -> bool:
+	var offset := arena.position - frame.origin
+	var distance := offset.length()
+	var seen := mode == HUNT and destroyed == INF and arena.alive and missiles > 0 \
+		and distance > 700 and distance < 6500 and nose().angle_to(offset) < .42
+	locking = maxf(0, locking + (dt if seen else -2 * dt))
+	return seen and locking >= level.lock
+
+
 func _pace(arena: Arena) -> float:
 	var distance := frame.origin.distance_to(arena.position)
 	match mode:
@@ -185,7 +240,8 @@ func _steer(wish: Vector3, dt: float) -> void:
 	var roll := up.signed_angle_to(lift.normalized(), forward) if lift.length_squared() > .01 else 0.0
 	var step := clampf(roll, -level.roll * dt, level.roll * dt)
 	up = up.rotated(forward, step)
-	var limit := level.turn * minf(.52, 84.0 / maxf(speed, 1))
+	# A shot-up jet turns worse.
+	var limit := level.turn * (1 - .35 * hurt()) * minf(.52, 84.0 / maxf(speed, 1))
 	if _low:
 		limit = minf(.52, 84.0 / maxf(speed, 1))
 	var rate := minf(needed, limit) * maxf(0, cos(roll - step))

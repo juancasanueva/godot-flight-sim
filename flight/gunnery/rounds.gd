@@ -122,7 +122,11 @@ func step(dt: float, pose: Transform3D, speed: Vector3, trigger: bool, trace: Ca
 		if hit.has("target_id") and strike.call(hit.target_id, hit.time):
 			hit.surface = "explosion"
 		shot.hit = hit
-		var slot := hits.size()
-		while slot > 0 and hits[slot-1].time > hit.time:
-			slot -= 1
-		hits.insert(slot, hit)
+		journal(hit)
+
+# Hits stay in time order, whoever scored them.
+func journal(hit: Dictionary) -> void:
+	var slot := hits.size()
+	while slot > 0 and hits[slot-1].time > hit.time:
+		slot -= 1
+	hits.insert(slot, hit)

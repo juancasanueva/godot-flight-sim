@@ -119,6 +119,11 @@ func begin(index: int) -> void:
 		course.begin(game, id)
 
 
+## A mission can end the jet without touching the ground.
+func exploded() -> bool:
+	return id == Board.DUEL and duel.exploded()
+
+
 func _grade(seconds: float, count: int) -> int:
 	if id == Board.DUEL:
 		return duel.skill + 1 # Better pilots are worth more than a quick win.
@@ -209,6 +214,8 @@ func present() -> void:
 	var now: float = game.cannon.rounds.elapsed
 	if id in [Course.ESCORT, Course.RAVINE]:
 		course.present(reel.gun_time if reel.replay else now)
+	elif id == Board.DUEL:
+		duel.present(game, reel.gun_time if reel.replay else now)
 	if reel.photo or reel.replay:
 		board.hide()
 	elif game.state == game.CRASH and game.impact.age >= 1.3:

@@ -17,6 +17,36 @@ func kill(target) -> void:
 		game.cannon.training.strike(id, game.cannon.rounds.elapsed)
 
 
+# A pilot who only flies straight is shot down, and the replay shows how.
+func _fired_upon(duel) -> void:
+	game.start(game.route, game.FLYING, ops.id)
+	var worst := 1.0
+	for i in 100 * 60:
+		game._physics_process(DT)
+		worst = minf(worst, duel.hull.power())
+		if game.state != game.FLYING:
+			break
+	check(game.state == game.CRASH and duel.hull.health == 0, "Aces shoot down an idle jet: %s left" % duel.hull.health)
+	check(game.cannon.rounds.elapsed > 12, "Not at once: %s s" % game.cannon.rounds.elapsed)
+	check(game.plane.position.y > 50 or duel.hull.lost < INF, "By damage")
+	check(worst < 1, "Damage takes thrust away")
+	check(duel.threats.shots.size() > 0, "With missiles")
+	game.cinema.seek(0)
+	key(KEY_L)
+	var end: float = game.cannon.rounds.elapsed
+	for back in [.5, 6, 12]:
+		game.cinema.seek(game.cinema.duration() - back)
+		game._process(0)
+		var state: Vector2 = duel._state(end - back)
+		check(duel._wake.multimesh.visible_instance_count > 0 or state == Vector2.ZERO, "Smoke at -%s s" % back)
+	key(KEY_L)
+	game.impact.age = 2
+	game._process(0)
+	check(ops.finished and ops.board._medal == 0 and ops.board._reason == "Aircraft lost", "Lost: %s" % ops.board._reason)
+	ops.launch(ops.board.DUEL)
+	check(duel.hull.health == 100 and duel.threats.shots.is_empty(), "Retry in a new jet")
+
+
 func test() -> void:
 	screen.size = Vector2i(1280, 720)
 	root.add_child(screen)
@@ -85,6 +115,7 @@ func test() -> void:
 	ops.bests.fill(0)
 	ops.load_medals()
 	check(ops.bests[board.DUEL] == 3 and ops.bests.size() == board.TITLES.size(), "The medal survives a reload")
+	_fired_upon(duel)
 	key(KEY_ESCAPE)
 	game.start(game.RANGE, game.FLYING)
 	check(field.total() == 22 and not field.targets.any(func(t): return t is Bandit), "The range is back")

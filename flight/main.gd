@@ -618,6 +618,8 @@ func _physics_process(dt: float) -> void:
 		throttle = pad.power()
 	if settings.mouse_controls and not panel.switches.active:
 		stick = mouse_aim.steer(self, stick, throttle)
+	if missions.id == missions.Board.DUEL:
+		stick = missions.duel.handle(plane, stick)
 	effects.trim.pedals = move_toward(effects.trim.pedals, stick.z, dt * 5.0)
 	var previous := plane.position
 	var wind := Wind.new(weather, previous)
@@ -640,7 +642,7 @@ func _physics_process(dt: float) -> void:
 	cinema.record(plane,self)
 	contrails.elapsed += dt
 	var p := plane.position
-	if deck.hard_contact or runway.hard_contact or clearance < 2.0 or _contact(p):
+	if deck.hard_contact or runway.hard_contact or clearance < 2.0 or _contact(p) or missions.exploded():
 		state = CRASH
 		# Anchor at the surface even if the last physics step passed through it.
 		# Keep elevated obstacles (including bridges over water) at contact height.

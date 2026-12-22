@@ -28,7 +28,7 @@ class Level:
 
 
 static var LEVELS: Array[Level] = [
-	Level.new({title = "Rookies", airframe = "Fulcrum", turn = .62, roll = 1.5, reaction = 1.3, aim = .021, burst = .5,
+	Level.new({title = "Rookies", airframe = "Fulcrum", turn = .62, roll = 1.5, reaction = 1.3, aim = .015, burst = .5,
 		gun_range = 650.0, lock = 4.5, pause = 15.0, missiles = 2, decoys = 2, spoof = .22, seeker = .8, armor = 6}),
 	Level.new({title = "Veterans", airframe = "Flanker", turn = .8, roll = 2.0, reaction = .7, aim = .011, burst = .8,
 		gun_range = 850.0, lock = 3.2, pause = 10.0, missiles = 3, decoys = 4, spoof = .42, seeker = 1.0, armor = 8}),

@@ -1,0 +1,148 @@
+extends "res://flight/gunnery/missiles.gd"
+## Missiles fired at the player. These fly: a motor, a turn limit and a seeker, so
+## they can be outrun, out-turned or decoyed. Each keeps its path for the replay.
+const Arena := preload("res://flight/dogfight/arena.gd")
+const PACK := "res://models/local/russian_weapon_pack.glb"
+const HEAT_RANGE := Vector2(700, 2600)
+const RADAR_RANGE := Vector2(2600, 6500)
+const TOP_SPEED := 750.0
+const MOTOR := 3.5
+const LIFETIME := 14.0
+const TURN := 330.0 # Acceleration limit at top speed; it falls with dynamic pressure.
+const FUSE := 12.0
+const DAMAGE := Vector2(62, 30) # Direct hit to the edge of the blast.
+
+static var _bodies := {}
+
+
+class Threat extends Shot:
+	var heat: bool
+	var agility := 1.0
+	var place: Vector3
+	var velocity: Vector3
+	var goal: Vector3
+	var goal_velocity: Vector3
+	var blind := false # Lost the target for good.
+	var times := PackedFloat64Array()
+	var path := PackedVector3Array()
+
+	func destination(_t: float) -> Vector3:
+		return path[-1]
+
+	func point(t: float) -> Vector3:
+		var i := clampi(times.bsearch(t), 1, times.size() - 1)
+		if times.size() < 2:
+			return place
+		return path[i - 1].lerp(path[i], clampf(inverse_lerp(times[i - 1], times[i], t), 0, 1))
+
+	func note(t: float) -> void:
+		times.append(t)
+		path.append(place)
+
+
+func fire(bandit: Object, heat: bool, arena: Arena) -> void:
+	var shot := Threat.new()
+	shot.heat = heat
+	shot.agility = bandit.level.seeker
+	shot.start = arena.now
+	shot.end = INF
+	var side := -1 if shots.size() % 2 else 1
+	shot.place = bandit.frame * Vector3(4 * side, -1.4, 0)
+	shot.velocity = bandit.velocity + bandit.nose() * 25
+	shot.goal = arena.position
+	shot.goal_velocity = arena.velocity
+	shot.note(arena.now)
+	var body := _body(heat)
+	if body:
+		shot.model.add_child(body)
+	shot.model.hide()
+	add_child(shot.model)
+	shots.append(shot)
+	if is_inside_tree():
+		if not sound.stream:
+			sound.stream = _whoosh()
+		sound.volume_db = -4 - linear_to_db(maxf(1, shot.place.distance_to(arena.position) / 250))
+		sound.play()
+
+
+func _body(heat: bool) -> MeshInstance3D:
+	if _bodies.is_empty() and ResourceLoader.exists(PACK):
+		var source := (load(PACK) as PackedScene).instantiate()
+		for part: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
+			_bodies[String(part.get_parent().name)] = part.mesh
+		source.free()
+	var mesh: Mesh = _bodies.get("ru_r-73" if heat else "ru_r-77")
+	if not mesh:
+		return null
+	var body := MeshInstance3D.new()
+	body.mesh = mesh
+	body.rotation.y = PI / 2
+	body.scale = Vector3.ONE * .1
+	return body
+
+
+func incoming() -> Array:
+	return shots.filter(func(shot: Threat) -> bool: return not shot.resolved)
+
+
+## Fly every live missile through one tick; a detonation calls hurt(damage, time).
+func step(dt: float, arena: Arena, hurt: Callable) -> void:
+	for shot: Threat in shots:
+		if shot.resolved:
+			continue
+		var before := arena.position - arena.velocity * dt - shot.place
+		_guide(shot, dt, arena)
+		shot.place += shot.velocity * dt
+		var now := arena.now + dt
+		var after := arena.position - shot.place
+		# Closest approach within the tick, not at its ends.
+		var sweep := after - before
+		var u := clampf(-before.dot(sweep) / maxf(sweep.length_squared(), .0001), 0, 1)
+		var gap := (before + sweep * u).length()
+		if gap < FUSE and u < 1:
+			now = arena.now + dt * u
+			shot.place -= shot.velocity * dt * (1 - u)
+			_end(shot, now, true)
+			hurt.call(lerpf(DAMAGE.x, DAMAGE.y, gap / FUSE), now)
+		elif shot.place.y < arena.height_at(shot.place):
+			_end(shot, now, true)
+		elif now - shot.start > LIFETIME or (now - shot.start > MOTOR and shot.velocity.length() < 260):
+			_end(shot, now, false)
+		else:
+			shot.note(now)
+	while not shots.is_empty() and shots[0].resolved and arena.now - shots[0].end > Rounds.RETAIN:
+		shots.pop_front().model.queue_free()
+
+
+func _end(shot: Threat, now: float, burst: bool) -> void:
+	shot.note(now)
+	shot.end = now
+	shot.resolved = true
+	if burst:
+		shot.burst = now
+
+
+func _guide(shot: Threat, dt: float, arena: Arena) -> void:
+	var speed := shot.velocity.length()
+	var forward := shot.velocity / speed
+	if not shot.blind:
+		shot.goal = arena.position
+		shot.goal_velocity = arena.velocity
+	else:
+		shot.goal += shot.goal_velocity * dt
+	var line := shot.goal - shot.place
+	var pull := Vector3.ZERO
+	if line.dot(forward) < 0:
+		shot.blind = true # Flew past: the seeker never sees behind itself.
+	elif not shot.blind:
+		# Proportional navigation: turn with the line of sight.
+		var spin := line.cross(shot.goal_velocity - shot.velocity) / line.length_squared()
+		pull = spin.cross(forward) * speed * 4 + Vector3.UP * 9.81
+		pull -= forward * pull.dot(forward)
+		pull = pull.limit_length(TURN * shot.agility * minf(1, pow(speed / TOP_SPEED, 2)))
+	if arena.now - shot.start < MOTOR:
+		speed = minf(TOP_SPEED, speed + 260 * dt)
+	else:
+		speed -= (62 * pow(speed / TOP_SPEED, 2) + pull.length() * .3) * dt
+	shot.velocity = (shot.velocity + pull * dt).normalized() * speed
+

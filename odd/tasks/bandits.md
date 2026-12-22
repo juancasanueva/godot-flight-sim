@@ -20,7 +20,7 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 ## Tasks
 
 - [x] T1. (S1, S2, S5, S7, S8, S10, S11) Bandit flight, tactics, skill levels, the mission and its board. Inline.
-- [ ] T2. (S1, S6, S10) Enemy cannon and guided missiles; damage, engine fire and loss of the player's jet. Inline.
+- [x] T2. (S1, S6, S10) Enemy cannon and guided missiles; damage, engine fire and loss of the player's jet. Inline.
 - [ ] T3. (S3, S4, S9, S10) Threat display, warning tones, flares and chaff for both sides. Inline.
 - [ ] T4. (S6, S9, S10) Ejection for both sides, with a Blender-built seat and parachute. Inline.
 - [ ] T5. (S1-S11) All cities, balance, frame cost, documentation and the full suite. Inline.
@@ -38,3 +38,4 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - L2. Findings: mission targets already run on the sortie clock with locks, shots, hits and replay (`flight/gunnery/range.gd`), but nothing shoots back and the player has no health. The player's missiles never miss, so a bandit needs a way to spoof them. The mission board opens in San Francisco only.
 
 - L3. (T1) `flight/dogfight/{pilots,arena,bandit,duel}.gd`: bandits fly inside the player's own turn and speed limits, record their path and replay it. The board has a sixth row with the pilot choice; regional cities now open the board on F3 with only the Dogfight (it opened the flight map before, which stays on M). RED first: `dogfight` failed with "No dogfight on the board". GREEN: dogfight, bandit_flight, missions, mission_board, total_war, invasion, mission_combat, controls, offline_replay_cuts, nyc_flight, cape_flight, paris_transitions.
+- L4. (T2) `hull.gd` (health, thrust and control loss, engine fire, seven seconds to the explosion), `threats.gd` (missiles with motor, turn limit and proportional navigation; extends the player's missile renderer), `wake.gd` (smoke and flames as a function of time), cannon per bandit through the existing `Rounds`, enemy hits in the player's journal marked `enemy`. Measured: an idle jet is lost in 37 s against Rookies, 24 s against Veterans, 23 s against Aces; the mission adds at most 0.5 ms to a physics tick.
