@@ -1,6 +1,6 @@
 # Blender MCP payload, following the shared NYC mesh primitives (see README).
-iron = paint("Tour Eiffel brown", "855e43", .22)
-rib = paint("Bronze edge", "ab815a", .24)
+iron = paint("Tour Eiffel brown", "75604c", .22)
+rib = paint("Bronze edge", "8c745a", .24)
 stone = paint("Lutetian limestone", "dbc9ad")
 trim = paint("Travertine", "faedda")
 relief = paint("Carved shadow", "ad9679")
@@ -11,6 +11,8 @@ rail = paint("Painted steel", "5a807f", .22)
 gilt = paint("Gilding", "ffbd45", .38)
 lamp = paint("Amber", "ffc472", light=4)
 red = paint("Beacon", "ff3222", light=6)
+planks = paint("Bridge planks", "8a7355")
+copper = paint("Bridge bronze", "5f8a78", .15)
 road = paint("Paving", "5a5756")
 
 
@@ -128,47 +130,6 @@ def triomphe():
     mesh("TriompheLights")
 
 
-def notre_dame():
-    box(stone, -4, 0, 2, 116, 40, 36)
-    box(stone, -5, 0, 25, 98, 18, 19)
-    box(stone, 0, 0, 16, 20, 49, 36)
-    tube(stone, (46, 0, -3), (46, 0, 19), 17, 17, 18)
-    tube(slate, (46, 0, 19), (46, 0, 34), 17, 8, 18)
-    for axis, length in [(X, 50), (Y, 25)]:
-        loft(slate, [[axis*i+axis.cross(Z)*j+Z*h for j, h in [(-10, 34), (0, 46), (10, 34)]]
-                     for i in (-length, length)])
-    for s in sides:
-        y = 13*s
-        box(stone, -55, y, 35, 18, 16, 66)
-        for h in (20, 34, 44, 68):
-            box(trim, -55, y, h, 19, 17, 1.4)
-        for i in (-4, 0, 4):
-            box(dark, -64, y+i, 56, .5, 2.5, 17)
-            box(dark, i-55, 21*s, 56, 2.5, .5, 17)
-        for t in sides:
-            for u in sides:
-                box(trim, -55+t*8.6, y+u*7.7, 46, 1.8, 1.7, 47)
-        for x in range(-42, 44, 6):
-            box(dark, x, s*9.1, 27, 3.1, .5, 9)
-            box(trim, x+3, s*20, 11, 1.4, 3, 28)
-            beam(stone, (x+3, s*20, 23), (x+3, s*9, 32), 1.35, 2.2)
-            tube(trim, (x+3, s*20, 24), (x+3, s*20, 30), .96, .07)
-        tube(dark, (0, 24*s, 24), (0, 25*s, 24), 6, 6, 20)
-    box(stone, -56, 0, 30, 16, 12, 29)
-    tube(dark, (-64, 0, 28), (-65, 0, 28), 5, 5, 24)
-    for i in range(12):
-        beam(trim, (-65, 0, 28), (-65, 5*cos(i*pi/6), 28+5*sin(i*pi/6)), .35, .35)
-    for y in (-13, 0, 13):
-        box(dark, -64, y, 6, 1, 6, 12)
-        tube(dark, (-64.1, y, 12), (-64.5, y, 12), 3, 3, 16)
-    tube(slate, (0, 0, 38), (0, 0, 63), 6, 3.8, 8)
-    tube(slate, (0, 0, 63), (0, 0, 96), 3.8, .25, 8)
-    for i in range(8):
-        x, y = 4*cos(i*pi/4), 4*sin(i*pi/4)
-        tube(slate, (x, y, 48), (x, y, 70), 1.2, .07)
-    mesh("NotreDame", site=2, yaw=-22)
-
-
 def obelisk():
     granite = paint("Aswan rose granite", "c2957c")
     plinth = paint("Grey granite", "87817c")
@@ -231,37 +192,7 @@ def louvre():
     mesh("Louvre", site=3, yaw=20)
 
 
-def skyline():
-    box(trim, 0, -3, 8, 32, 73, 36)
-    for s in sides:
-        for i in range(-3, 4):
-            box(stone, i*4, s*33-3, 24, 2.5, 1, 6)
-            box(stone, s*25.8, i*4, 14, 1, 1.4, 26)
-            box(dark, s*26, i*4+2, 19, .45, .96, 7)
-        for h in (9, 18, 27):
-            box(trim, 0, 0, h, 53.8, 34, 1)
-        for i in range(6):
-            box(trim, s*9, 34+i*1.6, -4-i*1.3, 18, 2.2, 9)
-    for h in (42, 48, 64):
-        box(trim, 0, -34, h, 14, 15, 1.3)
-    for x in (-5, 0, 5):
-        box(dark, x, -41, 54, 2.1, 1, 11)
-    box(trim, 0, 0, 9, 52, 33, 38)
-    box(stone, 0, -34, 30, 13, 14, 72)
-    for x, y, h, w in [(0, 0, 49, 14), (0, -34, 68, 7)]+[
-            (i*15, j*14, 31, 7) for i in sides for j in sides]:
-        tube(stone, (x, y, 20), (x, y, h), w, w, 16)
-        loft(trim, [ring(x, y, h+w*z, r*w, r*w)
-                    for z, r in [(0, 1), (.6, .93), (1.2, .66), (1.7, .22), (1.84, .08)]])
-        for i in range(16):
-            p = Vector((x+w*cos(i*pi/8), y+w*sin(i*pi/8), h))
-            tube(trim, p-Z*11, p, .79)
-            beam(trim, p, Vector((x, y, h+w*1.7)), .2, .2)
-        tube(gilt, (x, y, h+w*1.8), (x, y, h+w*2.2), .46)
-    for i in range(-2, 3):
-        box(dark, i*6, 33.6, 7, 4, 1, 14)
-        tube(dark, (i*6, 33, 14), (i*6, 34, 14), 2)
-    mesh("SacreCoeur", site=4, yaw=-4)
+def montparnasse():
     loft(dark, [ring(0, 0, h, 32, 16, 22) for h in (-5, 209)])
     for h in range(4, 210, 4):
         loft(slate, [ring(0, 0, h+z, 32.25, 16.25, 22) for z in (0, .7)])
@@ -272,15 +203,18 @@ def skyline():
 
 
 def bridge(index, name, arches, m):
-    lon, lat, end_lon, end_lat, width = bridges[index]
+    lon, lat, end_lon, end_lat, width = bridges[index][:5]
+    rail_only = name in ("Rouelle", "ViaducAusterlitz")
     # The same projection and bank endpoints as the offline survey.
     def mercator(y):
         return asinh(tan(radians(y)))
     length = hypot(radians(end_lon-lon), mercator(end_lat)-mercator(lat))*6437*4096/tau
     half = width/2
     lamps = []
+    # Short spans over the narrow arm of the Seine rise less.
+    rise = 5*min(1, length/90)
     def height(x):
-        return 10-5*(2*x/length-1)**2
+        return 5+rise*(1-(2*x/length-1)**2)
 
     def strip(x, end, side, w, z, depth, material):
         a = (x, side, height(x)+z)
@@ -306,7 +240,17 @@ def bridge(index, name, arches, m):
                     p = (x+k*.83, y, h+5.6-abs(k)*.47)
                     tube(gilt, (x, y, h+4), p, .14)
                     lamps.append(p)
-        if width > 6 and name != "BirHakeim":
+        if name == "Bercy":
+            strip(a, b, 9, 7, 8.4, 1.3, stone)
+            strip(a, b, 9, 5, 9.2, .3, dark)
+            for y in (6.6, 11.4):
+                box(stone, a, y, height(a)+4, 1.5, 1.4, 8)
+        if rail_only:
+            for y in (-1.6, 1.6):
+                strip(a, b, y, .3, .16, .2, dark)
+        if name in ("Arts", "Senghor", "Beauvoir"):
+            strip(a, b, 0, width-1.6, .08, .12, planks)
+        elif width > 6 and name != "BirHakeim" and not rail_only:
             strip(a, (a+b)/2, 0, .22, .09, .04, trim)
     # Widen the navigable arches to clear both scaled river launches.
     fractions = {
@@ -314,7 +258,20 @@ def bridge(index, name, arches, m):
         "Concorde": [0, .20, .39, .68, .84, 1],
         "Royal": [0, .14, .26, .68, .84, 1],
         "NeufNorth": [0, .10, .20, .31, .70, .80, .90, 1],
+        "Carrousel": [0, .29, .71, 1],
+        "Arts": [0, .15, .30, .44, .61, .78, .89, 1],
+        "Change": [0, .17, .48, .80, 1],
+        "PontNotreDame": [0, .20, .79, 1],
+        "Tournelle": [0, .15, .85, 1],
+        "Austerlitz": [0, .14, .28, .47, .66, .83, 1],
+        "CharlesDeGaulle": [0, .25, .75, 1],
+        "Bercy": [0, .15, .32, .50, .68, .85, 1],
+        "Tolbiac": [0, .17, .35, .525, .70, .85, 1],
+        "National": [0, .12, .255, .425, .595, .76, .88, 1],
+        "Mirabeau": [0, .19, .81, 1],
+        "Amont": [0, .20, .455, .70, 1],
     }.get(name, [i/arches for i in range(arches+1)])
+    arches = len(fractions)-1
     piers = [f*length for f in fractions]
     for i, x in enumerate(piers):
         w = 6 if i in (0, arches) else 3.4
@@ -342,6 +299,27 @@ def bridge(index, name, arches, m):
             for s in sides:
                 beam(trim if m==stone else gilt, ends[0][0 if s<0 else 3],
                      ends[1][0 if s<0 else 3], .48, .53)
+    if name in ("Senghor", "Beauvoir", "ViaducAusterlitz"):
+        # A single steel arch leaps from bank to bank.
+        for s in sides:
+            y = s*(half-.6)
+            bow = [Vector((length*k/24, y, height(length*k/24)+(11 if name == "ViaducAusterlitz" else 3.4)*sin(pi*k/24)-.6)) for k in range(25)]
+            for k in range(24):
+                beam(m, bow[k], bow[k+1], .7, 1.1)
+                if k % 2:
+                    beam(m, bow[k], (bow[k].x, y, height(bow[k].x)), .22, .22)
+    if name == "Tournelle":
+        box(stone, length*.15, half-3, height(length*.15)+7, 3, 3, 15)
+        tube(trim, (length*.15, half-3, height(length*.15)+14), (length*.15, half-3, height(length*.15)+19), 1, .4)
+    if name == "Mirabeau":
+        for i in (1, 2):
+            for s in sides:
+                tube(copper, (piers[i]-3*(1.5-i)*2, s*(half+1), 2.4), (piers[i], s*(half+.4), 6.4), 1.1, .3)
+    if name == "Marie":
+        for i in range(1, arches):
+            for s in sides:
+                plate_at = (piers[i], s*(half+.15), height(piers[i])-4)
+                box(dark, *plate_at, 1.5, .3, 2.6)
     mesh(name, bridge=index, length=length, piers=piers)
     for x, y, h in lamps:
         tube(lamp, (x, y, h-.38), (x, y, h+.38), .43)
@@ -380,14 +358,22 @@ def flyover():
 
 eiffel()
 triomphe()
-notre_dame()
 louvre()
-skyline()
+montparnasse()
 for index, (name, arches, color) in enumerate([
         ("Iena", 5, stone), ("BirHakeim", 3, rail), ("Debilly", 1, rail),
         ("Alma", 2, slate), ("Invalides", 4, stone), ("AlexandreIII", 1, rail),
         ("Concorde", 5, stone), ("Royal", 5, stone), ("NeufSouth", 5, stone),
-        ("NeufNorth", 7, stone)]):
+        ("NeufNorth", 7, stone), ("Carrousel", 3, stone), ("Arts", 7, slate),
+        ("Change", 3, stone), ("PontNotreDame", 3, rail), ("Arcole", 1, rail),
+        ("SaintMichel", 3, stone), ("PetitPont", 1, stone), ("PontDouble", 1, slate),
+        ("Archeveche", 3, stone), ("SaintLouis", 1, slate), ("LouisPhilippe", 2, stone),
+        ("Marie", 5, stone), ("SullySouth", 3, rail), ("SullyNorth", 1, rail),
+        ("Tournelle", 3, stone), ("Austerlitz", 6, stone), ("CharlesDeGaulle", 3, trim),
+        ("Bercy", 6, stone), ("Tolbiac", 6, stone), ("National", 7, stone),
+        ("Beauvoir", 1, slate), ("Senghor", 1, slate), ("Grenelle", 6, rail),
+        ("Mirabeau", 3, rail), ("Garigliano", 3, slate), ("Rouelle", 4, stone),
+        ("Amont", 4, slate), ("Aval", 3, slate), ("ViaducAusterlitz", 1, slate)]):
     bridge(index, name, arches, color)
 flyover()
 box(trim, 0, 0, .59, 4.3, 1.84, 1.04)
