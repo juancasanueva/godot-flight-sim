@@ -54,12 +54,17 @@ func refresh() -> void:
 	_chart.visible = shown() and page == map_page
 	_video.visible = shown() and page == pod_page
 	if _chart.visible:
-		Map.place(_chart, see)
+		_lay(_chart)
 	if _video.visible:
 		_video.material.set_shader_parameter("clock", fposmod(see.now, 10))
 		_video.material.set_shader_parameter("lost", float(not pod.sees()))
 	_ink.queue_redraw()
 	queue_redraw()
+
+
+# Put the chart picture where the map page wants it.
+func _lay(chart: Control) -> void:
+	Map.place(chart, see)
 
 
 func _draw() -> void:

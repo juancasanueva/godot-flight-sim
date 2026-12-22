@@ -1,6 +1,6 @@
 extends Node3D
-## A modelled cockpit with live displays and instruments: the part that viper.gd and
-## warthog.gd share. Authoring origin is the eye, not the aircraft pivot.
+## A modelled cockpit with live displays and instruments: the part that viper.gd,
+## warthog.gd and hornet.gd share. Authoring origin is the eye, not the aircraft pivot.
 const Faces := preload("res://flight/cockpit/viper_faces.gd")
 const Displays := preload("res://flight/cockpit/viper_displays.gd")
 const Picture := preload("res://flight/cockpit/viper_picture.gd")
@@ -13,7 +13,7 @@ var picture: Picture
 var faces: Faces
 var displays: Displays
 ## What differs from one cockpit to the next.
-var monitors := ["Radar", "Map"] # Left and right display.
+var monitors := ["Radar", "Map"] # Left and right display, and any others.
 var engines := 1
 var edge := .145 # Side of a display, metres.
 var spacing := Page.Look.KEYS # Pixels between the buttons below a display.
@@ -24,6 +24,9 @@ var knobs := {"FLOOD": "Switch FLOOD", "NVG": "Switch NVG"}
 var meaning := {} # Lamps whose name differs from the fault that lights them.
 var urgent := [] # Lamps that flash.
 var rocker := Vector3.ZERO # Control of the map range.
+var mirror := Vector2.ZERO # Glass of the mirrors, when the model has their frames.
+var crown := Vector3.ZERO # Middle of the mirror at the top of the bow, if there is one.
+var wheels := 1.0 # Travel of the landing gear, 0 up and locked.
 var caution: StandardMaterial3D
 var indicators: StandardMaterial3D
 var coatings: Array[ShaderMaterial] = []
@@ -39,6 +42,7 @@ var _last := Basis.IDENTITY
 var _stick := Vector2.ZERO
 var _lean := PackedFloat32Array([0, 0, 0, 0, 0])
 var _glow := StandardMaterial3D.new()
+var _tilt := {} # Lean of the other levers.
 
 
 func _init(aircraft: String, panel: Control, instruments: Faces, screens: Displays) -> void:
@@ -241,20 +245,33 @@ func operate(states: Array, illumination: float, pending: int, dt: float) -> voi
 ## Display and pushbutton under a point of the screen: x is the side, y the steps to
 ## turn the page. Vector2i(-1, 0) when neither display is there.
 func touch(camera: Camera3D, point: Vector2) -> Vector2i:
-	for side in 2:
+	for side in monitors.size():
 		var face: Node3D = get_node(monitors[side])
 		var corner := func(x: float, y: float) -> Vector2:
 			return camera.unproject_position(face.global_transform * Vector3(x, y, 0))
-		var half := edge * .5
+		var half := _edge(side) * .5
 		var a: Vector2 = corner.call(-half, half)
 		var across: Vector2 = corner.call(half, half) - a
 		var down: Vector2 = corner.call(-half, -half) - a
 		var place := Transform2D(across, down, a).affine_inverse() * point
-		# The keys below the glass belong to it too.
-		if place.x > 0 and place.x < 1 and place.y > 0 and place.y < 1.2:
-			var key := clampi(roundi((place.x - .5) * 512 / spacing), -2, 2)
-			return Vector2i(side, _steps(side, key, place.y > .88))
+		if _reach().has_point(place):
+			return Vector2i(side, _answer(side, place))
 	return Vector2i(-1, 0)
+
+
+# The part of a display that takes clicks, in sides of its glass: the keys below belong to it.
+func _reach() -> Rect2:
+	return Rect2(0, 0, 1, 1.2)
+
+
+func _edge(_side: int) -> float:
+	return edge
+
+
+# The steps that a click turns the page, given its place on the glass.
+func _answer(side: int, place: Vector2) -> int:
+	var key := clampi(roundi((place.x - .5) * 512 / spacing), -2, 2)
+	return _steps(side, key, place.y > .88)
 
 
 # How far a click turns the page. `key` counts from the middle button.
@@ -265,7 +282,7 @@ func _steps(_side: int, key: int, under: bool) -> int:
 ## The edge of a display on the screen.
 func outline(camera: Camera3D, side: int) -> PackedVector2Array:
 	var face: Node3D = get_node(monitors[side])
-	var half := edge * .5 + .0015
+	var half := _edge(side) * .5 + .0015
 	var line := PackedVector2Array()
 	for corner in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1)]:
 		line.append(camera.unproject_position(face.global_transform * Vector3(corner.x * half, corner.y * half, 0)))
@@ -296,6 +313,33 @@ func _fragile() -> Array:
 
 func _turn(title: String, clockwise: float) -> void:
 	moving[title].transform = _rest[title] * Transform3D(Basis(Vector3.UP, -clockwise), Vector3.ZERO)
+
+
+func _point(title: String, degrees: float) -> void:
+	_turn(title, deg_to_rad(degrees))
+
+
+# A lever beyond the eight controls: up when `on`.
+func _flip(title: String, on: bool, dt: float) -> void:
+	_tip(title, -.27 if on else .27, dt)
+
+
+func _tip(title: String, angle: float, dt: float) -> void:
+	_tilt[title] = lerpf(_tilt.get(title, angle), angle, 1 - exp(-dt * 22) if dt > 0 else 1.0)
+	var part := "Switch " + title
+	moving[part].transform = _rest[part] * Transform3D(Basis(Vector3.RIGHT, _tilt[title]), Vector3.ZERO)
+
+
+# The landing gear takes its time; the handle goes first.
+func _lower(down: float, dt: float) -> void:
+	wheels = move_toward(wheels, down, dt / 3.5) if dt > 0 else down
+	_pull("Handle GEAR", .34 if down else -.34, dt)
+
+
+# A handle on its way from one end of its slot to the other.
+func _pull(part: String, angle: float, dt: float) -> void:
+	_tilt[part] = lerpf(_tilt.get(part, angle), angle, 1 - exp(-dt * 9) if dt > 0 else 1.0)
+	moving[part].transform = _rest[part] * Transform3D(Basis(Vector3.RIGHT, _tilt[part]), Vector3.ZERO)
 
 
 func _dials(_power: bool) -> void:

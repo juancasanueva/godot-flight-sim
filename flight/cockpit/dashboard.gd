@@ -16,7 +16,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 		kit = TrimKit.new(aircraft)
 	for s in [-1, 1]:
 		match aircraft:
-			"Hornet": _hornet(s)
 			"Eagle": _eagle(s)
 			"Strike": _strike(s)
 			"Tomcat": _tomcat(s)
@@ -45,23 +44,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 		alloy.emission_energy_multiplier = .27
 		_part(kit.build(), Vector3.ZERO, alloy).name = "TrimKit"
 		kit = null
-
-func _hornet(s: int) -> void:
-	# Raised green display pods with a recessed button bank and outboard clocks.
-	var accent := Color("72f4ba")
-	_box(s*.272, -.307, -.638, .333, .214, .059, BODY)
-	_box(s*.191, -.243, -.634, .171, .207, .063, STEEL)
-	_box(s*.191, -.243, -.603, .164, .199, .018, SEAL)
-	_box(s*.191, -.144, -.604, .178, .012, .075, BODY)
-	_face(s, true, .191, -.235, .136)
-	for i in 6:
-		var x := s*(.127+i*.025)
-		for y in [-.166, -.307]:
-			_box(x, y, -.589, .017, .015, .016, BODY)
-			_box(x, y+.002, -.580, .009, .003, .003, accent if i%3 == 0 else STEEL)
-	_round(s, .357, -.281, .137, accent)
-	for i in 4:
-		_knob(s*(.302+i*.037), -.38, .011, STEEL)
 
 func _eagle(s: int) -> void:
 	# A broad flush glass strip with a chamfered shoulder and ice-blue edge.

@@ -1,5 +1,5 @@
 extends SubViewport
-## Both multifunction displays side by side in one texture, and the pod behind them.
+## The multifunction displays side by side in one texture, and the pod behind them.
 const Page := preload("res://flight/cockpit/viper_page.gd")
 const Pod := preload("res://flight/cockpit/viper_pod.gd")
 const Picture := preload("res://flight/cockpit/viper_picture.gd")
@@ -17,10 +17,10 @@ var _refused: RefCounted # The missile whose picture the pilot dismissed.
 func _init(picture: Picture, kind: GDScript = Page, first := [Page.FCR, Page.HSD]) -> void:
 	see = picture
 	name = "Displays"
-	size = Vector2i(1024, 512)
+	size = Vector2i(512 * first.size(), 512)
 	disable_3d = true
 	gui_disable_input = true
-	for side in 2:
+	for side in first.size():
 		var screen: Page = kind.new()
 		screen.see = see
 		screen.pod = pod
@@ -56,10 +56,10 @@ func refresh(powered: bool, dt: float, ground: Callable) -> void:
 		pod.follow(see, ground)
 	else:
 		pod.suspend()
-	# Redraw one display per frame: neither needs more than half the frame rate.
+	# Redraw one display per frame: none needs the full frame rate.
 	_tick += 1
-	for side in 2:
-		if side == _tick % 2 or DisplayServer.get_name() == "headless":
+	for side in screens.size():
+		if side == _tick % screens.size() or DisplayServer.get_name() == "headless":
 			screens[side].refresh()
 
 

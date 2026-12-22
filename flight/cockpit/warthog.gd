@@ -13,12 +13,9 @@ const LIMIT := 450.0 # Never exceed, knots.
 const SPEED_AT := [0, 45, 120, 180, 250, 325]
 const SPEED_SPAN := [45, 75, 60, 70, 75, 50]
 
-var wheels := 1.0 # Travel of the landing gear, 0 up and locked.
 var flaps := 0.0 # Degrees.
 var parked := false
 var _peak := 1.0
-var _handle := 0.0
-var _tilt := {}
 
 
 func _init(aircraft: String, panel: Control) -> void:
@@ -77,9 +74,8 @@ func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
 	_load(game.jet)
 	parked = game.panel.switches.cold
 	var down := float(game.effects.gear_down)
-	wheels = move_toward(wheels, down, dt / 3.5) if dt > 0 else down
+	_lower(down, dt)
 	flaps = move_toward(flaps, 20 * down, dt * 5) if dt > 0 else 20 * down
-	_handle = lerpf(_handle, .34 if down else -.34, 1 - exp(-dt * 9) if dt > 0 else 1.0)
 	super(game, dt, spool, illumination)
 
 
@@ -108,13 +104,6 @@ func operate(states: Array, illumination: float, pending: int, dt: float) -> voi
 	_flip("GUN", armed and picture.weapon == "GUN", dt)
 	_flip("LASER", armed and picture.weapon != "GUN", dt)
 	_flip("TGP", watching and states[1], dt)
-	moving["Handle GEAR"].transform = _rest["Handle GEAR"] * Transform3D(Basis(Vector3.RIGHT, _handle), Vector3.ZERO)
-
-
-func _flip(title: String, on: bool, dt: float) -> void:
-	_tilt[title] = lerpf(_tilt.get(title, .27), -.27 if on else .27, 1 - exp(-dt * 22) if dt > 0 else 1.0)
-	var part := "Switch " + title
-	moving[part].transform = _rest[part] * Transform3D(Basis(Vector3.RIGHT, _tilt[title]), Vector3.ZERO)
 
 
 # The five buttons under the glass go straight to a page; the rest of it turns the page.
@@ -146,10 +135,6 @@ func _lights(power: bool, illumination: float) -> void:
 
 
 # --- Dials: degrees clockwise from the top, as printed by warthog_front.py --------------
-
-func _point(title: String, degrees: float) -> void:
-	_turn(title, deg_to_rad(degrees))
-
 
 static func speed_angle(knots: float) -> float:
 	var i := clampi(int(knots / 100), 0, 5)

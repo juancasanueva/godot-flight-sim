@@ -6,10 +6,10 @@ const PERIOD := 2.6 # Seconds from one side to the other.
 
 
 ## Where a contact appears, or Vector2.INF outside the scan.
-static func plot(bearing: float, distance: float, reach: float) -> Vector2:
+static func plot(bearing: float, distance: float, reach: float, scope := SCOPE) -> Vector2:
 	if absf(bearing) > SCAN or distance > reach:
 		return Vector2.INF
-	return Vector2(SCOPE.get_center().x + bearing / SCAN * SCOPE.size.x * .5, SCOPE.end.y - distance / reach * SCOPE.size.y)
+	return Vector2(scope.get_center().x + bearing / SCAN * scope.size.x * .5, scope.end.y - distance / reach * scope.size.y)
 
 
 static func draw(on: Control, pen: Stroke, see: Picture) -> void:

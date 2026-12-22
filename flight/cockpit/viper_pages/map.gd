@@ -5,16 +5,16 @@ const RING := 236.0 # Pixels to the selected range.
 const THREAT := 2600.0 # Reach of the enemy heat seekers.
 
 
-static func project(point: Vector2, see: Picture) -> Vector2:
-	return OWN + (point - Vector2(see.position.x, see.position.z)).rotated(-see.heading) * RING / (see.nav.km * 1000.0)
+static func project(point: Vector2, see: Picture, own := OWN, ring := RING) -> Vector2:
+	return own + (point - Vector2(see.position.x, see.position.z)).rotated(-see.heading) * ring / (see.nav.km * 1000.0)
 
 
 ## Lay the chart picture under the symbols; it turns around the jet.
-static func place(chart: Control, see: Picture) -> void:
-	var unit := RING / (see.nav.km * 1000.0)
+static func place(chart: Control, see: Picture, own := OWN, ring := RING) -> void:
+	var unit := ring / (see.nav.km * 1000.0)
 	chart.size = see.nav.bounds.size * unit
-	chart.position = OWN + (see.nav.bounds.position - Vector2(see.position.x, see.position.z)) * unit
-	chart.pivot_offset = OWN - chart.position
+	chart.position = own + (see.nav.bounds.position - Vector2(see.position.x, see.position.z)) * unit
+	chart.pivot_offset = own - chart.position
 	chart.rotation = -see.heading
 
 
@@ -70,21 +70,21 @@ static func _rose(on: Control, pen: Stroke, see: Picture) -> void:
 	tab(on, Vector2(256, 34), "%03d" % degrees(see.heading), 28, GREEN)
 
 
-static func _contact(on: Control, pen: Stroke, see: Picture, contact: Picture.Contact) -> void:
-	var at := project(Vector2(contact.place.x, contact.place.z), see)
-	var away := at - OWN
+static func _contact(on: Control, pen: Stroke, see: Picture, contact: Picture.Contact, own := OWN, ring := RING) -> void:
+	var at := project(Vector2(contact.place.x, contact.place.z), see, own, ring)
+	var away := at - own
 	var color := tint(contact)
 	var turn := contact.course - see.heading
-	if away.length() > RING * 1.05:
+	if away.length() > ring * 1.05:
 		if contact.kind == Picture.HOSTILE:
 			# Off the map: an arrow on the rim points the way.
-			var rim := OWN + away.normalized() * RING * 1.02
+			var rim := own + away.normalized() * ring * 1.02
 			aircraft(on, rim.clamp(Vector2(24, 70), Vector2(488, 446)), away.angle() + PI / 2, 13, Color(color, .8))
 		return
 	match contact.kind:
 		Picture.MISSILE:
 			if fposmod(see.now, .3) < .2:
-				on.draw_line(at, OWN, Color(RED, .5), 3, true)
+				on.draw_line(at, own, Color(RED, .5), 3, true)
 				aircraft(on, at, turn, 14, RED)
 		Picture.TRAFFIC:
 			on.draw_circle(at, 4.5, color, true, -1, true)
@@ -92,7 +92,7 @@ static func _contact(on: Control, pen: Stroke, see: Picture, contact: Picture.Co
 			on.draw_rect(Rect2(at - Vector2.ONE * 8, Vector2.ONE * 16), color, false, 4)
 		_:
 			if contact.hunting:
-				var reach := THREAT * RING / (see.nav.km * 1000.0)
+				var reach := THREAT * ring / (see.nav.km * 1000.0)
 				on.draw_circle(at, reach, Color(RED, .13), true, -1, true)
 				on.draw_arc(at, reach, 0, TAU, 40, Color(RED, .8), 2.4, true)
 			aircraft(on, at, turn, 15, color)

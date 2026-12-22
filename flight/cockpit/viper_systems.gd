@@ -16,6 +16,8 @@ var oil := 0.0 # PSI.
 var flow := 0.0 # Pounds per hour.
 var full := FULL
 var bingo := BINGO
+var lift := 4.1 # Degrees that hold the jet level at 160 m/s.
+var on_speed := ON_SPEED
 var fuel := FULL
 var alpha := 0.0 # Degrees.
 var load := 1.0 # In g.
@@ -79,7 +81,7 @@ func _air(plane: RefCounted, share: float) -> void:
 	load = lerpf(load, clampf(felt, -4, 9.9), share)
 	# Lift needs more angle when the jet is slow or pulls harder.
 	# Without airflow the vane hangs level.
-	var angle := clampf(4.1 * load * pow(160 / maxf(plane.speed, 60), 2), -5, 25) * smoothstep(20, 60, plane.speed)
+	var angle := clampf(lift * load * pow(160 / maxf(plane.speed, 60), 2), -5, 25) * smoothstep(20, 60, plane.speed)
 	alpha = lerpf(alpha, angle, share)
 	mach = plane.speed / (340.3 - .0041 * maxf(0, plane.position.y))
 
@@ -111,4 +113,4 @@ func caution(now: float) -> bool:
 
 ## Below 0 the approach is too fast, above 0 too slow.
 func indexer() -> int:
-	return int(alpha > ON_SPEED.y) - int(alpha < ON_SPEED.x)
+	return int(alpha > on_speed.y) - int(alpha < on_speed.x)

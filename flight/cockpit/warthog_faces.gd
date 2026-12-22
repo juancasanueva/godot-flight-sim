@@ -1,8 +1,7 @@
-extends "res://flight/cockpit/viper_faces.gd"
+extends "res://flight/cockpit/glass_faces.gd"
 ## One transparent texture for the A-10's combiner, caution panel, control display and the
 ## counters and clocks between the modelled dials.
 const Systems := preload("res://flight/cockpit/warthog_systems.gd")
-const COMBINER := Rect2(0, 0, 512, 612)
 const COURSE := Rect2(512, 0, 288, 288)
 const SCOPE_FACE := Rect2(800, 0, 288, 288)
 const CAUTIONS := Rect2(1088, 0, 448, 628)
@@ -21,11 +20,6 @@ const FANS := [Rect2(780, 636, 96, 48), Rect2(884, 636, 96, 48)]
 const MILES := Rect2(780, 692, 100, 44)
 const TRACK := Rect2(888, 692, 100, 44)
 const WHISKEY := Rect2(0, 620, 368, 224) # Standby compass.
-
-## Where the glass stands, in metres from the pilot's design eye.
-const GLASS := Vector3(0, -.004, -.750)
-const LEAN := atan(56.0 / 232.0) # The top leans toward the pilot.
-const SCALE := 2560.0 # Pixels per metre of glass.
 
 const CAPTIONS := [
 	"ENG START\nCYCLE", "L-HYD\nPRESS", "R-HYD\nPRESS", "GUN\nUNSAFE",
@@ -67,22 +61,6 @@ func _draw() -> void:
 
 # --- Head-up display -------------------------------------------------------------------
 
-## Pixel of the combiner, from its middle, that covers a direction of the aircraft frame
-## for an eye at this place. The symbols therefore stay on the world when the head moves.
-static func project(way: Vector3, eye := Vector3.ZERO) -> Vector2:
-	var up := Vector3(0, cos(LEAN), sin(LEAN))
-	var normal := Vector3(0, -sin(LEAN), cos(LEAN))
-	var fall := way.dot(normal)
-	if fall > -.05:
-		return Vector2.INF
-	var spot := eye + way * ((GLASS - eye).dot(normal) / fall) - GLASS
-	return Vector2(spot.x, -spot.dot(up)) * SCALE
-
-
-func _on_glass(way: Vector3) -> Vector2:
-	return project(way, see.eye)
-
-
 func _combiner() -> void:
 	draw_set_transform(COMBINER.get_center())
 	var middle := _on_glass(Vector3.FORWARD)
@@ -94,10 +72,8 @@ func _combiner() -> void:
 	if path == Vector2.INF:
 		path = middle
 	path = path.clamp(Vector2(-175, -215), Vector2(175, 170))
-	_ladder(path)
-	_pen.arc(path, 9, 0, TAU, 24)
-	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
-		_pen.line(path + way * 9, path + way * (27 if way.y == 0 else 20))
+	_ladder()
+	_marker(path)
 	_pen.flush(self, GREEN, 1, 2.7)
 	_symbols(-232, -62, str(panel.speed_kt), 26, 0)
 	_symbols(232, -62, str(panel.altitude_ft), 26, 1)
@@ -113,40 +89,7 @@ func _combiner() -> void:
 	_steering()
 	_heading_tape()
 	_pen.flush(self, GREEN, 1, 3)
-	if panel.sink_warning:
-		for s in [-1, 1]:
-			_pen.line(Vector2(-110 * s, -110), Vector2(110 * s, 110))
-		_pen.flush(self, GREEN, 1, 5)
-		_symbols(0, -150, "PULL UP", 26)
-		_pen.flush(self, GREEN, 1, 3.4)
-
-
-# Every bar lies at its true angle above or below the world's horizon.
-func _ladder(path: Vector2) -> void:
-	var level := Vector3(sin(see.heading + atan2(see.path.x, -see.path.z)), 0, 0)
-	level.z = -cos(see.heading + atan2(see.path.x, -see.path.z))
-	var home := see.frame.transposed()
-	var tilt := Vector2.RIGHT.rotated(panel.bank)
-	var nearest := roundi(rad_to_deg(asin(clampf((see.frame * see.path).y, -1, 1))) / 5)
-	for i in range(maxi(-17, nearest - 3), mini(17, nearest + 3) + 1):
-		var angle := deg_to_rad(i * 5)
-		var at := _on_glass(home * (level * cos(angle) + Vector3.UP * sin(angle)))
-		if at == Vector2.INF or absf(at.y) > 262 or absf(at.x) > 190:
-			continue
-		var down := tilt.orthogonal() * -1
-		for s in [-1, 1]:
-			var end := 150 if i == 0 else 104
-			if i < 0:
-				for dash in 4:
-					_pen.line(at + tilt * s * (36 + dash * 18), at + tilt * s * (47 + dash * 18))
-			else:
-				_pen.line(at + tilt * s * 36, at + tilt * s * end)
-			if i:
-				_pen.line(at + tilt * s * end, at + tilt * s * end + down * signi(i) * 10)
-				var words := "%02d" % absi(i * 5)
-				var spot: Vector2 = at + tilt * s * (end + 17)
-				_symbols(spot.x, spot.y, words, 15)
-	_pen.flush(self, GREEN, 1, 2.6)
+	_break_away()
 
 
 # The next steerpoint: a square over it, and its name, distance and time.
@@ -244,18 +187,6 @@ func _whiskey() -> void:
 			_text(x, -22, "NESW"[turn / 90] if turn % 90 == 0 else str(turn / 10), 62, tone)
 	draw_set_transform(WHISKEY.get_center())
 	_line(Vector2(0, -90), Vector2(0, 90), Color("ff8a4c"), 4)
-
-
-func _drum(face: Rect2, words: String, px: int, back := Color("101314"), tone := Color.TRANSPARENT) -> void:
-	draw_set_transform(face.position)
-	draw_rect(Rect2(Vector2.ZERO, face.size), back)
-	var wide := face.size.x / words.length()
-	for i in words.length():
-		if i:
-			_line(Vector2(i * wide, 0), Vector2(i * wide, face.size.y), Color(0, 0, 0, .7), 2)
-		_text((i + .5) * wide, face.size.y * .5, words[i], px, tone if tone.a > 0 else ink)
-	draw_rect(Rect2(0, 0, face.size.x, face.size.y * .16), Color(0, 0, 0, .45))
-	draw_rect(Rect2(0, face.size.y * .84, face.size.x, face.size.y * .16), Color(0, 0, 0, .45))
 
 
 func _counters() -> void:
