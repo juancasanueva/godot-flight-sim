@@ -37,6 +37,7 @@ func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 	if not super(index, dir, zones):
 		return false
 	_flush()
+	_settle()
 	buildings = _mark(buildings, false)
 	towers = _mark(towers, true)
 	records[0] = buildings
@@ -44,6 +45,11 @@ func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 	records[5] = _collision_index()
 	banks = _distance_field()
 	return true
+
+
+## Every footprint is in place; the shared walls are not marked yet.
+func _settle() -> void:
+	pass
 
 
 func _collect(kind: int, path: PackedVector2Array, props: Dictionary) -> void:
@@ -248,13 +254,12 @@ func shores() -> Array[PackedVector2Array]:
 	return result
 
 
-func _distance_field() -> PackedByteArray:
-	if rivers.is_empty():
-		return PackedByteArray()
+## Winding of the outlines around each sample; above zero is water.
+func _raster(paths: Array[PackedVector2Array]) -> PackedInt32Array:
 	var pitch := _side / FINE
 	var wet := PackedInt32Array()
 	wet.resize(FINE * FINE)
-	for path in rivers:
+	for path in paths:
 		var signum := -1 if Geometry2D.is_polygon_clockwise(path) else 1
 		for y in FINE:
 			var row := (y + 0.5) * pitch
@@ -268,6 +273,18 @@ func _distance_field() -> PackedByteArray:
 			for i in range(0, crossings.size() - 1, 2):
 				for x in range(maxi(0, roundi(crossings[i])), mini(FINE, roundi(crossings[i + 1]))):
 					wet[y * FINE + x] += signum
+	return wet
+
+
+func _wet() -> PackedInt32Array:
+	return _raster(rivers)
+
+
+func _distance_field() -> PackedByteArray:
+	if rivers.is_empty():
+		return PackedByteArray()
+	var pitch := _side / FINE
+	var wet := _wet()
 	var near := PackedFloat32Array()
 	near.resize(FINE * FINE)
 	near.fill(REACH)

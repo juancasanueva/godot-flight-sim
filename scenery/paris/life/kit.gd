@@ -20,7 +20,11 @@ static func repaint(source: Mesh) -> ArrayMesh:
 		var arrays := source.surface_get_arrays(i)
 		var material := source.surface_get_material(i) as StandardMaterial3D
 		var tint := material.albedo_color.srgb_to_linear()
-		if "lamp" in material.resource_name:
+		if "red lamp" in material.resource_name:
+			tint = Color(1.0, 0.024, 0.003, 0.0)
+		elif "green lamp" in material.resource_name:
+			tint = Color(0.01, 1.0, 0.11, 0.0)
+		elif "lamp" in material.resource_name:
 			tint = Color(1.0, 0.84, 0.54, 0.0)
 		elif "window" in material.resource_name:
 			tint.a = 0.5

@@ -32,6 +32,12 @@ func grade(zones: Array[Airfields.Zone]) -> void:
 					image.set_pixel(x, y, Color8(code >> 8, code & 255, maxi(c.b8, roundi(255 * weight)), c.a8))
 
 
+## Share of an airfield's level ground at a point, zero to one.
+func graded(p: Vector2) -> float:
+	var at := Vector2i(((p - first) / step).round()).clamp(Vector2i.ZERO, size - Vector2i.ONE)
+	return image.get_pixelv(at).b
+
+
 func sample(x: float, z: float) -> float:
 	var p := ((Vector2(x, z) - first) / step).clamp(Vector2.ZERO, Vector2(size - Vector2i.ONE))
 	var i := int(p.x)

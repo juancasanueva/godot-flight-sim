@@ -1,17 +1,20 @@
 extends RefCounted
 ## The mapped banks as a signed distance field, positive over the water.
-## Shared by the ground shader, the flight model and the river traffic.
+## Shared by the ground shader, the flight model and the river traffic, in
+## the Paris frame or another city's.
 
 const Paris := preload("res://scenery/paris/geo.gd")
 const FINE := 256
 const REACH := 40.0
-const SIDE := Paris.WIDTH / 4
-const PITCH := SIDE / FINE
 
+var _geo: GDScript
+var _pitch: float
 var _fields: Dictionary
 
 
-func _init(fields: Dictionary) -> void:
+func _init(fields: Dictionary, geo: GDScript = Paris) -> void:
+	_geo = geo
+	_pitch = geo.WIDTH / 4.0 / FINE
 	_fields = fields
 
 
@@ -24,7 +27,8 @@ func _texel(x: int, y: int) -> float:
 
 ## Metres from the bank: positive afloat, negative ashore, limited to 40 m.
 func depth(p: Vector2) -> float:
-	var grid := (p - Paris.BOUNDS.position) / PITCH - Vector2.ONE * 0.5
+	var first: Vector2 = _geo.BOUNDS.position
+	var grid := (p - first) / _pitch - Vector2.ONE * 0.5
 	var cell := grid.floor()
 	var x := int(cell.x)
 	var y := int(cell.y)
@@ -40,7 +44,7 @@ func afloat(p: Vector2) -> bool:
 
 
 func texture() -> Texture2D:
-	var size := Paris.TILES.size * 4 * FINE
+	var size: Vector2i = _geo.TILES.size * 4 * FINE
 	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_L8)
 	image.fill(Color8(1, 1, 1))
 	for key: Vector2i in _fields:

@@ -262,6 +262,11 @@ func _chimney(a: Vector2, b: Vector2, span: float, top: float, dice: int) -> voi
 			tone, tone * 0.97, tone * 0.92, 1]))
 
 
+# The central districts already hold every crown seen in the photograph.
+func _complete() -> bool:
+	return Groves.CORE.has_point(cell)
+
+
 # Mapped trees come first, so thinning by distance removes the inferred ones
 # around them before it touches an avenue.
 func _plant_trees() -> void:
@@ -272,9 +277,7 @@ func _plant_trees() -> void:
 		var spread: float = tree.z * [0.70, 0.62, 0.52][int(tree.w)]
 		_grow(grown[int(tree.w)], Vector2(tree.x, tree.y), clampf(spread, 3.4, 13.0), tree.z, dice, int(tree.w))
 		taken[Vector2i((Vector2(tree.x, tree.y) / SPACING).floor())] = true
-	# The central districts already hold every crown seen in the photograph.
-	var complete := Groves.CORE.has_point(self.cell)
-	for source: PackedFloat32Array in stands if stands and not complete else []:
+	for source: PackedFloat32Array in stands if stands and not _complete() else []:
 		for i in range(0, source.size(), 16):
 			var p := Vector2(source[i + 3], source[i + 11])
 			if river and river.depth(origin + p) > -2.5:

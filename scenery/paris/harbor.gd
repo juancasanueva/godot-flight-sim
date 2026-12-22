@@ -20,14 +20,14 @@ const BERCY := [
 class RiverRoute extends Route:
 	var course := Curve2D.new()
 
-	func _init(points: Array, phase: float, rate: float) -> void:
+	func _init(points: Array, phase: float, rate: float, geo: GDScript = Geo, turn := 13.0) -> void:
 		var path := PackedVector2Array()
 		for ll in points:
-			path.append(Geo.project(ll[0],ll[1]))
+			path.append(geo.project(ll[0],ll[1]))
 		for i in path.size():
 			var tangent := (path[mini(i+1,path.size()-1)] - path[maxi(0,i-1)]) / 6.0
 			course.add_point(path[i],-tangent,tangent)
-		super(Vector2.ZERO,course.get_baked_length(),13.0,0.0,rate)
+		super(Vector2.ZERO,course.get_baked_length(),turn,0.0,rate)
 		distance = 2 * (straight + PI * radius) * phase
 
 	func sample(age: float) -> Transform3D:

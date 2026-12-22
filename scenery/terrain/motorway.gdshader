@@ -3,6 +3,7 @@ shader_type spatial;
 uniform float elapsed;
 #include "res://scenery/relief/road_height.gdshaderinc"
 uniform float night;
+uniform float cabs = 0.0; // Share of the cars that are yellow taxis.
 uniform sampler2D routes : filter_linear, repeat_disable;
 
 void vertex() {
@@ -30,6 +31,9 @@ void vertex() {
 	if (COLOR.r > 0.6 && COLOR.a > 0.9) {
 		COLOR.rgb *= seed < 0.1 ? vec3(0.91, 0.04, 0.023) :
 				mix(vec3(0.022, 0.08, 0.14), vec3(1.0), seed * seed);
+		if (fract(float(INSTANCE_ID) * 0.2763 + 0.37) < cabs) {
+			COLOR.rgb = vec3(0.93, 0.47, 0.02);
+		}
 	}
 }
 

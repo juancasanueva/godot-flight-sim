@@ -10,6 +10,8 @@ uniform float night;
 uniform float flash;
 // One turns the sea into a sheltered river: no surf, short ripples, silt.
 uniform float river = 0.0;
+// The same shelter mapped over the region, for a port behind ocean beaches.
+uniform sampler2D havens : filter_linear, repeat_disable, hint_default_black;
 #include "res://sky/horizon.gdshaderinc"
 varying vec3 world;
 #include "res://sky/cover.gdshaderinc"
@@ -37,6 +39,10 @@ float bed(vec2 map) {
 	return dot(textureLod(south,uv,0.0).rg,vec2(256.0,1.0))*(255.0/16.0)-16.0;
 }
 
+float port(vec2 map) {
+	return regional_map.x > 0.0 && in_bay(map) ? textureLod(havens, map / regional_map, 0.0).r : 0.0;
+}
+
 float front(float depth) {
 	return depth*1.52 + sea_time*1.54;
 }
@@ -53,7 +59,7 @@ void vertex() {
 	if (quality > 0 && in_bay(map) && length(world.xz-CAMERA_POSITION_WORLD.xz)<940.0) {
 		float depth = -bed(map);
 		float crest = smoothstep(0.35,1.0,cos(front(depth)));
-		VERTEX.y += (1.0 - river) * crest * smoothstep(0.0,2.0,depth) * (1.0-smoothstep(3.0,9.0,depth))
+		VERTEX.y += (1.0 - max(river, port(map))) * crest * smoothstep(0.0,2.0,depth) * (1.0-smoothstep(3.0,9.0,depth))
 				* (0.46+0.35*storm);
 	}
 	world.y = VERTEX.y;
@@ -154,6 +160,8 @@ void fragment() {
 	sky = mix(sky, vec3(0.79,0.37,0.23),dusk*pow(facing,4.0));
 	float foam = 0.0;
 	float shoal = 0.0;
+	float haven = span > 0.0 ? port(p + gate_uv * span) : 0.0;
+	float shelter = max(river, haven);
 	vec4 coast_color = vec4(0.0);
 	float shadow = 0.0;
 	float steel = 0.0;
@@ -218,8 +226,8 @@ void fragment() {
 		vapor = mix(vapor, vec3(0.16, 0.18, 0.23), storm);
 		sky = mix(sky, vapor, cloud * smoothstep(0.085, 0.22, ray.y) * 0.85);
 	}
-	foam *= 1.0 - river;
-	shoal *= 1.0 - river;
+	foam *= 1.0 - shelter;
+	shoal *= 1.0 - shelter;
 	sky = mix(sky, coast_color.rgb, shadow * 0.92);
 	sky = mix(sky, vec3(0.46,0.072,0.033), steel);
 	sky = mix(sky, sky * vec3(0.024,0.06,0.14),night);
@@ -243,6 +251,7 @@ void fragment() {
 	water = mix(water, vec3(0.016,0.186,0.183), shoal);
 	water = mix(water, vec3(0.078,0.234,0.184), shoal*shoal*shoal);
 	water = mix(water, mix(vec3(0.195,0.232,0.172), vec3(0.250,0.284,0.205), tide), river);
+	water = mix(water, mix(vec3(0.112, 0.160, 0.158), vec3(0.176, 0.226, 0.200), tide), haven);
 	water *= (0.78+0.52*texture(field, p/179000.0+wind*0.02).b)*mix(1.0,0.094,night);
 	vec3 froth = mix(vec3(0.74,0.86,0.86), vec3(0.044,0.078,0.122), night);
 	ALBEDO = mix(mix(water,sky,fresnel) + highlight, froth, clamp(foam,0.0,1.0));

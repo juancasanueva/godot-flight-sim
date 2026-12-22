@@ -84,7 +84,7 @@ func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 	_reserve_bridges(bounds)
 	var key: Vector2i = _geo.TILES.position * 4 + index
 	var path := dir.path_join("%d-%d." % [key.x, key.y])
-	var decoder := MVT.new()
+	var decoder := _decoder()
 	var data := FileAccess.get_file_as_bytes(path + "pbf")
 	if data.is_empty() or not decoder.decode(data, _side, _collect, true) or not decoder.cover_valid:
 		return false
@@ -113,6 +113,10 @@ func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 			cover._mask[i] = Block.Canopy.Cover.WOOD
 	records = [buildings, roads, cover._mask, image.save_jpg_to_buffer(0.82), towers, _collision_index()]
 	return true
+
+
+func _decoder() -> MVT:
+	return MVT.new()
 
 
 func _collision_index() -> PackedInt32Array:

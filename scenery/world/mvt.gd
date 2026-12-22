@@ -12,6 +12,11 @@ const WIDTH := {
 	"minor": 6, "residential": 6, "living_street": 5, "service": 4, "track": 3,
 }
 const COVER := ["landcover", "landuse", "water", "aeroway", "park"]
+const TAGS := ["render_height", "render_min_height", "height", "class", "brunnel"]
+## Further attributes to pass on, and whether mapped areas such as piers
+## arrive along with the transport lines. Streamed tiles need neither.
+var extra_tags := PackedStringArray()
+var areas := false
 var cover_valid := true
 var _features := 0
 var _points := 0
@@ -87,7 +92,7 @@ class Reader:
 			10: return text()
 			21: return str(data.decode_float(start))
 			25: return str(data.decode_double(start))
-			32, 40: return str(number)
+			32, 40, 56: return str(number)
 			48: return str((number >> 1) ^ -(number & 1))
 		return ""
 
@@ -189,14 +194,14 @@ func _feature(feature: Reader, keys: PackedStringArray, values: PackedStringArra
 					var v := tags.uint()
 					if not tags.valid or k >= keys.size() or v >= values.size():
 						return false
-					if keys[k] in ["render_height", "render_min_height", "height", "class", "brunnel"]:
+					if keys[k] in TAGS or keys[k] in extra_tags:
 						props[keys[k]] = values[v]
 			24: type = feature.number
 			34: geometry = feature.child()
 	if not feature.valid:
 		return false
 	var kind := LINE if name == "transportation" else POLYGON
-	if type != kind and not (name == "aeroway" and type == LINE):
+	if type != kind and not (name == "aeroway" and type == LINE) and not (areas and type == POLYGON):
 		return true
 	if not geometry or geometry.pos == geometry.end:
 		return false
