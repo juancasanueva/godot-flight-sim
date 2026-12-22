@@ -24,7 +24,7 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - [x] T5. Gauges, balls, lamps and HUD symbols (S2, S6) — inline, 645915d
 - [x] T6. MFCD pages (S4, S5) — inline, 645915d
 - [x] T7. Switches, start-up, lean in, mirrors, night lighting (S7, S8) — inline, 1022cdd, 645915d
-- [ ] T8. Documentation, visual checks in day and night, full suite (S1, S9) — inline
+- [x] T8. Documentation, visual checks in day and night, full suite (S1, S9) — inline
 
 ## Log
 
@@ -33,3 +33,4 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - L3 (2026-12-22): Routes are inline: the parts depend on one another and share the coordinates of the panel.
 - L4 (2026-12-22): Checks: `warthog_cockpit`, `warthog_systems`, `cockpit_kit`, `cockpit_systems` and the F-16 tests pass; the F-16 GLBs are byte-identical after the kits changed. Rendered at noon, dawn, night, start-up, with an engine fire and over the carrier; frame cost equals the F-16's (16 ms on the integrated GPU). The first pass was too blue: the kits gained `recolor()` for the jet's brownish greys.
 - 2026-12-22, user: "I pull on the stick and the plane does not go up, and siddently, it jumps up a lot, immediately." and "try to reproduce it". Reproduced in every aircraft: the runway code ignored the stick below 76 m/s, then set 9.7 degrees of pitch and 13 m/s of climb in one frame. Now the nose rotates about the main wheels, and climb, control and thrust build up over 1.5 s. RED/GREEN in `tests/takeoff.gd`; 20 flight, airport, carrier and cockpit tests pass. The catapult launch still sets its pitch in one frame (not requested).
+- 2026-12-22: full suite on `f56cc7b`: 250 scripts, all exit 0 with no errors. `flyby` and `performance` are not part of the headless suite and were not run. User on the take-off: "perfect".
