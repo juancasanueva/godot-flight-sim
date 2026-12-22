@@ -24,7 +24,7 @@ const SERVICES := {
 }
 # Fleets of small boats: centre, half length and width of the course, count.
 const REGATTAS := [[-122.4350, 37.8180, 1500.0, 520.0, 16], [-122.3420, 37.8480, 1300.0, 700.0, 14],
-	[-122.4080, 37.8450, 900.0, 600.0, 9], [-122.3560, 37.7650, 1100.0, 500.0, 10], [-122.4700, 37.8430, 700.0, 420.0, 8]]
+	[-122.4080, 37.8450, 900.0, 600.0, 9], [-122.3560, 37.7650, 1100.0, 500.0, 10], [-122.4630, 37.8440, 640.0, 420.0, 8]]
 const RAFTS := [-122.41155, 37.81075, 12] # K Dock, west of Pier 39.
 const SAILS := [Color.WHITE, Color(1.0, 0.97, 0.92), Color(0.93, 0.35, 0.26), Color.WHITE, Color(0.35, 0.55, 0.85), Color(1.0, 0.82, 0.32)]
 
@@ -173,31 +173,20 @@ func seek(seconds: float) -> void:
 	var eye := camera.global_position if camera else Vector3.ZERO
 	for train: Array in trains:
 		var service: Array = train[0]
-		var line: PackedVector3Array = train[1]
-		var count: int = service[1]
-		var car: float = service[2]
-		var length := (line.size() - 1) * STATION
-		# A train enters at one end of its line and leaves whole at the other.
-		var run := length + count * car
-		var head := fposmod(train[2] * run + seconds * service[3], run)
 		var cars: MultiMeshInstance3D = train[3]
-		var middle := Elevated.along(line, head - count * car * 0.5)
+		var middle := Elevated.along(train[1], _head(train, seconds) - service[1] * service[2] * 0.5)
 		cars.visible = camera == null or middle.distance_squared_to(eye) < service[5] * service[5]
 		if not cars.visible:
 			continue
 		cars.position = middle
-		for c in count:
-			var front := head - c * car
-			var back := front - car + 0.9
-			var a := Elevated.along(line, front)
-			var b := Elevated.along(line, back)
-			var pose := Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO)
-			if back > 0.0 and front < length and a.distance_squared_to(b) > 1.0:
-				pose = Transform3D(Basis.looking_at(a - b), (a + b) * 0.5 - middle)
+		for c: int in service[1]:
+			var pose := car_pose(train, c, seconds)
+			if pose.basis.x != Vector3.ZERO:
+				pose.origin -= middle
 			if c == 0 and train[4]:
 				train[4].transform = pose
 				train[4].visible = pose.basis.x != Vector3.ZERO
-				pose = Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), pose.origin)
+				pose = Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO)
 			cars.multimesh.set_instance_transform(c, pose)
 	for regatta: Array in regattas:
 		var course: Array = regatta[0]
@@ -206,6 +195,34 @@ func seek(seconds: float) -> void:
 			continue
 		for k: int in course[4]:
 			boats.multimesh.set_instance_transform(k, _sail(course, regatta[2] * 31 + k, seconds))
+
+
+# Metres of line behind the front of a train, which enters at one end of its
+# line and leaves whole at the other.
+static func _head(train: Array, seconds: float) -> float:
+	var service: Array = train[0]
+	var run: float = (train[1].size() - 1) * STATION + service[1] * service[2]
+	return fposmod(train[2] * run + seconds * service[3], run)
+
+
+## Where a car stands in the world. Beyond the ends of its line it has no size.
+static func car_pose(train: Array, index: int, seconds: float) -> Transform3D:
+	var line: PackedVector3Array = train[1]
+	var car: float = train[0][2]
+	var front := _head(train, seconds) - index * car
+	var back := front - car + 0.9
+	var a := Elevated.along(line, front)
+	var b := Elevated.along(line, back)
+	if back > 0.0 and front < (line.size() - 1) * STATION and a.distance_squared_to(b) > 1.0:
+		return Transform3D(Basis.looking_at(a - b), (a + b) * 0.5)
+	return Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO)
+
+
+## Where a boat of a regatta sails in the world.
+static func boat_pose(regatta: Array, index: int, seconds: float) -> Transform3D:
+	var pose := _sail(regatta[0], regatta[2] * 31 + index, seconds)
+	pose.origin += regatta[1].position
+	return pose
 
 
 # Beating up one side of a long oval and running down the other, heeling.

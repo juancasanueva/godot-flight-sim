@@ -191,10 +191,10 @@ func _lay(line: PackedVector2Array, kind: int, bridges: Dictionary, beds: Dictio
 				total += source[clampi(k + j, 0, last)]
 			levels[k] = total / (2 * reach + 1)
 	var limit: float = STEEPEST[kind]
-	for order in [range(1, line.size()), range(last - 1, -1, -1)]:
-		for k: int in order:
-			var from := levels[k - 1] if order[0] == 1 else levels[k + 1]
-			levels[k] = maxf(levels[k], from - limit)
+	for k in range(1, line.size()):
+		levels[k] = maxf(levels[k], levels[k - 1] - limit)
+	for k in range(last - 1, -1, -1):
+		levels[k] = maxf(levels[k], levels[k + 1] - limit)
 	var path := PackedVector3Array()
 	for k in line.size():
 		path.append(Vector3(line[k].x, levels[k], line[k].y))
