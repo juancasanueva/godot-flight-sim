@@ -37,6 +37,7 @@ var facades: ShaderMaterial
 var city: City
 var landmarks: Node3D
 var shore: Node3D
+var life: Node3D
 var ground := ShaderMaterial.new()
 var peninsula := ShaderMaterial.new()
 var _tiles := Tiles.new()
@@ -216,6 +217,8 @@ func set_street_weather(wetness: float, night: float) -> void:
 		landmarks.follow(facades, _elapsed)
 	if shore:
 		shore.follow(wetness, night, haze)
+		life.seek(_elapsed)
+		life.set_night(night)
 	if stream:
 		stream.sync_streets(_elapsed, wetness, night)
 	street.set_shader_parameter("wetness", wetness)
@@ -340,6 +343,9 @@ func _city() -> void:
 	shore = load("res://scenery/sf/shore/coast.gd").new()
 	add_child(shore)
 	shore.setup(self)
+	life = load("res://scenery/sf/life/life.gd").new()
+	add_child(life)
+	life.setup(self)
 
 
 func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, limit: float) -> MultiMeshInstance3D:

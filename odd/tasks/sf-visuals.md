@@ -16,7 +16,7 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - [x] T1. (S1-S5) City: current survey of the whole Bay, San Francisco building styles, bay windows, roofs, skyline and distant blocks. Inline.
 - [x] T2. (S1-S5) Landmarks: Blender kits for the skyline, monuments, stadiums, the Golden Gate Bridge and the East Bay. Inline.
 - [x] T3. (S1, S2) Waterfront: exact shoreline, sea walls and piers in the port. Inline.
-- [ ] T4. (S1) Life: cable cars, streetcars, trains, street trees and palms. Inline.
+- [x] T4. (S1) Life: cable cars, streetcars, trains, street trees and palms. Inline.
 - [ ] T5. (S2, S5) Full suite, performance comparison and documentation. Inline.
 
 ## Log
@@ -29,3 +29,4 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - L6. T2 done inline. 66 models in three kits plus a new Golden Gate Bridge; 625,038 buildings after clearing the plots. `tests/sf_landmarks.gd` was seen failing before the kits were mounted. It and 22 related tests pass, including `gun_world`.
 - L7. Native review of the branch after T2 was due (high, from `payload.sh`) but the provider refused to start: `lens_context_budget_exceeded`. Nothing was reviewed.
 - L8. T3 done inline. The port edge comes from the map tiles (365 coastal and 224 lake districts, 13,663 moored boats); `tests/sf_shore.gd` covers piers, water, lakes and open coasts. Two traps: the headless renderer returns the texture's own image, so the relief must be copied before levelling; and every other city extends `bay.gd`, so a new constant there must not reuse a name they define (`Geo` did), and San Francisco's own data loads only with its landscape.
+- L9. T4 done inline. 182 trains on 409 km of mapped track, five regattas, sea lions and 866 date palms; `tests/sf_life.gd` checks that each stays on its track, on water or on land, and that the clock alone decides every pose. Bright bare ground behind the sea walls is now concrete.

@@ -58,6 +58,24 @@ godot --headless --path . -s tests/sf_shore.gd
 
 Bake the shore before the buildings: they stand on the levelled quays.
 
+## Life (`life/`)
+
+- `rails.res` holds the mapped tracks: 32 km of streetcar and cable car lines,
+  76 km of Muni Metro and light rail, 94 km of BART above ground and 207 km of
+  railway, with their track beds and viaducts.
+- `life.gd` runs 182 trains on them, five regattas in the Bay and the sea
+  lions of Pier 39. Each pose depends on the clock alone, so replays and
+  photographs repeat it.
+- 866 date palms line the Embarcadero, King Street, Dolores Street and the
+  Avenue of the Palms on Treasure Island, clear of lanes and rails.
+
+None of it has contact.
+
+```sh
+godot --headless --path . -s scenery/sf/life/bake.gd -- /absolute/path/to/tiles
+godot --headless --path . -s tests/sf_life.gd
+```
+
 ## Landmarks (`landmarks/`)
 
 `landmarks.gd` places the 66 models of the [Blender kits](../../models/sf/README.md)

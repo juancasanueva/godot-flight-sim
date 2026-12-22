@@ -26,7 +26,10 @@ vec3 quay(vec3 land, vec3 aerial, sampler2D noise, vec2 p, float coast, float in
 	vec3 paving = mix(vec3(0.190, 0.186, 0.176), vec3(0.315, 0.306, 0.285), 0.5 + broad.b);
 	vec2 slab = abs(fract(p / 6.0) - 0.5);
 	paving *= 1.0 + 0.5 * fine.b - 0.22 * smoothstep(0.47, 0.5, max(slab.x, slab.y)) * (1.0 - smoothstep(0.1, 0.8, length(fwidth(p))));
-	return mix(land, paving, behind * mix(0.30, 0.88, murk));
+	// Bright bare ground beside the water is concrete, not sand.
+	float green = smoothstep(0.004, 0.030, aerial.g - max(aerial.r, aerial.b));
+	float bare = smoothstep(0.13, 0.24, luma) * (1.0 - green);
+	return mix(land, paving, behind * mix(mix(0.30, 0.80, bare), 0.88, murk));
 }
 
 // Lakes, lagoons and salt ponds lie in the terrain itself.

@@ -7,6 +7,7 @@ The tracked GLB files are ready for Godot 4.8; Blender is not needed to play.
 | `downtown.glb` | 24 models: Salesforce Tower and Transit Center, the Transamerica Pyramid, 555 California, Millennium Tower, the hotels of Nob Hill, SFMOMA, the Ferry Building, Chase Center and Oracle Park |
 | `monuments.glb` | 27 models: City Hall, the Palace of Fine Arts, Coit Tower, Grace Cathedral, Mission Dolores, the Painted Ladies, the museums and windmill of Golden Gate Park, Sutro Tower, Fort Point and Alcatraz |
 | `bay.glb` | 15 models: Sather Tower, downtown Oakland, the Coliseum, the Oakland temple, the Claremont, USS Hornet, the ships of Hyde Street and Pier 45, and the SkyStar wheel |
+| `life.glb` | 13 models: a cable car, three historic streetcars, Muni Metro, BART and Caltrain cars, track, viaducts, and the sea lions of Pier 39 with their rafts |
 | `../gate.glb` | The Golden Gate Bridge: art-deco towers, cables, stiffening trusses, pylons, the arch over Fort Point and the approach viaducts |
 
 This is original, stylized flight-scale artwork, shaped after published
@@ -23,6 +24,7 @@ dimensions and mapped outlines. It is not a survey of the buildings.
   `drums` and `ramps` extras into contact shapes.
 - The contact of the Golden Gate Bridge is analytic, in `flight/obstacles.gd`.
   Keep `_bridge` in step with `gate.py`.
+- `scenery/sf/life/life.gd` moves the models of `life.glb`. They have no contact.
 
 ## Rebuild
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Print the Blender script of one kit: downtown, monuments, bay or gate.
+# Print the Blender script of one kit: downtown, monuments, bay, gate or life.
 # Stops before printing anything when a source no longer has the expected marker.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-kit=${1:?usage: payload.sh downtown|monuments|bay|gate}
+kit=${1:?usage: payload.sh downtown|monuments|bay|gate|life}
 
 need() { grep -q "$1" "$2" || { echo "no $1 in $2" >&2; exit 3; }; }
 
-case $kit in downtown | monuments | bay | gate) ;; *) echo "unknown kit: $kit" >&2; exit 2 ;; esac
+case $kit in downtown | monuments | bay | gate | life) ;; *) echo "unknown kit: $kit" >&2; exit 2 ;; esac
 need '^stone = paint' models/nyc/landmarks.py
 need '^def pantheon' models/paris/monuments.py
 
