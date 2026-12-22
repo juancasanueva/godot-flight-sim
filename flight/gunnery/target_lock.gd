@@ -28,7 +28,8 @@ var locked: int:
 var ring_center: Vector2
 var radius := 0.0
 var acquired := false
-var shoot := false
+var shoot := false # A missile can leave now.
+var marked := false # Red square and diamond: ready to shoot, or a missile is on its way.
 var _manual := false
 var _steps := 0
 
@@ -36,6 +37,7 @@ func clear() -> void:
 	radius = 0.0
 	acquired = false
 	shoot = false
+	marked = false
 	contacts.clear()
 	_selection = null
 	_manual = false
@@ -80,6 +82,7 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 	radius = ring_span * missile.ring_scale if missile else 0.0
 	acquired = false
 	shoot = false
+	marked = false
 	contacts.clear()
 	for i in field.targets.size():
 		var target := field.targets[i]
@@ -124,7 +127,7 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 	shoot = acquired and _selection.distance <= missile.reach
 
 ## Squares mark aircraft and hexagons surface targets. The selected one is complete,
-## with its name and range, and turns red once a missile can take it.
+## with its name and range, and turns red once a missile can take it, until that missile arrives.
 func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 	hud.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	var pen := Stroke.new()
@@ -142,10 +145,10 @@ func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 	pen.flush(hud, Color(CALM, .6), scale_ui, 1.2)
 	if not _selection:
 		return
-	var color := LOCKED if shoot else CALM
+	var color := LOCKED if marked else CALM
 	var center := _selection.box.get_center()
 	_container(pen, _selection, 1)
-	if shoot:
+	if marked:
 		var r := 10.5 * scale_ui
 		pen.path([center + Vector2.UP * r, center + Vector2.RIGHT * r, center + Vector2.DOWN * r, center + Vector2.LEFT * r], true)
 	# Keep the caption on screen: it moves to the other side near the right edge.

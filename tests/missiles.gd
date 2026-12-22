@@ -26,7 +26,7 @@ func check_diamond() -> void:
 				var pixel := image.get_pixelv(center + Vector2i(x, y))
 				if pixel.r > .75 and pixel.g < .6 and pixel.b < .6:
 					red += 1
-	check((red > 30) == lock.shoot, "Rendered diamond matches SHOOT for the selected target")
+	check((red > 30) == lock.marked, "Rendered diamond matches the lock on the selected target")
 
 func test() -> void:
 	screen.size = Vector2i(1600, 900)
@@ -59,6 +59,7 @@ func test() -> void:
 	var short_radius: float = lock.radius
 	check(is_equal_approx(short_radius, screen.size.y * .15), "Short ring spans 30% of the view")
 	check(lock.locked == 2 and lock.acquired and not lock.shoot, "In circle but too far: square only")
+	check(lock.get("marked") == false, "And no red lock")
 	await shot("short")
 	check_weapon_notice()
 	check_diamond()
@@ -87,6 +88,7 @@ func test() -> void:
 	ticks(12)
 	check(cannon.missiles.shots.size() == 1 and not lock.shoot and field.score(cannon.rounds.elapsed) == 0,
 		"One launch in flight; no early damage or duplicate cue")
+	check(lock.get("marked") == true, "The red square and diamond stay on the target while the missile flies")
 	await shot("launch")
 	check_diamond()
 	ticks(30)

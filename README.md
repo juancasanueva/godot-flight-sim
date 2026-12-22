@@ -214,8 +214,9 @@ where they are heading, squares are surface targets, and anything farther waits
 at the rim. In a mission with enemies the radar stays on with weapons safe.
 At the lower right are your weapons, flares, chaff and damage. Squares in the
 sky mark aircraft and hexagons surface targets; the selected one turns red
-with **SHOOT** when a missile can take it. The whole HUD turns red when an
-enemy locks on, and chevrons point to each missile in the air.
+with a diamond and **SHOOT** when a missile can take it, and stays red while your
+missile flies. The whole HUD turns red when an enemy locks on, and chevrons
+point to each missile in the air.
 
 ### Progress and retries
 

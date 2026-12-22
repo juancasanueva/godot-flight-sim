@@ -88,10 +88,11 @@ func update_sight(game: Node, cannon: Node) -> void:
 	if available and (cannon.training.visible or cannon.missile_range > 0):
 		targets.update(cannon.training, camera, game.jet.global_position, gun.elapsed, size, _scale_ui(),
 			cannon.missile, game.jet.visible, game.panel.view_depression(game.effects.trim.airframe))
-		if targets.shoot and cannon.stock.get(cannon.mode, 1) <= 0:
+		var flying: bool = cannon.missile != null and targets.locked >= 0 \
+			and cannon.missiles.pending(cannon.training.targets[targets.locked])
+		if flying or cannon.stock.get(cannon.mode, 1) <= 0:
 			targets.shoot = false
-		if targets.shoot and cannon.missiles.pending(cannon.training.targets[targets.locked]):
-			targets.shoot = false
+		targets.marked = targets.shoot or flying
 	else:
 		targets.clear()
 	if not missile_label.is_empty():
