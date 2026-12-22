@@ -40,7 +40,7 @@ func test() -> void:
 		for frame in 5:
 			await process_frame
 		var folder := DirAccess.open("user://")
-		var photos := Array(folder.get_files()).filter(func(f): return f.begins_with("Bay-") and f.ends_with(".png"))
+		var photos := Array(folder.get_files()).filter(func(f): return f.begins_with("Skyline-") and f.ends_with(".png"))
 		check(photos.size() == 1, "one saved photo in clean user directory")
 		if photos.size() == 1:
 			var photo := Image.load_from_file("user://"+photos[0])

@@ -1,5 +1,6 @@
 extends Control
 
+const Title := preload("res://flight/title.gd")
 const GOLD := Color("ffbf52")
 const CLOUD := Color("eef4f7")
 const INK := Color("101b26")
@@ -157,7 +158,7 @@ func _draw() -> void:
 	for i in 3:
 		var a := Vector2(pad+i*12,60)
 		draw_line(a,a+Vector2(12,-22),GOLD,7,true)
-	label_at(Vector2(pad+52,60),"BAY  FLIGHT",23,CLOUD,true)
+	label_at(Vector2(pad+52,60),Title.TEXT,23,CLOUD,true)
 	var city_hover := city_rect.has_point(get_local_mouse_position())
 	draw_rect(city_rect, INK if city_hover else Color("101b26bf"))
 	draw_rect(city_rect, GOLD if city_hover else Color(1,1,1,0.35), false, 1)

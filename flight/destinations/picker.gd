@@ -1,5 +1,6 @@
 extends Control
 
+const Title := preload("res://flight/title.gd")
 # Coordinates are longitude, latitude in degrees. Each entry supplies both the
 # globe marker and the city card; only load the chosen flight scene on departure.
 const CITIES := [
@@ -274,7 +275,7 @@ func _draw() -> void:
 	draw_set_transform(origin + Vector2(84, 66), .65)
 	draw_colored_polygon(logo, GOLD)
 	draw_set_transform(Vector2.ZERO)
-	draw_string(bold, origin + Vector2(126, 76), "BAY  FLIGHT", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
+	draw_string(bold, origin + Vector2(126, 76), Title.TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
 	var heading := search.position - Vector2(0, 40)
 	draw_rect(Rect2(heading - Vector2(0, 92), Vector2(44, 3)), GOLD)
 	draw_string(bold, heading, "Choose a city", HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color.WHITE)

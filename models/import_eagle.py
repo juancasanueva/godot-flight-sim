@@ -1,4 +1,4 @@
-"""Convert the static Eagle II artwork to Bay Flight's local presentation rig."""
+"""Convert the static Eagle II artwork to Skyline Flight's local presentation rig."""
 from pathlib import Path
 import sys
 

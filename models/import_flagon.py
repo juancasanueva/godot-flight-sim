@@ -1,4 +1,4 @@
-"""Rig Tim Samedov's Sukhoi Su-15TM GLB for Bay Flight. See models/README.md."""
+"""Rig Tim Samedov's Sukhoi Su-15TM GLB for Skyline Flight. See models/README.md."""
 from collections import defaultdict
 from pathlib import Path
 import sys

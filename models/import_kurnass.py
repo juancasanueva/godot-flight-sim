@@ -1,4 +1,4 @@
-"""Fit both Kurnass variants and the Phantom gear to Bay Flight. See models/README.md."""
+"""Fit both Kurnass variants and the Phantom gear to Skyline Flight. See models/README.md."""
 from collections import defaultdict
 from functools import partial
 from pathlib import Path

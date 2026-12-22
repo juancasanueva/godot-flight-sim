@@ -1,4 +1,4 @@
-"""Rig bohmerang's A-10 Thunderbolt II GLB for Bay Flight. See models/README.md."""
+"""Rig bohmerang's A-10 Thunderbolt II GLB for Skyline Flight. See models/README.md."""
 from collections import defaultdict
 from pathlib import Path
 import sys

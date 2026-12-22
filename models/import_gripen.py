@@ -1,4 +1,4 @@
-"""Fit bohmerang's Saab JAS 39 Gripen to Bay Flight. See models/README.md."""
+"""Fit bohmerang's Saab JAS 39 Gripen to Skyline Flight. See models/README.md."""
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory

@@ -2,6 +2,7 @@ extends Control
 ## A private viewport keeps the live aircraft, replay buffer and weather intact.
 signal closed(launch: bool)
 
+const Title := preload("res://flight/title.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Hud := preload("res://flight/hud.gd")
 const DURATION := 5.8
@@ -531,7 +532,7 @@ func _overlay() -> void:
 		ui.draw_rect(Rect2(0,0,size.x,69),Color.BLACK)
 		ui.draw_rect(Rect2(0,y-69,size.x,69),Color.BLACK)
 		ui.draw_rect(Rect2(0,y-69,size.x*elapsed/DURATION,2),Hud.GOLD)
-		_text(Vector2(48,y-28),"BAY  FLIGHT      /      " + ["GROUND CLEAR","ENGINE START","DEPARTURE"][int(elapsed>=IGNITION)+int(elapsed>=DEPARTURE)],17,Hud.GOLD,true)
+		_text(Vector2(48,y-28),Title.TEXT + "      /      " + ["GROUND CLEAR","ENGINE START","DEPARTURE"][int(elapsed>=IGNITION)+int(elapsed>=DEPARTURE)],17,Hud.GOLD,true)
 		_text(Vector2(size.x-208,y-28),"SPACE    Skip",17,Hud.CLOUD)
 		return
 	var shade: Texture2D = get_parent().hud.fade

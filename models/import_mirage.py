@@ -1,4 +1,4 @@
-"""Rig bohmerang's Mirage 2000 for Bay Flight. See models/README.md."""
+"""Rig bohmerang's Mirage 2000 for Skyline Flight. See models/README.md."""
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory

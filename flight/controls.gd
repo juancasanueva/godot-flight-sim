@@ -1,4 +1,5 @@
 extends Control
+const Title := preload("res://flight/title.gd")
 ## Reference only. The flight, chart and controller handlers own input.
 const Hud := preload("res://flight/hud.gd")
 const CANVAS := Vector2(1600, 900)
@@ -149,7 +150,7 @@ func _draw() -> void:
 	for i in 3:
 		draw_line(Vector2(60+i*12,77), Vector2(74+i*12,47), Hud.GOLD, 7, true)
 	label(Vector2(121,76), "Controls", 36, Hud.CLOUD, true)
-	label(Vector2(325,72), "BAY  FLIGHT     /     KEYBOARD, MOUSE & GAMEPAD", 16, Color("a3b8c5"), true)
+	label(Vector2(325,72), Title.TEXT + "     /     KEYBOARD, MOUSE & GAMEPAD", 16, Color("a3b8c5"), true)
 	draw_rect(CLOSE, Color("ffe1a1") if close_rect().has_point(get_local_mouse_position()) else Hud.GOLD)
 	label(CLOSE.position + Vector2(31,31), "F1  /  Esc      Close", 19, Hud.INK, true)
 	group(58, 112, "FLIGHT", FLIGHT)

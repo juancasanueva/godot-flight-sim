@@ -3,6 +3,7 @@ extends Control
 signal launch(id: int)
 signal leave
 
+const Title := preload("res://flight/title.gd")
 const WAR := 4
 const TITLES := ["Breakaway", "Iron Valley", "Guardian", "Ravine Marin", "TOTAL WAR"]
 const GOALS := [3, 4, 40, 8, preload("res://flight/missions/invasion.gd").TOTAL]
@@ -179,7 +180,7 @@ func _draw() -> void:
 	for i in 3:
 		var a := Vector2(42+12*i,52)
 		draw_line(a,a+Vector2(10,-19),AMBER,6,true)
-	_label(92,50,"BAY  FLIGHT     /     MISSIONS",16,AMBER,true)
+	_label(92,50,Title.TEXT + "     /     MISSIONS",16,AMBER,true)
 	_label(39,104,"After action" if _result else "Mission board",38,WHITE,true)
 	_label(888,98,"COMPLETED    %02d / %02d" % [_bests.size()-_bests.count(0),TITLES.size()],17,TEAL,true)
 	if _result:

@@ -1,4 +1,4 @@
-"""Rig bohmerang's Eurofighter Typhoon for Bay Flight. See models/README.md."""
+"""Rig bohmerang's Eurofighter Typhoon for Skyline Flight. See models/README.md."""
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory

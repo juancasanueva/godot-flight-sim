@@ -1,4 +1,4 @@
-# Bay Flight
+# Skyline Flight
 
 An offline-first San Francisco, New York, Paris, Rio de Janeiro and Cape Town flight simulator built with Godot 4.8 Forward+.
 Choose a city on the globe to open the live flight screen.
@@ -28,7 +28,7 @@ Three cards show at a time: scroll, or press **↑/↓**, for the others. Type i
 **Search cities** to filter them by city, region or country.
 All five destinations and the picker work offline;
 its coastline geometry is adapted from Omarchy Elsewhen's `world.json`.
-Click **← Change city** under **Bay Flight** to return to the globe.
+Click **← Change city** under **Skyline Flight** to return to the globe.
 If you're flying, press **Esc** first to pause. Leaving ends the current
 flight. The command-line benchmark skips the picker.
 
@@ -551,7 +551,7 @@ for joystick mapping, rumble and sound effects.
 changes focal length (15–135 mm). Use **[ / ]** for time, **B** for weather
 and **F** for fog. Press **J** to save an overlay-free PNG in the Godot
 user-data folder (`user://`, normally `~/.local/share/godot/app_userdata/Bay Flight/`
-on Linux). Changes to time and weather remain after exiting.
+on Linux; the folder keeps the original title). Changes to time and weather remain after exiting.
 
 **Drone:** In photo mode press **Tab**, then use **W A S D** to move,
 **Q / E** to descend or climb and **Shift** to move faster. Right-drag
@@ -566,7 +566,7 @@ scene state in memory, not video. Photo mode holds the jet but leaves the world 
 restarting clears the replay.
 
 **Export:** Press **J** during replay to render a silent, overlay-free 30 FPS
-Motion JPEG movie to `user://Bay-*.avi` (the same folder as photos). The
+Motion JPEG movie to `user://Skyline-*.avi` (the same folder as photos). The
 window title shows progress. Keep the window at its current size. **Esc**
 cancels the export and returns to the replay. See the [camera guide](flight/director/README.md)
 for resolution and size limits.

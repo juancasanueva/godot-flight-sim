@@ -1,4 +1,4 @@
-"""Install the McDonnell Douglas Eagle GLB as Bay Flight's local F-15E."""
+"""Install the McDonnell Douglas Eagle GLB as Skyline Flight's local F-15E."""
 from collections import defaultdict
 from pathlib import Path
 import sys

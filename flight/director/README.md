@@ -173,7 +173,7 @@ wingmen were, even if you've already dismissed them.
 - **J** during either replay renders the entire cut at the selected speed,
   even from pause. **Esc** cancels. Both paths restore the playhead and
   camera. The title bar shows progress; keep the window size unchanged.
-  The silent, HUD-free Motion JPEG AVI goes to `user://Bay-*.avi` at 30 FPS,
+  The silent, HUD-free Motion JPEG AVI goes to `user://Skyline-*.avi` at 30 FPS,
   downscaled to fit 1920×1080 without upscaling. The writer streams frames
   directly to disk. Allow up to 2 GB per clip; if it hits that limit, try a
   smaller window, faster playback or a shorter recording.
@@ -203,7 +203,7 @@ renders a separate view of the same 3D world at twice the width and height,
 without 2D overlays or lens filters. A 1600 × 900 viewport produces a
 3200 × 1800 PNG. The temporary target uses four times the pixels; requests
 above 34 megapixels or 16384 pixels on either axis are rejected. Exiting photo
-mode before readback cancels the capture. Files use `user://Bay-*.png`.
+mode before readback cancels the capture. Files use `user://Skyline-*.png`.
 
 Run `godot --headless -s tests/director.gd` for camera and timeline checks.
 For PNG checks, run `godot --audio-driver Dummy --disable-vsync -s tests/director.gd`

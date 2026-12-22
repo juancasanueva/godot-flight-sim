@@ -1,4 +1,5 @@
 extends Control
+const Title := preload("res://flight/title.gd")
 ## A render path, not a second flight simulation. Each frame has a known
 ## position. Only the stopwatch uses wall time, even under --fixed-fps.
 const ROUTES := [4,1,3,9]
@@ -164,7 +165,7 @@ func _draw() -> void:
 	draw_set_transform((size-Vector2(650,440))*.5)
 	draw_rect(Rect2(0,0,650,440),Color(INK,.94))
 	draw_rect(Rect2(0,0,650,4),GOLD)
-	_text(Vector2(36,52),"BAY FLIGHT     /     GRAPHICS BENCHMARK",21,GOLD)
+	_text(Vector2(36,52),Title.TEXT + "     /     GRAPHICS BENCHMARK",21,GOLD)
 	_text(Vector2(36,90),status,19)
 	_text(Vector2(36,147),"FRAME TIME    /    %d samples per pass" % COUNT,16)
 	_text(Vector2(406,147),"MEDIAN",16)

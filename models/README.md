@@ -1,6 +1,6 @@
-# Bay Flight models
+# Skyline Flight models
 
-The original Bay Flight models are visual-only artwork. The jet is an unarmed interpretation
+The original Skyline Flight models are visual-only artwork. The jet is an unarmed interpretation
 with a fictional Pacific Haze livery. The Golden Gate Bridge uses exaggerated
 cable thickness and custom approaches for visibility at flight distances.
 Neither asset is a survey or an engineering model.

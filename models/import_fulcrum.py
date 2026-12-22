@@ -1,4 +1,4 @@
-"""Fit the original MiG-29 GLB to Bay Flight's local presentation rig."""
+"""Fit the original MiG-29 GLB to Skyline Flight's local presentation rig."""
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory

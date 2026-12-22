@@ -1,4 +1,4 @@
-"""Rig bohmerang's YF-23 Black Widow II GLB for Bay Flight. See models/README.md."""
+"""Rig bohmerang's YF-23 Black Widow II GLB for Skyline Flight. See models/README.md."""
 from collections import defaultdict
 from pathlib import Path
 import sys

@@ -1,4 +1,4 @@
-"""Convert the downloaded F-16.blend to Bay Flight's local presentation rig.
+"""Convert the downloaded F-16.blend to Skyline Flight's local presentation rig.
 
 Run from Blender as documented in models/README.md. Never save the input scene.
 """

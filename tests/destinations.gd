@@ -85,7 +85,7 @@ func test() -> void:
 	click(picker.get_node("Continue").get_global_rect().get_center())
 	for pause_first in [false, true]:
 		if not await wait_for_scene("res://flight.tscn"):
-			check(false, "Continue opens Bay Flight")
+			check(false, "Continue opens the flight")
 			break
 		check(current_scene.state == current_scene.READY, "Each visit starts at READY")
 		var back: Vector2 = current_scene.hud.city_rect.get_center()

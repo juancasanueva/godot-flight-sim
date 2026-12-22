@@ -415,10 +415,10 @@ func expose(screen: Viewport) -> void:
 	if shutter != 0:
 		return
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
-	var path := "user://Bay-" + stamp + ".png"
+	var path := "user://Skyline-" + stamp + ".png"
 	var i := 1
 	while FileAccess.file_exists(path):
-		path = "user://Bay-%s-%d.png" % [stamp,i]
+		path = "user://Skyline-%s-%d.png" % [stamp,i]
 		i += 1
 	var source := target if target else screen
 	var image := source.get_texture().get_image()

@@ -91,7 +91,7 @@ func test() -> void:
 		key(KEY_J)
 		check(reel.target and reel.target.size == screen.size*2 and reel.target.world_3d == screen.world_3d, "Render scene at capture resolution")
 		await shot("native")
-		var photos := Array(DirAccess.open("user://").get_files()).filter(func(f): return f.begins_with("Bay-") and f.ends_with(".png"))
+		var photos := Array(DirAccess.open("user://").get_files()).filter(func(f): return f.begins_with("Skyline-") and f.ends_with(".png"))
 		check(photos.size() == 1 and reel.target == null, "Save once and release viewport")
 		if photos.size() == 1:
 			var image := Image.load_from_file("user://"+photos[0])
@@ -104,7 +104,7 @@ func test() -> void:
 	await process_frame
 	check(not eye.dof_blur_far_enabled and not eye.dof_blur_near_enabled and reel.target == null, "Cancel and restore camera")
 	if DisplayServer.get_name() != "headless":
-		var saved := Array(DirAccess.open("user://").get_files()).filter(func(f): return f.begins_with("Bay-") and f.ends_with(".png"))
+		var saved := Array(DirAccess.open("user://").get_files()).filter(func(f): return f.begins_with("Skyline-") and f.ends_with(".png"))
 		check(saved.size() == 1, "Cancelled capture writes no PNG")
 	print("Director: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)

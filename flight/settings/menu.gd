@@ -1,5 +1,6 @@
 extends "res://flight/settings/preferences.gd"
 
+const Title := preload("res://flight/title.gd")
 const Hud := preload("res://flight/hud.gd")
 const WHITE := Hud.CLOUD
 const GOLD := Hud.GOLD
@@ -179,7 +180,7 @@ func _draw() -> void:
 	for i in 3:
 		draw_line(Vector2(51+i*12,74),Vector2(65+i*12,44),GOLD,7,true)
 	label(Vector2(115,74),"Settings",36,WHITE,true)
-	label(Vector2(477,69),"BAY  FLIGHT     /     OPTIONS",16,INFO,true)
+	label(Vector2(465,69),Title.TEXT + "     /     OPTIONS",16,INFO,true)
 	for i in 2:
 		var box := tab_rect(i)
 		var active := keyboard == bool(i)

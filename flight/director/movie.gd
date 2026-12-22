@@ -34,7 +34,7 @@ func begin(pixels: Vector2, count: int) -> bool:
 		return false
 	frames = count
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
-	var base := "user://Bay-" + stamp
+	var base := "user://Skyline-" + stamp
 	path = base + ".avi"
 	var i := 1
 	while FileAccess.file_exists(path) or FileAccess.file_exists(path+".part"):

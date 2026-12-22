@@ -1,4 +1,4 @@
-"""Fit the original F-16C Barak II and its stores to Bay Flight's local rig."""
+"""Fit the original F-16C Barak II and its stores to Skyline Flight's local rig."""
 from math import pi
 from pathlib import Path
 import sys

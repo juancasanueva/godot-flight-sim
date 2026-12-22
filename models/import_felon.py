@@ -1,4 +1,4 @@
-"""Rig bohmerang's Su-57 Felon GLB for Bay Flight. See models/README.md."""
+"""Rig bohmerang's Su-57 Felon GLB for Skyline Flight. See models/README.md."""
 from collections import defaultdict
 from pathlib import Path
 import sys
