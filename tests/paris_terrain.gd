@@ -3,7 +3,7 @@ extends SceneTree
 
 const Geo := preload("res://scenery/paris/geo.gd")
 const City := preload("res://scenery/paris/terrain/city.gd")
-const District := preload("res://scenery/nyc/terrain/block.gd")
+const District := preload("res://scenery/paris/terrain/block.gd")
 var failed := false
 
 
@@ -21,7 +21,7 @@ func trees_along(city: City, a: Vector2, b: Vector2, radius: float) -> int:
 	var bounds := Rect2(a, Vector2.ZERO).expand(b).grow(radius)
 	var count := 0
 	for cell: Vector2i in city._survey:
-		var district := District.new(cell, Geo)
+		var district := city._new_block(cell) as District
 		if not Rect2(district.origin, Vector2.ONE * (Geo.WIDTH / 4)).intersects(bounds):
 			continue
 		district.build_tile(city._survey[cell], city._heights)

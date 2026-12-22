@@ -23,7 +23,7 @@ func _run() -> void:
 	city.set_world_mode(1)
 	var stream := city.stream
 	check(not stream.source.online, "Cache mode")
-	check(city.facades.get_shader_parameter("paris") == true, "Paris zinc roofs offline")
+	check(city.facades.shader.resource_path == "res://scenery/paris/terrain/facades.gdshader", "Paris zinc roofs offline")
 	check(stream._material.get_shader_parameter("paris") == true, "Paris finish continues online")
 	var cache := Source.Cache.new("user://paris-test-%d" % Time.get_ticks_usec())
 	stream.source._cache = cache

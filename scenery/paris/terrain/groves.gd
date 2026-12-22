@@ -8,12 +8,12 @@ const CORE := Rect2i(11, 13, 8, 6)
 const SIDE := Paris.WIDTH / 4
 
 
-func _green(c: Color) -> bool:
+static func _green(c: Color) -> bool:
 	# Shaded leaves can be close to grey, and sunlit crowns often skew olive.
 	return (c.g8 >= c.r8 + 3 and c.g8 >= c.b8 + 4) or (c.g8 >= c.r8 - 2 and c.g8 >= c.b8 + 10)
 
 
-func _crown(photo: Image, p: Vector2i, step: int) -> bool:
+static func _crown(photo: Image, p: Vector2i, step: int) -> bool:
 	var c := photo.get_pixelv(p)
 	if c.g8 > 155 or c.b8 > c.g8 + 3 or c.r8 > c.g8 + 6:
 		return false

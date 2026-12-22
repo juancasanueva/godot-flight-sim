@@ -21,9 +21,15 @@ Downloaded 2026-12-20. Tile ranges are inclusive.
   ([source acknowledgements](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)):
   64 Terrarium PNGs at z12 (x2071–2078, y1405–1412).
 
-The [shared compiler](../../nyc/terrain/survey.gd) clips buildings to
+- Individual trees © OpenStreetMap contributors, ODbL, downloaded 2026-12-22
+  from the [Overpass API](https://overpass-api.de/): 215,067 mapped trees in
+  the city with height and species where recorded.
+
+The [Paris survey](survey.gd) extends the [shared compiler](../../nyc/terrain/survey.gd).
+It keeps courtyards and marks which walls are free, shared with a neighbour or
+fit for a chimney stack. The compiler clips buildings to
 districts, indexes collisions, records streets and excludes airport and
-custom model footprints. The north and south packs together hold 1,727,547
+custom model footprints. The north and south packs together hold 1,727,832
 building parts, not unique buildings. The permanent skyline covers 267
 districts. Nearby detail, vehicle routes and inferred vegetation use the
 same worker pipeline as New York. Traffic and tree locations are approximate.
@@ -52,6 +58,15 @@ from IGN at z12 and z14, using separate cache keys from USGS. Terrain
 and vector sources stay the same. Online mode discloses requested tile
 coordinates to those services. Coverage and acquisition dates vary.
 
+[`river.res`](river.gd) holds the mapped banks as a signed distance field, the
+quay walls, lake surfaces and berths. The ground is cut along that field when it
+is drawn, so the water's edge is a clean step at any distance. The
+[blocks](block.gd) raise mansards, hipped roofs and [chimneys](chimneys.gd) from
+the survey at load time. [`avenues.res`](avenues.gd) holds the mapped trees plus
+crowns read from the central photograph where nobody mapped them, 452,190 in all;
+[planes.gd](planes.gd) draws them. Façade styles and roof shapes are inferred
+from height, footprint and distance to the centre.
+
 ## Rebuild
 
 From the repository root with Bash, curl, Python 3 and Godot 4.8:
@@ -62,12 +77,19 @@ bash scenery/paris/terrain/download.sh "$tiles"
 godot --headless --path . -s scenery/paris/terrain/photos.gd -- "$tiles"
 godot --headless --path . -s scenery/paris/terrain/bake.gd -- "$tiles"
 godot --headless --path . -s scenery/paris/terrain/groves.gd
+curl -fsS https://overpass-api.de/api/interpreter -o "$tiles/trees.csv" --data-urlencode 'data=
+[out:csv(::lat,::lon,"height","genus","species";false;",")][timeout:200];
+node["natural"="tree"](48.800,2.215,48.915,2.480); out;'
+godot --headless --path . -s scenery/paris/terrain/avenues.gd -- "$tiles/trees.csv"
 godot --headless --path . --import
 godot --headless --path . -s tests/paris_terrain.gd
+godot --headless --path . -s tests/paris_blocks.gd
+godot --headless --path . -s tests/paris_river.gd
 godot --headless --path . -s tests/paris_stream.gd
 ```
 
 Reuse the scratch directory for retries. Fresh downloads follow the latest
 planet version, so counts may vary. Repeat the bake after changing airport
-layouts or landmark and bridge reserves. Regenerate the groves after either
-the district packs or the aerial mosaics change; this step works offline.
+layouts or landmark and bridge reserves. Regenerate the groves and avenues after
+either the district packs or the aerial mosaics change; the groves work offline.
+The bake completes under a 7 GB memory limit.
