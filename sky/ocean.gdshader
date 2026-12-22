@@ -8,6 +8,8 @@ uniform vec2 regional_map = vec2(0.0);
 uniform vec3 sun;
 uniform float night;
 uniform float flash;
+// One turns the sea into a sheltered river: no surf, short ripples, silt.
+uniform float river = 0.0;
 #include "res://sky/horizon.gdshaderinc"
 varying vec3 world;
 #include "res://sky/cover.gdshaderinc"
@@ -51,7 +53,7 @@ void vertex() {
 	if (quality > 0 && in_bay(map) && length(world.xz-CAMERA_POSITION_WORLD.xz)<940.0) {
 		float depth = -bed(map);
 		float crest = smoothstep(0.35,1.0,cos(front(depth)));
-		VERTEX.y += crest * smoothstep(0.0,2.0,depth) * (1.0-smoothstep(3.0,9.0,depth))
+		VERTEX.y += (1.0 - river) * crest * smoothstep(0.0,2.0,depth) * (1.0-smoothstep(3.0,9.0,depth))
 				* (0.46+0.35*storm);
 	}
 	world.y = VERTEX.y;
@@ -137,7 +139,7 @@ void fragment() {
 		slope += ripple(p/vec2(32.0,41.0) - wind*4.5)*0.23;
 	}
 	slope += ripple(stream/vec2(3800.0,5900.0) + wind*0.25)*0.052;
-	slope *= (0.49 + tide*0.74 + 0.38*storm);
+	slope *= (0.49 + tide*0.74 + 0.38*storm) * mix(1.0, 0.5, river);
 	vec3 sea = swell(p);
 	float range_m = length(p - CAMERA_POSITION_WORLD.xz);
 	float resolved = 1.0 - smoothstep(720.0, 4100.0, range_m);
@@ -216,6 +218,8 @@ void fragment() {
 		vapor = mix(vapor, vec3(0.16, 0.18, 0.23), storm);
 		sky = mix(sky, vapor, cloud * smoothstep(0.085, 0.22, ray.y) * 0.85);
 	}
+	foam *= 1.0 - river;
+	shoal *= 1.0 - river;
 	sky = mix(sky, coast_color.rgb, shadow * 0.92);
 	sky = mix(sky, vec3(0.46,0.072,0.033), steel);
 	sky = mix(sky, sky * vec3(0.024,0.06,0.14),night);
@@ -238,6 +242,7 @@ void fragment() {
 	vec3 water = mix(vec3(0.004,0.04,0.074),vec3(0.014,0.16,0.175),tide);
 	water = mix(water, vec3(0.016,0.186,0.183), shoal);
 	water = mix(water, vec3(0.078,0.234,0.184), shoal*shoal*shoal);
+	water = mix(water, mix(vec3(0.195,0.232,0.172), vec3(0.250,0.284,0.205), tide), river);
 	water *= (0.78+0.52*texture(field, p/179000.0+wind*0.02).b)*mix(1.0,0.094,night);
 	vec3 froth = mix(vec3(0.74,0.86,0.86), vec3(0.044,0.078,0.122), night);
 	ALBEDO = mix(mix(water,sky,fresnel) + highlight, froth, clamp(foam,0.0,1.0));

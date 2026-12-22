@@ -4,6 +4,7 @@ extends Node3D
 const Geo := preload("res://scenery/rio/geo.gd")
 const Reserves := preload("res://scenery/rio/landmarks/reserves.gd")
 const Kit := preload("res://models/rio/landmarks.glb")
+const Solids := preload("res://scenery/world/solids.gd")
 const Wonders := preload("res://models/rio/wonders.glb")
 const Shore := preload("res://scenery/rio/beach/shore.gd")
 const PIER := 7 # The museum stands over the bay, at sea level.
@@ -259,15 +260,4 @@ func contact(p: Vector3) -> bool:
 func _shape_contact(shape: Array, p: Vector3) -> bool:
 	if not shape[1].has_point(p):
 		return false
-	var boxes: Array = shape[2]
-	for i in range(0, boxes.size(), 6):
-		if p.x > boxes[i] and p.x < boxes[i + 1] and p.z > boxes[i + 2] \
-				and p.z < boxes[i + 3] and p.y > boxes[i + 4] and p.y < boxes[i + 5]:
-			return true
-	var drums: Array = shape[3]
-	for i in range(0, drums.size(), 7):
-		if p.y > drums[i + 5] and p.y < drums[i + 6]:
-			var reach := Vector2((p.x - drums[i]) / drums[i + 2], (p.z - drums[i + 1]) / drums[i + 3]).length()
-			if reach < 1.0 and reach >= drums[i + 4]:
-				return true
-	return false
+	return Solids.contact(shape[2], shape[3], p)

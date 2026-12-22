@@ -101,7 +101,7 @@ vec4 shipping(vec3 p, vec3 ray, float darkness) {
 		vec2 velocity = vec2(dot(ray.xz,side),dot(ray.xz,ship.zw));
 		vec2 inv = mix(vec2(-1.0),vec2(1.0),step(vec2(0.0),velocity))/max(abs(velocity),vec2(0.0001));
 		vec2 hull = i<2 ? vec2(17.5,110.0) : (i<6 ? vec2(7.5,26.0) : vec2(2.4,10.0));
-		if (river_fleet) { hull = vec2(1.95,6.76); }
+		if (river_fleet) { hull = vec2(3.7,19.0); }
 		vec2 near = local*inv - hull*abs(inv);
 		vec2 far = local*inv + hull*abs(inv);
 		float t = max(0.0,max(near.x,near.y));

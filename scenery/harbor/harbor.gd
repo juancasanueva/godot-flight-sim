@@ -18,6 +18,8 @@ var climate: Node3D
 var poses := PackedVector4Array()
 var cars: Array[Transform3D] = []
 var routes: Array[Route] = []
+# Share of the open sea's swell that reaches these waters.
+var exposure := 1.0
 
 
 # Two parallel shipping lanes connected by constant-speed half circles.
@@ -189,8 +191,8 @@ func seek(seconds: float, road: float) -> void:
 	var storm: float = climate.storm
 	# Wave vector, phase and height. Share the exact two trains with the
 	# shaders so a manual time seek also restores pitch, roll and wakes.
-	var pacific := Vector4(0.072, 0.019, seconds * 0.87, 0.43 + 0.51 * storm)
-	var crossing := Vector4(0.037, -0.096, seconds * 1.1, 0.18 + 0.32 * storm)
+	var pacific := Vector4(0.072, 0.019, seconds * 0.87, (0.43 + 0.51 * storm) * exposure)
+	var crossing := Vector4(0.037, -0.096, seconds * 1.1, (0.18 + 0.32 * storm) * exposure)
 	for surface in [ocean, spray, wash]:
 		surface.set_shader_parameter("sea_time", seconds)
 		surface.set_shader_parameter("storm", storm)
