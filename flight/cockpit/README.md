@@ -2,7 +2,8 @@
 
 Press **I** in flight to enter the cockpit. Look around to see the side panels
 and lower console. The view stays where you leave it; press **J** to look forward
-again (twice in the F-16, Barak II and A-10, where the first press leans in to the panel).
+again (twice in the F-16, Barak II, A-10 and F/A-18F, where the first press leans in to
+the panel).
 **H** hides the entire interior, including the canopy.
 
 The F-16C and Barak II share a Blender cockpit with an unobstructed bubble
@@ -14,8 +15,11 @@ The A-10C has a Blender cockpit of its own, with the bolted canopy bow and its t
 mirrors, twin throttles, a center stick and two color displays between the gauges of
 both engines.
 
-The Hornet puts the radar and map
-screens in raised pods, the Eagle II uses digital tapes across a glass strip,
+The F/A-18F has the front seat of a Super Hornet: three displays, a touchscreen under the
+head-up display, twin throttles, and a round canopy bow that leans forward and carries
+three bent mirrors, one down each side and one at the top.
+
+The Eagle II uses digital tapes across a glass strip,
 and the Strike Eagle has stepped shades and brass-rimmed instruments.
 The Tomcat uses a sea-gray panel with large ivory-rimmed dials.
 The Su-35 pairs four digital displays with a teal instrument panel.
@@ -32,11 +36,13 @@ Click the highlighted switch or use its number:
 3. **START** spins up the engine. Wait for **IDLE**.
 4. **BRAKE** releases the parking brake and returns you to the pilot view.
 
-In the F-16C, Barak II and A-10C these are the real switches of the cockpit. In the F-16: MAIN PWR on the
+In the F-16C, Barak II, A-10C and F/A-18F these are the real switches of the cockpit. In the F-16: MAIN PWR on the
 left console, MFD on the right one, START on the jet fuel panel and PARKING beside the
 gear handle. In the A-10: BATTERY on the right console, CICU at the foot of the armament
 panel, the START switch behind the throttles and PARKING on the left console; the left
-engine starts first, then the right one. Your head turns to each in time, and to the displays and the engine page
+engine starts first, then the right one. In the F/A-18F: BATT on the right console, the
+knob over the left display, ENG CRANK behind the throttles and the parking brake under the
+gear handle. Your head turns to each in time, and to the displays and the engine page
 as they come alive. Look around whenever you like: the view stays yours until the next
 step. The other jets use a rail of keys on the panel.
 
@@ -49,12 +55,13 @@ The usual **6** shortcut skips the procedure.
 **Shift+I** opens the switch panel. The jet keeps flying. Mouse steering
 and firing are disabled while you click. **Esc** returns to the pilot view.
 
-In the F-16C, Barak II and A-10C there is no extra panel, and you do not need **Shift+I**:
+In the F-16C, Barak II, A-10C and F/A-18F there is no extra panel, and you do not need **Shift+I**:
 point at a control and click it at any time in flight. A ring names it and shows its
 setting. RADAR is the FCR switch and NVG the NVIS knob, both on the right console with
 the FLOOD knob; RANGE is the rocker with two arrows below the keypad. The A-10 has no
 radar: its switch 5 is JTRS, the data link that puts other aircraft on the map, and RANGE
-is the DATA rocker of the keypad under the HUD. Clicks anywhere
+is the DATA rocker of the keypad under the HUD. In the F/A-18F, RADAR, FLOOD and NVG are
+knobs on the right console and RANGE is the SCL key above the center display. Clicks anywhere
 else still fire. If the mouse steers the jet, press **J** first: leaning in frees it.
 
 | Switch | Action |
@@ -64,7 +71,7 @@ else still fire. If the mouse steers the jet, press **J** first: leaning in free
 | 7 FLOOD | Cycle night lighting through high, dim and off |
 | 8 NVG | Toggle night vision, also available with **Shift+N** in pilot view |
 
-Except in the F-16 and the A-10, the left display is heading-up: straight ahead is always at the top.
+Except in the F-16, the A-10 and the F/A-18F, the left display is heading-up: straight ahead is always at the top.
 Mint contacts are traffic, cyan contacts are wingmen, and amber contacts
 are range targets. A ring marks your lock. The right display is north-up
 and shows your position, landmarks and course guidance. On jets with a
@@ -122,6 +129,31 @@ airspeed, altimeter, climb, g, angle of attack, both horizons, the course indica
 steering bars, the clock and the standby compass follow the flight. Faults light the
 caution panel on the right console and the fire handles under the glareshield.
 
+### F/A-18F
+
+**J** and clicks work as in the F-16, and **-** and **=** turn the pages of the two upper
+displays. All three displays have the same pages. The five buttons under each one go
+straight to HSI, RDR, MENU, STRS and FLIR; MENU lists the rest beside the side buttons.
+
+| Page | Shows |
+| --- | --- |
+| HSI | Moving map under the compass rose, heading up: the route, contacts, airfields and the carrier |
+| RDR | Attack radar: contacts ahead by bearing and range, the lock and its closure rate |
+| STORES | Stores on the wings, the selected weapon, flares and chaff |
+| FLIR | Targeting camera |
+| ADI | Attitude, speed, altitude and climb |
+| ENG | Both engines |
+| FCS | Positions of the control surfaces and faults |
+| CHKLST | Take-off and landing checklists |
+
+HUD symbols stay on the world as in the A-10. With the landing gear down, the head-up
+display adds the angle of attack bracket, and the indexer beside it lights: green chevron
+when slow, amber ring on speed, red chevron when fast. The hook handle drops on a carrier
+approach. LOCK and SHOOT light on the bow with a lock and with a shot in range. The
+touchscreen, the engine and fuel display, the standby horizon, the threat scope, the small
+dials, the clock, the compass, the caution lights, the stick and both throttles follow the
+flight.
+
 On the other dashboards, the center instrument shows the horizon behind fixed wings as the aircraft
 banks and pitches. The heading strip above it wraps at north. The two main
 readouts show speed in knots and altitude above sea level in feet. The small
@@ -151,11 +183,15 @@ everything and moves the needles, lamps and controls. The export keeps each movi
 part as its own node, with its local up axis as the axis of the dial, and each
 warning light as a `Lamp <name>` material.
 
-`station.gd` holds what the F-16 and the A-10 share: mounting, switches, lamps, clicks and
+`station.gd` holds what the F-16, the A-10 and the F/A-18F share: mounting, switches, lamps, clicks and
 lighting. The A-10 adds `warthog.gd`, `warthog_systems.gd` with its two engines,
 `warthog_faces.gd` with the HUD, caution panel and counters, and `warthog_page.gd` with the
 pages of `warthog_pages/`. Its gauges print their scales in `warthog_front.py`; the needle
 angles in `warthog.gd` follow the same formulas, so change both together.
+The F/A-18F follows the same plan with `hornet.gd`, `hornet_systems.gd`, `hornet_faces.gd`,
+`hornet_page.gd`, `hornet_pages/` and `hornet_front.py`. `glass_faces.gd` holds the head-up
+symbols that stay on the world in both. The frames of its mirrors belong to
+`hornet_canopy.py` and their glass to `optics.gd`: they share radii, slope and lean.
 `front_kit.py` and `tray_kit.py` are the drawing kits of the Blender scripts.
 
 Positions far from the center of the map are only accurate to about 2 mm, which would
@@ -174,10 +210,16 @@ done
 for part in front sides canopy; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/warthog_$part.py"
 done
-blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/viper_seat.py -- warthog
+for part in front sides canopy; do
+  blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/hornet_$part.py"
+done
+for jet in warthog hornet; do
+  blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/viper_seat.py -- $jet
+done
 godot --headless --import
 godot --headless -s tests/viper.gd
 godot --headless -s tests/warthog_cockpit.gd
+godot --headless -s tests/hornet_cockpit.gd
 ```
 
 For rendered checks, set `BAY_CAPTURE` to an existing output directory and run

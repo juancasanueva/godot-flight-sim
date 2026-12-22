@@ -164,7 +164,7 @@ func check_steady() -> void:
 	game.start(5, game.FLYING)
 	key(KEY_I)
 	game._process(1.0 / 60)
-	for aircraft in ["Falcon", "Hornet", "Tomcat", "Warthog"]:
+	for aircraft in ["Falcon", "Eagle", "Tomcat", "Warthog", "Hornet"]:
 		pit.select_aircraft(aircraft)
 		pit.eye = Vector3(.01, .02, -.03)
 		pit.steady.place()
@@ -221,7 +221,7 @@ func check_takeoff_roll() -> void:
 
 # Jets without switches of their own keep the rail.
 func check_rail() -> void:
-	game.panel.select_aircraft("Hornet")
+	game.panel.select_aircraft("Tomcat")
 	game.panel.switches.enter(game, true)
 	var bank = game.panel.switches
 	bank.camera = game.camera
