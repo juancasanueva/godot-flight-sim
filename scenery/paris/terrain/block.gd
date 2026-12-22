@@ -37,7 +37,8 @@ func build_tile(records: Array, heights: Heights) -> void:
 	var middle := origin + Vector2.ONE * (_size * 0.5)
 	var range_m := middle.distance_to(Paris.project(CENTER.x, CENTER.y))
 	stone_share = lerpf(0.93, 0.22, smoothstep(2600.0, 8200.0, range_m))
-	var ground := func(x: float, z: float) -> float: return heights.sample(origin.x + x, origin.y + z)
+	var start := origin # A function that used the block's own origin would keep it in memory.
+	var ground := func(x: float, z: float) -> float: return heights.sample(start.x + x, start.y + z)
 	_height = ground
 	var shapes: PackedVector3Array = records[0]
 	var i := 0

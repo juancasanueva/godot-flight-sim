@@ -22,8 +22,11 @@ func _init(index: Vector2i, geo: GDScript = Heights.Geo) -> void:
 
 
 func build_tile(records: Array, heights: Heights) -> void:
+	# The block keeps this function, so it must not refer to the block itself:
+	# such a cycle never leaves memory, and a flight builds hundreds of blocks.
+	var start := origin
 	var sample := func(x: float, z: float) -> float:
-		return heights.sample(origin.x + x, origin.y + z)
+		return heights.sample(start.x + x, start.y + z)
 	_height = sample
 	var buildings: PackedVector3Array = records[0]
 	var roads: PackedVector2Array = records[1]
