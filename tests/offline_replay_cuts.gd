@@ -48,7 +48,7 @@ func _probe() -> void:
 				assert(traffic.material_override.get_shader_parameter("elapsed") == 44)
 			if tile.has_node("Buildings"):
 				blocks += 1
-				assert(tile.get_node("Buildings").material_override.get_shader_parameter("hour") == 23)
+				assert(tile.get_node("Buildings/Walls").material_override.get_shader_parameter("hour") == 23)
 			if tile.has_node("Trees"):
 				for trees in tile.get_node("Trees").get_children():
 					crowns += trees.multimesh.visible_instance_count

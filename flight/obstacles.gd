@@ -2,7 +2,11 @@ extends RefCounted
 
 # A spatial index avoids creating a physics body per building.
 const CELL := 128.0
+## Prisms of the scene's own models, and the surveyed city that adds its
+## buildings the first time anything comes near them.
 var blocks := {}
+var city: RefCounted
+var _streets := {}
 
 func _cell(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / CELL), floori(p.z / CELL))
@@ -17,7 +21,22 @@ func _insert(box: AABB, shape: Array) -> void:
 				blocks[key] = []
 			blocks[key].append([box, shape])
 
+## Every [bounds, prism] that may be touched within one square.
+func near(key: Vector2i) -> Array:
+	if not city:
+		return blocks.get(key, [])
+	if not _streets.has(key):
+		if _streets.size() > 3000:
+			_streets.clear()
+		var found: Array = city.prisms(Rect2(Vector2(key) * CELL, Vector2.ONE * CELL).grow(1.5))
+		for entry in found:
+			entry[0] = entry[0].grow(1.5)
+		_streets[key] = blocks.get(key, []) + found
+	return _streets[key]
+
+
 func build(bay: Node3D) -> void:
+	city = bay.get("city")
 	for child in bay.get_children():
 		for prism in child.get_meta("prisms", []):
 			var outline: PackedVector2Array = prism[0]
@@ -40,7 +59,7 @@ func contact(p: Vector3, bridge: Node3D) -> bool:
 		for bar in [28,58,98,133,164,191,215]:
 			if absf(local.y-bar) < 5:
 				return true
-	for entry in blocks.get(_cell(p), []):
+	for entry in near(_cell(p)):
 		if not entry[0].has_point(p):
 			continue
 		var prism: Array = entry[1]

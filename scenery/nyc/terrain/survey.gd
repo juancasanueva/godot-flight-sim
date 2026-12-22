@@ -88,15 +88,9 @@ func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 	var data := FileAccess.get_file_as_bytes(path + "pbf")
 	if data.is_empty() or not decoder.decode(data, _side, _collect, true) or not decoder.cover_valid:
 		return false
-	var image := Image.new()
-	var bytes := FileAccess.get_file_as_bytes(path + "jpg")
-	if bytes.is_empty():
+	var image := _photo(path)
+	if not image:
 		return false
-	var error := image.load_png_from_buffer(bytes) if bytes[0] == 137 else image.load_jpg_from_buffer(bytes)
-	if error != OK or image.get_size() != Vector2i(256, 256):
-		return false
-	image.convert(Image.FORMAT_RGB8)
-	image.shrink_x2()
 	# Reserve the playable airport polygons even where OpenStreetMap differs.
 	for zone in _reserved:
 		var h: Vector2 = zone.half + Vector2.ONE * 9.0
@@ -113,6 +107,20 @@ func compile(index: Vector2i, dir: String, zones: Array) -> bool:
 			cover._mask[i] = Block.Canopy.Cover.WOOD
 	records = [buildings, roads, cover._mask, image.save_jpg_to_buffer(0.82), towers, _collision_index()]
 	return true
+
+
+## The tile's aerial view at half size, or null when it is missing.
+func _photo(path: String) -> Image:
+	var image := Image.new()
+	var bytes := FileAccess.get_file_as_bytes(path + "jpg")
+	if bytes.is_empty():
+		return null
+	var error := image.load_png_from_buffer(bytes) if bytes[0] == 137 else image.load_jpg_from_buffer(bytes)
+	if error != OK or image.get_size() != Vector2i(256, 256):
+		return null
+	image.convert(Image.FORMAT_RGB8)
+	image.shrink_x2()
+	return image
 
 
 func _decoder() -> MVT:

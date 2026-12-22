@@ -50,13 +50,14 @@ func run() -> void:
 		bay.set_traffic_time(18.5)
 		bay.ground.set_shader_parameter("distance_haze", Color.CORAL)
 		bay.set_street_weather(0.7, 1.0)
-		assert(tile.get_node("Buildings").material_override.get_shader_parameter("distance_haze") == Color.CORAL)
-		for layer in ["Buildings", "Traffic", "Roads"]:
+		var walls: MeshInstance3D = tile.get_node("Buildings/Walls")
+		assert(walls.material_override.get_shader_parameter("distance_haze") == Color.CORAL)
+		for layer in ["Buildings/Walls", "Traffic", "Roads"]:
 			assert(tile.get_node(layer).material_override.get_shader_parameter("night") == 1.0)
 		assert(tile.get_node("Traffic").material_override.get_shader_parameter("elapsed") == 18.5)
 		bay.set_street_weather(0, 0)
 		assert(bay.peninsula.get_shader_parameter("night") == 0.0)
-		assert(tile.get_node("Buildings").material_override.get_shader_parameter("night") == 0.0)
+		assert(walls.material_override.get_shader_parameter("night") == 0.0)
 		assert(bay.stream == null)
 	camera.position = Vector3(90000, 175, 0)
 	for i in 8:

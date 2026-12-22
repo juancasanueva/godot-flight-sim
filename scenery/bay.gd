@@ -2,6 +2,7 @@ extends Node3D
 ## San Francisco Bay in meters: east +X, south +Z, Golden Gate midpoint at zero.
 
 const Region := preload("res://scenery/region/region.gd")
+const City := preload("res://scenery/sf/city/city.gd")
 const Stream := preload("res://scenery/world/stream.gd")
 var stream: Stream
 const PIXEL := 30.19036
@@ -32,6 +33,8 @@ var street: ShaderMaterial = preload("res://scenery/relief/road_surface.gd").new
 var _traffic: Array[ShaderMaterial] = []
 var freeway_materials: Array[ShaderMaterial] = []
 var facades: ShaderMaterial
+var city: City
+var models: ShaderMaterial
 var ground := ShaderMaterial.new()
 var peninsula := ShaderMaterial.new()
 var _tiles := Tiles.new()
@@ -124,9 +127,11 @@ func set_street_weather(wetness: float, night: float) -> void:
 	ground.set_shader_parameter("wetness", wetness)
 	peninsula.set_shader_parameter("night", night)
 	var haze = ground.get_shader_parameter("distance_haze")
-	if facades:
-		facades.set_shader_parameter("distance_haze", haze)
 	var hour = facades.get_shader_parameter("hour") if facades else null
+	if models:
+		models.set_shader_parameter("distance_haze", haze)
+		models.set_shader_parameter("night", night)
+		models.set_shader_parameter("hour", 12.0 if hour == null else hour)
 	if _region:
 		_region.sync(_elapsed, wetness, night, 12.0 if hour == null else hour, haze)
 	if stream:
@@ -238,7 +243,12 @@ func _process(_delta: float) -> void:
 
 func _city() -> void:
 	furniture = preload("res://scenery/buildings/districts/corners.gd").new()
-	facades = preload("res://scenery/buildings/city.gd").build(self)
+	city = City.new()
+	city.install(self)
+	facades = city.facades
+	for key in ["bay", "gate_uv", "span"]:
+		facades.set_shader_parameter(key, ground.get_shader_parameter(key))
+	preload("res://scenery/buildings/city.gd").build(self)
 
 
 func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, limit: float) -> MultiMeshInstance3D:

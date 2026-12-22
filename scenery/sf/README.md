@@ -1,0 +1,49 @@
+# San Francisco and the Bay
+
+`geo.gd` is the Bay's frame (Golden Gate midpoint at the origin, +X east, +Z
+south, metres) expressed as zoom-12 tiles, so the survey compiler written for
+New York and Paris can read it.
+
+## Buildings (`city/`)
+
+`north.res` and `south.res` hold 625,335 buildings and building parts from
+OpenStreetMap, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)), through the
+[OpenFreeMap](https://openfreemap.org) zoom-14 tiles of 2026-12-20. Heights in
+San Francisco are mapped; most of those around the Bay are estimated from the
+outline and the neighbourhood, and every finish is chosen by `styles.gd`.
+
+Each building is stored in the 966 m cell that contains its centre as
+`(corners, height, base)`, `(highest ground, lowest ground, finish)` and one
+`(east, south, wall)` per corner. The wall flag tells the renderer which walls
+face a street, which are blind party walls, and which are buried in a taller
+neighbour and never drawn.
+
+Three layers share those records:
+
+- Buildings of 34 m or more form a permanent skyline, visible to 20 km.
+- Every cell of San Francisco, and the large buildings elsewhere, has a plain
+  shell for the distance.
+- Near the camera, [the region](../region/README.md) replaces a cell's shell
+  with full facades, parapets, gabled and hipped roofs, and instanced bay
+  windows, cornices, Queen Anne gables, tiled fronts, chimneys, stair
+  penthouses, solar racks and cooling plant (`fittings.gd`).
+
+Everything surveyed is solid. `flight/obstacles.gd` asks `city.gd` for the
+buildings in a 128 m square the first time something comes near it. Runways,
+ramps and taxiways are kept clear when the pack is baked, and so are the plots
+of the landmark models (`landmarks/reserves.gd`).
+
+### Rebuild
+
+Download the zoom-14 tiles x 2612-2631, y 6320-6347 as `x-y.pbf` into a folder
+outside the project, then run from the project root:
+
+```sh
+godot --headless --path . -s scenery/sf/city/bake.gd -- /absolute/path/to/tiles
+godot --headless --path . -s tests/sf_city.gd
+godot --headless --path . -s tests/offline_blocks.gd
+```
+
+Bake again after changing the terrain, the airfields, the styles or the
+landmark plots: ground heights and finishes are stored with each building.

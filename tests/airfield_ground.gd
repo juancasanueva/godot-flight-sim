@@ -92,9 +92,9 @@ func _check_cached(bay: Bay, threshold: Vector2) -> void:
 func _check_clearance(region: Bay.Region, ramp: Vector2, bay: Bay) -> void:
 	var cell := Vector2i(((ramp + Bay.ORIGIN) / region.Trees.STEP).floor())
 	var blocks = region._blocks.build(cell, bay.height_at)
-	if blocks:
-		for p: Vector3 in blocks[Mesh.ARRAY_VERTEX]:
-			check(Vector2(p.x, p.z).distance_to(ramp) > 90.0, "Regional building on ramp")
+	if blocks and blocks.arrays:
+		for p: Vector3 in blocks.arrays[Mesh.ARRAY_VERTEX]:
+			check((Vector2(p.x, p.z) + blocks.origin).distance_to(ramp) > 90.0, "Regional building on ramp")
 	var roads = region._roads.build(cell, bay.height_at)
 	if roads:
 		for p: Vector3 in roads.points:

@@ -2,12 +2,12 @@ extends Node3D
 ## The packaged Bay stays independent of network mode and the user's tile cache.
 ## One CPU job at a time; only the main thread builds and publishes GPU resources.
 
-const Blocks := preload("res://scenery/region/blocks.gd")
+const Blocks := preload("res://scenery/sf/city/city.gd")
 const Roads := preload("res://scenery/region/roads.gd")
 const Trees := preload("res://scenery/region/trees.gd")
 const BOUNDS := Rect2i(0, 0, 40, 56)
 
-var _blocks := Blocks.new()
+var _blocks: Blocks
 var _roads := Roads.new()
 var trees := Trees.new()
 var _wanted: Dictionary[Vector2i, float] = {}
@@ -34,12 +34,13 @@ class Job:
 
 func _init(bay: Node3D = null) -> void:
 	name = "Region"
+	_blocks = bay.city if bay else Blocks.new()
 	if bay:
 		_roads.setup(bay)
 
 
 func sync(elapsed: float, wetness: float, night: float, hour: float, haze = null) -> void:
-	_blocks.light(night, hour, haze)
+	_blocks.light(night, hour, haze, wetness)
 	_roads.sync(elapsed, night, wetness)
 
 
@@ -97,6 +98,7 @@ func _plan(camera: Vector3, quality: int) -> void:
 		if not _wanted.has(cell):
 			_resident[cell].free()
 			_resident.erase(cell)
+			_blocks.dismiss(cell)
 
 
 func _mount(job: Job) -> void:
@@ -125,4 +127,4 @@ func _detail(tile: Node3D, distance: float) -> void:
 		trees.detail(forest, distance)
 	var buildings := tile.get_node_or_null("Buildings")
 	if buildings:
-		buildings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if distance < 1800 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_blocks.detail(buildings, distance, _distance_scale)

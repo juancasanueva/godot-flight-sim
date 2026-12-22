@@ -25,13 +25,10 @@ func _test() -> void:
 	check(obstacles.contact(Vector3(7724, 17, 4620), bay), "Grandstand")
 	check(obstacles.contact(Vector3(2629, 37, 1889), bay), "Dome")
 	check(not obstacles.contact(Vector3(2629, 12, 1889), bay), "Open rotunda")
-	var courts := 0
 	var street: ShaderMaterial
 	for child in bay.get_children():
-		courts += child.get_meta("courts", 0)
 		if child.get_meta("district", "") == "Street":
 			street = child.material_override
-	check(courts > 10, "Open courtyard blocks")
 	check(street.get_shader_parameter("streets") != null
 		and street.get_shader_parameter("streets") == bay.ground.get_shader_parameter("streets"),
 		"Detailed roads share the terrain's night light map")
@@ -65,7 +62,6 @@ func _test() -> void:
 	check(bay.peninsula.get_shader_parameter("page_5") == null, "Release at altitude")
 	if bay.has_node("StreetFurniture"):
 		check(bay.get_node("StreetFurniture").get_child_count() == 0, "Street furniture at altitude")
-	print("Open courtyards: ", courts)
 	bay.queue_free()
 	camera.queue_free()
 	await process_frame

@@ -1,4 +1,4 @@
-"""Exercise the road and building commands without overwriting game data."""
+"""Exercise the road command without overwriting game data."""
 from pathlib import Path
 import shutil
 import signal
@@ -23,11 +23,6 @@ class BakeCommand(unittest.TestCase):
             if source.name != "region":
                 (self.project / source.relative_to(ROOT)).symlink_to(source, source.is_dir())
         shutil.copy(ROOT / "scenery/region/bake_roads.gd", region)
-        shutil.copy(ROOT / "scenery/region/bake_blocks.gd", region)
-        self.blocks = region / "blocks.res"
-        self.blocks.write_bytes(b"existing blocks")
-        self.buildings = self.project / "buildings.bin"
-        self.buildings.write_bytes(struct.pack("<III10f", 1, 2, 40, 4, 8, 0, 0, 20, 0, 20, 20, 0, 20))
         self.output = region / "roads.res"
         self.output.write_bytes(b"existing roads")
         self.routes = self.project / "routes.bin"
@@ -38,22 +33,6 @@ class BakeCommand(unittest.TestCase):
             ["godot", "--headless", "--path", self.project, "-s",
              f"scenery/region/{script}", "--", *args],
             capture_output=True, text=True, timeout=30, preexec_fn=preexec_fn)
-
-    def test_building_arguments(self):
-        alt = self.project / "other.res"
-        for args in [(self.buildings, alt), ()]:
-            with self.subTest(args=args):
-                result = self.bake(*args, script="bake_blocks.gd")
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertIn("Usage:", result.stderr)
-                self.assertEqual(self.blocks.read_bytes(), b"existing blocks")
-                self.assertFalse(alt.exists())
-
-    def test_building_pack(self):
-        result = self.bake(self.buildings, script="bake_blocks.gd")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("1 buildings in 1 cells", result.stdout)
-        self.assertTrue(self.blocks.read_bytes().startswith(b"RSCC"))
 
     def test_mask_open_failure(self):
         mask = self.project / "missing" / "mask.csv"

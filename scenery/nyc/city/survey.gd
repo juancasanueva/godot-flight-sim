@@ -23,9 +23,10 @@ var _upland := false
 var _shorelines := []
 
 
-func _init() -> void:
-	super(Geo, [Reserves.LIBERTY], Reserves.BRIDGES)
-	outlines = Reserves.plots(Geo)
+func _init(geo: GDScript = Geo, landmarks := [Reserves.LIBERTY], bridges := Reserves.BRIDGES,
+		plots := Reserves.plots(Geo)) -> void:
+	super(geo, landmarks, bridges)
+	outlines = plots
 
 
 func _decoder() -> MVT:
@@ -113,14 +114,19 @@ func _footprint(path: PackedVector2Array, props: Dictionary) -> void:
 		var color := Color.from_string(paint, Color(0, 0, 0, 0))
 		if color.a > 0.0:
 			mapped = color
-	var kind := Styles.kind_of(center + tile.origin, height, area, dice, mapped)
-	var code := Styles.encode(kind, dice, mapped)
+	var code := _finish(center + tile.origin, height, area, dice, mapped)
+	var kind := Styles.kind(code)
 	if base > 0.0:
 		_parts.append(center)
 	elif mapped == null and height >= STEPPED and area > 420.0 and kind != Styles.Kind.SLAB:
 		_tall.append([path, props, kind, code, dice, area])
 		return
 	_raise(path, props, code)
+
+
+## Kind and colour of a building, packed as styles.gd describes.
+func _finish(world: Vector2, height: float, area: float, dice: int, mapped: Variant) -> int:
+	return Styles.encode(Styles.kind_of(world, height, area, dice, mapped), dice, mapped)
 
 
 func _raise(path: PackedVector2Array, props: Dictionary, code: int) -> void:

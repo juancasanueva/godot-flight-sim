@@ -106,10 +106,7 @@ static func _buildings(hit: Dictionary, index: Obstacles, a: Vector3, b: Vector3
 	var end := index._cell(bounds.end)
 	for x in range(start.x, end.x + 1):
 		for z in range(start.y, end.y + 1):
-			var entries = index.blocks.get(Vector2i(x,z))
-			if entries == null:
-				continue
-			for entry in entries:
+			for entry in index.near(Vector2i(x,z)):
 				if bounds.intersects(entry[0]):
 					_prism(hit, a, b, entry[1], "concrete")
 

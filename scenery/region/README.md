@@ -6,8 +6,8 @@ The same detail remains inside the Bay when flying beyond it in other modes.
 
 - [Aerials](../terrain/README.md): 343 pages and six insets at about
   1.89 m/texel. The wider mosaics take over in the distance.
-- [Buildings](blocks.md): textured footprint extrusions and lit windows.
-  The original DataSF buildings and custom landmarks are retained.
+- [Buildings](../sf/README.md): the surveyed streets of the whole Bay, which
+  replace the plain shells of San Francisco near the camera.
 - [Roads](roads.md): local traffic, wet pavement and pools of street lighting.
   A mipmapped light mask keeps streets visible beyond the geometry.
 - Trees use the existing cypress, pine and eucalyptus meshes. These are
@@ -15,7 +15,7 @@ The same detail remains inside the Bay when flying beyond it in other modes.
   in the photos, adds mapped street trees, excludes roads, buildings,
   SFO and existing groves, then packs up to one crown per 7.55 m square
   (5,723,137 candidates). Runtime skips water and terrain
-  below 1.5 m. Trees, buildings and cars are visual detail, not collision data.
+  below 1.5 m. Trees and cars are visual detail, not collision data.
 
 The [satellite fields](../airport/sites.gd) use the same 4 m datum as SFO.
 Before scenery loads, [grading](../airport/airfield_ground.gd) levels the

@@ -1,0 +1,28 @@
+# San Francisco visual overhaul
+
+Objective: raise the San Francisco Bay map to the level of the other overhauled cities. Branch `feat/sf-visuals`, base `925100b`, delivery ask-on-risk (nothing is pushed without a request).
+Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a time under a 7 GB memory cap.
+
+## Specs
+
+- S1. "lets improve the San Francisco map... in visuals, models, textures, all you can think of. Make it stunning!"
+- S2. (assumption) The terrain, airports, carrier, missions and other cities keep their behaviour; shared code stays compatible.
+- S3. (assumption) Open data only, from the sources already approved: OpenFreeMap / OpenStreetMap and local imagery. No network at runtime.
+- S4. (assumption) Every visible building and landmark is solid, and nothing invisible is.
+- S5. (assumption) Frame cost stays close to the baseline recorded in L2.
+
+## Tasks
+
+- [x] T1. (S1-S5) City: current survey of the whole Bay, San Francisco building styles, bay windows, roofs, skyline and distant blocks. Inline.
+- [ ] T2. (S1-S5) Landmarks: Blender kits for the skyline, monuments, stadiums, the Golden Gate Bridge and the East Bay. Inline.
+- [ ] T3. (S1, S2) Waterfront: exact shoreline, sea walls and piers in the port. Inline.
+- [ ] T4. (S1) Life: cable cars, streetcars, trains, street trees and palms. Inline.
+- [ ] T5. (S2, S5) Full suite, performance comparison and documentation. Inline.
+
+## Log
+
+- L1. "lets improve the San Francisco map... in visuals, models, textures, all you can think of. Make it stunning!" (2026-12-22)
+- L2. Baseline GPU at 1600x900, ms: gate 11.8, gatelow 15.0, fidi 17.1, soma 16.3, ferry 15.3, wharf 15.1, alcatraz 10.4, alamo 22.4, civic 20.8, lombard 20.1, mission 21.6, ggpark 23.7, bayb 11.9, palace 18.3, oakland 13.5, wide 15.6, dusk 16.3, night 14.9.
+- L3. The capture script used for the New York overhaul let the chase camera lift the streaming focus to 3 km. Measured correctly, New York is at 20.6 (midtown), 22.3 (Times Square) and 21.5 ms (Central Park), not the 16-18 ms reported then.
+- L4. OpenFreeMap build 20261220: 560 zoom-14 tiles, 686,375 footprints. Heights are surveyed in San Francisco and mostly the 5 m default elsewhere, so those need an estimate.
+- L5. T1 done inline. 625,335 buildings in 1,142 cells; `tests/sf_city.gd` and 20 related tests pass. The shared New York survey was made parametric; rebaking New York gives byte-identical packs. GPU against L2: residential views +2 to +4 ms (alamo 24.8, mission 26.2), downtown +2, others unchanged.

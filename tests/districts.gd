@@ -17,7 +17,6 @@ func _test() -> void:
 	var bay := preload("res://scenery/bay.gd").new()
 	root.add_child(bay)
 	var counts := {}
-	var row := 0
 	var distant := 0
 	for batch in bay.get_children():
 		if batch is not MultiMeshInstance3D or not batch.has_meta("district"):
@@ -31,17 +30,6 @@ func _test() -> void:
 		else:
 			check(batch.visibility_range_end <= 2400 and mesh.mesh != null, "Local batches only")
 		counts[kind] = counts.get(kind, 0) + mesh.instance_count
-		if kind == "QueenAnne" and DisplayServer.get_name() != "headless":
-			for i in mesh.instance_count:
-				var p := mesh.get_instance_transform(i).origin
-				if Rect2(3995, 4839, 17, 43).has_point(Vector2(p.x, p.z)):
-					row += 1
-	check(counts.get("QueenAnne", 0) > 100, "Gables around Haight")
-	if DisplayServer.get_name() != "headless":
-		check(row >= 6, "Gabled row facing Alamo Square")
-	check(counts.get("Italianate", 0) > 40, "Flat cornices around Pacific Heights")
-	for kind in ["Balcony", "Condenser", "Terrace"]:
-		check(counts.get(kind, 0) > 50, kind + " missing from city blocks")
 	check(counts.get("Street", 0) >= 5400, "Traffic streets and crossings")
 	check(distant == counts.get("Street"), "Missing coarse street continuation")
 	check(counts.get("Parked", 0) > 35000, "Curbside parking")

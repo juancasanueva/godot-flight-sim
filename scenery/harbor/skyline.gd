@@ -4,10 +4,12 @@ extends RefCounted
 
 static func profile(bay: Node3D) -> ImageTexture:
 	var image := Image.create_empty(1024, 1, false, Image.FORMAT_RGBA8)
+	var sectors := []
 	for sector in bay.get_children():
-		if not sector.has_meta("prisms"):
-			continue
-		for prism in sector.get_meta("prisms"):
+		sectors.append(sector.get_meta("prisms", []))
+	sectors.append(bay.city.prisms(Rect2(4170, 500, 5300, 5300), 22.0).map(func(entry: Array) -> Array: return entry[1]))
+	for prisms: Array in sectors:
+		for prism in prisms:
 			var roof: float = prism[2]
 			var ring: PackedVector2Array = prism[0]
 			var center := ring[0] - Vector2(6820,3150)
