@@ -220,7 +220,8 @@ func present() -> void:
 		board.hide()
 	elif game.state == game.CRASH and (game.ejection.over(now) if game.ejection.active else game.impact.age >= 1.3):
 		_finish("Ejected safely" if game.ejection.active else "Aircraft lost")
-	elif game.state == game.FLYING and game.show_hud and not reel.tracking and not game.panel.switches.active:
+	elif game.state == game.FLYING and game.show_hud and not reel.tracking \
+			and not game.panel.switches.active and game.panel.closeness < .5:
 		board.framed = not game.cannon.combat.visible
 		board.live(id, progress(), now, _guidance(), game.camera, game.plane.position)
 	else:

@@ -90,8 +90,26 @@ func test() -> void:
 			check(game.orbit.dot(directions[code]) > .1 and not pose.is_equal_approx(game.camera.basis),
 				"Hat moves the camera: %s cockpit: %s" % [code, inside])
 			button(code, false)
+			var left: Vector2 = game.orbit
 			game.move_camera(1)
-			check(game.orbit.length() < .01 and not game.dragging, "Recenter without mouse capture")
+			check(not game.dragging, "The hat does not capture the mouse")
+			if inside:
+				check(game.orbit == left, "The cockpit view stays where the hat left it")
+				key(KEY_J)
+				game.move_camera(1)
+				key(KEY_J)
+				game.move_camera(1)
+			game.move_camera(1)
+			check(game.orbit.length() < .01 and game.panel.closeness == 0, "Recenter; J does it in the cockpit")
+	key(KEY_H)
+	game.orbit.x = 1
+	game.move_camera(1)
+	check(game.orbit.x == 1, "The view also stays with the interior hidden")
+	key(KEY_J)
+	game.move_camera(1)
+	game.move_camera(1)
+	check(game.orbit.length() < .01, "J still recenters it")
+	key(KEY_H)
 	button(JOY_BUTTON_DPAD_LEFT, true)
 	button(JOY_BUTTON_DPAD_UP, true)
 	game.move_camera(.25)

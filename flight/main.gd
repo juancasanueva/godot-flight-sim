@@ -329,10 +329,26 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pad.combatstick:
 		pad.buttons.clear()
 
+# The mouse has a pointer over a cockpit in flight, instead of steering.
+func _pointing() -> bool:
+	return state == FLYING and panel.visible and not cinema.photo and not cinema.replay and not mouse_aim.accepts(self)
+
+# The right button drags the view.
+func _drag_view(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		dragging = event.pressed
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if dragging or mouse_aim.accepts(self) else Input.MOUSE_MODE_VISIBLE
+		return true
+	if event is InputEventMouseMotion and dragging:
+		_look_around(event.relative)
+		return true
+	return false
+
 func _look_around(delta: Vector2) -> void:
 	if cinema.photo:
 		cinema.drag(camera, delta)
 		return
+	panel.release_gaze()
 	orbit.x -= delta.x * 0.005
 	if instruments and not profile_view:
 		orbit.x = clampf(orbit.x, -1.92, 1.92)
@@ -406,7 +422,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		chart.handle(event)
 		return
 	if panel.switches.active:
-		panel.switches.handle(self, event)
+		if panel.switches.on_rail() or not _drag_view(event):
+			panel.switches.handle(self, event)
 		return
 	if not cinema.photo and not cinema.replay and event is InputEventKey and event.pressed and not event.echo and event.shift_pressed:
 		if cold_start:
@@ -425,13 +442,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			zoom_photo(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
 			return
+	if _drag_view(event):
+		return
 	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and _pointing() \
+				and panel.switches.use(camera, event.position):
+			move_camera(0)
+			return
 		if event.button_index == MOUSE_BUTTON_LEFT and state == FLYING and not cinema.photo and not cinema.replay:
 			cannon.trigger(event.pressed)
 			return
-		if event.button_index == MOUSE_BUTTON_RIGHT:
-			dragging = event.pressed
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if dragging or mouse_aim.accepts(self) else Input.MOUSE_MODE_VISIBLE
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and state != FLYING and not cinema.photo and not cinema.replay:
 			if hud.visible and hud.city_rect.has_point(event.position):
 				prepare_overlay()
@@ -448,11 +468,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				controls.show()
 			elif hud.fly_rect.has_point(hud.get_local_mouse_position()):
 				toggle()
+	if event is InputEventMouseMotion and _pointing():
+		panel.switches.hover(camera, event.position)
 	if event is InputEventMouseMotion and mouse_aim.accepts(self):
 		mouse_aim.move_pointer(self, event.relative)
-		return
-	if event is InputEventMouseMotion and dragging:
-		_look_around(event.relative)
 		return
 	# Raw button 0 shares gamepad A's index, but fires instead of pausing.
 	if event is InputEventKey and event.keycode == KEY_SPACE and (not controller or pad.combatstick) \
@@ -485,6 +504,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			cinema.export_movie(get_viewport())
 		else:
 			cinema.playback_key(event.keycode)
+		return
+	if panel.press(event):
+		if panel.reading:
+			mouse_aim.reset() # Leaning in frees the mouse for the switches.
 		return
 	if event.keycode in [KEY_G, KEY_C, KEY_I, KEY_V, KEY_X]:
 		formation.leave_shot(self)
@@ -564,6 +587,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			view = (view + 1) % 3
 			orbit = Vector2.ZERO
 			move_camera(0)
+		KEY_J: panel.centering = true # The panel takes this key unless H hides it.
 		KEY_H:
 			show_hud = not show_hud
 			move_camera(0)
@@ -755,9 +779,22 @@ func _process(dt: float) -> void:
 	audio.update(self, subject, moving, weather.storm, dt, deck.launching or deck.arresting)
 	if moving and audio.mix.bump > 0 and not cinema.replay and not cinema.tracking:
 		var bump := audio.mix.bump
-		camera.translate_object_local(Vector3(sin(clock*42),cos(clock*55),0)*bump*(0.012 if instruments else 0.06))
+		var shake := Vector3(sin(clock*42),cos(clock*55),0)
+		var catapult: bool = deck.launching or deck.arresting
+		panel.jolt(camera, shake*(bump if catapult else audio.mix.buffet)*(0.012 if instruments else 0.06))
+		# The runway is smooth: about a pixel. Turning the view stays smooth far from the
+		# origin, where positions move in steps of 2 mm.
+		var tremor := Vector3.ZERO if catapult else shake * audio.mix.tremor * .0009
+		camera.rotate_object_local(Vector3.RIGHT, tremor.y)
+		camera.rotate_object_local(Vector3.UP, tremor.x)
 		if pad.device >= 0 and pad.device in Input.get_connected_joypads():
 			Input.start_joy_vibration(pad.device,minf(bump*0.42,1),minf(bump*0.18,1),0.07)
+	if moving and panel.visible and audio.mix.burner > 0:
+		# The afterburner comes through the seat. Leaning in to read, the head is steadier.
+		var rumble := audio.mix.rumble(clock) * audio.mix.burner * (1 - .6 * panel.closeness)
+		panel.jolt(camera, Vector3(rumble.x, rumble.y, 0) * .0009)
+		camera.rotate_object_local(Vector3.RIGHT, rumble.y * .0014)
+		camera.rotate_object_local(Vector3.UP, rumble.x * .001)
 	if not cinema.replay:
 		life.update(dt)
 		if regional_city:
@@ -777,7 +814,7 @@ func sortie_time() -> float:
 
 func move_camera(dt: float) -> void:
 	var hat := Vector2.ZERO
-	if not benchmark and not cinema.movie and not cinema.replay and not panel.switches.active \
+	if not benchmark and not cinema.movie and not cinema.replay and not (panel.switches.active and panel.switches.on_rail()) \
 			and (cinema.photo or (state == FLYING and not cinema.tracking)):
 		hat = pad.hat()
 		if hat != Vector2.ZERO:
@@ -817,9 +854,9 @@ func move_camera(dt: float) -> void:
 		camera_surge = clampf(camera_surge*exp(-dt*5.2)+kick,-.62,.62)
 		last_speed = plane.speed
 	chase_frame = chase_frame.slerp(plane.attitude(.27), lag).orthonormalized()
-	if not dragging and hat == Vector2.ZERO:
-		orbit = orbit.lerp(Vector2.ZERO, lag)
 	var inside := instruments and not profile_view
+	if not dragging and hat == Vector2.ZERO:
+		orbit = panel.settle(orbit, lag) if inside else orbit.lerp(Vector2.ZERO, lag)
 	panel.visible = show_hud and inside and state == FLYING
 	hud.visible = show_hud and (not inside or state != FLYING)
 	var showcase := state == READY and not profile_view and not inside
@@ -850,12 +887,14 @@ func move_camera(dt: float) -> void:
 	if inside:
 		lens = 66.0
 		var depression := panel.view_depression(effects.trim.airframe)
-		if panel.switches.active:
+		if panel.switches.active and panel.switches.on_rail():
 			lens = 58.0
 			offset = Basis(Vector3.RIGHT, -.39)
 		elif depression > 0.0:
-			lens = 60.0  # Keep the Viper's radar and map in view with the higher sightline.
-			offset *= Basis(Vector3.RIGHT, -depression)
+			# Keep the Viper's radar and map in view with the higher sightline.
+			var near := panel.approach(dt, 60.0, -depression)
+			lens = near.x
+			offset *= Basis(Vector3.RIGHT, near.y)
 	camera.fov = clampf(lens / minf(aspect / 1.45, 1.0), lens, 94)
 	jet.visible = not inside and (view != 2 or showcase or profile_view)
 	if not jet.visible:

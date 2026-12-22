@@ -29,7 +29,7 @@ func reset() -> void:
 
 func accepts(game: Node) -> bool:
 	return focused and game.settings.mouse_controls and game.state == game.FLYING \
-		and not (game.dragging or game.profile_view or game.benchmark or game.cinema.tracking or game.panel.switches.active \
+		and not (game.dragging or game.profile_view or game.benchmark or game.cinema.tracking or game.panel.switches.active or game.panel.reading \
 		or game.cinema.photo or game.cinema.replay or game.chart.visible or game.controls.visible \
 		or game.settings.visible or game.missions.board.modal or (game.hangar and game.hangar.visible))
 
@@ -62,13 +62,18 @@ func move_pointer(game: Node, delta: Vector2) -> void:
 	if not game.settings.mouse_aim:
 		deflection = (deflection + offset / size).clampf(-TRAVEL, TRAVEL)
 		return
-	# Don't pull an off-screen aim into a sideways free-look camera.
+	# Don't pull an off-screen aim into a sideways free-look camera: turn it by as much
+	# as the same movement would on screen.
 	var point := pointer
-	if not Rect2(Vector2.ZERO, size).has_point(point):
-		return
-	var ray: Vector3 = game.camera.project_ray_normal((point + offset).clamp(size * .04, size * .96))
-	var pitch := clampf(asin(clampf(ray.y, -1, 1)), -MAX_PITCH, MAX_PITCH)
-	direction = -Basis.from_euler(Vector3(pitch, atan2(-ray.x, -ray.z), 0)).z
+	var ray: Vector3
+	var turn := Vector2.ZERO
+	if Rect2(Vector2.ZERO, size).has_point(point):
+		ray = game.camera.project_ray_normal((point + offset).clamp(size * .04, size * .96))
+	else:
+		ray = direction if direction != Vector3.ZERO else -game.plane.attitude().z
+		turn = offset * deg_to_rad(game.camera.fov) / size.y
+	var pitch := clampf(asin(clampf(ray.y, -1, 1)) - turn.y, -MAX_PITCH, MAX_PITCH)
+	direction = -Basis.from_euler(Vector3(pitch, atan2(-ray.x, -ray.z) - turn.x, 0)).z
 
 func _aim_point(game: Node) -> Vector2:
 	var camera: Camera3D = game.camera

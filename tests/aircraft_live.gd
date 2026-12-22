@@ -28,7 +28,7 @@ func test() -> void:
 		cockpit.select_aircraft(aircraft)
 		check(cockpit.dashboard == dash and cockpit.atlas == atlas, "Stable mounts and live atlas")
 		var signature := []
-		for part in dash.get_children():
+		for part: GeometryInstance3D in dash.find_children("*", "GeometryInstance3D", false, false):
 			signature.append(part.get_aabb())
 			signature.append(part.transform)
 		check(not signature.is_empty() and not layouts.has(signature), aircraft + " has unique 3D geometry")

@@ -1,7 +1,9 @@
 # Cockpit view
 
 Press **I** in flight to enter the cockpit. Look around to see the side panels
-and lower console. **H** hides the entire interior, including the canopy.
+and lower console. The view stays where you leave it; press **J** to look forward
+again (twice in the F-16 and Barak II, where the first press leans in to the panel).
+**H** hides the entire interior, including the canopy.
 
 The F-16C and Barak II share a Blender cockpit with an unobstructed bubble
 canopy, without a front frame or rear-view mirrors. Hold the right mouse
@@ -26,6 +28,12 @@ Click the highlighted switch or use its number:
 3. **START** spins up the engine. Wait for **IDLE**.
 4. **BRAKE** releases the parking brake and returns you to the pilot view.
 
+In the F-16C and Barak II these are the real switches of the cockpit: MAIN PWR on the
+left console, MFD on the right one, START on the jet fuel panel and PARKING beside the
+gear handle. Your head turns to each in time, and to the displays and the engine page
+as they come alive. Look around whenever you like: the view stays yours until the next
+step. The other jets use a rail of keys on the panel.
+
 Hold **W** to accelerate and pull back with **↓** to take off.
 **Esc** cancels the checklist and returns to a normal SFO departure.
 The usual **6** shortcut skips the procedure.
@@ -35,6 +43,12 @@ The usual **6** shortcut skips the procedure.
 **Shift+I** opens the switch panel. The jet keeps flying. Mouse steering
 and firing are disabled while you click. **Esc** returns to the pilot view.
 
+In the F-16C and Barak II there is no extra panel, and you do not need **Shift+I**:
+point at a control and click it at any time in flight. A ring names it and shows its
+setting. RADAR is the FCR switch and NVG the NVIS knob, both on the right console with
+the FLOOD knob; RANGE is the rocker with two arrows below the keypad. Clicks anywhere
+else still fire. If the mouse steers the jet, press **J** first: leaning in frees it.
+
 | Switch | Action |
 | --- | --- |
 | 5 RADAR | Switch between the live sweep and standby |
@@ -42,17 +56,43 @@ and firing are disabled while you click. **Esc** returns to the pilot view.
 | 7 FLOOD | Cycle night lighting through high, dim and off |
 | 8 NVG | Toggle night vision, also available with **Shift+N** in pilot view |
 
-The left display is heading-up: straight ahead is always at the top.
+Except in the F-16, the left display is heading-up: straight ahead is always at the top.
 Mint contacts are traffic, cyan contacts are wingmen, and amber contacts
 are range targets. A ring marks your lock. The right display is north-up
 and shows your position, landmarks and course guidance. On jets with a
 canopy bow, the mirrors show the view behind you even when you look around.
 
-In the F-16C the green HUD shows speed, altitude, heading and pitch. The
-airspeed indicator and altimeter sit below the keypad, with the attitude
-indicator and compass underneath. The data display shows heading, guidance,
-range and arm status. Radio frequencies, auxiliary gauges and most switches
-are decoration. Use **Shift+I** for the interactive controls.
+### F-16C and Barak II
+
+| Key | Action |
+| --- | --- |
+| **J** | Lean in to read the panel, and back |
+| **-** / **=** | Next page of the left / right display; add **Shift** to go back |
+
+You can also click the displays and the keys below them.
+Both displays have the same six pages:
+
+| Page | Shows |
+| --- | --- |
+| FCR | Radar scope: contacts ahead by bearing and range, the lock and its closure rate |
+| HSD | Moving map, heading up: contacts, threat rings, airports, landmarks and the route |
+| SMS | Stores on the wings, the selected weapon, flares and chaff |
+| ENG | Engine, fuel and airframe condition |
+| PFD | Flight display with speed, altitude, heading and flight path |
+| TGP | Targeting camera: the locked target, the next waypoint or a point on the ground |
+
+When you launch a missile the right display rides along until the hit, then returns
+to its page. Press **=** to dismiss that picture. A red frame around both
+displays means that an enemy has a lock; a flashing one, that a missile is coming.
+The displays run a self-test at power up and break up when the jet is hit.
+
+The green HUD shows speed, altitude, heading, pitch, g and Mach, the flight path and
+the selected weapon. Both horizons, the engine and hydraulic dials, the clock, the
+threat scope, the angle of attack and climb tapes, the warning lights, the stick and
+the throttle follow the flight. The small horizon beside the keypad needs no power.
+Fuel and engine readings are indications only: the jet never runs dry. Radio
+frequencies and most switches are decoration. Use **Shift+I** for the interactive
+controls.
 
 On the other dashboards, the center instrument shows the horizon behind fixed wings as the aircraft
 banks and pitches. The heading strip above it wraps at north. The two main
@@ -74,8 +114,22 @@ use different projections so raised controls cast contact shadows on their
 own surfaces. Keep the GLB import settings with the models: Godot reads
 the embedded maps directly. No external texture pack is required.
 
-`viper.gd` mounts the radar and map from the shared instrument atlas and
-`viper_faces.gd` draws the other live faces. To rebuild the meshes from
+`viper_picture.gd` gathers the flight data once per frame and `viper_systems.gd`
+models the engine, fuel and warnings. `viper_displays.gd` renders both displays into
+one texture; `viper_page.gd` draws one of them with a page from `viper_pages/`.
+`viper_pod.gd` is the second camera behind TGP and renders only while a display
+shows it. `viper_faces.gd` draws the HUD and the small faces, and `viper.gd` mounts
+everything and moves the needles, lamps and controls. The export keeps each moving
+part as its own node, with its local up axis as the axis of the dial, and each
+warning light as a `Lamp <name>` material.
+
+Positions far from the center of the map are only accurate to about 2 mm, which would
+make the panel shake and flicker. `steady.gd` tells every part of the cockpit where the
+eye is, and `steady.gdshaderinc` draws the part from there. New spatial shaders for the
+cockpit need that include and `HOLD_STEADY` in `vertex()`. Shake the view inside with
+`jolt()`; moving the camera alone leaves the panel in place.
+
+To rebuild the meshes from
 the project root, run the following, then reimport in Godot:
 
 ```sh

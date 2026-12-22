@@ -150,6 +150,17 @@ func test() -> void:
 	var initial: Vector2 = aim.pointer
 	move(Vector2(230, -85))
 	check(aim.pointer.distance_to(initial + Vector2(253, -93.5)) < 1, "Mouse Aim uses the same sensitivity")
+	# A cockpit view turned away for good must not take the steering with it.
+	var held: Vector3 = aim.direction
+	key(KEY_I)
+	game.orbit.x = 1.5
+	game.move_camera(1)
+	check(game.orbit.x == 1.5, "Cockpit view stays turned")
+	move(Vector2(40, 0))
+	check(held.signed_angle_to(aim.direction, Vector3.UP) < -.01, "The mouse still steers with the aim out of view")
+	aim.direction = held
+	key(KEY_I)
+	game.move_camera(1)
 	var ray: Vector3 = game.camera.project_ray_normal(aim.pointer)
 	fly(18)
 	check(game.plane.roll < -.05 and game.plane.pitch > .01, "Mouse Aim banks and climbs")

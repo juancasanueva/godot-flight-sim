@@ -27,22 +27,32 @@ func test() -> void:
 	var camera = game.camera
 	for part in ["CombinerHUD", "Radar", "Map", "Airspeed", "Altitude"]:
 		check(camera.is_position_in_frustum(dash.get_node(part).global_position), "Framing: " + part)
-	check(dash.get_node("Radar").material_override.albedo_texture == pit.atlas.get_texture(),
-		"Radar uses live flight avionics")
+	for part in ["Radar", "Map"]:
+		check(dash.get_node(part).material_override.get_shader_parameter("atlas") == dash.displays.get_texture(),
+			part + " shows a live display")
+	check_attitude(dash)
+	await check_displays(dash)
+	check_faults(dash)
 	await shot("forward")
 	if DisplayServer.get_name() != "headless":
 		game.plane.roll = PI/6
 		game.plane.pitch = 0.0
-		game.move_camera(0)
+		lean_in()
 		await shot("bank")
 		# Positive bank projects the level horizon down to the right.
-		var image: Image = dash.faces.get_viewport().get_texture().get_image()
-		var left := image.get_pixel(624 - 45, 336 + 10)
-		var right := image.get_pixel(624 + 45, 336 + 10)
-		check(left.r > left.b and right.b > right.r, "ADI shows earth left and sky right")
+		var image: Image = screen.get_texture().get_image()
+		for ball in ["Attitude", "Standby"]:
+			var part: Node3D = dash.get_node(ball)
+			var reach: float = part.mesh.size.x * .3
+			var side := func(x: float) -> Color:
+				return image.get_pixelv(camera.unproject_position(part.global_transform * Vector3(x, reach * .25, 0)))
+			var left: Color = side.call(-reach)
+			var right: Color = side.call(reach)
+			check(left.r - left.b > right.r - right.b + .1, "%s shows earth left and sky right: %s %s" % [ball, left, right])
+		image = dash.faces.get_viewport().get_texture().get_image()
 		check(image.get_pixel(256 + 69, 256 + 40).g > .5, "HUD horizon slopes down to the right")
 		game.plane.roll = 0.0
-		game.move_camera(0)
+		lean_in()
 	key(KEY_Z)
 	var bore: Vector2 = camera.unproject_position(camera.global_position - pit.global_basis.z * 1000)
 	check(bore.y >= screen.size.y * .45 and bore.y <= screen.size.y * .5,
@@ -76,7 +86,7 @@ func test() -> void:
 	game.orbit = Vector2.ZERO
 	shift(KEY_I)
 	game.move_camera(0)
-	check(pit.switches.is_visible_in_tree(), "Shift+I exposes interactive rail")
+	check(pit.switches.active and not pit.switches.visible and pit.reading, "Shift+I frees the mouse for the panel's own controls")
 	await shot("controls")
 	key(KEY_ESCAPE)
 	for i in 3:
@@ -96,6 +106,12 @@ func test() -> void:
 	if ResourceLoader.exists("res://models/local/barak.glb"):
 		game._switch_aircraft("Barak")
 		await check_gun_view("Barak")
+	game.start(game.RANGE, game.FLYING)
+	key(KEY_I)
+	key(KEY_Z)
+	key(KEY_Z)
+	game.move_camera(0)
+	check_missile_view(game.panel.dashboard)
 	print("F-16C cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 
@@ -122,6 +138,114 @@ func check_gun_view(model: String) -> void:
 	check(source.distance_to(cannon.rounds.muzzle + Vector3.FORWARD * .65) < .01,
 		model + " exterior flash stays at the aircraft gun")
 	key(KEY_I)
+
+# Both horizons turn with the jet; the standby one even without power.
+func check_attitude(dash: Node3D) -> void:
+	for pose in [Vector2(0, 0), Vector2(.3, 0), Vector2(-.2, PI / 3), Vector2(.1, -2.6)]:
+		game.plane.pitch = pose.x
+		game.plane.roll = pose.y
+		game.move_camera(0)
+		var up: Vector3 = game.plane.attitude().inverse() * Vector3.UP
+		for ball in ["Attitude", "Standby"]:
+			var shown: Basis = dash.get_node(ball).material_override.get_shader_parameter("attitude")
+			var drawn := shown.inverse() * Vector3.UP
+			check(drawn.is_equal_approx(up) or (shown * Vector3.UP).is_equal_approx(up),
+				"%s follows %s: %s %s" % [ball, pose, drawn, up])
+	game.plane.pitch = 0.0
+	game.plane.roll = 0.0
+	game.move_camera(0)
+
+
+# Or back, when already close.
+func lean_in() -> void:
+	key(KEY_J)
+	for i in 30:
+		game.move_camera(.05)
+
+
+func check_displays(dash: Node3D) -> void:
+	var pit = game.panel
+	var screens: Array = dash.displays.screens
+	var Page = screens[0].get_script()
+	check(screens[0].page == Page.FCR and screens[1].page == Page.HSD, "Radar left, map right")
+	for i in Page.TITLES.size():
+		screens[0].refresh()
+		await process_frame
+		check(screens[0]._video.visible == (screens[0].page == Page.TGP)
+			and screens[0]._chart.visible == (screens[0].page == Page.HSD), "Layers of " + Page.TITLES[screens[0].page])
+		game.move_camera(0)
+		check((dash.displays.pod.mode != 0) == (screens[0].page == Page.TGP), "The camera works only while shown")
+		key(KEY_MINUS)
+	check(screens[0].page == Page.FCR and screens[1].page == Page.HSD, "- goes round the left pages only")
+	key(KEY_EQUAL)
+	check(screens[1].page == Page.SMS, "= turns the right page")
+	shift(KEY_EQUAL)
+	shift(KEY_MINUS)
+	check(screens[1].page == Page.HSD and screens[0].page == Page.TGP, "Shift goes back")
+	key(KEY_MINUS)
+
+	key(KEY_Z)
+	game.cannon.present(game, true)
+	check(game.cannon.sight.visible, "Sight before reading the panel")
+	lean_in()
+	game.cannon.present(game, true)
+	check(pit.closeness == 1 and game.camera.fov < 40 and not game.cannon.sight.visible, "J leans in and clears the sight")
+	for part in ["Radar", "Map", "Standby", "Attitude"]:
+		check(game.camera.is_position_in_frustum(dash.get_node(part).global_position), "Leaning in still frames " + part)
+	lean_in()
+	game.cannon.present(game, true)
+	check(pit.closeness == 0 and game.cannon.sight.visible, "J leans back")
+
+	while game.cannon.armed:
+		key(KEY_Z)
+
+	pit.panel.powered = false
+	dash.displays.refresh(false, 0, game.bay.height_at)
+	check(screens[0].awake < 0 and not screens[0].shown(), "Dark without power")
+	pit.panel.powered = true
+	dash.displays.refresh(true, .1, game.bay.height_at)
+	check(screens[0].awake >= 0 and not screens[0].shown(), "Self-test at power up")
+	dash.displays.refresh(true, 3, game.bay.height_at)
+	check(screens[0].shown(), "Ready after the self-test")
+
+
+# The right display rides a missile, then returns to its page.
+func check_missile_view(dash: Node3D) -> void:
+	var screens: Array = dash.displays.screens
+	var Page = screens[0].get_script()
+	var target: Field.Target = game.cannon.training.targets.filter(func(item: Field.Target) -> bool:
+		return item.kind in game.cannon.missile.kinds)[0]
+	game.cannon.missiles.launch(target, game.cannon.rounds.elapsed,
+		game.jet.transform, game.cannon.missile)
+	var shots: Array = game.cannon.missiles.shots
+	if shots.is_empty():
+		check(false, "A missile leaves the rail")
+	else:
+		game.cannon.advance(.05, game.jet.transform, Vector3.ZERO)
+		game.move_camera(0)
+		check(screens[1].page == Page.TGP and dash.displays.pod.mode == dash.displays.pod.MISSILE, "Missile view")
+		key(KEY_EQUAL)
+		game.move_camera(0)
+		check(screens[1].page == Page.HSD, "= dismisses the missile view")
+		for i in 400:
+			game.cannon.advance(.1, game.jet.transform, Vector3.ZERO)
+		game.move_camera(0)
+		check(screens[1].page == Page.HSD, "Map after the hit")
+
+
+func check_faults(dash: Node3D) -> void:
+	var lamp: StandardMaterial3D = dash.lamps["ENG FIRE"][0]
+	game.move_camera(0)
+	var dark := lamp.emission_energy_multiplier
+	var systems = dash.picture.systems
+	systems.faults["ENG FIRE"] = game.cannon.rounds.elapsed
+	dash.picture.now = 0.0
+	dash._lights(true, 1)
+	check(lamp.emission_energy_multiplier > dark * 5, "ENG FIRE lights up")
+	systems.faults.clear()
+	game.move_camera(0)
+	check(lamp.emission_energy_multiplier == dark, "ENG FIRE goes out")
+
 
 func check_ring_edge(camera: Camera3D, missile, ring, mode: String) -> void:
 	var field := Field.new()

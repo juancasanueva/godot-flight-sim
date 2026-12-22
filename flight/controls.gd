@@ -31,6 +31,8 @@ const VIEWS := [
 	["X", "Spotter • Dogfight: flares / + Shift chaff"],
 	["Comma / Shift + ,", "Wingmen on or off / change formation"],
 	["Period", "Next formation shot / return"],
+	["J", "Cockpit: recenter view • F-16: lean in"],
+	["- / =", "F-16: next left / right display page"],
 	["H / Shift + N", "Instruments / cockpit night vision"],
 ]
 const CINEMA := [
@@ -68,7 +70,7 @@ const DISPLAY := [
 	["Tab", "Hangar: ←/→ jet • 5 kit • U: crew • Y fold"],
 	["Shift + F2", "Benchmark on start screen"],
 ]
-const PITCH := {"FLIGHT": 20.5, "STARTING LOCATIONS": 25, "DISPLAY & AUDIO": 25, "PHOTO & DRONE": 27.5}
+const PITCH := {"FLIGHT": 20.5, "CAMERA": 24, "STARTING LOCATIONS": 25, "DISPLAY & AUDIO": 25, "PHOTO & DRONE": 27.5}
 const MAP := [
 	["M", "Flight map • 13–14 Carrier • 15 Range"],
 	["Tab   •   ↑ / ↓", "Routes or airports • select a start"],

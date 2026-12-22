@@ -141,10 +141,12 @@ func present(game: Node, moving: bool) -> void:
 	flash.rotor.visible = rounds.model == "Warthog" and game.jet.visible
 	flash.present(rounds,t,game.jet.transform,game.camera,inside,game.weather.night_amount,
 		moving and (armed or reel.replay) and not reel.movie and not reel.scrubbing, eye_offset)
-	sight.visible = armed and live and game.show_hud and not reel.tracking
+	# Leaning in to read the panel takes the eyes off the target.
+	var reading: bool = inside and game.panel.closeness > .5
+	sight.visible = armed and live and game.show_hud and not reel.tracking and not reading
 	# A mission with enemies needs its radar and warnings even with weapons safe.
 	var hunted: bool = game.missions.id >= 0 and training.visible
-	combat.visible = (armed or hunted) and live and game.show_hud and not reel.tracking and not game.panel.switches.active
+	combat.visible = (armed or hunted) and live and game.show_hud and not reel.tracking and not game.panel.switches.active and not reading
 	if sight.visible:
 		sight.update_sight(game,self)
 	if combat.visible:
@@ -155,4 +157,4 @@ func present(game: Node, moving: bool) -> void:
 		training.reveal_surface(game.camera.global_position, sight.targets.locked if reveal else -1)
 	if live and flash.kick > 0 and not reel.tracking:
 		var shake := Vector3(sin(211*t),cos(149*t),.55)
-		game.camera.translate_object_local(shake*flash.kick*(.009 if inside else .054))
+		game.panel.jolt(game.camera, shake*flash.kick*(.009 if inside else .054))

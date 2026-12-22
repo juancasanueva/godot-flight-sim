@@ -343,7 +343,7 @@ func present(game: Node, t: float) -> void:
 	alarms.sound(warning() if live else QUIET, _urgency(), live and hull.burning(t))
 	var shock := t - hull.struck
 	if live and shock >= 0 and shock < .5 and not game.cinema.tracking:
-		camera.translate_object_local(Vector3(sin(97 * t), cos(131 * t), 0) * .5 * (1 - shock * 2)
+		game.panel.jolt(camera, Vector3(sin(97 * t), cos(131 * t), 0) * .5 * (1 - shock * 2)
 			* (.06 if game.instruments else 1.0))
 
 

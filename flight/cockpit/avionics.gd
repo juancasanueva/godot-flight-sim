@@ -132,21 +132,32 @@ func _text(at: Vector2, text: String, tint: Color) -> void:
 	overlay.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, INK)
 	overlay.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tint)
 
+## Every named place on the chart, and every runway as a pair of ends.
+func places() -> Dictionary:
+	var named := {}
+	if regional_fields.is_empty():
+		named = {"GG": Vector2.ZERO, "SF": City.frame("OraclePark").origin, "SFO": Field.STRIPS[0][0],
+			"CV": flat(Deck.CENTER)}
+	for site in _sites():
+		named[site.code] = site.strips[0][0]
+	return named
+
+func runways() -> Array:
+	var strips: Array = Field.STRIPS.duplicate() if regional_fields.is_empty() else []
+	for site in _sites():
+		strips.append_array(site.strips)
+	return strips
+
+func _sites() -> Array:
+	return preload("res://scenery/airport/sites.gd").FIELDS if regional_fields.is_empty() else regional_fields
+
 func _chart() -> void:
-	var locations := {}
-	var sites := regional_fields
-	if sites.is_empty():
-		for strip in Field.STRIPS:
-			overlay.draw_line(project(strip[0]), project(strip[1]), Color.WHITE, 2, true)
+	for strip in runways():
+		overlay.draw_line(project(strip[0]), project(strip[1]), Color.WHITE, 2, true)
+	if regional_fields.is_empty():
 		var gate := Vector2.DOWN.rotated(-.10) * 1360
 		overlay.draw_line(project(-gate), project(gate), GOLD, 2, true)
-		locations = {"GG": Vector2.ZERO, "SF": City.frame("OraclePark").origin, "SFO": Field.STRIPS[0][0],
-			"CV": flat(Deck.CENTER)}
-		sites = preload("res://scenery/airport/sites.gd").FIELDS
-	for site in sites:
-		locations[site.code] = site.strips[0][0]
-		for strip in site.strips:
-			overlay.draw_line(project(strip[0]), project(strip[1]), Color.WHITE, 2, true)
+	var locations := places()
 	for name_tag in locations:
 		var point := project(locations[name_tag])
 		overlay.draw_circle(point, 2.5, CYAN)

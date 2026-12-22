@@ -7,6 +7,14 @@ var canopy := MeshInstance3D.new()
 var glass := ShaderMaterial.new()
 var clock := 0.0
 var lean := Vector3.ZERO
+var eye := Vector3.ZERO # Of the pilot, in the aircraft frame.
+var steady := preload("res://flight/cockpit/steady.gd").new()
+var reading := false # The pilot leans in to read the F-16 panel.
+var closeness := 0.0 # How far that lean has gone, from 0 to 1.
+var centering := false # J turns the head back to the front; otherwise it stays where it is.
+var gazing := false # The start-up turns the head toward `gaze`, in the aircraft frame.
+var gaze := Vector3.FORWARD
+var squint := 0.0 # How far the lens has narrowed on it, from 0 to 1.
 var finishes: Array[ShaderMaterial] = []
 var lights := Node3D.new()
 var boost := Node3D.new()
@@ -63,6 +71,7 @@ func _ready() -> void:
 	add_child(canopy)
 	add_child(switches)
 	add_child(optics)
+	add_child(steady)
 	select_aircraft("Falcon")
 	visibility_changed.connect(_visibility_changed)
 
@@ -70,22 +79,105 @@ func _visibility_changed() -> void:
 	if not is_visible_in_tree():
 		suspend()
 		switches.active = false
+		reading = false
+		gazing = false
+		closeness = 0
+		squint = 0
 
 func suspend() -> void:
 	optics.suspend()
 	switches.suspend()
+	if dashboard is Viper:
+		dashboard.suspend()
+
+## Keys of the cockpit; true when this event was one of them.
+func press(event: InputEventKey) -> bool:
+	if not visible:
+		return false
+	if event.keycode == KEY_J:
+		centering = true
+		gazing = false
+		reading = not reading and dashboard is Viper
+		return true
+	if not dashboard is Viper:
+		return false
+	var step := -1 if event.shift_pressed else 1
+	match event.keycode:
+		KEY_MINUS: dashboard.displays.turn(0, step)
+		KEY_EQUAL: dashboard.displays.turn(1, step)
+		_: return false
+	return true
+
+func touch(camera: Camera3D, point: Vector2) -> bool:
+	if not dashboard is Viper:
+		return false
+	var hit: Vector2i = dashboard.touch(camera, point)
+	if hit.x >= 0:
+		dashboard.displays.turn(hit.x, hit.y)
+	return hit.x >= 0
+
+## Turn the head to a point of the cockpit, given in the aircraft frame.
+func look_at_point(point: Vector3) -> void:
+	gaze = point
+	gazing = true
+	centering = false
+	reading = false
+
+func read_panel() -> void:
+	reading = true
+	face_front(true)
+
+func face_front(keep_reading := false) -> void:
+	reading = reading and keep_reading
+	gazing = false
+	centering = true
+
+func release_gaze() -> void:
+	gazing = false
+	centering = false
+
+## Angles away from the front that bring a point to the middle of the view.
+func bearing(point: Vector3) -> Vector2:
+	var pitch := atan2(point.y, Vector2(point.x, point.z).length())
+	return Vector2(atan2(-point.x, -point.z), -pitch - Viper.LOOK_DOWN)
+
+## Where the pilot looks next, given the angles away from the front.
+func settle(orbit: Vector2, share: float) -> Vector2:
+	if gazing:
+		return orbit.lerp(bearing(gaze), share)
+	if not centering:
+		return orbit
+	orbit = orbit.lerp(Vector2.ZERO, share)
+	if orbit.length() < .001:
+		centering = false
+		return Vector2.ZERO
+	return orbit
+
+## Ease toward the panel, or back. Returns the lens and the pitch of the view.
+func approach(dt: float, lens: float, tilt: float) -> Vector2:
+	closeness = move_toward(closeness, float(reading and dashboard is Viper), dt / .28)
+	squint = move_toward(squint, float(gazing), dt / .6)
+	var share := smoothstep(0, 1, closeness)
+	return Vector2(lerpf(lerpf(lens, 36, smoothstep(0, 1, squint)), 33, share), lerpf(tilt, -.475, share))
+
+## Shake the pilot, not the aircraft: `offset` is in the frame of the camera.
+func jolt(camera: Camera3D, offset: Vector3) -> void:
+	camera.translate_object_local(offset)
+	eye += global_basis.inverse() * (camera.global_basis * offset)
 
 func view_depression(aircraft: String) -> float:
-	return Viper.LOOK_DOWN if visible and not switches.active and aircraft in Viper.AIRCRAFT else 0.0
+	return Viper.LOOK_DOWN if visible and aircraft in Viper.AIRCRAFT else 0.0
 
 func fly(game: Node, dt: float) -> void:
 	var night: bool = game.weather.night_amount > .5
 	switches.advance(dt)
-	switches.visible = standard.visible or switches.active
 	panel.deck_status = game.deck.status()
 	panel.sync_systems(game, switches.powered, switches.radar, switches.km)
 	update_flight(game.plane, game.clearance, night, game.camera, dt, game.weather.direction)
 	var brightness := switches.illumination if switches.battery else 0.0
+	if dashboard is Viper:
+		dashboard.fly(game, dt, switches.spool, brightness)
+		dashboard.operate(switches.states(), switches.illumination, switches.pending(), dt)
 	lights.rotation.x = -.68 if night and brightness > 0 else .68
 	optics.sync(game.camera, dt, night, brightness, switches.goggles)
 
@@ -98,14 +190,21 @@ func select_aircraft(aircraft: String) -> void:
 	lights.visible = standard.visible
 	boost.visible = standard.visible
 	glass.set_shader_parameter("falcon", not standard.visible)
-	switches.visible = standard.visible or switches.active
+	switches.visible = standard.visible
 	if standard.visible:
 		dashboard = Dashboard.new()
 		dashboard.fit(aircraft, finishes[0])
 	else:
-		dashboard = Viper.new(aircraft, panel, atlas)
+		dashboard = Viper.new(aircraft, panel)
 	add_child(dashboard)
+	var real: Array[Node3D] = []
+	if dashboard is Viper:
+		real = dashboard.controls()
+	switches.fit(real)
 	optics.fit(self, standard.visible)
+	steady.fit()
+	if dashboard is Viper:
+		dashboard.spare_materials().map(steady.ask)
 	panel.digital = aircraft in ["Eagle", "Flanker", "Raptor", "Felon", "Lightning", "Widow", "Gripen", "Typhoon"]
 
 func _toggle(lever: Node3D, x: float, tint: Color) -> void:
@@ -160,7 +259,11 @@ func update_flight(plane: RefCounted, clearance: float, night: bool, camera: Cam
 		target = -(load_vector * Vector3(.001, .00022, .00032)).limit_length(.018)
 	lean = lean.lerp(target, 1.0 - exp(-dt * 4.5))
 	var bob := Vector3(sin(clock * 2.3), sin(clock * 3.2), cos(clock * 1.5))
-	var eye := lean + bob * 0.0025
+	# Far from the origin positions move in steps of 2 mm, so this sway would shake the
+	# view; it also has to hold still for the hand that works the switches.
+	var far := global_position.abs()
+	var calm := 0.0 if switches.active else 1 - smoothstep(4000, 9000, maxf(far.x, far.z))
+	eye = lean + bob * 0.0025 * calm
 	camera.global_position = global_transform * eye
 	glass.set_shader_parameter("eye", eye)
 	glass.set_shader_parameter("sun", Vector3.ZERO if night else sun_dir)
