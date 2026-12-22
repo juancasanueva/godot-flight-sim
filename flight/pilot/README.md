@@ -11,7 +11,8 @@ to cycle through guns, short-range missiles, long-range missiles, Maverick
 and weapons safe. **R** still restarts the route. Hold the trigger
 for a gun burst, or pull once per missile when **SHOOT** appears. The trigger
 does nothing with weapons safe. Hold the small hat to look around in cockpit
-or chase view; release to recenter. In photo mode it works like right drag.
+or chase view. The chase view recenters on release; the cockpit view stays until
+you press **J**. In photo mode it works like right drag.
 In the flight map, the hat selects a route and the trigger launches it.
 
 **F2 → Flight controls** applies to both the keys and the physical stick.
@@ -28,6 +29,7 @@ Press **G** for a flyby. The turbine and wind fade faster with distance
 than the low exhaust layer, which swells behind the jet. The pitch drops
 as it passes. In the cockpit both engine and wind are quieter. The bass
 loop is synthesized locally from filtered noise and beating harmonics.
+The afterburner also shakes the cockpit view a little, with a kick as it lights.
 Runway rumble uses a slower filtered loop. N toggles airport chatter
 within 9.2 km of SFO. The four short, deliberately indistinct synthetic
 clips are generated locally by radio.py (Python standard library); no

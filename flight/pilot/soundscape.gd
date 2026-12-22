@@ -31,7 +31,8 @@ func update(game: Node, plane: RefCounted, moving: bool, gust: float, dt: float,
 	var delta: Vector3 = game.camera.position-plane.position
 	var closing: float = -plane.attitude().z.dot(delta.normalized())*plane.speed if fixed else 0.0
 	var rolling: bool = (game.runway.rolling or deck_roll) and not game.cinema.replay
-	mix.update(dt,plane.speed,plane.throttle,closing,cockpit,rolling,gust)
+	mix.update(dt,plane.speed,plane.throttle,closing,cockpit,rolling,gust,
+		game.effects.nozzles.reheat(plane.throttle))
 	if not moving or not game.effects.sound.stream:
 		if radio.playing or rumble.playing or roar.playing:
 			reset()
