@@ -1,4 +1,4 @@
-extends "res://scenery/nyc/terrain/city.gd"
+extends "res://scenery/nyc/city/city.gd"
 ## JFK-specific grading stays out of the survey base shared by Paris and Rio.
 
 const MappedTerrain := preload("res://scenery/airport/mapped_terrain.gd")

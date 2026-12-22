@@ -23,7 +23,7 @@ func _run() -> void:
 	var city := City.new()
 	city.fields = Sites.fields()
 	var origin: Vector2 = city.fields[0].ramp
-	var cells: Dictionary = load("res://scenery/nyc/terrain/blocks.res").get_meta("cells")
+	var cells: Dictionary = load("res://scenery/nyc/terrain/south.res").get_meta("cells")
 	var key := Vector2i(21, 15)
 	var original := hash(cells[key])
 	root.add_child(city)

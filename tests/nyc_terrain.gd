@@ -2,7 +2,7 @@ extends SceneTree
 ## No live HTTP. Mount the real pack and fly over a cached eastern neighbour.
 
 const Geo := preload("res://scenery/nyc/geo.gd")
-const City := preload("res://scenery/nyc/terrain/city.gd")
+const City := preload("res://scenery/nyc/city/city.gd")
 const Cache := preload("res://scenery/world/cache.gd")
 var failed := false
 
@@ -22,13 +22,13 @@ func _run() -> void:
 	root.add_child(city)
 	var midtown := Geo.project(-73.9857, 40.7484)
 	check(city.stream == null and city.height_at(midtown.x, midtown.y) > 5.0, "Offline DEM at spawn")
-	for p in [Geo.project(-74.05, 40.676), Geo.project(-74.02, 40.74), Geo.project(-73.996, 40.709)]:
+	for p in [Geo.project(-74.05, 40.676), Geo.project(-74.02, 40.74), Geo.project(-73.997, 40.703)]:
 		check(city.height_at(p.x, p.y) == 0.0, "Harbor, Hudson and East River stay open")
 	check(city.map_texture.get_size() == Vector2(1792, 1536), "Cockpit map aligned with terrain")
 	check(city.elevation.get_size() == city.map_texture.get_size(), "Wave texture alignment")
 	check(city.find_children("Skyline_*", "MeshInstance3D", false, false).size() > 100, "Permanent skyline")
-	var tower := Geo.world(-73.97179, 40.76167, 250.0)
-	check(city.contact(tower), "432 Park Avenue solid before local batches load")
+	var tower := Geo.world(-73.982524, 40.765380, 150.0)
+	check(city.contact(tower), "A tower on 57th Street solid before local batches load")
 	check(not city.contact(tower + Vector3.UP * 400.0), "Clear above tower")
 	check(not city.contact(Geo.world(-73.98566, 40.74844, 80)), "Empire State model reserve")
 	check_bridges(city)
