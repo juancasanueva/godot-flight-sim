@@ -42,8 +42,13 @@ const CITIES := [
 const GOLD := Color("ffbf56")
 const INK := Color("081422")
 const MUTED := Color("a6bbce")
+const CARD := Vector2(492, 105)
+const GAP := 11
+const SHOWN := 3 # Cards in view; the rest scroll.
 
 @onready var globe := $Globe
+@onready var search: LineEdit = $Search
+@onready var empty: Label = $Empty
 @onready var cities: ScrollContainer = $Cities
 @onready var list: VBoxContainer = $Cities/List
 @onready var launch: Button = $Continue
@@ -63,6 +68,10 @@ func _ready() -> void:
 	globe.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	for i in CITIES.size():
 		_add_city(i)
+	list.custom_minimum_size.x = CARD.x
+	list.add_theme_constant_override("separation", GAP)
+	_style_search()
+	_style_scroll()
 	for state in ["normal", "hover", "pressed", "focus"]:
 		var color := GOLD.lightened(.2) if state == "hover" else GOLD
 		if state == "pressed":
@@ -70,6 +79,8 @@ func _ready() -> void:
 		launch.add_theme_stylebox_override(state, _box(color, Color.WHITE if state == "focus" else color))
 		if state != "normal":
 			launch.add_theme_color_override("font_" + state + "_color", INK)
+	launch.add_theme_stylebox_override("disabled", _box(Color("1d3249"), Color("435870")))
+	launch.add_theme_color_override("font_disabled_color", MUTED)
 	launch.add_theme_color_override("font_color", INK)
 	launch.add_theme_font_override("font", bold)
 	launch.pressed.connect(_depart)
@@ -81,10 +92,15 @@ func _layout() -> void:
 	var center := size * .5
 	globe.position = center - Vector2(770, 450)
 	globe.size = Vector2(900, 900)
-	cities.size = Vector2(492, minf(572, list.get_combined_minimum_size().y))
-	cities.position = center + Vector2(166, -cities.size.y * .5)
+	search.position = center + Vector2(166, -210)
+	search.size = Vector2(CARD.x, 56)
+	cities.position = search.position + Vector2(0, search.size.y + 16)
+	# The scroll bar runs beside the cards.
+	cities.size = Vector2(CARD.x + 16, SHOWN * (CARD.y + GAP) - GAP)
+	empty.position = cities.position
+	empty.size = Vector2(CARD.x, cities.size.y)
 	launch.position = cities.position + Vector2(0, cities.size.y + 28)
-	launch.size = Vector2(cities.size.x, 70)
+	launch.size = Vector2(CARD.x, 70)
 	queue_redraw()
 
 func _box(fill: Color, edge: Color) -> StyleBoxFlat:
@@ -95,10 +111,67 @@ func _box(fill: Color, edge: Color) -> StyleBoxFlat:
 	box.set_corner_radius_all(12)
 	return box
 
+func _style_search() -> void:
+	for state in ["normal", "focus"]:
+		var style := _box(Color("122539"), GOLD if state == "focus" else Color("435870"))
+		style.content_margin_left = 54
+		style.content_margin_right = 18
+		search.add_theme_stylebox_override(state, style)
+	search.add_theme_color_override("font_placeholder_color", MUTED)
+	search.add_theme_color_override("clear_button_color", MUTED)
+	search.draw.connect(func():
+		var tint := GOLD if search.has_focus() else MUTED
+		search.draw_circle(Vector2(28, 26), 8, tint, false, 2.5, true)
+		search.draw_line(Vector2(34, 32), Vector2(40, 38), tint, 3, true)
+	)
+	search.text_changed.connect(_filter)
+	empty.add_theme_color_override("font_color", MUTED)
+
+func _style_scroll() -> void:
+	var bar := cities.get_v_scroll_bar()
+	for state in ["scroll", "scroll_focus", "grabber", "grabber_highlight", "grabber_pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("122539") if "scroll" in state else Color("435870") if state == "grabber" else GOLD
+		style.set_corner_radius_all(3)
+		style.content_margin_left = 3
+		style.content_margin_right = 3
+		bar.add_theme_stylebox_override(state, style)
+
+# Case and accents do not matter: "ile" finds Île-de-France.
+func _plain(text: String) -> String:
+	# The text server reports an error for an empty string.
+	return TextServerManager.get_primary_interface().strip_diacritics(text).to_lower() if text else ""
+
+func _matches() -> Array:
+	return range(CITIES.size()).filter(func(i): return list.get_child(i).visible)
+
+# Show the cities whose name and region hold every word of the query.
+func _filter(query: String) -> void:
+	if loading:
+		return
+	var words := _plain(query).split(" ", false)
+	for i in CITIES.size():
+		var text := _plain(CITIES[i].name + " " + CITIES[i].region)
+		list.get_child(i).visible = Array(words).all(func(word): return word in text)
+	var found := _matches()
+	empty.visible = found.is_empty()
+	empty.text = "No city matches “%s”" % query.strip_edges()
+	launch.disabled = found.is_empty()
+	queue_redraw()
+	if found and selected not in found:
+		_select(found[0])
+	elif found:
+		_reveal()
+
+# The list settles its rows at the end of the frame.
+func _reveal() -> void:
+	await get_tree().process_frame
+	cities.ensure_control_visible(list.get_child(selected))
+
 func _add_city(index: int) -> void:
 	var city: Dictionary = CITIES[index]
 	var row := Button.new()
-	row.custom_minimum_size.y = 105
+	row.custom_minimum_size = CARD
 	row.text = city.name
 	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.toggle_mode = true
@@ -144,33 +217,43 @@ func _select(index: int, animate := true) -> void:
 	if loading:
 		return
 	selected = index
+	if not list.get_child(index).visible:
+		# Picked on the globe.
+		search.clear()
+		_filter("")
 	for row in list.get_children():
 		row.set_pressed_no_signal(row.get_index() == index)
-	cities.ensure_control_visible(list.get_child(index))
+	_reveal()
 	globe.select(index, animate)
 
 func _input(event: InputEvent) -> void:
 	if loading or not event.is_pressed() or event.is_echo():
 		return
+	if search.is_editing() and event is InputEventKey and event.keycode == KEY_SPACE:
+		return # Space accepts everywhere else.
 	if event.is_action("ui_accept"):
 		_depart()
 	elif event.is_action("ui_up") or event.is_action("ui_down"):
 		var step := 1 if event.is_action("ui_down") else -1
-		_select(wrapi(selected + step, 0, CITIES.size()))
+		var found := _matches()
+		if found:
+			_select(found[wrapi(found.find(selected) + step, 0, found.size())])
 	else:
 		return
 	get_viewport().set_input_as_handled()
 
 func _depart() -> void:
-	if loading:
+	if loading or launch.disabled:
 		return
 	loading = true
+	search.editable = false
 	launch.text = "Loading…"
 	# Let the button repaint before loading the offline scenery.
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if get_tree().change_scene_to_file(CITIES[selected].scene) != OK:
 		loading = false
+		search.editable = true
 		launch.text = "Unable to load city · Retry"
 
 func _draw() -> void:
@@ -192,9 +275,10 @@ func _draw() -> void:
 	draw_colored_polygon(logo, GOLD)
 	draw_set_transform(Vector2.ZERO)
 	draw_string(bold, origin + Vector2(126, 76), "BAY  FLIGHT", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
-	var heading := cities.position - Vector2(0, 40)
+	var heading := search.position - Vector2(0, 40)
 	draw_rect(Rect2(heading - Vector2(0, 92), Vector2(44, 3)), GOLD)
 	draw_string(bold, heading, "Choose a city", HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color.WHITE)
 	var font := ThemeDB.fallback_font
 	draw_string(font, origin + Vector2(30, 865), "Drag to rotate     ·     Scroll to zoom", HORIZONTAL_ALIGNMENT_CENTER, 900, 19, MUTED)
-	draw_string(font, launch.position + Vector2(0, 110), "Press Enter to continue", HORIZONTAL_ALIGNMENT_CENTER, launch.size.x, 18, MUTED)
+	if not launch.disabled:
+		draw_string(font, launch.position + Vector2(0, 110), "Press Enter to continue", HORIZONTAL_ALIGNMENT_CENTER, launch.size.x, 18, MUTED)

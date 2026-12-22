@@ -24,7 +24,9 @@ See the [model credits and rebuild instructions](models/README.md).
 
 On launch, drag the globe to rotate it and scroll to zoom. Click a marker
 or a city card to focus it, then click **Continue** or press **Enter**.
-All three destinations and the picker work offline;
+Three cards show at a time: scroll, or press **↑/↓**, for the others. Type in
+**Search cities** to filter them by city, region or country.
+All five destinations and the picker work offline;
 its coastline geometry is adapted from Omarchy Elsewhen's `world.json`.
 Click **← Change city** under **Bay Flight** to return to the globe.
 If you're flying, press **Esc** first to pause. Leaving ends the current
