@@ -891,7 +891,7 @@ func move_camera(dt: float) -> void:
 			lens = 58.0
 			offset = Basis(Vector3.RIGHT, -.39)
 		elif depression > 0.0:
-			# Keep the Viper's radar and map in view with the higher sightline.
+			# Keep the displays in view with the higher sightline.
 			var near := panel.approach(dt, 60.0, -depression)
 			lens = near.x
 			offset *= Basis(Vector3.RIGHT, near.y)

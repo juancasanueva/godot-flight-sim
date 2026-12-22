@@ -134,7 +134,7 @@ func present(game: Node, moving: bool) -> void:
 	impacts.draw_hits(rounds.hits,t)
 	var inside: bool = live and game.instruments and not game.profile_view and not reel.tracking
 	var eye_offset := Vector3.ZERO
-	if inside and rounds.model in game.panel.Viper.AIRCRAFT:
+	if inside and rounds.model in game.panel.STATIONS:
 		# The cockpit camera is at the aircraft origin, not at the pilot's seat.
 		eye_offset = game.effects.trim.helmet.global_position - game.jet.global_position
 	flash.visible = game.state != game.CRASH or reel.replay

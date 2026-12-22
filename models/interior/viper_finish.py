@@ -171,25 +171,28 @@ def export(mesh, name, parts, path):
     assert 'FINISHED' in result
 
 
-def bake(mesh, station):
+def bake(mesh, station, label='Viper', origin=None):
+    """Paint a station: 'front', 'sides', or 'seat' for parts that share a plain grain."""
     uv = mesh.uv_layers.new(name='Surface')
     # The front panel faces the pilot along -Y. The side panels face up.
     # Both trays use one sheet with a common scale across the centreline.
     if station == 'front':
-        size, origin, scale, axes = (2048,2048), (-.512,-.88), .0005, (0,2,1)
+        size, base, scale, axes = (2048,2048), (-.512,-.88), .0005, (0,2,1)
     elif station == 'sides':
-        size, origin, scale, axes = (1536,2048), (-.576,-.53), .00075, (0,1,2)
+        size, base, scale, axes = (1536,2048), (-.576,-.53), .00075, (0,1,2)
+    if station != 'seat':
+        origin = origin or base
     images = {}
     if station != 'seat':
         patch = (.135,.86) if station == 'front' else (.5,.5)
-        images['paint'] = texture('Viper_'+station+'_patina',
+        images['paint'] = texture(label+'_'+station+'_patina',
                                   paint_map(mesh,station,size,origin,scale,axes,patch))
     if station == 'seat':
-        images['cloth'] = texture('Viper_twill',textile(False))
-        images['belt'] = texture('Viper_webbing',textile(True))
+        images['cloth'] = texture(label+'_twill',textile(False))
+        images['belt'] = texture(label+'_webbing',textile(True))
     rng = np.random.default_rng(23)
     grain = .43 + .06*noise(rng,(512,512),2) + .045*noise(rng,(512,512),31)
-    images['grain'] = texture('Viper_'+station+'_grain',grain)
+    images['grain'] = texture(label+'_'+station+'_grain',grain)
     kinds = {}
     for index, mat in enumerate(mesh.materials):
         if mat.name in CLOTH:

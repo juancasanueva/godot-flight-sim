@@ -9,7 +9,7 @@ var clock := 0.0
 var lean := Vector3.ZERO
 var eye := Vector3.ZERO # Of the pilot, in the aircraft frame.
 var steady := preload("res://flight/cockpit/steady.gd").new()
-var reading := false # The pilot leans in to read the F-16 panel.
+var reading := false # The pilot leans in to read the panel.
 var closeness := 0.0 # How far that lean has gone, from 0 to 1.
 var centering := false # J turns the head back to the front; otherwise it stays where it is.
 var gazing := false # The start-up turns the head toward `gaze`, in the aircraft frame.
@@ -19,7 +19,10 @@ var finishes: Array[ShaderMaterial] = []
 var lights := Node3D.new()
 var boost := Node3D.new()
 const Dashboard := preload("res://flight/cockpit/dashboard.gd")
+const Station := preload("res://flight/cockpit/station.gd")
 const Viper := preload("res://flight/cockpit/viper.gd")
+## Aircraft with a modelled cockpit of their own; the others share the binnacle.
+const STATIONS := {"Falcon": Viper, "Barak": Viper}
 var dashboard: Node3D
 var standard := Node3D.new()
 var optics := preload("res://flight/cockpit/optics.gd").new()
@@ -87,7 +90,7 @@ func _visibility_changed() -> void:
 func suspend() -> void:
 	optics.suspend()
 	switches.suspend()
-	if dashboard is Viper:
+	if dashboard is Station:
 		dashboard.suspend()
 
 ## Keys of the cockpit; true when this event was one of them.
@@ -97,9 +100,9 @@ func press(event: InputEventKey) -> bool:
 	if event.keycode == KEY_J:
 		centering = true
 		gazing = false
-		reading = not reading and dashboard is Viper
+		reading = not reading and dashboard is Station
 		return true
-	if not dashboard is Viper:
+	if not dashboard is Station:
 		return false
 	var step := -1 if event.shift_pressed else 1
 	match event.keycode:
@@ -109,7 +112,7 @@ func press(event: InputEventKey) -> bool:
 	return true
 
 func touch(camera: Camera3D, point: Vector2) -> bool:
-	if not dashboard is Viper:
+	if not dashboard is Station:
 		return false
 	var hit: Vector2i = dashboard.touch(camera, point)
 	if hit.x >= 0:
@@ -139,7 +142,7 @@ func release_gaze() -> void:
 ## Angles away from the front that bring a point to the middle of the view.
 func bearing(point: Vector3) -> Vector2:
 	var pitch := atan2(point.y, Vector2(point.x, point.z).length())
-	return Vector2(atan2(-point.x, -point.z), -pitch - Viper.LOOK_DOWN)
+	return Vector2(atan2(-point.x, -point.z), -pitch - dashboard.LOOK_DOWN)
 
 ## Where the pilot looks next, given the angles away from the front.
 func settle(orbit: Vector2, share: float) -> Vector2:
@@ -155,10 +158,11 @@ func settle(orbit: Vector2, share: float) -> Vector2:
 
 ## Ease toward the panel, or back. Returns the lens and the pitch of the view.
 func approach(dt: float, lens: float, tilt: float) -> Vector2:
-	closeness = move_toward(closeness, float(reading and dashboard is Viper), dt / .28)
+	closeness = move_toward(closeness, float(reading and dashboard is Station), dt / .28)
 	squint = move_toward(squint, float(gazing), dt / .6)
 	var share := smoothstep(0, 1, closeness)
-	return Vector2(lerpf(lerpf(lens, 36, smoothstep(0, 1, squint)), 33, share), lerpf(tilt, -.475, share))
+	var near: Vector2 = dashboard.READING if dashboard is Station else Vector2(lens, tilt)
+	return Vector2(lerpf(lerpf(lens, 36, smoothstep(0, 1, squint)), near.x, share), lerpf(tilt, near.y, share))
 
 ## Shake the pilot, not the aircraft: `offset` is in the frame of the camera.
 func jolt(camera: Camera3D, offset: Vector3) -> void:
@@ -166,7 +170,7 @@ func jolt(camera: Camera3D, offset: Vector3) -> void:
 	eye += global_basis.inverse() * (camera.global_basis * offset)
 
 func view_depression(aircraft: String) -> float:
-	return Viper.LOOK_DOWN if visible and aircraft in Viper.AIRCRAFT else 0.0
+	return STATIONS[aircraft].LOOK_DOWN if visible and aircraft in STATIONS else 0.0
 
 func fly(game: Node, dt: float) -> void:
 	var night: bool = game.weather.night_amount > .5
@@ -175,7 +179,7 @@ func fly(game: Node, dt: float) -> void:
 	panel.sync_systems(game, switches.powered, switches.radar, switches.km)
 	update_flight(game.plane, game.clearance, night, game.camera, dt, game.weather.direction)
 	var brightness := switches.illumination if switches.battery else 0.0
-	if dashboard is Viper:
+	if dashboard is Station:
 		dashboard.fly(game, dt, switches.spool, brightness)
 		dashboard.operate(switches.states(), switches.illumination, switches.pending(), dt)
 	lights.rotation.x = -.68 if night and brightness > 0 else .68
@@ -186,7 +190,7 @@ func select_aircraft(aircraft: String) -> void:
 		if dashboard.name == aircraft:
 			return
 		dashboard.free()
-	standard.visible = aircraft not in Viper.AIRCRAFT
+	standard.visible = aircraft not in STATIONS
 	lights.visible = standard.visible
 	boost.visible = standard.visible
 	glass.set_shader_parameter("falcon", not standard.visible)
@@ -195,15 +199,15 @@ func select_aircraft(aircraft: String) -> void:
 		dashboard = Dashboard.new()
 		dashboard.fit(aircraft, finishes[0])
 	else:
-		dashboard = Viper.new(aircraft, panel)
+		dashboard = STATIONS[aircraft].new(aircraft, panel)
 	add_child(dashboard)
 	var real: Array[Node3D] = []
-	if dashboard is Viper:
+	if dashboard is Station:
 		real = dashboard.controls()
 	switches.fit(real)
 	optics.fit(self, standard.visible)
 	steady.fit()
-	if dashboard is Viper:
+	if dashboard is Station:
 		dashboard.spare_materials().map(steady.ask)
 	panel.digital = aircraft in ["Eagle", "Flanker", "Raptor", "Felon", "Lightning", "Widow", "Gripen", "Typhoon"]
 
@@ -246,7 +250,7 @@ func update_flight(plane: RefCounted, clearance: float, night: bool, camera: Cam
 	lights.rotation.x = -0.68 if night else 0.68
 	boost.rotation.x = -0.68 if plane.throttle >= 0.8 else 0.68
 	var local_sun := Vector3.ZERO if night else global_basis.inverse() * sun_dir
-	if dashboard is Viper:
+	if dashboard is Station:
 		dashboard.refresh(local_sun)
 	for finish in finishes:
 		finish.set_shader_parameter("sun_local", local_sun)
