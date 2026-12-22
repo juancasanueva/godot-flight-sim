@@ -714,15 +714,27 @@ BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/sc
 
 To inspect the new views, use **5** for the low pass, **F** to compare clear
 air, or **2** then **U** three times from sunrise for night. Use **I** to see
-the gauges. To run the additional checks and fixed-route benchmark:
+the gauges.
+
+Run every headless test with one command, or name the ones you want:
+
+```sh
+python3 tests/run.py
+python3 tests/run.py viper city_haze
+```
+
+It runs as many tests at once as fit in 7 GB of memory and half the processors;
+change that with `--memory` (in GB) and `--jobs`. Each test uses its own empty data
+folder, so your preferences, records and photos are safe. A test passes when it
+exits with 0 and prints no engine error; the log of a failed test is kept and its
+path printed. Durations and peak memory are remembered in `.godot/`, so runs after
+the first are scheduled better.
+
+To run the additional rendered checks and the fixed-route benchmarks:
 
 ```sh
 # On Linux, isolate preferences, records and test photos from your profile.
 export XDG_DATA_HOME="$(mktemp -d)"
-for check in tests/*.gd; do
-  case "$check" in tests/flyby.gd|tests/performance.gd) continue ;; esac
-  godot --headless -s "$check" || exit 1
-done
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/bay_detail.gd
 XDG_DATA_HOME="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/director.gd
 BAY_CAPTURE="$(mktemp -d)" godot --fixed-fps 60 --audio-driver Dummy -s tests/immersion_flight.gd
