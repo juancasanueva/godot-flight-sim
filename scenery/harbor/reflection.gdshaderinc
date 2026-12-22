@@ -85,7 +85,8 @@ vec3 city(vec3 sky, vec3 p, vec3 ray, float darkness) {
 	float windows = smoothstep(0.58,0.81,fract(height*0.28+tower.g));
 	vec3 tint = mix(vec3(0.14,0.19,0.24),vec3(0.37,0.28,0.21),tower.g);
 	tint = mix(tint, vec3(0.013,0.03,0.055)+windows*vec3(0.61,0.34,0.11),darkness);
-	return mix(sky,tint,solid*(1.0-smoothstep(3200.0,5100.0,t)));
+	// The skyline is one card through downtown: let it go before its end shows.
+	return mix(sky,tint,solid*smoothstep(250.0,1000.0,t)*(1.0-smoothstep(3200.0,5100.0,t)));
 }
 
 vec4 shipping(vec3 p, vec3 ray, float darkness) {

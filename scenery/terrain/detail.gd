@@ -180,7 +180,7 @@ func _cover(bay: Node3D, rng: RandomNumberGenerator, stone: bool) -> MultiMeshIn
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://scenery/terrain/cover.gdshader")
 	mat.set_shader_parameter("stone", stone)
-	for key in ["relief", "gate", "fine_start", "fine_size", "feather", "span", "gate_uv", "marin", "presidio", "micro"]:
+	for key in ["relief", "gate", "fine_start", "fine_size", "feather", "span", "gate_uv", "marin", "presidio", "micro", "banks", "shelter"]:
 		mat.set_shader_parameter(key, bay.ground.get_shader_parameter(key))
 	var poses: Array[Transform3D] = []
 	var colors := PackedColorArray()

@@ -34,6 +34,30 @@ buildings in a 128 m square the first time something comes near it. Runways,
 ramps and taxiways are kept clear when the pack is baked, and so are the plots
 of the landmark models (`landmarks/reserves.gd`).
 
+## Waterfront (`shore/`)
+
+The terrain survey has one height every 30 m, far too coarse for a port. From
+the Marina round to Richmond, the East Bay and the salt flats of the south,
+`shore.res` holds the mapped edge instead, from the same map tiles:
+
+- A signed distance field, 7.5 m apart. Both terrain shaders cut the ground
+  along it, and `bay.gd` uses it to tell water from land for contact.
+- Patches of terrain levelled at 3 m behind the edge and below the piers.
+- Meshes: sea walls, riprap, marsh banks, piers on piles and marina docks,
+  with 13,663 moored boats. Docks, narrow piers and boats have no contact.
+- Lakes, shaded as water where they lie in the terrain.
+
+Ocean Beach, the Golden Gate, Marin and the islands outside that line
+(`PORT` in `port.gd`) keep the natural slope and the surf. The map, the
+charts and the sea bed still use the original elevation (`Bay.RELIEF`).
+
+```sh
+godot --headless --path . -s scenery/sf/shore/bake.gd -- /absolute/path/to/tiles
+godot --headless --path . -s tests/sf_shore.gd
+```
+
+Bake the shore before the buildings: they stand on the levelled quays.
+
 ## Landmarks (`landmarks/`)
 
 `landmarks.gd` places the 66 models of the [Blender kits](../../models/sf/README.md)

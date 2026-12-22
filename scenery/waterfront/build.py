@@ -172,78 +172,6 @@ def east():
     finish("EastSpan")
 
 
-def docks():
-    for x,y,a,length,width in [(5455,1156,-2.445,380,103),(5386,1216,-3.11,254,36),
-                               (6030,1255,-1.89,327,68),(6324,1410,-1.64,320,61)]:
-        frame(x,y,a)
-        box(length/2,0,1,length,width,4,gray)
-        for side in (-1,1):
-            for i in range(7,length,15):
-                box(i,side*width/2,1.3,1.6,1.6,5,iron)
-                if i%3 == 1:
-                    box(i,side*width/2,5,.9,.9,4,white)
-                    box(i,side*width/2,7,1,1,1,lamp)
-    # Pier 45 roof monitors and Pier 39's end pavilion.
-    frame(5460,1166,-2.445)
-    for y,h in [(-44,11.3),(14,13)]:
-        box(189,y,h,320,32,1,gray)
-        for i in range(40,350,18):
-            box(i,y,h+1,12,8,2,slate,.75)
-    frame(5947,986,-1.89)
-    box(0,0,18,53,43,6,red,.18)
-    for j in range(7):
-        x = -32-j*27
-        for y in (-18,14):
-            z = rng.uniform(16.6,18.3)
-            box(x,y,z,26,24,3,rng.choice([sea,"a8644d",slate]),.57)
-            box(x,y,z+1.55,14,8,.6,cream)
-    # A waterfront ferris wheel with radial spokes, passenger gondolas and A-frames.
-    frame(5675,1191,-.4)
-    for y in (-4,4):
-        for x in (-12,12):
-            beam((x,y*1.5,2),(0,y,26),.8,cream)
-        for i in range(28):
-            a = tau*i/28
-            b = tau*(i+1)/28
-            rim = (22*cos(a),y,26+22*sin(a))
-            beam(rim,(22*cos(b),y,26+22*sin(b)),.51,white)
-            beam((0,y,26),rim,.19,white)
-            if y == 4:
-                box(rim[0],0,rim[2],2.7,7,3,red if i%2 else white)
-    frame(5947,986,-1.89)
-    for i in range(-23,25,6):
-        box(i,25,12,4,6,3,cream if i%4 else red,.7)
-    finish("FishermansWharf")
-    for x,y,a,length in [(6003,998,.155,131),(6010,1045,.155,138),(6024,1096,.155,140),
-                         (6040,1149,.155,131),(6051,1196,.155,125),(5060,1170,-2.45,127),
-                         (5100,1120,-2.45,126),(5922,1060,2.77,78)]:
-        frame(x,y,a)
-        box(length/2,0,.4,length,3,.8,sand)
-        for i in range(6,length-6,9):
-            for s in (-1,1):
-                if rng.random()<.12:
-                    continue
-                box(i+4,s*8,.42,1,14,.62,sand)
-                box(i,s*10,.42,5,15,2.6,white,.84)
-                box(i,s*9,2,3.8,6,1.7,rng.choice([sea,cream,white,"46516a"]),.73)
-                beam((i,s*11,2),(i,s*11,rng.uniform(11,23)),.23,white)
-    finish("YachtHarbor")
-    for x,y,a,d,w in [(6443,1430,-1.24,222,47),(6530,1469,-1.06,180,51),
-                      (6620,1510,-.8,222,54),(6845,1840,-.61,220,48),
-                      (6903,1938,-.61,220,44),(6962,2028,-.61,222,50),
-                      (7050,2190,-.61,250,51),(7212,2410,-.61,237,50),
-                      (7295,2525,-.61,237,45),(7516,2791,-.61,166,11)]:
-        frame(x,y,a)
-        box(d/2,0,1,d,w,3.4,gray)
-        for s in (-1,1):
-            for j in range(8,d,12):
-                box(j,s*w/2,1,1.6,1.6,5,iron)
-        if w>20:
-            box(d*.5,0,14,d*.92,w-7,1.7,steel,.96)
-            box(d*.5,0,15,d*.91,7,1.6,gray,.94)
-    finish("Piers")
-
-
 def cranes():
     for x,y,a,n in [(12615,1053,2.50,8),(13750,2400,.31,5),(14776,2770,.03,4)]:
         frame(x,y,a)
@@ -277,7 +205,6 @@ def cranes():
     finish("PortCranes")
 
 
-docks()
 cranes()
 west()
 east()

@@ -5,6 +5,8 @@ render_mode cull_disabled, world_vertex_coords;
 uniform sampler2D marin : filter_linear, repeat_disable;
 uniform sampler2D presidio : filter_linear, repeat_disable;
 uniform sampler2D micro : filter_linear, repeat_enable;
+uniform sampler2D banks : filter_linear, repeat_disable, hint_default_black;
+uniform sampler2D shelter : filter_linear, repeat_disable, hint_default_black;
 uniform bool stone;
 varying vec3 tint;
 varying vec2 stone_uv;
@@ -26,6 +28,11 @@ void vertex() {
 	float green = smoothstep(0.01, 0.065, photo.g - max(photo.r * 0.89, photo.b));
 	float fade = 1.0 - smoothstep(135.0, 199.0, length(vec3(p.x,h,p.y)-eye));
 	if (h < 0.48 || any(lessThan(uv,vec2(0))) || any(greaterThan(uv,vec2(1)))) {
+		fade = 0.0;
+	}
+	// Nothing grows on the quays of the port, nor on the lakes.
+	vec2 wide = map / vec2(span, 1.4 * span);
+	if (textureLod(shelter, wide, 0.0).r > 0.4 || textureLod(banks, wide, 0.0).r > 0.49) {
 		fade = 0.0;
 	}
 	vec3 local = VERTEX - anchor;

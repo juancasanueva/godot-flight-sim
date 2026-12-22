@@ -99,6 +99,7 @@ func _shore(bay: Node3D) -> void:
 	ocean.set_shader_parameter("skyline", preload("res://scenery/harbor/skyline.gd").profile(bay))
 	ocean.set_shader_parameter("relief", bay.RELIEF)
 	ocean.set_shader_parameter("gate", bay.GATE)
+	ocean.set_shader_parameter("havens", bay.HAVENS)
 	ocean.set_shader_parameter("fine_start", bay.FINE_START)
 	ocean.set_shader_parameter("fine_size", bay.FINE_SIZE)
 	ocean.set_shader_parameter("feather", bay.FEATHER)

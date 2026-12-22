@@ -4,13 +4,14 @@ extends Node3D
 const Region := preload("res://scenery/region/region.gd")
 const City := preload("res://scenery/sf/city/city.gd")
 const Stream := preload("res://scenery/world/stream.gd")
+const Frame := preload("res://scenery/sf/geo.gd")
+const Shoreline := preload("res://scenery/paris/terrain/river.gd")
 var stream: Stream
 const PIXEL := 30.19036
 const SPAN := 1280.0 * PIXEL
 const GATE_UV := Vector2(0.293824, 0.508361092)
 const ORIGIN := GATE_UV * SPAN
 const Airfields := preload("res://scenery/airport/airfield_ground.gd")
-const GATE := preload("res://scenery/relief/gate.png")
 const Tiles := preload("res://scenery/relief/tiles.gd")
 const FINE_START := Vector2(Tiles.FINE.position) * (SPAN / 40.0)
 const FINE_SIZE := Vector2(Tiles.FINE.size) * (SPAN / 40.0)
@@ -35,27 +36,92 @@ var freeway_materials: Array[ShaderMaterial] = []
 var facades: ShaderMaterial
 var city: City
 var landmarks: Node3D
+var shore: Node3D
 var ground := ShaderMaterial.new()
 var peninsula := ShaderMaterial.new()
 var _tiles := Tiles.new()
 var _extensions: Array[MeshInstance3D] = []
-static var _relief := ReliefSampler.new()
-# Shared by the map, shoreline and terrain. Keep the original photo UVs;
-# only the peninsula mesh needs the additional approach rows.
-static var RELIEF := ImageTexture.create_from_image(_relief._heights)
-static var SOUTH := ImageTexture.create_from_image(_relief._south.get_region(Rect2i(0, 0, 1280, 512)))
+static var _relief := ReliefSampler.new(false)
+# Shared by the map and the sea: the bed runs up to the shore. Keep the original
+# photo UVs; only the peninsula mesh needs the additional approach rows.
+static var RELIEF := ImageTexture.create_from_image(_relief._bed)
+static var SOUTH := ImageTexture.create_from_image(_relief._south_bed)
+# Drawn as terrain: level with the quays right across the mapped shoreline,
+# where the shader cuts it. The other cities share this script, so everything
+# about San Francisco's own shore waits until its landscape is built.
+static var GROUND: ImageTexture
+# Four-metre relief from Marin to Twin Peaks, shared by the terrain and the sea.
+static var GATE: ImageTexture
+static var BANKS: Texture2D
+static var SHELTER: ImageTexture
+# Calm, silty water in the port, blending into the open Bay.
+static var HAVENS: ImageTexture
+
+
+static func _open_port() -> void:
+	if GROUND:
+		return
+	_relief.level()
+	GROUND = ImageTexture.create_from_image(_relief._heights)
+	GATE = ImageTexture.create_from_image(_relief._fine)
+	if _relief._shore:
+		BANKS = _relief._shore.texture()
+	var port: Image = load("res://scenery/sf/shore/port.gd").shelter()
+	SHELTER = ImageTexture.create_from_image(port)
+	HAVENS = _soften(port)
 
 
 # Shared read-only CPU data. A worker calling a method on the Bay node itself
 # would lock the node against destruction during a reload or replay cut.
 class ReliefSampler:
-	var _south := preload("res://scenery/airport/south.png").get_image()
-	var _heights := preload("res://scenery/relief.png").get_image()
-	var _fine: Image = GATE.get_image()
+	# The headless renderer hands out the texture's own image: copy it, or the
+	# survey bakes would start from ground that is already levelled.
+	var _south: Image = preload("res://scenery/airport/south.png").get_image().duplicate()
+	var _heights: Image = preload("res://scenery/relief.png").get_image().duplicate()
+	var _fine: Image = load("res://scenery/relief/gate.png").get_image().duplicate()
+	const SHORE := "res://scenery/sf/shore/shore.res"
+	var _bed: Image
+	var _south_bed: Image
+	var _shore: Shoreline
 
 
-	func _init() -> void:
+	func _init(shore := true) -> void:
+		for image: Image in [_heights, _south, _fine]:
+			image.convert(Image.FORMAT_RGBA8)
 		Airfields.new().grade(_heights, _south)
+		_bed = _heights.duplicate()
+		_south_bed = _south.get_region(Rect2i(0, 0, 1280, 512))
+		if shore:
+			level()
+
+
+	## Bring the port up to its quays, and tell its water from the land.
+	func level() -> void:
+		if not ResourceLoader.exists(SHORE):
+			return
+		var pack := load(SHORE)
+		_shore = Shoreline.new(pack.get_meta("fields"), Frame)
+		var levels: Dictionary = pack.get_meta("levels")
+		for at: Vector2i in levels:
+			var south := at.y >= 20
+			_paste(_south if south else _heights, at - Vector2i(0, 20 if south else 0), levels[at])
+		var close: Dictionary = pack.get_meta("close")
+		for at: Vector2i in close:
+			_paste(_fine, at, close[at])
+
+
+	func _paste(image: Image, at: Vector2i, data: PackedByteArray) -> void:
+		var patch := Image.create_from_data(64, 64, false, Image.FORMAT_RGBA8, data)
+		image.blit_rect(patch, Rect2i(0, 0, 64, 64), at * 64)
+
+
+	# The terrain carries on under the edge of the port; the water is at zero.
+	func _wet(x: float, z: float) -> bool:
+		if not _shore or _shore.depth(Vector2(x, z)) <= 0.0:
+			return false
+		var p := Vector2i((Vector2(x, z) + ORIGIN) / PIXEL).clamp(Vector2i.ZERO, Vector2i(1279, 1791))
+		var c := _heights.get_pixelv(p) if p.y < 1280 else _south.get_pixel(p.x, p.y - 1280)
+		return c.a > 0.5 and c.b < 0.5
 
 
 	func _sample(x: int, y: int, source: Image) -> float:
@@ -69,6 +135,13 @@ class ReliefSampler:
 
 
 	func sample_region(map: Vector2, pixel: Vector2) -> float:
+		var height := _dry_height(map, pixel)
+		if height > 0.0 and height < 24.0 and _wet(map.x - ORIGIN.x, map.y - ORIGIN.y):
+			return 0.0
+		return height
+
+
+	func _dry_height(map: Vector2, pixel: Vector2) -> float:
 		var p := pixel.clamp(Vector2.ZERO, Vector2(1279, 1791))
 		if pixel.y > 1791 and Airfields.extension(map - ORIGIN):
 			p.y = pixel.y
@@ -99,6 +172,15 @@ class ReliefSampler:
 		var a := lerpf(_sample(i, j, source), _sample(east, j, source), p.x - i)
 		var b := lerpf(_sample(i, south, source), _sample(east, south, source), p.x - i)
 		return lerpf(a, b, p.y - j)
+
+
+static func _soften(image: Image) -> ImageTexture:
+	var size := image.get_size()
+	var calm := image.duplicate() as Image
+	for i in 2:
+		calm.resize(size.x / 8, size.y / 8, Image.INTERPOLATE_BILINEAR)
+		calm.resize(size.x, size.y, Image.INTERPOLATE_CUBIC)
+	return ImageTexture.create_from_image(calm)
 
 
 func _ready() -> void:
@@ -132,6 +214,8 @@ func set_street_weather(wetness: float, night: float) -> void:
 		_region.sync(_elapsed, wetness, night, 12.0 if hour == null else hour, haze)
 	if landmarks:
 		landmarks.follow(facades, _elapsed)
+	if shore:
+		shore.follow(wetness, night, haze)
 	if stream:
 		stream.sync_streets(_elapsed, wetness, night)
 	street.set_shader_parameter("wetness", wetness)
@@ -206,9 +290,12 @@ func _regional_height(x: float, z: float) -> float:
 
 
 func _landscape() -> void:
+	_open_port()
 	var material := ground
 	material.shader = preload("res://scenery/ground.gdshader")
-	material.set_shader_parameter("relief", RELIEF)
+	material.set_shader_parameter("relief", GROUND)
+	material.set_shader_parameter("banks", BANKS)
+	material.set_shader_parameter("shelter", SHELTER)
 	material.set_shader_parameter("gate", GATE)
 	material.set_shader_parameter("fine_start", FINE_START)
 	material.set_shader_parameter("fine_size", FINE_SIZE)
@@ -250,6 +337,9 @@ func _city() -> void:
 	landmarks = preload("res://scenery/sf/landmarks/landmarks.gd").new()
 	add_child(landmarks)
 	landmarks.setup(self)
+	shore = load("res://scenery/sf/shore/coast.gd").new()
+	add_child(shore)
+	shore.setup(self)
 
 
 func _scatter(mesh: Mesh, poses: Array[Transform3D], colors: PackedColorArray, limit: float) -> MultiMeshInstance3D:
@@ -276,7 +366,9 @@ func _peninsula() -> void:
 	material.shader = preload("res://scenery/airport/south.gdshader")
 	_pages.setup(self, material)
 	material.set_shader_parameter("south", ImageTexture.create_from_image(_relief._south))
-	material.set_shader_parameter("north", RELIEF)
+	material.set_shader_parameter("north", GROUND)
+	material.set_shader_parameter("banks", BANKS)
+	material.set_shader_parameter("shelter", SHELTER)
 	material.set_shader_parameter("wide", preload("res://scenery/airport/peninsula.jpg"))
 	material.set_shader_parameter("detail", preload("res://scenery/airport/sfo.jpg"))
 	material.set_shader_parameter("micro", preload("res://scenery/terrain/micro.png"))

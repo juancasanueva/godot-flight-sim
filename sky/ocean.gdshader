@@ -40,7 +40,8 @@ float bed(vec2 map) {
 }
 
 float port(vec2 map) {
-	return regional_map.x > 0.0 && in_bay(map) ? textureLod(havens, map / regional_map, 0.0).r : 0.0;
+	vec2 whole = regional_map.x > 0.0 ? regional_map : span * vec2(1.0, 1.4);
+	return in_bay(map) ? textureLod(havens, map / whole, 0.0).r : 0.0;
 }
 
 float front(float depth) {

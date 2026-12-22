@@ -23,8 +23,7 @@ func test() -> void:
 	bay._landscape()
 	root.add_child(coast)
 	coast.setup(bay)
-	for name in ["WestSpan", "EastSpan", "FishermansWharf",
-			"YachtHarbor", "Piers", "PortCranes"]:
+	for name in ["WestSpan", "EastSpan", "PortCranes"]:
 		var part = coast.find_child(name, true, false)
 		check(part is MeshInstance3D and part.mesh.get_faces().size() > 200, "Missing " + name)
 	check(coast.contact(Vector3(8590,67,2710)), "Missing bridge deck")

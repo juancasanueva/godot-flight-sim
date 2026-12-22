@@ -21,6 +21,7 @@ uniform vec3 sun = vec3(0.0);
 #include "res://sky/horizon.gdshaderinc"
 #include "res://scenery/region/glow.gdshaderinc"
 #include "res://scenery/lights/streets.gdshaderinc"
+#include "res://scenery/sf/shore/edge.gdshaderinc"
 
 varying float altitude;
 varying float steepness;
@@ -82,6 +83,10 @@ vec3 inset(vec3 base, sampler2D photo, vec2 tiles, vec2 origin, vec2 size) {
 }
 
 void fragment() {
+	vec2 at_edge = edge_field(UV * span, span, texture(relief, UV));
+	if (at_edge.x > 0.0) {
+		discard;
+	}
 	vec2 tiles = UV * 80.0;
 	vec3 aerial = textureGrad(bay, UV, dFdx(UV) * PHOTO_GRAD, dFdy(UV) * PHOTO_GRAD).rgb;
 	aerial = inset(aerial, city, tiles, vec2(14.0, 32.0), vec2(32.0));
@@ -107,6 +112,8 @@ void fragment() {
 	float dry = smoothstep(0.3, 1.7, altitude + grit);
 	// Wind-combed sand only on the Pacific side. Mip it out before
 	// the spacing projects to less than two fragments.
+	float haven = sheltered(p + gate_uv * span, span);
+	shore *= 1.0 - haven;
 	float beach = (1.0 - smoothstep(-1600.0, -600.0, p.x)) *
 			(1.0 - smoothstep(0.10, 0.39, steepness)) * (1.0 - smoothstep(1.3, 5.2, altitude));
 	float ripple = p.x * 13.0 + p.y * 2.0 + strata.b * 17.0 + grain.b * 4.0;
@@ -132,6 +139,7 @@ void fragment() {
 	land = mix(land, vec3(0.225, 0.344, 0.081), course.g);
 	land = mix(land, vec3(0.51, 0.445, 0.32), course.b);
 	float graded = texture(relief, UV).b;
+	land = quay(land, aerial, micro, p, at_edge.x, haven * (1.0 - rock) * (1.0 - graded));
 	land = mix(land, vec3(0.205, 0.192, 0.093), graded * 0.92);
 	vec3 fine = close_grain(micro, vec3(p.x, altitude, p.y), grit);
 	fine *= 0.16 + 0.64 * detail + 0.2 * rock;
@@ -156,6 +164,8 @@ void fragment() {
 	}
 	ROUGHNESS = 0.94 - shore * (1.0 - dry) * (0.45 + 0.22 * rock);
 	ROUGHNESS = mix(ROUGHNESS, 0.16, wet_road);
+	still_water(p, smoothstep(-0.6, 0.6, at_edge.y), field, night, VIEW_MATRIX, VIEW, length(VERTEX),
+			ALBEDO, NORMAL, EMISSION, ROUGHNESS);
 	// Hills rise above the low marine layer. Delay their fade without
 	// exposing the survey edge or breaking the waterline match.
 	float range_m = distance(p, CAMERA_POSITION_WORLD.xz);

@@ -598,7 +598,8 @@ hills and Pacific.
   local photo pages around the camera. No online cache is required.
 - [San Francisco](scenery/sf/README.md): 625,038 mapped buildings and 66
   [Blender landmarks](models/sf/README.md), from Salesforce Tower to Alcatraz.
-- [Waterfront](scenery/waterfront/README.md): the Bay Bridge, piers, marinas, port cranes and moving road traffic.
+- [Waterfront](scenery/waterfront/README.md): the Bay Bridge, port cranes and
+  moving road traffic.
 - [Street lights](scenery/lights/README.md) follow DataSF road centerlines.
   At night, floor-by-floor window lights blend into average brightness in the
   distance. The moon, stars, weather presets and illumination are artistic.
