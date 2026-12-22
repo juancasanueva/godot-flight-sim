@@ -7,7 +7,6 @@ const Stroke := preload("res://flight/gunnery/stroke.gd")
 const CALM := Color("50ff70")
 const LOCKED := Color("ff4a35")
 const LOCK_SIZE := 32.0
-const VIPER_RING_SCALE := .34  # Keep the largest ring between the HUD tapes.
 
 class Contact:
 	var id: int
@@ -73,13 +72,10 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 		depression := 0.0) -> void:
 	# The chase camera looks down at the jet; keep the ring near the forward horizon.
 	ring_center = size * Vector2(.5, .36 if chase else .5)
-	var ring_span := minf(size.x, size.y)
 	if depression != 0.0:
-		# Scale with the F-16 combiner as the camera widens on narrow screens.
-		var focal_px := .5 * size.y / tan(deg_to_rad(camera.fov) * .5)
-		ring_center.y -= focal_px * tan(depression)
-		ring_span = focal_px * VIPER_RING_SCALE
-	radius = ring_span * missile.ring_scale if missile else 0.0
+		ring_center.y -= .5 * size.y / tan(deg_to_rad(camera.fov) * .5) * tan(depression)
+	# The same size in every view: the cockpit is not harder to aim from.
+	radius = minf(size.x, size.y) * missile.ring_scale if missile else 0.0
 	acquired = false
 	shoot = false
 	marked = false

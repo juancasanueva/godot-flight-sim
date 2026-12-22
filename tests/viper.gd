@@ -47,21 +47,25 @@ func test() -> void:
 	var bore: Vector2 = camera.unproject_position(camera.global_position - pit.global_basis.z * 1000)
 	check(bore.y >= screen.size.y * .45 and bore.y <= screen.size.y * .5,
 		"Level F-16 sightline just above screen center")
-	var glass: MeshInstance3D = dash.get_node("CombinerHUD")
-	var clearance := hud_clearance(camera, glass, bore)
 	var short_radius := 0.0
 	for mode in ["short", "long", "maverick"]:
 		key(KEY_Z)
 		game._process(0)
 		var lock = game.cannon.sight.targets
 		check(lock.ring_center.distance_to(bore) < 3, mode + " ring follows the forward sightline")
-		check(lock.radius > 0 and lock.radius + 4 < clearance, mode + " ring fits inside the HUD")
+		check(lock.ring_center.y - lock.radius > 0, mode + " ring stays on screen")
 		if mode == "short":
 			short_radius = lock.radius
 		elif mode == "long":
 			check(lock.radius > short_radius, "Long ring stays larger than short")
 		check_ring_edge(camera, game.cannon.missile, lock, mode)
 		await shot(mode)
+		var inside: float = lock.radius
+		key(KEY_I)
+		game._process(0)
+		check(is_equal_approx(inside, lock.radius), "%s ring is as large as outside: %s, %s" % [mode, inside, lock.radius])
+		key(KEY_I)
+		game._process(0)
 	key(KEY_Z)
 	game.dragging = true
 	for view in [["center",0,.45], ["left",1.20,.83], ["right",-1.2,.83], ["down",0,1.10]]:
@@ -118,17 +122,6 @@ func check_gun_view(model: String) -> void:
 	check(source.distance_to(cannon.rounds.muzzle + Vector3.FORWARD * .65) < .01,
 		model + " exterior flash stays at the aircraft gun")
 	key(KEY_I)
-
-func hud_clearance(camera: Camera3D, glass: MeshInstance3D, bore: Vector2) -> float:
-	var corners: Array[Vector2] = []
-	for corner in [Vector2(-1,-1), Vector2(-1,1), Vector2(1,1), Vector2(1,-1)]:
-		var p: Vector2 = corner * glass.mesh.size * .5
-		corners.append(camera.unproject_position(glass.to_global(Vector3(p.x, p.y, 0))))
-	var clearance := INF
-	for i in 4:
-		var edge := corners[(i + 1) % 4] - corners[i]
-		clearance = minf(clearance, absf(edge.normalized().cross(bore - corners[i])))
-	return clearance
 
 func check_ring_edge(camera: Camera3D, missile, ring, mode: String) -> void:
 	var field := Field.new()
