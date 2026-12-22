@@ -9,12 +9,18 @@ const Fighter := preload("res://flight/missions/fighter.gd")
 const Hull := preload("res://flight/dogfight/hull.gd")
 const Threats := preload("res://flight/dogfight/threats.gd")
 const Wake := preload("res://flight/dogfight/wake.gd")
+const Decoys := preload("res://flight/dogfight/decoys.gd")
+const Alarms := preload("res://flight/dogfight/alarms.gd")
 const Flash := preload("res://flight/gunnery/flash.gd")
 const World := preload("res://flight/gunnery/world.gd")
 const COUNT := 4
 const ALTITUDE := 1500.0
 const CONTACT := 7500.0 # Metres to the first pair.
 const RESERVE := 11000.0
+const STOCK := 12 # Salvos of flares, and as many of chaff.
+const RELOAD := .35 # Seconds between salvos.
+const RAILS := 4 # Missiles of each kind.
+enum { QUIET, LOCK, LAUNCH } # As in alarms.gd.
 const GRACE := 6.0 # Seconds before the first enemy missile.
 const SHELL := 6.0 # Damage of one cannon round.
 const RAM := 13.0 # Two jets this close have collided.
@@ -27,11 +33,18 @@ var skill := 0
 var seed := 0 # Tests fix it; a sortie draws its own.
 var hull := Hull.new()
 var threats := Threats.new()
+var decoys := Decoys.new()
+var alarms := Alarms.new()
+var flares := STOCK
+var chaff := STOCK
 var _gun: Cannon
 var _wake := Wake.new()
 var _flashes: Array[Flash] = []
 var _before: Transform3D
 var _launched := 0.0
+var _dispensed := -INF
+var _answered := {} # Shots that a bandit already released decoys against.
+var _throttle := 0.0
 # The player's tail, for the smoke behind it.
 var _times := PackedFloat64Array()
 var _tails := PackedVector3Array()
@@ -39,6 +52,8 @@ var _tails := PackedVector3Array()
 
 func _ready() -> void:
 	add_child(threats)
+	add_child(decoys)
+	add_child(alarms)
 	add_child(_wake)
 	for i in COUNT:
 		var flash := Flash.new()
@@ -74,6 +89,12 @@ func begin(game: Node, choice: int) -> void:
 	arena.alive = true
 	hull = Hull.new()
 	threats.reset()
+	decoys.reset()
+	flares = STOCK
+	chaff = STOCK
+	_dispensed = -INF
+	_answered.clear()
+	_gun.stock = {Cannon.Weapon.SHORT: RAILS, Cannon.Weapon.LONG: RAILS}
 	_launched = GRACE
 	_times.clear()
 	_tails.clear()
@@ -83,6 +104,7 @@ func begin(game: Node, choice: int) -> void:
 	var level := Pilots.LEVELS[skill]
 	var jet := Fighter.mesh(level.airframe)
 	var draw := seed if seed else randi_range(1, 1 << 20) * 4
+	threats.rng.seed = draw
 	for i in COUNT:
 		var bandit := Bandit.new()
 		var side := 1.0 if i % 2 else -1.0
@@ -113,9 +135,50 @@ func clear() -> void:
 	bandits.clear()
 	arena.flight = []
 	threats.reset()
+	decoys.reset()
+	quiet()
+	hide()
+
+
+# Loops must not outlive the flight they belong to: pause, menus, replay.
+func quiet() -> void:
+	alarms.quiet()
 	for flash in _flashes:
 		flash.sound.stop()
-	hide()
+
+
+## Release one salvo; false while the dispenser reloads or is empty.
+func dispense(kind: int) -> bool:
+	var now := _gun.rounds.elapsed
+	var left := flares if kind == Decoys.FLARE else chaff
+	if left == 0 or now - _dispensed < RELOAD or hull.lost < INF:
+		return false
+	_dispensed = now
+	if kind == Decoys.FLARE:
+		flares -= 1
+	else:
+		chaff -= 1
+	alarms.pop()
+	var salvo := decoys.release(kind, now, _before, arena.velocity)
+	threats.tempt(salvo, arena, _throttle)
+	return true
+
+
+func warning() -> int:
+	if not threats.incoming().is_empty():
+		return LAUNCH
+	for bandit in bandits:
+		if bandit.destroyed == INF and bandit.locking > bandit.level.lock * .3:
+			return LOCK
+	return QUIET
+
+
+# 0 with the nearest missile far away, 1 when it arrives.
+func _urgency() -> float:
+	var near := INF
+	for shot in threats.incoming():
+		near = minf(near, shot.place.distance_to(arena.position))
+	return 1 - smoothstep(200, 2500, near)
 
 
 # Damage reaches the controls before the flight step uses them.
@@ -150,7 +213,7 @@ func advance(game: Node, dt: float) -> void:
 			continue
 		if bandit.mode == Bandit.HOLD and (first_pair_down or arena.now > JOIN[skill]):
 			bandit._choose(Bandit.HUNT)
-		bandit.fly(arena, dt, _gun.missiles.threat(bandit, arena.now))
+		bandit.fly(arena, dt, _defend(bandit))
 		if bandit.track_player(arena, dt) and arena.now >= _launched:
 			var level := bandit.level
 			bandit.missiles -= 1
@@ -160,8 +223,28 @@ func advance(game: Node, dt: float) -> void:
 		if bandit.frame.origin.distance_to(arena.position) < RAM:
 			_ram(bandit)
 	threats.step(dt, arena, _hurt)
-	hull.advance(dt, game.plane.throttle, arena.now + dt)
+	_throttle = game.plane.throttle
+	hull.advance(dt, _throttle, arena.now + dt)
 	_before = pose
+
+
+# Where the player's missile is, for the pilot to turn against; a salvo may take it.
+func _defend(bandit: Bandit) -> Vector3:
+	var shot := _gun.missiles.inbound(bandit)
+	if not shot:
+		return Vector3.INF
+	var level := bandit.level
+	var aware := arena.now - shot.start - level.reaction * .6
+	if aware > .3 and arena.now < shot.end - .2 and bandit.decoys > 0 and not _answered.has(shot):
+		_answered[shot] = true
+		bandit.decoys -= 1
+		var kind: int = Decoys.FLARE if _gun.mode == Cannon.Weapon.SHORT else Decoys.CHAFF
+		var salvo := decoys.release(kind, arena.now, bandit.frame, bandit.velocity)
+		# A shot from far away, or at a jet that is already turning, is easier to shake.
+		var odds := level.spoof * lerpf(.6, 1.35, smoothstep(1500, 6500, shot.origin.distance_to(bandit.frame.origin)))
+		if bandit.rng.randf() < odds:
+			shot.lure(arena.now, salvo.centre(shot.end))
+	return shot.point(arena.now)
 
 
 func _shoot(game: Node, bandit: Bandit, dt: float, pose: Transform3D) -> void:
@@ -169,6 +252,7 @@ func _shoot(game: Node, bandit: Bandit, dt: float, pose: Transform3D) -> void:
 	var struck := bandit.shoot(arena, dt, _before, pose,
 		func(a: Vector3, b: Vector3) -> Dictionary: return World.trace(game, a, b))
 	if struck:
+		alarms.knock()
 		hull.hit(SHELL * struck, arena.now + dt)
 	# One journal draws every impact, but only the player's own hits mark the sight.
 	for hit in bandit.rounds.hits.slice(mini(known, bandit.rounds.hits.size())):
@@ -177,6 +261,7 @@ func _shoot(game: Node, bandit: Bandit, dt: float, pose: Transform3D) -> void:
 
 
 func _hurt(amount: float, now: float) -> void:
+	alarms.knock()
 	hull.hit(amount, now)
 
 
@@ -217,6 +302,7 @@ func present(game: Node, t: float) -> void:
 	var night: float = game.weather.night_amount
 	var live: bool = game.state == game.FLYING and not game.cinema.photo and not game.cinema.replay
 	threats.present(t, camera)
+	decoys.present(t, night)
 	_wake.begin(night)
 	if _times.size() > 1 and hull.levels.size() > 1 and (game.state != game.CRASH or game.cinema.replay):
 		_wake.trail(t, _tail, _state)
@@ -226,6 +312,7 @@ func present(game: Node, t: float) -> void:
 		if not bandit.hits.is_empty():
 			_wake.trail(t, _bandit_tail.bind(bandit), _bandit_state.bind(bandit))
 	_wake.finish()
+	alarms.sound(warning() if live else QUIET, _urgency(), live and hull.burning(t))
 	var shock := t - hull.struck
 	if live and shock >= 0 and shock < .5 and not game.cinema.tracking:
 		camera.translate_object_local(Vector3(sin(97 * t), cos(131 * t), 0) * .5 * (1 - shock * 2)

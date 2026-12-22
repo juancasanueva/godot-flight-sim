@@ -29,6 +29,7 @@ var times := PackedFloat64Array()
 var track: Array[Transform3D] = []
 var rounds := Rounds.new()
 var missiles := 0
+var decoys := 0
 var locking := 0.0 # Seconds the player has been in this seeker.
 
 var _wait := 0.0
@@ -44,6 +45,7 @@ func enlist(skill: Pilots.Level, start: Transform3D, seed: int) -> void:
 	level = skill
 	armor = skill.armor
 	missiles = skill.missiles
+	decoys = skill.decoys
 	rounds.reset(skill.airframe)
 	kind = 2 # An airborne target: the range's DRONE.
 	frame = start

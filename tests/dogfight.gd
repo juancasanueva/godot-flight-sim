@@ -17,6 +17,80 @@ func kill(target) -> void:
 		game.cannon.training.strike(id, game.cannon.rounds.elapsed)
 
 
+func shifted(code: int) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	event.shift_pressed = true
+	game._unhandled_input(event)
+
+
+func _countermeasures(duel) -> void:
+	key(KEY_X)
+	fly(.1)
+	check(duel.flares == duel.STOCK - 1 and duel.decoys.salvos.size() == 1, "X releases flares")
+	check(not game.cinema.tracking, "Instead of the spotting camera")
+	key(KEY_X)
+	check(duel.flares == duel.STOCK - 1, "One salvo at a time")
+	fly(.5)
+	shifted(KEY_X)
+	check(duel.chaff == duel.STOCK - 1 and duel.flares == duel.STOCK - 1, "Shift+X releases chaff")
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_LEFT_STICK
+	button.pressed = true
+	fly(.5)
+	game._unhandled_input(button)
+	check(duel.flares == duel.STOCK - 2, "Left stick click on a gamepad")
+	for i in 30:
+		fly(.5)
+		key(KEY_X)
+		duel.hull.health = 100
+	check(duel.flares == 0, "The dispenser runs dry")
+
+
+func _warnings(duel) -> void:
+	game.start(game.route, game.FLYING, ops.id)
+	game._process(0)
+	check(duel.warning() == duel.QUIET, "Quiet at the start")
+	var seen := {}
+	for i in 60 * 40:
+		game._physics_process(DT)
+		duel.hull.health = 100
+		seen[duel.warning()] = seen.get(duel.warning(), game.cannon.rounds.elapsed)
+		if seen.has(duel.LAUNCH):
+			break
+	check(seen.has(duel.LOCK) and seen.has(duel.LAUNCH) and seen[duel.LOCK] < seen[duel.LAUNCH], "Lock, then launch: %s" % seen)
+	game._process(0)
+	check(duel.alarms.warning == duel.LAUNCH, "The launch tone sounds")
+	key(KEY_P)
+	game._process(0)
+	check(duel.alarms.warning == duel.QUIET, "Not a photo")
+	key(KEY_P)
+	key(KEY_ESCAPE)
+	game._process(0)
+	check(duel.alarms.warning == duel.QUIET, "Silent while paused")
+	key(KEY_ESCAPE)
+
+
+func _loadout(duel) -> void:
+	game.start(game.route, game.FLYING, ops.id)
+	var gun = game.cannon
+	check(gun.stock[gun.Weapon.LONG] == 4 and gun.stock[gun.Weapon.SHORT] == 4, "Four of each missile")
+	var bandit = duel.bandits[0]
+	game._process(0)
+	key(KEY_SPACE)
+	check(gun.stock[gun.Weapon.LONG] == 3 and gun.missiles.shots.size() == 1, "A launch uses one")
+	var stock: int = bandit.decoys
+	fly(2.2)
+	check(bandit.decoys < stock, "The target defends itself")
+	gun.stock[gun.Weapon.LONG] = 0
+	fly(3)
+	duel.bandits[1].destroyed = INF
+	game._process(0)
+	key(KEY_SPACE)
+	check(gun.missiles.shots.all(func(s): return s.resolved), "An empty rail fires nothing")
+
+
 # A pilot who only flies straight is shot down, and the replay shows how.
 func _fired_upon(duel) -> void:
 	game.start(game.route, game.FLYING, ops.id)
@@ -116,11 +190,19 @@ func test() -> void:
 	ops.load_medals()
 	check(ops.bests[board.DUEL] == 3 and ops.bests.size() == board.TITLES.size(), "The medal survives a reload")
 	_fired_upon(duel)
+	_countermeasures(duel)
+	_warnings(duel)
+	_loadout(duel)
 	key(KEY_ESCAPE)
 	game.start(game.RANGE, game.FLYING)
 	check(field.total() == 22 and not field.targets.any(func(t): return t is Bandit), "The range is back")
 	game.start(0, game.FLYING)
 	check(not field.visible, "Free flight is peaceful")
+	key(KEY_X)
+	check(game.cinema.tracking and duel.decoys.salvos.is_empty(), "X is the spotting camera again")
+	key(KEY_X)
+	key(KEY_X)
+	check(game.cannon.stock.is_empty(), "And nothing is counted")
 	for file in DirAccess.get_files_at(ops.folder):
 		DirAccess.remove_absolute(ops.folder.path_join(file))
 	DirAccess.remove_absolute(ops.folder)

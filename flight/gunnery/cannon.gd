@@ -28,6 +28,8 @@ var missile: Missiles.Profile:
 	get: return _profiles.get(mode)
 var missile_range: float:
 	get: return missile.reach if missile else 0.0
+## Missiles left per weapon; a weapon that is not listed never runs out.
+var stock := {}
 var _held := [false, false, false]
 var tapped := false
 
@@ -46,6 +48,7 @@ func _ready() -> void:
 
 func reset(model: String, on_range: bool) -> void:
 	mode = Weapon.SAFE
+	stock.clear()
 	missiles.reset()
 	release()
 	lens.clear()
@@ -82,9 +85,11 @@ func trigger(pressed: bool, source := Trigger.MOUSE) -> void:
 	_held[source] = pressed
 	if mode == Weapon.GUN:
 		tapped = tapped or pressed
-	elif fresh and sight.visible and training.visible and sight.targets.shoot:
+	elif fresh and sight.visible and training.visible and sight.targets.shoot and stock.get(mode, 1) > 0:
 		var id := sight.targets.locked
 		if missiles.launch(training.targets[id], rounds.elapsed, get_parent().jet.transform, missile):
+			if stock.has(mode):
+				stock[mode] -= 1
 			sight.targets.shoot = false
 			sight.queue_redraw()
 

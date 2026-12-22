@@ -16,12 +16,16 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 - S9. (assumption) Every letter key is taken, so in the dogfight only, X releases flares and Shift+X chaff in place of the spotting camera. Holding Backspace for a second ejects, in any flight.
 - S10. (assumption) Replay shows the fight as it happened: poses, shots, decoys, smoke and fire are functions of the sortie clock.
 - S11. (assumption) No local model is required: a checkout without `models/local` gets simple shapes.
+- S12. "I want a better HUD when we have weapons on, something like Ace Combat 8". (assumption) It applies whenever a weapon is selected, in every city and mission; with weapons safe the present HUD stays. Reference: the publisher's strategy guide. One green stroke HUD that turns red when an enemy locks on; SPEED and ALT boxes beside the centre; square radar with a turning compass at the lower left; weapon list, flares, damage and aircraft silhouette at the lower right; time, tally and target at the upper left; square containers for aircraft and hexagons for surface targets, red once locked; boxed MISSILE ALERT and SHOOT.
+- S13. (assumption) In the dogfight the player carries four of each air-to-air missile, because unlimited missiles from 9 km end the fight before it starts. Other missions keep unlimited missiles.
+- S14. "we should also have a radar to know were the enemies are". (assumption) The radar shows whenever a weapon is selected, and always in a mission with enemies, even with weapons safe.
 
 ## Tasks
 
 - [x] T1. (S1, S2, S5, S7, S8, S10, S11) Bandit flight, tactics, skill levels, the mission and its board. Inline.
 - [x] T2. (S1, S6, S10) Enemy cannon and guided missiles; damage, engine fire and loss of the player's jet. Inline.
-- [ ] T3. (S3, S4, S9, S10) Threat display, warning tones, flares and chaff for both sides. Inline.
+- [x] T3. (S3, S4, S9, S10) Threat display, warning tones, flares and chaff for both sides. Inline.
+- [ ] T3b. (S3, S12, S14) Combat HUD with radar, weapon list, damage, containers and warnings. Inline.
 - [ ] T4. (S6, S9, S10) Ejection for both sides, with a Blender-built seat and parachute. Inline.
 - [ ] T5. (S1-S11) All cities, balance, frame cost, documentation and the full suite. Inline.
 
@@ -39,3 +43,6 @@ Tests: `godot --headless --path . -s tests/<name>.gd`. Heavy jobs run one at a t
 
 - L3. (T1) `flight/dogfight/{pilots,arena,bandit,duel}.gd`: bandits fly inside the player's own turn and speed limits, record their path and replay it. The board has a sixth row with the pilot choice; regional cities now open the board on F3 with only the Dogfight (it opened the flight map before, which stays on M). RED first: `dogfight` failed with "No dogfight on the board". GREEN: dogfight, bandit_flight, missions, mission_board, total_war, invasion, mission_combat, controls, offline_replay_cuts, nyc_flight, cape_flight, paris_transitions.
 - L4. (T2) `hull.gd` (health, thrust and control loss, engine fire, seven seconds to the explosion), `threats.gd` (missiles with motor, turn limit and proportional navigation; extends the player's missile renderer), `wake.gd` (smoke and flames as a function of time), cannon per bandit through the existing `Rounds`, enemy hits in the player's journal marked `enemy`. Measured: an idle jet is lost in 37 s against Rookies, 24 s against Veterans, 23 s against Aces; the mission adds at most 0.5 ms to a physics tick.
+- L5. (2026-12-22) "I want a better HUD when we have weapons on, something like Ace Combat 8"
+- L6. (2026-12-22) "we should also have a radar to know were the enemies are"
+- L7. (T3) `decoys.gd`, `alarms.gd`, seekers that can be fooled in `threats.gd`, bandits that release their own salvos, missile stock in `cannon.gd` (empty means unlimited). Two well-timed salvos leave a missile hitting about one time in six; bare it always hits a jet flying straight.

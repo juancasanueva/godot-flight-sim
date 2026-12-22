@@ -28,8 +28,19 @@ class Shot:
 	var model := Node3D.new()
 	var resolved := false
 	var burst := INF
+	var lured := INF # When a decoy took the seeker, and where it burns.
+	var bait: Vector3
 
 	func destination(t: float) -> Vector3:
+		if t >= lured:
+			return _aim(lured).lerp(bait, smoothstep(lured, end, t))
+		return _aim(t)
+
+	func lure(t: float, decoy: Vector3) -> void:
+		lured = t
+		bait = decoy
+
+	func _aim(t: float) -> Vector3:
 		var pose := target.pose(t)
 		# Ship and pontoon origins are at water level, below the marked hull.
 		return pose.origin if target.kind == Field.DRONE else pose * target.lock_center
@@ -68,12 +79,12 @@ func pending(target: Field.Target) -> bool:
 			return true
 	return false
 
-# Where the shot at this target is now; infinite without one.
-func threat(target: Field.Target, t: float) -> Vector3:
+# The shot on its way to this target, unless a decoy already has it.
+func inbound(target: Field.Target) -> Shot:
 	for shot in shots:
-		if shot.target == target and not shot.resolved:
-			return shot.point(t)
-	return Vector3.INF
+		if shot.target == target and not shot.resolved and shot.lured == INF:
+			return shot
+	return null
 
 func launch(target: Field.Target, t: float, jet: Transform3D, profile: Profile) -> bool:
 	if target.kind not in profile.kinds or target.destroyed <= t or pending(target):
@@ -109,6 +120,8 @@ func advance(rounds: Rounds, field: Field) -> void:
 		var id := field.targets.find(shot.target)
 		var now := rounds.elapsed
 		shot.burst = now
+		if shot.lured < INF:
+			continue
 		for i in shot.target.armor:
 			if field.strike(id, now):
 				break

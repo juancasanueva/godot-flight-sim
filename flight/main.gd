@@ -246,6 +246,7 @@ func prepare_overlay() -> void:
 	missions.board.hide()
 	panel.suspend()
 	cannon.release()
+	missions.duel.quiet()
 	cinema.cancel_capture()
 	cinema.scrubbing = false
 	dragging = false
@@ -350,6 +351,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if controller:
 		var action := pad.accept(event)
 		if action == KEY_NONE:
+			if missions.id == missions.Board.DUEL and state == FLYING and not (cinema.photo or cinema.replay or missions.board.modal) \
+					and event is InputEventJoypadButton and event.pressed:
+				if event.button_index == JOY_BUTTON_LEFT_STICK:
+					missions.duel.dispense(missions.duel.Decoys.FLARE)
+				elif event.button_index == JOY_BUTTON_RIGHT_STICK:
+					missions.duel.dispense(missions.duel.Decoys.CHAFF)
 			return
 		var button := InputEventKey.new()
 		button.keycode = action
@@ -510,7 +517,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				if cinema.replay:
 					formation.leave_shot(self)
 		KEY_X:
-			if state == FLYING:
+			if missions.id == missions.Board.DUEL and state == FLYING:
+				missions.duel.dispense(missions.duel.Decoys.CHAFF if event.shift_pressed else missions.duel.Decoys.FLARE)
+			elif state == FLYING:
 				cinema.toggle_spot(plane.position,bay)
 				move_camera(0)
 		KEY_G:

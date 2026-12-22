@@ -187,6 +187,15 @@ against them. Hits cost thrust and control. Below 45% the engine catches fire
 and keeps burning until you close the throttle for three seconds. At zero you
 have seven seconds before the jet explodes.
 
+A pulsed tone means a bandit is locking on; a fast warble means a missile is
+in the air, rising in pitch as it closes. **X** releases flares and
+**Shift+X** chaff, twelve salvos of each (left and right stick click on a
+gamepad). Flares fool heat seekers, the short-range missiles, and work best
+with the throttle closed. Chaff fools radar missiles when you cross their path
+instead of flying toward or away from them. Bandits defend themselves the same
+way, and you carry only four missiles of each kind, so save the cannon for the
+aces.
+
 ### Progress and retries
 
 The briefing lists medal thresholds. The live display shows your objective and
@@ -434,6 +443,7 @@ click **Close**, to return to the previous view.
 
 | Key | Flight control |
 | --- | --- |
+| X / Shift + X in a Dogfight | Release flares / chaff |
 | F1 / F2 | Controls guide / settings |
 | Shift+F2 | Run the graphics benchmark from the start screen |
 | Tab | Hangar (outside photo mode, replay and menus) · **5** opens Loadout when equipment is installed |

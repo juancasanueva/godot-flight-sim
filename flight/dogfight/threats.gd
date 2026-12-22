@@ -2,6 +2,7 @@ extends "res://flight/gunnery/missiles.gd"
 ## Missiles fired at the player. These fly: a motor, a turn limit and a seeker, so
 ## they can be outrun, out-turned or decoyed. Each keeps its path for the replay.
 const Arena := preload("res://flight/dogfight/arena.gd")
+const Decoys := preload("res://flight/dogfight/decoys.gd")
 const PACK := "res://models/local/russian_weapon_pack.glb"
 const HEAT_RANGE := Vector2(700, 2600)
 const RADAR_RANGE := Vector2(2600, 6500)
@@ -13,6 +14,7 @@ const FUSE := 12.0
 const DAMAGE := Vector2(62, 30) # Direct hit to the edge of the blast.
 
 static var _bodies := {}
+var rng := RandomNumberGenerator.new()
 
 
 class Threat extends Shot:
@@ -23,6 +25,7 @@ class Threat extends Shot:
 	var goal: Vector3
 	var goal_velocity: Vector3
 	var blind := false # Lost the target for good.
+	var fooled: Decoys.Salvo # What it chases instead of the jet.
 	var times := PackedFloat64Array()
 	var path := PackedVector3Array()
 
@@ -82,7 +85,27 @@ func _body(heat: bool) -> MeshInstance3D:
 
 
 func incoming() -> Array:
-	return shots.filter(func(shot: Threat) -> bool: return not shot.resolved)
+	return shots.filter(func(shot: Threat) -> bool: return not shot.resolved and not shot.blind and not shot.fooled)
+
+
+## Offer a fresh salvo to every seeker that can see it. Flares outshine a cool engine;
+## chaff hides a jet that crosses the radar beam.
+func tempt(salvo: Decoys.Salvo, arena: Arena, throttle: float) -> void:
+	for shot: Threat in incoming():
+		var line := arena.position - shot.place
+		var distance := line.length()
+		if distance > 3000:
+			continue
+		var chance := .03
+		if shot.heat and salvo.kind == Decoys.FLARE:
+			chance = lerpf(.58, .3, throttle)
+		elif not shot.heat and salvo.kind == Decoys.CHAFF:
+			var crossing := 1 - absf(arena.velocity.normalized().dot(line / maxf(distance, 1)))
+			chance = lerpf(.1, .52, smoothstep(.1, .75, crossing))
+		# Too early and the seeker sorts the decoy out; too late and it no longer matters.
+		chance *= smoothstep(120, 350, distance) * (1 - .6 * smoothstep(1500, 3000, distance))
+		if rng.randf() < chance / shot.agility:
+			shot.fooled = salvo
 
 
 ## Fly every live missile through one tick; a detonation calls hurt(damage, time).
@@ -99,7 +122,9 @@ func step(dt: float, arena: Arena, hurt: Callable) -> void:
 		var sweep := after - before
 		var u := clampf(-before.dot(sweep) / maxf(sweep.length_squared(), .0001), 0, 1)
 		var gap := (before + sweep * u).length()
-		if gap < FUSE and u < 1:
+		if shot.fooled and shot.place.distance_to(shot.fooled.centre(now)) < shot.velocity.length() * dt + FUSE:
+			_end(shot, now, true)
+		elif gap < FUSE and u < 1:
 			now = arena.now + dt * u
 			shot.place -= shot.velocity * dt * (1 - u)
 			_end(shot, now, true)
@@ -125,7 +150,10 @@ func _end(shot: Threat, now: float, burst: bool) -> void:
 func _guide(shot: Threat, dt: float, arena: Arena) -> void:
 	var speed := shot.velocity.length()
 	var forward := shot.velocity / speed
-	if not shot.blind:
+	if shot.fooled:
+		shot.goal_velocity = Vector3.ZERO
+		shot.goal = shot.fooled.centre(arena.now)
+	elif not shot.blind:
 		shot.goal = arena.position
 		shot.goal_velocity = arena.velocity
 	else:

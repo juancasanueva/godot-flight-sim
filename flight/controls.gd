@@ -27,7 +27,7 @@ const VIEWS := [
 	["V", "Side view • Hangar: walk (WASD)"],
 	["Right drag", "Look around or orbit in photo"],
 	["G / Shift + G", "Flyby / next • Hangar: service gear"],
-	["X", "Cycle ground spotting cameras"],
+	["X", "Spotting cameras • Dogfight: flares (Shift: chaff)"],
 	["Comma / Shift + ,", "Wingmen on or off / change formation"],
 	["Period", "Next formation shot / return"],
 	["H / Shift + N", "Instruments / cockpit night vision"],
