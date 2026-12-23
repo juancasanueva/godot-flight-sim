@@ -33,10 +33,11 @@ WANTED = argv[2:] or PARTS
 # Lobes of the sky, squared cosines about each axis: x right, y forward, z up.
 LOBES = {'up': (0,0,1), 'left': (-1,0,0), 'right': (1,0,0), 'front': (0,1,0), 'rear': (0,-1,0)}
 # For each jet: the top of its dark skin, which is the height of its sills, and its floodlights:
-# right, forward, up, what each points at, and its power. Every light has a twin on the left.
+# right, forward, up, what each points at, and its power. Every light has a twin on the left,
+# which may point at a place of its own.
 RIMS = {'fulcrum': -.262, 'viper': -.42}
 FLOODS = {
-    'fulcrum': [((.17,.60,-.115),(.12,.70,-.42),1.),((.40,.20,-.24),(.36,.02,-.5),.8),((.40,-.15,-.24),(.36,-.2,-.5),.6)],
+    'fulcrum': [((.17,.60,-.115),(.12,.70,-.42),1.,(-.10,.70,-.42)),((.40,.20,-.24),(.36,.02,-.5),.8),((.40,-.15,-.24),(.36,-.2,-.5),.6)],
     'viper': [((.27,.59,-.15),(.20,.74,-.40),1.),((.10,.64,-.36),(.0,.72,-.60),.35),((.43,.33,-.41),(.42,.40,-.66),.8),((.45,-.02,-.42),(.40,.02,-.70),.8)],
 }
 # Handles that spend the flight away from where they are modelled, and how far they turn.
@@ -141,7 +142,11 @@ def sky():
 def lamps():
     """Small floodlights under the hood and along the walls."""
     found = []
-    for (x,y,z),aim,power in [((s*p[0],*p[1:]),(s*a[0],*a[1:]),w) for p,a,w in FLOODS[JET] for s in (-1,1)]:
+    pairs = []
+    for place,aim,power,*other in FLOODS[JET]:
+        pairs.append(((-place[0],*place[1:]),other[0] if other else (-aim[0],*aim[1:]),power))
+        pairs.append((place,aim,power))
+    for (x,y,z),aim,power in pairs:
         light = bpy.data.lights.new('Flood','AREA')
         light.shape = 'DISK'
         light.size = .03
