@@ -20,7 +20,7 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - [x] T1 (S3, S4, S5, S8) `fulcrum_front.py`: panel, HUD, annunciators. Route: inline.
 - [x] T2 (S2, S5, S6, S8) `fulcrum_sides.py`, `fulcrum_canopy.py`, seat variant. Route: inline.
 - [x] T3 (S3, S4, S7) Godot station, systems, live faces, ИПВ pages, registration, tests. Route: inline.
-- [ ] T4 (S1-S8) Checks by eye (noon, night, fight, landing, start-up), frame time, documents, whole suite. Route: inline.
+- [x] T4 (S1-S8) Checks by eye (noon, night, fight, landing, start-up), frame time, documents, whole suite. Route: inline.
 
 ## Log
 
@@ -31,3 +31,4 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - **L3** (2026-12-23) "should the mig29 cockpir interior be soviet blue like the Su-35?", then a picture of the DCS MiG-29 in emerald turquoise. S8 added; shell, panel, walls and bow repainted.
 - Shared code: `canopy_kit.py` took over the bow and framed mirrors of the Su-35 (its models stay byte-identical), `glass_faces.gd` the reading of printed scales, `viper_systems.gd` a fuel reserve per jet, `stroke.gd` seven more Russian letters. The plain MiG-29 dashboard was removed.
 - Checks: `tests/fulcrum_cockpit.gd` passes (scales, sight, pages, start-up, mirrors, no gaps); rendered views at noon, night, dogfight, damage, landing and start-up compared with the pictures; `flanker_cockpit`, `tomcat_cockpit`, `cockpit_kit` and `cockpit_systems` pass. Frame time equals that of the Su-35 in the same run (30.2 to 31.8 ms against 31.8 to 33.1 ms, with another program using the graphics card).
+- Full suite: 260 of 260 passed on 71fec00. Commits: c05aa78 (models), 71fec00 (station, tests), 379708c (documentation). Native assessment over the branch: medium, under_budget, no review due.
