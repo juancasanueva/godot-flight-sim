@@ -15,9 +15,10 @@ from viper_finish import bake
 
 # `-- warthog` builds the A-10 seat: handles beside the thighs, none in front of the stick.
 # `-- hornet` builds the F/A-18 seat: a round striped loop, steel pedals and a pale footwell.
+# `-- strike` builds the F-15E seat: handles beside the thighs in a pale footwell.
 STATION = sys.argv[-1] if '--' in sys.argv else 'viper'
-WARTHOG, HORNET = STATION == 'warthog', STATION == 'hornet'
-assert STATION in ('viper','warthog','hornet')
+WARTHOG, HORNET, STRIKE = [STATION == name for name in ('warthog','hornet','strike')]
+assert STATION in ('viper','warthog','hornet','strike')
 
 # Model in millimetres. Keep all components in one mesh, split only by finish.
 vertices, faces, surfaces, palette = [], [], [], []
@@ -35,21 +36,21 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
     return len(palette) - 1
 
 
-leather = paint('Sage cushion', '6a6d4d' if HORNET else '798379', .02, .93)
-piping = paint('Rolled cushion edge', '7b7e5c' if HORNET else 'a6afa2', .02, .81)
-seam = paint('Cushion crease', '3c3e2c' if HORNET else '484c45', .02, .84)
-webbing = paint('Harness webbing', '62644f' if WARTHOG else '555a48' if HORNET else '607c82', .04, .89)
-alloy = paint('Seat castings', '86817a' if WARTHOG else '9499a7', .33)
+leather = paint('Sage cushion', '6a6d4d' if HORNET else '3b3632' if STRIKE else '798379', .02, .93)
+piping = paint('Rolled cushion edge', '7b7e5c' if HORNET else '4a4440' if STRIKE else 'a6afa2', .02, .81)
+seam = paint('Cushion crease', '3c3e2c' if HORNET else '221f1d' if STRIKE else '484c45', .02, .84)
+webbing = paint('Harness webbing', '62644f' if WARTHOG else '555a48' if HORNET else '3f4a36' if STRIKE else '607c82', .04, .89)
+alloy = paint('Seat castings', '86817a' if WARTHOG else '5b5f60' if STRIKE else '9499a7', .33)
 rim = paint('Machined edges', 'b4aea4' if WARTHOG else 'b9bfcc', .48, .34)
-slate = paint('Seat frame', '5d5953' if WARTHOG else '3a3f46' if HORNET else '616876', .31)
+slate = paint('Seat frame', '5d5953' if WARTHOG else '3a3f46' if HORNET else '34383b' if STRIKE else '616876', .31)
 pad = paint('Headrest', '484f56', .02, .75)
-dark = paint('Floor', '211f1d' if WARTHOG else '1d2027', .04, .93)
+dark = paint('Floor', '211f1d' if WARTHOG else '191b1d' if STRIKE else '1d2027', .04, .93)
 black = paint('Black enamel', '13151a')
 yellow = paint('Rescue yellow', 'ffb91e', .12, .38)
 green = paint('Oxygen green', '679237', .27, .39)
 brass = paint('Valve', 'c5a779', .55, .28)
 white = paint('Rescue stencil', 'fff8df', .01)
-well = paint('Cockpit enamel', '6f7e91', .10, .68) if HORNET else dark
+well = paint('Cockpit enamel', '848d95' if STRIKE else '6f7e91', .10, .68) if HORNET or STRIKE else dark
 steel = paint('Brushed steel', '8f979f', .5, .42) if HORNET else slate
 
 
@@ -300,7 +301,7 @@ def round_loop():
             rod(p-(b-a)/60,p+(b-a)/60,9.6,black,16)
 
 
-side_handles() if WARTHOG else round_loop() if HORNET else centre_loop()
+side_handles() if WARTHOG or STRIKE else round_loop() if HORNET else centre_loop()
 
 # Side guards and the two different safety handles.
 for s in (-1,1):
@@ -311,7 +312,7 @@ for s in (-1,1):
            rounded([(185,-633),(185,-561),(195,-561),(243,-633)],7)])
     for y in (-83,66,184,294):
         rod((s*202,y,-670),(s*208,y,-670),6,rim,6)
-if not WARTHOG:
+if not WARTHOG and not STRIKE:
     plate(rect(14,-612,131,65,11),lambda y,z,d:(206+d,y,z),18,yellow,
           [rect(y,-612,49,44,6) for y in (-16,44)])
     for y in range(-32,57,21):
@@ -346,11 +347,11 @@ for s in (-1,1):
 box(0,252,-922,1020,1450,24,dark,0)
 box(0,972,-625,1020,24,578,dark,0)
 box(0,865,-350,1020,212,24,dark,0)
-box(0,825,-845,141,136,127,well if HORNET else slate)
+box(0,825,-845,141,136,127,well if HORNET or STRIKE else slate)
 for s in (-1,1):
     box(s*502,244,-623,20,1440,580,well,0)
     x = s*140
-    box(x,641,-907,145,419,7,well if HORNET else slate)
+    box(x,641,-907,145,419,7,well if HORNET or STRIKE else slate)
     box(x,641,-902,123,397,5,dark)
     rod((s*47,834,-812),(s*205,834,-812),13,slate,24)
     rod((s*204,834,-812),(s*209,834,-812),8,rim,6)
