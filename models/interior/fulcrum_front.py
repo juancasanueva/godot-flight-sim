@@ -340,7 +340,8 @@ with leaned(HINGE,PANEL,LEAN):
 
     # --- Upper left: angle of attack, weapon panel ---------------------------------------------
     U = PANEL-15
-    top = [spot(*p,U) for p in [(462,793),(560,745),(640,700),(700,680),(748,640),(790,625),(862,620)]]
+    # Its upper edge stands behind the rubber of the hood, not below it: daylight showed between them.
+    top = [(x,y-3.5) for x,y in (spot(*p,U) for p in [(462,793),(560,745),(640,700),(700,680),(748,640),(790,625),(862,620)])]
     sheet(top+[spot(862,846,U),spot(712,846,U),spot(712,857,U),spot(469,858,U)],U)
     x, y = spot(769,671,U)
     ring(x,y,U-4,11,3.4,alloy,5,36)
@@ -442,6 +443,7 @@ with leaned(HINGE,PANEL,LEAN):
                 p = start+j*n+i
                 q = (p,p+1,p+n+1,p+n)
                 face_ids(q if side < 0 else q,hood)
+        return rows
     deck([(x,y-3) for x,y in run[1:]],U-6,-1)
     deck([(-97,154),(97,154)],U-6,1)
     # Solid wall behind everything that has an edge.
@@ -483,7 +485,12 @@ with leaned(HINGE,PANEL,LEAN):
                 label(x-2+u*.36,v,S-14,word,4.2,white)
         edges(x-2,146,S-14,47,14,1.8)
     # The deck on this side runs under them.
-    deck(right,S+60,1)
+    # Its inner corner reaches past the brow, so a cheek closes what lies below that corner.
+    inner = [row[0] for row in deck(right,S+60,1)]
+    for p,q in zip(inner,inner[1:]):
+        start = len(verts)
+        verts.extend([p,q,(q[0],q[1]+60,q[2]),(p[0],p[1]+60,p[2])])
+        face_ids((start,start+1,start+2,start+3),hood)
     plate([(128,120),(190,130),(292,150),(360,197),(372,240),(366,300),(128,300)],S+76,4,hood)
 
     # --- Head-up display: projector, its panel and the boxes at its sides ---------------------------

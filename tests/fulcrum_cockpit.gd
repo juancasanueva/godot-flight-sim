@@ -39,6 +39,8 @@ func test() -> void:
 	check_threats(dash)
 	check_lights(dash)
 	check_levers(dash)
+	check_closed(dash)
+	check_deck(dash)
 	check_mirrors(pit)
 	check_start(pit)
 	check_frame()
@@ -314,6 +316,26 @@ func check_start(pit: Node3D) -> void:
 
 
 ## Triangles of a model, seen from the eyes. The glass of the mirrors does not count.
+# Neither the rubber edge of the hood nor the inner corner on its right floats above the panel:
+# what a pilot sees just below them is the cockpit. The points are those of fulcrum_front.py.
+func check_deck(dash: Node3D) -> void:
+	var edges := {
+		"rubber edge": [[-430, 251, 625], [-359, 217, 631], [-293, 181, 637], [-246, 165, 640], [-208, 134, 645], [-173, 121, 647], [-126, 116, 648]],
+		"inner corner": [[128, 122, 658], [125, 130, 748], [122, 150, 856]]}
+	for title in edges:
+		var line: Array = edges[title].map(func(p) -> Vector3: return Vector3(p[0], -p[1], -p[2]) * .001)
+		var open := []
+		for eye in [Vector3.ZERO, Vector3(-.04, .02, 0), Vector3(.04, .02, 0)]:
+			var shell := drawn_from(dash, eye)
+			for i in line.size() - 1:
+				for step in 20:
+					for drop in range(1, 25):
+						var spot: Vector3 = line[i].lerp(line[i + 1], step / 20.0) + Vector3.DOWN * drop * .0005
+						if shell.intersect_ray(eye, (spot - eye).normalized()).is_empty():
+							open.append([eye, spot])
+		check(open.is_empty(), "The world shows below the %s of the hood along %d lines, as from %s to %s" % ([title, open.size()] + (open[0] if open else [0, 0])))
+
+
 func walls(model: Node3D) -> PackedVector3Array:
 	var found := PackedVector3Array()
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
