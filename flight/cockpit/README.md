@@ -14,9 +14,11 @@ the landing gear and the countermeasures, or right for the side stick, the compa
 gauge and the caution lights. The panel stays sharp at speed; the world outside does not blur
 either while you sit in this cockpit.
 
-The A-10C has a Blender cockpit of its own, with the bolted canopy bow and its two
-mirrors, twin throttles, a center stick and two color displays between the gauges of
-both engines.
+The A-10C has a Blender cockpit of its own: a tapering canopy bow with a row of large bolts
+and three mirrors set into it, a small head-up display over a keypad, two color displays
+beside the round gauges, and brown-grey consoles with twin throttles, radios and a caution
+panel. Hold the right mouse button and look down and to the sides to see them. Its panel
+stays sharp at speed too.
 
 The F/A-18F has the front seat of a Super Hornet: three displays, a touchscreen under the
 head-up display, twin throttles, and a round canopy bow that leans forward and carries
@@ -72,8 +74,8 @@ Click the highlighted switch or use its number:
 In the F-16C, Barak II, A-10C, F-14A, F/A-18F, F-15E, F-15EX, MiG-29 and Su-35 these are the real switches of the cockpit. In the F-16: MAIN PWR on the
 left console, MFD on the right one, START on the jet fuel panel and PARKING beside the
 gear handle. In the A-10: BATTERY on the right console, CICU at the foot of the armament
-panel, the START switch behind the throttles and PARKING on the left console; the left
-engine starts first, then the right one. In the F/A-18F: BATT on the right console, the
+panel, the APU START switch beside the throttles and the striped brake handle at the front of
+the left console; the left engine starts first, then the right one. In the F/A-18F: BATT on the right console, the
 knob over the left display, ENG CRANK behind the throttles and the parking brake under the
 gear handle. In the F-15E: EMERG GEN on the right console, the brightness knob of the
 up-front controller, the JFS handle at the lower right of the panel and the brake switch
@@ -102,7 +104,8 @@ point at a control and click it at any time in flight. A ring names it and shows
 setting. RADAR is the FCR switch and NVG the NVIS knob, both on the right console with
 the FLOOD knob; RANGE is the rocker with two arrows below the keypad. The A-10 has no
 radar: its switch 5 is JTRS, the data link that puts other aircraft on the map, and RANGE
-is the DATA rocker of the keypad under the HUD. In the F/A-18F, RADAR, FLOOD and NVG are
+is the STEER rocker of the keypad under the HUD; FLOOD is on the right console and NVG at the
+front of the left one. In the F/A-18F, RADAR, FLOOD and NVG are
 knobs on the right console and RANGE is the SCL key above the center display. In the
 F-15E, RADAR is on the left console, STORM FLD and DAY-NIGHT on the right one, and RANGE
 is the key above RNG on the HSI, TSD and radar pages. In the F-14A, RADAR is a knob on the
@@ -336,7 +339,7 @@ with less than three seconds of clearance at the current descent rate.
 
 Both F-16 variants use four GLBs aligned to the pilot's eye, `viper_front.glb`,
 `viper_sides.glb`, `viper_canopy.glb` and `viper_seat.glb`, and
-[light baked in Blender](#baked-light-mig-29-and-f-16).
+[light baked in Blender](#baked-light-mig-29-f-16-and-a-10).
 `models/interior/viper_finish.py` bakes the paint, edge wear, fabric and
 harness textures into the meshes of every cockpit during export. Keep the GLB import
 settings with the models: Godot reads the embedded maps directly. No external texture pack
@@ -359,8 +362,10 @@ warning light as a `Lamp <name>` material.
 `station.gd` holds what the F-16, the A-10, the F-14A, the F/A-18F, the F-15E, the MiG-29 and the Su-35 share: mounting, switches, lamps, clicks and
 lighting. The A-10 adds `warthog.gd`, `warthog_systems.gd` with its two engines,
 `warthog_faces.gd` with the HUD, caution panel and counters, and `warthog_page.gd` with the
-pages of `warthog_pages/`. Its gauges print their scales in `warthog_front.py`; the needle
-angles in `warthog.gd` follow the same formulas, so change both together.
+pages of `warthog_pages/`. Its gauges print their scales in `warthog_front.py`; the tables
+`KNOTS` to `APU_HEAT` in `warthog.gd` give the same angles, so change both together. `PANE` and
+`RAKE` in `warthog_faces.gd` say where the glass of `warthog_front.py` stands. The seat is the
+work of `warthog_seat.py`; other jets take theirs from `viper_seat.py`.
 The F/A-18F follows the same plan with `hornet.gd`, `hornet_systems.gd`, `hornet_faces.gd`,
 `hornet_page.gd`, `hornet_pages/` and `hornet_front.py`. `glass_faces.gd` holds the head-up
 symbols that stay on the world in the A-10, the F-14A, the F/A-18F, the F-15E, the MiG-29 and the Su-35. The frames of its mirrors belong to
@@ -384,9 +389,9 @@ The MiG-29 follows the Su-35 with `fulcrum.gd`, `fulcrum_systems.gd`, `fulcrum_f
 are printed by `fulcrum_front.py`; `fulcrum.gd` turns the needles by the same angles.
 `front_kit.py` and `tray_kit.py` are the drawing kits of the Blender scripts.
 
-### Baked light: MiG-29 and F-16
+### Baked light: MiG-29, F-16 and A-10
 
-These two cockpits do not take the engine's ambient light. `cockpit_light.py` renders in Blender how
+These three cockpits do not take the engine's ambient light. `cockpit_light.py` renders in Blender how
 much light of the sky reaches every point of the cockpit from five sides, what the surfaces pass
 on to each other, and what the lamps under the hood give at night. In flight, `craft.gd`:
 
@@ -396,14 +401,17 @@ on to each other, and what the lamps under the hood give at night. In flight, `c
   mirrors and the hood;
 - gives each paint its relief, gloss, smudges and worn edges: see `FINISHES`.
 
+`crafted_station.gd` is the station that the three share: it dresses the parts, prints the words
+and puts pictures and horizon balls into the windows of the models.
+
 `crafted.gdshaderinc` puts these together for the paints (`crafted.gdshader`), the words
 (`crafted_print.gdshader`), the dials and screens (`crafted_dial.gdshader`), the horizon balls
-of the F-16 (`crafted_ball.gdshader`) and their glass (`crafted_glass.gdshader`). Words are not polygons but cards that show a printed sheet
+of the F-16 and the A-10 (`crafted_ball.gdshader`) and their glass (`crafted_glass.gdshader`). Words are not polygons but cards that show a printed sheet
 (`lettering.py`), so they stay readable from the seat. Both viewports rest outside the cockpit.
 
-The sheets belong to the shape of the models. After a change to `fulcrum_*.py`, `viper_*.py`,
+The sheets belong to the shape of the models. After a change to `fulcrum_*.py`, `viper_*.py`, `warthog_*.py`,
 `front_craft.py`, `lettering.py` or `light_map.py`, run the light again, or dark blotches
-appear. A change of color alone needs no new light. For the F-16, write `viper` for `fulcrum`:
+appear. A change of color alone needs no new light. For the others, write `viper` or `warthog` for `fulcrum`:
 
 ```sh
 # About a minute per part, coarse:
@@ -413,16 +421,18 @@ blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/inter
 godot --headless --import
 godot --headless -s tests/fulcrum_light.gd
 godot --headless -s tests/viper_light.gd
+godot --headless -s tests/warthog_light.gd
 ```
 
 `RIMS`, `FLOODS` and `TURNED` in `cockpit_light.py` hold what differs between the jets: the
 height of the sills, the lamps, and handles that spend the flight away from where they are
-modelled. `front_craft.py` has the panels, screws, switches and gauges of both front scripts.
+modelled. `front_craft.py` has the panels, screws, switches and gauges of the front scripts,
+`tray_craft.py` those of the consoles.
 `fleece_map.py` draws the sheepskin of the F-16 seat.
 
-`surface_maps.py` writes `relief.webp` and `wear.webp` from [public domain scans](../../models/README.md#surfaces-of-the-mig-29-and-f-16-cockpits).
-To give another cockpit this light, build its models with `lit=True`, bake it, and dress it as
-`fulcrum.gd` and `viper.gd` do.
+`surface_maps.py` writes `relief.webp` and `wear.webp` from [public domain scans](../../models/README.md#surfaces-of-the-mig-29-f-16-and-a-10-cockpits).
+To give another cockpit this light, build its models with `lit=True`, bake it, and extend
+`crafted_station.gd` as `fulcrum.gd`, `viper.gd` and `warthog.gd` do.
 
 Positions far from the center of the map are only accurate to about 2 mm, which would
 make the panel shake and flicker. `steady.gd` tells every part of the cockpit where the
@@ -437,7 +447,7 @@ the project root, run the following, then reimport in Godot:
 for part in front sides canopy seat; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/viper_$part.py"
 done
-for part in front sides canopy; do
+for part in front sides canopy seat; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/warthog_$part.py"
 done
 for part in front sides canopy; do
@@ -455,7 +465,7 @@ done
 for part in front sides canopy; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/fulcrum_$part.py"
 done
-for jet in warthog hornet strike tomcat flanker fulcrum; do
+for jet in hornet strike tomcat flanker fulcrum; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/viper_seat.py -- $jet
 done
 godot --headless --import
@@ -468,9 +478,10 @@ godot --headless -s tests/flanker_cockpit.gd
 godot --headless -s tests/fulcrum_cockpit.gd
 godot --headless -s tests/fulcrum_light.gd
 godot --headless -s tests/viper_light.gd
+godot --headless -s tests/warthog_light.gd
 ```
 
-The MiG-29 and the F-16 also need [their light](#baked-light-mig-29-and-f-16) again.
+The MiG-29, the F-16 and the A-10 also need [their light](#baked-light-mig-29-f-16-and-a-10) again.
 
 For rendered checks, set `BAY_CAPTURE` to an existing output directory and run
 `godot -s tests/viper.gd` with a graphics device. No scan or Downloads folder is needed.

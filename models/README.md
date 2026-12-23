@@ -181,7 +181,7 @@ The converter rescales and aligns the model, rigs the landing gear and
 lights, adjusts HUD transparency and adds the bundled pilot. It writes
 `models/local/fulcrum.glb` and leaves the download unchanged.
 
-### Surfaces of the MiG-29 and F-16 cockpits
+### Surfaces of the MiG-29, F-16 and A-10 cockpits
 
 `interior/light/relief.webp` and `interior/light/wear.webp` are made from scans of
 [ambientCG](https://ambientcg.com), released under

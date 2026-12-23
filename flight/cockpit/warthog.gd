@@ -1,17 +1,39 @@
-extends "res://flight/cockpit/station.gd"
-## A-10C pilot station: two colour displays, twin engine gauges and no radar.
-const LOOK_DOWN := .11 # The panel is taller than the F-16's.
-const READING := Vector2(37, -.50) # Lens and pitch of the view that leans in.
-const MONITORS := Vector2(.249, -.336) # Middle of the right display.
-const MIRRORS := Vector3(.315, .150, -.576) # Of the right one, under the canopy bow.
+extends "res://flight/cockpit/crafted_station.gd"
+## A-10C pilot station: two colour displays, twin engine gauges, a small head-up display
+## under a keypad, a tapering bow with three mirrors set into it, and no radar.
+const LOOK_DOWN := .147 # The panel is taller than the F-16's.
+const READING := Vector2(37, -.42) # Lens and pitch of the view that leans in.
+const MONITORS := Vector2(.237, -.272) # Middle of the right display.
+const MIRRORS := Vector3(.24, .113, -.54) # The panes of the model say the rest.
 const WarthogFaces := preload("res://flight/cockpit/warthog_faces.gd")
 const WarthogPage := preload("res://flight/cockpit/warthog_page.gd")
 const Systems := preload("res://flight/cockpit/warthog_systems.gd")
 const Stores := preload("res://flight/airframe/warthog_stores.gd")
 const LIMIT := 450.0 # Never exceed, knots.
-## Dial of the airspeed indicator: degrees at every hundred knots, and those between them.
-const SPEED_AT := [0, 45, 120, 180, 250, 325]
-const SPEED_SPAN := [45, 75, 60, 70, 75, 50]
+## What each paint of the models is made of, as in craft.gd.
+const MADE := {
+	"paint": ["Cast magnesium", "Cockpit enamel", "Inner wall", "Side panels", "Phosphate", "Vermilion", "Rescue", "Cadmium", "Maroon",
+		"Olive knob", "Orange band", "Orange keys", "Guards", "Ladder tag", "Oxygen green", "Pane edge"],
+	"casting": ["Anodized sill", "Seat castings", "Floor"],
+	"black": ["Powder coat", "Glare shield", "Parkerized", "Bakelite", "Console"],
+	"moulded": ["Instrument rubber", "Rubber", "Molded resin", "Molded grip", "Tan grips", "Shroud", "Legend caps", "Switch boots", "Smoked glass"],
+	"hide": ["Padding", "Head pads"],
+	"cloth": ["Worn cushion", "Cushion seam", "Seat cover", "Cover seams", "Blue webbing", "Trim", "Quilt"],
+	"metal": ["Brushed steel", "Nickel", "Machined edges", "Canopy nuts", "Brass", "Gunmetal", "Mirror backing"],
+	"plain": ["Stencil", "Scale", "Stencils", "Instrument dial", "Engraving", "Knobs", "Opal", "White keys", "Cream keys", "Channel card",
+		"Lamp glass", "Camera lens", "Camera light", "Arc green", "Arc amber", "Arc red", "Steering bars", "Phosphor"],
+}
+
+# --- Printed scales: the reading, and degrees clockwise from the top, as in warthog_front.py --
+const KNOTS := [[0, 0], [100, 45], [200, 116], [300, 187], [400, 246], [500, 315], [550, 340]]
+const CLIMB := [[0, 0], [1, 44], [2, 84], [4, 130], [6, 170]] # Thousands of feet per minute, from nine o'clock.
+const ITT := [[0, 108], [100, 122], [200, 149], [300, 177], [400, 201], [500, 229], [600, 255], [700, 279], [800, 301], [900, 323], [1000, 360], [1100, 386]]
+const CORE := [[0, 0], [10, 23], [20, 47], [30, 74], [40, 98], [50, 124], [60, 155], [70, 188], [80, 220], [90, 249], [100, 282], [110, 310]]
+const FAN := [[0, 48], [25, 86], [50, 128], [75, 167], [80, 207], [85, 248], [90, 281], [95, 319], [100, 360], [105, 374]]
+const FLOW := [[0, 147], [5, 179], [10, 215], [15, 247], [20, 276], [25, 304], [30, 330], [35, 362], [40, 390], [45, 420], [50, 444]] # Hundreds of pounds per hour.
+const OIL := [[0, 128], [20, 180], [40, 238], [60, 303], [80, 355], [100, 400]]
+const APU := [[0, 88], [20, 129], [40, 176], [60, 222], [80, 254], [100, 287], [120, 325]]
+const APU_HEAT := [[0, 88], [100, 129], [200, 160], [300, 185], [400, 213], [500, 235], [600, 256], [700, 275], [800, 292], [900, 307], [1000, 331]]
 
 var flaps := 0.0 # Degrees.
 var parked := false
@@ -19,55 +41,74 @@ var _peak := 1.0
 
 
 func _init(aircraft: String, panel: Control) -> void:
-	super(aircraft, panel, WarthogFaces.new(), Displays.new(Picture.new(Systems.new()), WarthogPage, [WarthogPage.DSMS, WarthogPage.TAD]))
+	super(aircraft, panel, WarthogFaces.new(),
+		Displays.new(Picture.new(Systems.new()), WarthogPage, [WarthogPage.DSMS, WarthogPage.TAD]), "warthog")
 	monitors = ["LeftDisplay", "RightDisplay"]
 	engines = 2
-	edge = .132
+	edge = .126
 	spacing = WarthogPage.GAP
+	sharp = true
 	placards = ["BATTERY POWER", "CICU + DISPLAYS", "ENGINE START", "PARKING BRAKE", "DATA LINK", "MAP RANGE", "FLOOD LIGHT", "NIGHT VISION"]
 	levers = {"BATT": 0, "CICU": 1, "START": 2, "BRAKE": 3, "JTRS": 4}
 	urgent = ["FIRE L", "FIRE R", "FIRE APU"]
-	rocker = Vector3(.061, -.129, -.693)
+	rocker = Vector3(-.1014, -.1207, -.7165) # STEER, at the left of the keypad.
+	rocker_reach = 14
+	paints = MADE
+	floodlight = Color(.80, 1.0, .84)
+	edge_light = Color("a4ffb8")
+	tubes = ["Screen LEFT", "Screen RIGHT", "Screen THREATS", "Screen JAMMER", "Screen MISSILES", "Screen DECOYS", "Screen CLOCK",
+		"Screen CMSC", "Screen CDU"]
+	bulbs = ["Screen CAUTION"]
+	sheet_of = {"Screen CMSC": "sides", "Screen CDU": "sides", "Screen CAUTION": "sides", "Screen WHISKEY": "canopy"}
+	combiner = Color(.10, .17, .16, .10)
 	_mount(preload("res://models/interior/warthog_front.glb"), "Panel")
 	_mount(preload("res://models/interior/warthog_sides.glb"), "Consoles")
 	_mount(preload("res://models/interior/warthog_seat.glb"), "Seat")
 	_mount(preload("res://models/interior/warthog_canopy.glb"), "Canopy")
-	for coating in coatings:
-		coating.set_shader_parameter("brow", Vector3(.225, 1, 0))
-		coating.set_shader_parameter("keypad", 0.0)
-		coating.set_shader_parameter("ambient", Vector3(.19, .19, .195))
-
+	for title in ["LEFT", "RIGHT", "CROWN"]:
+		panes[title] = moving["Pane " + title]
+		moving.erase("Pane " + title)
+	_dim()
 	for side in 2:
-		_face(monitors[side], Vector3(MONITORS.x * (side * 2 - 1), MONITORS.y, -.7405), Vector2.ONE * edge, displays,
-			Rect2(512 * side, 0, 512, 512))
-	var atlas := _sheet(Vector2i(1536, 1024))
-	_face("Threats", Vector3(-.116, -.284, -.7492), Vector2.ONE * .072, atlas, WarthogFaces.SCOPE_FACE, true)
-	_face("Course", Vector3(0, -.487, -.7445), Vector2.ONE * .088, atlas, WarthogFaces.COURSE, true)
-	_face("Clock", Vector3(-.183, -.546, -.7474), Vector2.ONE * .049, atlas, WarthogFaces.CLOCK, true)
-	_face("Whiskey", Vector3(.141, .084, -.6585), Vector2(.046, .028), atlas, WarthogFaces.WHISKEY)
-	for item in [["Jammer", Vector3(-.032, -.250, -.7503), Vector2(.053, .0115), WarthogFaces.JAMMER],
-			["Missiles", Vector3(-.032, -.268, -.7503), Vector2(.053, .0115), WarthogFaces.MISSILES],
-			["Decoys", Vector3(.035, -.250, -.7503), Vector2(.057, .0115), WarthogFaces.DECOYS],
-			["Keypad", Vector3(.030, -.128, -.6985), Vector2(.026, .0102), WarthogFaces.KEYPAD],
-			["Radio", Vector3(-.113, -.466, -.7474), Vector2(.039, .0122), WarthogFaces.RADIO],
-			["Miles", Vector3(-.054, -.447, -.7443), Vector2(.019, .0083), WarthogFaces.MILES],
-			["Track", Vector3(.054, -.447, -.7443), Vector2(.019, .0083), WarthogFaces.TRACK],
-			["Height", Vector3(.115, -.3715, -.7493), Vector2(.032, .0113), WarthogFaces.HEIGHT],
-			["Baro", Vector3(.127, -.395, -.7493), Vector2(.0155, .006), WarthogFaces.BARO],
-			["Total", Vector3(.381, -.5166, -.7494), Vector2(.0225, .0076), WarthogFaces.TOTAL],
-			["FanL", Vector3(.240, -.451, -.7485), Vector2(.0155, .0076), WarthogFaces.FANS[0]],
-			["FanR", Vector3(.303, -.451, -.7485), Vector2(.0155, .0076), WarthogFaces.FANS[1]]]:
-		_face(item[0], item[1], item[2], atlas, item[3])
-	_window("Cautions", "Screen CAUTION", Vector2(.124, .174), atlas, WarthogFaces.CAUTIONS)
-	_window("Control", "Screen CDU", Vector2(.094, .068), atlas, WarthogFaces.CONTROL)
-	_window("Signals", "Screen CMSC", Vector2(.110, .034), atlas, WarthogFaces.SIGNALS)
-	_ball("Attitude", Vector3(0, -.354, -.7415), .098, false)
-	_ball("Standby", Vector3(-.183, -.467, -.748), .050, true)
+		var tube: String = ["LEFT", "RIGHT"][side]
+		_window(monitors[side], "Screen " + tube, _glass(tube), displays, Rect2(512 * side, 0, 512, 512))
+	var atlas := _sheet(WarthogFaces.SHEET)
+	for item in [["Threats", "THREATS", WarthogFaces.SCOPE_FACE], ["Course", "COURSE", WarthogFaces.COURSE], ["Clock", "CLOCK", WarthogFaces.CLOCK],
+			["Whiskey", "WHISKEY", WarthogFaces.WHISKEY], ["Jammer", "JAMMER", WarthogFaces.JAMMER], ["Missiles", "MISSILES", WarthogFaces.MISSILES],
+			["Decoys", "DECOYS", WarthogFaces.DECOYS], ["Radio", "RADIO", WarthogFaces.RADIO], ["Miles", "MILES", WarthogFaces.MILES],
+			["Track", "TRACK", WarthogFaces.TRACK], ["Height", "HEIGHT", WarthogFaces.HEIGHT], ["Baro", "BARO", WarthogFaces.BARO],
+			["Knots", "KNOTS", WarthogFaces.KNOTS], ["Total", "TOTAL", WarthogFaces.TOTAL], ["Cautions", "CAUTION", WarthogFaces.CAUTIONS],
+			["Control", "CDU", WarthogFaces.CONTROL], ["Signals", "CMSC", WarthogFaces.SIGNALS]]:
+		_window(item[0], "Screen " + item[1], _glass(item[1]), atlas, item[2])
+	for title in ["Threats", "Course", "Clock"]:
+		get_node(title).material_override.set_shader_parameter("lens", true)
+	for title in ["Attitude", "Standby"]:
+		var ball := _gyro(title, title.to_upper(), title == "Standby")
+		ball.set_shader_parameter("sky", Color("d9dbd4"))
+		ball.set_shader_parameter("earth", Color("1a1a1b"))
+		ball.set_shader_parameter("mark_above", Color("202223"))
+		ball.set_shader_parameter("wings", Color("f0f0e6"))
 	_print_digits()
-	var hud := _face("CombinerHUD", WarthogFaces.GLASS, WarthogFaces.COMBINER.size / WarthogFaces.SCALE, atlas, WarthogFaces.COMBINER)
-	hud.rotation.x = WarthogFaces.LEAN
+	var hud := _face("CombinerHUD", WarthogFaces.PANE, WarthogFaces.COMBINER.size / WarthogFaces.SCALE, atlas, WarthogFaces.COMBINER)
+	hud.rotation.x = WarthogFaces.RAKE
 	hud.material_override.shader = preload("res://flight/cockpit/viper_hud.gdshader")
 	hud.material_override.render_priority = 2
+
+
+# Captions stay dark until they burn; the red of a fire handle lies over its white words.
+func _dim() -> void:
+	for title: String in lamps:
+		for bulb: StandardMaterial3D in lamps[title]:
+			bulb.emission = Color.from_hsv(bulb.albedo_color.h, bulb.albedo_color.s, .5)
+			if title in urgent:
+				bulb.albedo_color = Color.BLACK
+				bulb.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			elif title == "GEAR UNSAFE": # The clear wheel of the gear handle.
+				bulb.emission = Color(.24, .012, .004)
+			else:
+				bulb.albedo_color = bulb.albedo_color.darkened(.8)
+	caution.emission = Color.from_hsv(caution.albedo_color.h, caution.albedo_color.s, .5)
+	caution.albedo_color = caution.albedo_color.darkened(.8)
 
 
 func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
@@ -134,18 +175,13 @@ func _lights(power: bool, illumination: float) -> void:
 	super(power, illumination)
 
 
-# --- Dials: degrees clockwise from the top, as printed by warthog_front.py --------------
-
 static func speed_angle(knots: float) -> float:
-	var i := clampi(int(knots / 100), 0, 5)
-	return SPEED_AT[i] + (minf(knots, 550) - i * 100) * SPEED_SPAN[i] / 100
+	return WarthogFaces.read(KNOTS, knots)
 
 
 ## `rate` in thousands of feet per minute; level is at nine o'clock.
 static func climb_angle(rate: float) -> float:
-	var a := minf(absf(rate), 6)
-	var turn := a * 42 if a < 1 else (42 + (a - 1) * 38 if a < 2 else (80 + (a - 2) * 30 if a < 4 else 140 + (a - 4) * 17.5))
-	return 270 + signf(rate) * turn
+	return 270 + signf(rate) * WarthogFaces.read(CLIMB, absf(rate))
 
 
 func _dials(power: bool) -> void:
@@ -155,21 +191,21 @@ func _dials(power: bool) -> void:
 	_point("SPEED LIMIT", speed_angle(LIMIT))
 	_point("CLIMB", climb_angle(panel.climb * .19685))
 	_point("ALTITUDE", fposmod(panel.altitude_ft, 1000) * .36)
-	_point("ALPHA", 270 - clampf(jet.alpha, 0, 30) * 8.6 if power else 270.0)
+	_point("ALPHA", 270 - clampf(jet.alpha, 0, 30) * 9 if power else 270.0)
 	_point("FLAPS", 90 + flaps * 3)
 	for i in 2:
 		var side: String = "LR"[i]
-		_point("CORE " + side, jet.core[i] * 3.05)
+		_point("CORE " + side, WarthogFaces.read(CORE, jet.core[i]))
 		_point("CORE %s FINE" % side, jet.core[i] * 36)
-		_point("FAN " + side, jet.fan[i] * 3.05)
-		_point("ITT " + side, 215 + jet.itt[i] * .245)
+		_point("FAN " + side, WarthogFaces.read(FAN, jet.fan[i]))
+		_point("ITT " + side, WarthogFaces.read(ITT, jet.itt[i]))
 		_point("ITT %s FINE" % side, jet.itt[i] * 3.6)
-		_point("FLOW " + side, jet.supply[i] * .066)
-		_point("OIL " + side, 215 + jet.pressure[i] * 2.9)
+		_point("FLOW " + side, WarthogFaces.read(FLOW, jet.supply[i] * .01))
+		_point("OIL " + side, WarthogFaces.read(OIL, jet.pressure[i]))
 		_point("HYD " + side, 215 + jet.hydraulic[i] * .0725)
-		_point("FUEL " + side, 180 + (jet.tanks[i] * .028 if power else 0.0) * (1 if i == 0 else -1))
-	_point("APU RPM", 215 + jet.apu * 2.45)
-	_point("APU TEMP", 215 + jet.apu_heat * .29)
+		_point("FUEL " + side, 180 + (jet.tanks[i] * .03 if power else 0.0) * (1 if i == 0 else -1))
+	_point("APU RPM", WarthogFaces.read(APU, jet.apu))
+	_point("APU TEMP", WarthogFaces.read(APU_HEAT, jet.apu_heat))
 	_turn("SLIP", clampf(picture.slip * .5, -.16, .16))
 	_peak = maxf(_peak, jet.load)
 	_point("G", 248 + clampf(jet.load, -4, 9) * 22.9)

@@ -3,7 +3,7 @@ extends "res://flight/cockpit/viper_page.gd"
 const Dsms := preload("res://flight/cockpit/warthog_pages/dsms.gd")
 const Status := preload("res://flight/cockpit/warthog_pages/status.gd")
 const NAMES := ["TAD", "DSMS", "TGP", "STAT", "PFD"]
-const GAP := 85.3 # Pixels between the buttons.
+const GAP := 74.4 # Pixels between the buttons.
 enum { TAD, DSMS, POD, STAT, HORIZON }
 
 

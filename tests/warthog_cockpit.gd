@@ -28,13 +28,13 @@ func test() -> void:
 	for part in ["LeftDisplay", "RightDisplay", "CombinerHUD", "Attitude", "Course", "Threats"]:
 		check(dash.get_node(part).is_visible_in_tree()
 			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
-	check(pit.optics.get_node("Left").visible and pit.optics.get_node("Right").visible, "Mirrors under the bow")
+	check(pit.optics.get_node("Left").visible and pit.optics.get_node("Right").visible, "Mirrors in the bow")
+	check(pit.optics.get_node("Crown").visible, "A third one at its crown")
+	check_clear(dash)
 	check_dials(dash)
 	check_glass()
 	check_pages(dash)
 	check_lamps(dash)
-	check_finishes(dash)
-	check_night(pit)
 	check_stores(dash)
 	check_start(pit)
 	pit.select_aircraft("Falcon")
@@ -46,6 +46,17 @@ func test() -> void:
 	quit(1 if failed else 0)
 
 
+# Nothing of the panel stands between the pilot and the two displays.
+func check_clear(dash: Node3D) -> void:
+	var panel: TriangleMesh = dash.get_node("Panel").mesh.generate_triangle_mesh()
+	for title: String in dash.monitors:
+		var glass: Node3D = dash.get_node(title)
+		for corner: Vector2 in [Vector2.ZERO, Vector2(-.4, -.4), Vector2(.4, -.4), Vector2(-.4, .4), Vector2(.4, .4)]:
+			var at: Vector3 = glass.transform * Vector3(corner.x * dash.edge, corner.y * dash.edge, 0)
+			var hit := panel.intersect_segment(Vector3.ZERO, at)
+			check(hit.is_empty(), "%s is covered at %s" % [title, corner])
+
+
 # Degrees clockwise of a needle from where the model has it.
 func angle(dash: Node3D, title: String) -> float:
 	var turn: Basis = dash._rest[title].basis.inverse() * dash.moving[title].transform.basis
@@ -53,9 +64,9 @@ func angle(dash: Node3D, title: String) -> float:
 
 
 func check_dials(dash: Node3D) -> void:
-	for pair in [[0, 0], [100, 45], [150, 82.5], [300, 180], [500, 325], [700, 350]]:
+	for pair in [[0, 0], [100, 45], [150, 80.5], [300, 187], [500, 315], [700, 340]]:
 		check(is_equal_approx(Station.speed_angle(pair[0]), pair[1]), "Airspeed dial at %d kt" % pair[0])
-	for pair in [[0, 270], [1, 312], [-1, 228], [2, 350], [-6, 95], [9, 445]]:
+	for pair in [[0, 270], [1, 314], [-1, 226], [2, 354], [-6, 100], [9, 440]]:
 		check(is_equal_approx(Station.climb_angle(pair[0]), pair[1]), "Climb dial at %d" % pair[0])
 	game.plane.speed = 150.0
 	game.plane.throttle = .7
@@ -67,20 +78,22 @@ func check_dials(dash: Node3D) -> void:
 	check(absf(angle(dash, "SPEED") - Station.speed_angle(knots)) < 1, "The airspeed needle follows the jet")
 	check(absf(angle(dash, "ALTITUDE") - fposmod(game.panel.panel.altitude_ft, 1000) * .36) < 1, "One turn per 1000 feet")
 	for title in ["CORE L", "CORE R"]:
-		check(absf(angle(dash, title) - jet.core["LR".find(title[-1])] * 3.05) < 1 and jet.core[0] > 60, "Live gauge " + title)
+		check(absf(angle(dash, title) - Faces.read(Station.CORE, jet.core["LR".find(title[-1])])) < 1 and jet.core[0] > 60, "Live gauge " + title)
+	for title in ["ITT L", "FAN R", "FLOW L", "OIL R", "HYD L"]:
+		check(angle(dash, title) > 150 or angle(dash, title) < 90, "Alive: " + title)
 	check(angle(dash, "FUEL L") > 180 and angle(dash, "FUEL R") < 180, "Each fuel needle climbs its own side")
 
 
 # Symbols stay on the world: the same direction meets the same spot of the scene from any head position.
 func check_glass() -> void:
-	check(Faces.project(Vector3.FORWARD).length() < 20, "Straight ahead is the middle of the glass")
+	check(Faces.through(Vector3.FORWARD).length() < 80, "Straight ahead is near the middle of the glass")
 	for eye in [Vector3.ZERO, Vector3(.015, -.01, .01)]:
 		for way in [Vector3(0, 0, -1), Vector3(.08, .06, -1), Vector3(-.05, -.09, -1)]:
-			var spot: Vector2 = Faces.project(way.normalized(), eye) / Faces.SCALE
-			var up := Vector3(0, cos(Faces.LEAN), sin(Faces.LEAN))
-			var at := Faces.GLASS + Vector3.RIGHT * spot.x - up * spot.y
+			var spot: Vector2 = Faces.through(way.normalized(), eye) / Faces.SCALE
+			var up := Vector3(0, cos(Faces.RAKE), sin(Faces.RAKE))
+			var at := Faces.PANE + Vector3.RIGHT * spot.x - up * spot.y
 			check((at - eye).normalized().is_equal_approx(way.normalized()), "Collimated symbol at %s from %s" % [way, eye])
-	check(Faces.project(Vector3.BACK) == Vector2.INF, "Nothing behind the pilot")
+	check(Faces.through(Vector3.BACK) == Vector2.INF, "Nothing behind the pilot")
 
 
 func check_pages(dash: Node3D) -> void:
@@ -90,7 +103,7 @@ func check_pages(dash: Node3D) -> void:
 	for side in 2:
 		var glass: Node3D = dash.get_node(dash.monitors[side])
 		for i in 5:
-			var at: Vector2 = camera.unproject_position(glass.global_transform * Vector3((i - 2) * .022, -.0745, 0))
+			var at: Vector2 = camera.unproject_position(glass.global_transform * Vector3((i - 2) * .0183, -.076, 0))
 			check(game.panel.switches.use(camera, at) and screens[side].page == i, "Button %s opens its page on side %d" % [Page.NAMES[i], side])
 			game.move_camera(0)
 			check(screens[side]._chart.visible == (i == Page.TAD) and screens[side]._video.visible == (i == Page.POD), "Layers of " + Page.NAMES[i])
@@ -120,34 +133,6 @@ func check_lamps(dash: Node3D) -> void:
 	for title: String in jet._states():
 		check(title in ["FIRE L", "FIRE R", "FIRE APU", "ENG FIRE", "LOW", "HYD OIL"]
 			or Faces.CAPTIONS.any(func(caption: String) -> bool: return caption.replace("\n", " ") == title), "The panel can show " + title)
-
-
-# The paints that station.gd replaces with its own shader keep the texture of the model.
-func check_finishes(dash: Node3D) -> void:
-	var coated := 0
-	var part: MeshInstance3D = dash.get_node("Panel")
-	for i in part.mesh.get_surface_count():
-		var coating := part.get_active_material(i) as ShaderMaterial
-		var source := part.mesh.surface_get_material(i) as StandardMaterial3D
-		if coating in dash.coatings:
-			coated += 1
-			check(source.albedo_texture != null and coating.get_shader_parameter("finish_map") == source.albedo_texture,
-				"Live map: " + source.resource_name)
-	check(coated > 0, "Coated paints on the panel")
-
-
-# Cockpits without baked light are lit by the lamps of optics.gd.
-func check_night(pit: Node3D) -> void:
-	var lamp: OmniLight3D = pit.optics.lamps[0]
-	var day: float = game.weather.night_amount
-	game.weather.night_amount = 1.0
-	game.move_camera(0)
-	check(lamp.visible and lamp.light_energy > 0, "Lamps light the cockpit at night")
-	game.weather.night_amount = 0.0
-	game.move_camera(0)
-	check(not lamp.visible, "Lamps off by day")
-	game.weather.night_amount = day
-	game.move_camera(0)
 
 
 func check_stores(dash: Node3D) -> void:

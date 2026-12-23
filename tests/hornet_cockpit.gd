@@ -38,6 +38,8 @@ func test() -> void:
 	check_stores()
 	check_checklist(dash)
 	check_start(pit)
+	check_finishes(dash)
+	check_night(pit)
 	check_mirrors(pit)
 	print("F/A-18F cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
@@ -213,6 +215,34 @@ func check_start(pit: Node3D) -> void:
 		for i in 90:
 			game.move_camera(.05)
 	check(not bank.cold and pit.panel.powered, "Ready to go")
+
+
+# The paints that station.gd replaces with its own shader keep the texture of the model.
+func check_finishes(dash: Node3D) -> void:
+	var coated := 0
+	var part: MeshInstance3D = dash.get_node("Panel")
+	for i in part.mesh.get_surface_count():
+		var coating := part.get_active_material(i) as ShaderMaterial
+		var source := part.mesh.surface_get_material(i) as StandardMaterial3D
+		if coating in dash.coatings:
+			coated += 1
+			check(source.albedo_texture != null and coating.get_shader_parameter("finish_map") == source.albedo_texture,
+				"Live map: " + source.resource_name)
+	check(coated > 0, "Coated paints on the panel")
+
+
+# Cockpits without baked light are lit by the lamps of optics.gd.
+func check_night(pit: Node3D) -> void:
+	var lamp: OmniLight3D = pit.optics.lamps[0]
+	var day: float = game.weather.night_amount
+	game.weather.night_amount = 1.0
+	game.move_camera(0)
+	check(lamp.visible and lamp.light_energy > 0, "Lamps light the cockpit at night")
+	game.weather.night_amount = 0.0
+	game.move_camera(0)
+	check(not lamp.visible, "Lamps off by day")
+	game.weather.night_amount = day
+	game.move_camera(0)
 
 
 func check_mirrors(pit: Node3D) -> void:

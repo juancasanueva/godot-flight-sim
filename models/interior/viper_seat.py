@@ -13,7 +13,6 @@ if not bpy.app.background or bpy.data.filepath:
 sys.path.insert(0, str(Path(__file__).parent))
 from viper_finish import bake
 
-# `-- warthog` builds the A-10 seat: handles beside the thighs, none in front of the stick.
 # `-- hornet` builds the F/A-18 seat: a round striped loop, steel pedals and a pale footwell.
 # `-- strike` builds the F-15E seat: handles beside the thighs in a pale footwell.
 # `-- eagle` builds the F-15EX seat: the same handles, an olive cushion and a dark footwell.
@@ -21,10 +20,10 @@ from viper_finish import bake
 # `-- flanker` builds the Su-35S seat: twin red loops, an olive cushion and a blue footwell.
 # `-- fulcrum` builds the MiG-29 seat: the same one in brown leather and grey.
 STATION = sys.argv[-1] if '--' in sys.argv else 'viper'
-WARTHOG, HORNET, STRIKE, EAGLE, TOMCAT, FLANKER, FULCRUM = [STATION == name for name in ('warthog','hornet','strike','eagle','tomcat','flanker','fulcrum')]
+HORNET, STRIKE, EAGLE, TOMCAT, FLANKER, FULCRUM = [STATION == name for name in ('hornet','strike','eagle','tomcat','flanker','fulcrum')]
 FLANKER = FLANKER or FULCRUM # The same seat, but for its colours.
 VIPER = STATION == 'viper'
-assert STATION in ('viper','warthog','hornet','strike','eagle','tomcat','flanker','fulcrum')
+assert STATION in ('viper','hornet','strike','eagle','tomcat','flanker','fulcrum')
 
 # Model in millimetres. Keep all components in one mesh, split only by finish.
 vertices, faces, surfaces, palette = [], [], [], []
@@ -45,12 +44,12 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
 leather = paint('Sage cushion', '4a3f33' if TOMCAT else '6a6d4d' if HORNET else '3b3632' if STRIKE else '625b26' if EAGLE else '4a3b2c' if FULCRUM else '4c5230' if FLANKER else '2e2f31' if VIPER else '798379', .02, .93)
 piping = paint('Rolled cushion edge', '5b4d3e' if TOMCAT else '7b7e5c' if HORNET else '4a4440' if STRIKE else '736b34' if EAGLE else '5a4937' if FULCRUM else '5b6239' if FLANKER else '3f4042' if VIPER else 'a6afa2', .02, .81)
 seam = paint('Cushion crease', '2a231c' if TOMCAT else '3c3e2c' if HORNET else '221f1d' if STRIKE else '37331a' if EAGLE else '2a2119' if FULCRUM else '2b2f1b' if FLANKER else '1b1c1e' if VIPER else '484c45', .02, .84)
-webbing = paint('Harness webbing', '62644f' if WARTHOG else '555a48' if HORNET else '3f4a36' if STRIKE or EAGLE or TOMCAT or FLANKER else '6f7257' if VIPER else '607c82', .04, .89)
-alloy = paint('Seat castings', '86817a' if WARTHOG else '5b5f60' if STRIKE else '4a4e51' if EAGLE or TOMCAT or FLANKER else '5d6163' if VIPER else '9499a7', .33)
-rim = paint('Machined edges', 'b4aea4' if WARTHOG else 'b9bfcc', .48, .34)
-slate = paint('Seat frame', '5d5953' if WARTHOG else '3a3f46' if HORNET else '34383b' if STRIKE or EAGLE or TOMCAT or FLANKER else '3c4043' if VIPER else '616876', .31)
+webbing = paint('Harness webbing', '555a48' if HORNET else '3f4a36' if STRIKE or EAGLE or TOMCAT or FLANKER else '6f7257' if VIPER else '607c82', .04, .89)
+alloy = paint('Seat castings', '5b5f60' if STRIKE else '4a4e51' if EAGLE or TOMCAT or FLANKER else '5d6163' if VIPER else '9499a7', .33)
+rim = paint('Machined edges', 'b9bfcc', .48, .34)
+slate = paint('Seat frame', '3a3f46' if HORNET else '34383b' if STRIKE or EAGLE or TOMCAT or FLANKER else '3c4043' if VIPER else '616876', .31)
 pad = paint('Headrest', '323436' if VIPER else '484f56', .02, .75)
-dark = paint('Floor', '211f1d' if WARTHOG else '191b1d' if STRIKE or EAGLE or TOMCAT or FLANKER else '34383b' if VIPER else '1d2027', .04, .93)
+dark = paint('Floor', '191b1d' if STRIKE or EAGLE or TOMCAT or FLANKER else '34383b' if VIPER else '1d2027', .04, .93)
 black = paint('Black enamel', '13151a')
 yellow = paint('Rescue red', 'b5182a', .06, .42) if FLANKER else paint('Rescue yellow', 'dd9a22' if VIPER else 'ffb91e', .12, .38)
 green = paint('Oxygen green', '34452b' if FULCRUM else '414d33' if VIPER else '679237', .27, .39)
@@ -344,7 +343,7 @@ def twin_loops():
     bpy.data.objects.remove(label,do_unlink=True)
 
 
-twin_loops() if FLANKER else side_handles() if WARTHOG or STRIKE or EAGLE else round_loop() if HORNET or TOMCAT else centre_loop()
+twin_loops() if FLANKER else side_handles() if STRIKE or EAGLE else round_loop() if HORNET or TOMCAT else centre_loop()
 
 # Side guards and the two different safety handles.
 for s in (-1,1):
