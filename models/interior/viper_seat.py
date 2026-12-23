@@ -350,7 +350,8 @@ box(0,972,-625,1020,24,578,dark,0)
 box(0,865,-350,1020,212,24,dark,0)
 box(0,825,-845,141,136,127,well if HORNET or STRIKE or EAGLE else slate)
 for s in (-1,1):
-    box(s*502,244,-623,20,1440,580,well,0)
+    low = 50 if EAGLE else 0 # Below the sill of its canopy frame.
+    box(s*502,244,-623-low/2,20,1440,580-low,well,0)
     x = s*140
     box(x,641,-907,145,419,7,well if HORNET or STRIKE or EAGLE else slate)
     box(x,641,-902,123,397,5,dark)

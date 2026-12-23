@@ -35,7 +35,7 @@ GREEN, AMBER = '3fae5e', '6b4715'
 WIDE, WAIST, HIGH = 432, 190, -224 # Half width, height where the arch is widest, and crown.
 NARROW, KNEE, CORNER = 427, 264, 92 # It draws in down to the knee and curls aft onto the sill.
 if EAGLE:
-    WIDE, WAIST, HIGH, NARROW, KNEE, CORNER = 452, 200, -228, 430, 292, 66
+    WIDE, WAIST, HIGH, NARROW, KNEE, CORNER = 452, 200, -228, 430, 292, 80
 RAIL = [(438,350,612),(456,372,-460)] # The right sill runs straight aft from the foot of the arch.
 BEND = 430 # Radius of the mirrors, as in strike.gd.
 
@@ -98,28 +98,89 @@ def around(offset, depth, section, color, path=bow):
 
 
 SLIM = 36 # Width of the F-15EX's bow.
+STEP = .05 # Share of its corner above which the bow keeps that width.
 
 
-def slim(offset, depth, section, color, path=bow):
-    """As `around`, but the depth of the bow follows the line of sight, so that the pilot sees
-    little more than its face. At its foot the bow spreads to the width of the sill."""
-    rings = []
-    for p,u,n in frames(path):
-        k = min(1,max(0,(lean(KNEE)-p.z)/CORNER))
-        spread = 1+(74/SLIM-1)*k*k
-        ring_ = []
-        for a,b in section:
-            q = p+u*(offset+a)*spread
-            ring_.append(q+n*(depth+b)+Vector((q.x,q.y,0))*((depth+b)/q.z*.82*(1-k)))
-        rings.append(ring_)
-    loft(rings,color,True)
+def eases(k):
+    return k*k*(3-2*k)
+
+
+def cast():
+    """Right half of the F-15EX's bow and sill, which are one casting: pairs of points on its
+    inner and outer edge from the aft end to the crown, each with its share of bow, 0 to 1."""
+    inner = lambda z: on_rail(z)+Vector((-37,0,0))
+    def outer(z):
+        k = (Z-z)/(Z-RAIL[1][2])
+        return Vector((481+36*k,on_rail(z).y+2+4*k,z))
+    Z = lean(KNEE)
+    pairs = [(inner(z),outer(z),0) for z in [RAIL[1][2]+(LANDING-RAIL[1][2])*i/12 for i in range(12)]]
+    # The inner edge curls onto the sill. Outside, below a small step, a gusset spreads to the
+    # sill's own edge, which goes on from there.
+    top, corner = Vector((NARROW+SLIM/2+7,KNEE+4,Z)), outer(Z-16)
+    land = inner(LANDING)
+    for i in range(28,0,-1):
+        k = i/28
+        a = tau/4*k
+        near = Vector((NARROW-SLIM/2+(land.x-NARROW+SLIM/2)*eases(k), KNEE+(land.y-KNEE)*sin(a), Z-CORNER*(1-cos(a))))
+        if k > .5:
+            far = outer(corner.z+(LANDING-corner.z)*(k-.5)*2)
+        else:
+            far = top.lerp(corner,max(0,k-STEP)/(.5-STEP))
+        pairs.append((near,far,1-eases(k)))
+    upright = [tuple(p) for p in half if p[1] < KNEE+.1 and p[2] > Z-.1]
+    pairs += [(p-u*SLIM/2,p+u*SLIM/2,1) for p,u,n in frames(upright)]
+    return pairs
+
+
+def axes(pairs):
+    """Middle of each pair, its half width, the ways across and away from the pilot, and its share."""
+    mids = [(a+b)/2 for a,b,_ in pairs]
+    for i,(a,b,k) in enumerate(pairs):
+        d = mids[min(i+1,len(mids)-1)]-mids[max(i-1,0)]
+        u = (b-a).normalized()
+        yield mids[i],(b-a).length/2,u,d.cross(u).normalized(),k
+
+
+def seen(q, n, deep, k):
+    """Move a point away from the pilot; on the bow nearly along the line of sight, so that
+    little more than its face shows."""
+    return q+n*deep+Vector((q.x,q.y,0))*(deep/q.z*.82*k if k else 0)
+
+
+def slim(offset, depth, section, color, path):
+    """As `around`, with the depth along the line of sight."""
+    loft([[seen(p+u*(offset+a),n,depth+b,1) for a,b in section] for p,u,n in frames(path)],color,True)
+
+
+def casting(pairs, where, section, color):
+    """Run a section along the casting. `where` places it from the half width."""
+    loft([[seen(m+u*(where(w)+a),n,b,k) for a,b in section(w)] for m,w,u,n,k in axes(pairs)],color,True)
 
 
 if EAGLE:
     # A smooth casting whose outer edge catches the light, with a notch for the lock at the top.
-    slim(0,0,slab(SLIM,30,4),sill)
-    slim(SLIM/2,-9,slab(3,10,1),steel)
-    slim(0,20,slab(SLIM-3,10,3),seal)
+    right = cast()
+    mirror = lambda v: Vector((-v.x,v.y,v.z))
+    whole = right+[(mirror(a),mirror(b),k) for a,b,k in right[-2::-1]]
+    casting(whole,lambda w: 0,lambda w: slab(2*w,28,4),sill)
+    casting(whole,lambda w: w,lambda w: [(a,b-8) for a,b in slab(3,10,1)],steel)
+    # A pocket with a lightening hole in the gusset, and the ledge below it.
+    foot = list(axes(right))[12:40][::-1] # From the knee to the sill.
+    def on_foot(s, k, v, lift):
+        m, w, u, n, bowed = foot[round(k*27)]
+        q = seen(m+u*(w*v),n,-14-lift,bowed)
+        return Vector((s*q.x,q.y,q.z))
+    for s in (-1,1):
+        rows = []
+        for k in range(12,3,-1):
+            near = .02+.5*max(0,(8-k)/5)
+            rows.append([on_foot(s,k/27,v,lift) for v,lift in ((near,.5),(.80,.5),(.80,-2),(near,-2))])
+        loft(rows if s > 0 else rows[::-1],boot)
+        q = on_foot(s,.34,.42,.5)
+        way = Vector((-q.x,-q.y,-q.z)).normalized()
+        rod(q-way,q+way*1.2,6.4,rim,24)
+        rod(q-way,q+way*1.6,5,shroud,24)
+        rod(on_foot(s,.52,-.35,.4),on_foot(s,.52,.90,.4),1.5,rim,8)
     y, z = HIGH+SLIM/2-4, lean(HIGH)-19
     box(0,y,z,78,10,24,hood,4,bevel=2)
     for u in (-30,0,30):
@@ -309,18 +370,20 @@ for s in (-1,1):
     rail = [Vector((s*x,y,z)) for x,y,z in [on_rail(LANDING+22),RAIL[1]]]
     edge = [Vector((s*x,y,z)) for x,y,z in [on_rail(LANDING),RAIL[1]]]
     outer_ = lambda p,d: Vector((s,0,0))
-    sweep(rail,slab(74,26,5),sill,outer_)
+    if not EAGLE:
+        sweep(rail,slab(74,26,5),sill,outer_)
+        sweep([p+Vector((-s*36,-12,0)) for p in edge],slab(4,3,1),steel,outer_)
     sweep([p+Vector((-s*31,18,0)) for p in rail],slab(9,14,2),hood,outer_)
     sweep([p+Vector((-s*20,32,0)) for p in rail],slab(12,36,2),seal,outer_)
     sweep([p+Vector((-s*30,46,0)) for p in rail],slab(14,8,2),hood,outer_)
-    sweep([p+Vector((-s*36,-12,0)) for p in edge],slab(4,3,1),steel,outer_)
     ledge = [p+Vector((-s*20,64,0)) for p in rail]
     sweep(ledge,slab(52,26,7),shell,outer_)
     sweep([p+Vector((s*22,30,0)) for p in ledge],slab(16,40,3),shell,outer_)
     # Outboard of it a lower deck reaches the canopy's seal.
     deck = [Vector((s*x,y,z)) for x,y,z in [(462,352,612),(474,366,300),(480,378,-460)]]
-    sweep(deck,slab(74,26,5),sill,outer_)
-    sweep([p+Vector((s*24,-16,0)) for p in deck],slab(18,10,2),seal,outer_)
+    if not EAGLE:
+        sweep(deck,slab(74,26,5),sill,outer_)
+        sweep([p+Vector((s*24,-16,0)) for p in deck],slab(18,10,2),seal,outer_)
     for i in range(12):
         z = 476-i*76
         x, y = on_rail(z).x-26, on_rail(z).y+32
