@@ -1,6 +1,6 @@
 """F-15E canopy bow with its equipment, windscreen foot, forward side walls and sills.
 
-Run from repo root in Blender.
+Run from repo root in Blender. `-- eagle` builds the F-15EX's: a slim, bare bow on the same sills.
 """
 from math import cos, sin, tau, atan2
 from pathlib import Path
@@ -14,6 +14,8 @@ if not bpy.app.background or bpy.data.filepath:
 sys.path.insert(0, str(Path(__file__).parent))
 from front_kit import *
 
+EAGLE = '--' in sys.argv and sys.argv[-1] == 'eagle'
+
 for coat,rgb in [(frame,'4c5257'),(rim,'4a4c4c'),(panel,'2a2c2d'),(hood,'222324'),(key,'b4b4c2'),(boot,'17181a')]:
     recolor(coat,rgb)
 steel = paint('Nickel', '9a9d9c', .10, .5, .4)
@@ -24,10 +26,16 @@ shell = paint('Phosphate', '848d95', .10, .10, .68)
 tin = paint('Unit frame', '3c3e3e', .11, .15, .6)
 sleeve = paint('Braided sleeve', '544b4c', .08, .0, .9)
 maroon = paint('Placard red', '8d2420', .18, .0, .7)
+if EAGLE:
+    recolor(shell,'3c4043')
+    recolor(sill,'2b2d2f')
+    recolor(hood,'26282a')
 GREEN, AMBER = '3fae5e', '6b4715'
 
 WIDE, WAIST, HIGH = 432, 190, -224 # Half width, height where the arch is widest, and crown.
 NARROW, KNEE, CORNER = 427, 264, 92 # It draws in down to the knee and curls aft onto the sill.
+if EAGLE:
+    WIDE, WAIST, HIGH, NARROW, KNEE, CORNER = 452, 200, -228, 430, 292, 66
 RAIL = [(438,350,612),(456,372,-460)] # The right sill runs straight aft from the foot of the arch.
 BEND = 430 # Radius of the mirrors, as in strike.gd.
 
@@ -89,34 +97,63 @@ def around(offset, depth, section, color, path=bow):
     sweep([tuple(p+u*offset+n*depth) for p,u,n in frames(path)],section,color,outward)
 
 
-# A channel: a web between two flanges that stand towards the pilot.
-around(0,4,slab(74,34,5),sill)
-around(33,-6,slab(9,48,2),hood)
-around(-33,-6,slab(9,52,2),hood)
-around(-37,-31,slab(2.4,2.4,.5),steel)
-around(0,34,slab(80,14,4),seal)
+SLIM = 36 # Width of the F-15EX's bow.
+
+
+def slim(offset, depth, section, color, path=bow):
+    """As `around`, but the depth of the bow follows the line of sight, so that the pilot sees
+    little more than its face. At its foot the bow spreads to the width of the sill."""
+    rings = []
+    for p,u,n in frames(path):
+        k = min(1,max(0,(lean(KNEE)-p.z)/CORNER))
+        spread = 1+(74/SLIM-1)*k*k
+        ring_ = []
+        for a,b in section:
+            q = p+u*(offset+a)*spread
+            ring_.append(q+n*(depth+b)+Vector((q.x,q.y,0))*((depth+b)/q.z*.82*(1-k)))
+        rings.append(ring_)
+    loft(rings,color,True)
+
+
+if EAGLE:
+    # A smooth casting whose outer edge catches the light, with a notch for the lock at the top.
+    slim(0,0,slab(SLIM,30,4),sill)
+    slim(SLIM/2,-9,slab(3,10,1),steel)
+    slim(0,20,slab(SLIM-3,10,3),seal)
+    y, z = HIGH+SLIM/2-4, lean(HIGH)-19
+    box(0,y,z,78,10,24,hood,4,bevel=2)
+    for u in (-30,0,30):
+        bolt(u,HIGH-6,lean(HIGH)-15,1.8)
+else:
+    # A channel: a web between two flanges that stand towards the pilot.
+    around(0,4,slab(74,34,5),sill)
+    around(33,-6,slab(9,48,2),hood)
+    around(-33,-6,slab(9,52,2),hood)
+    around(-37,-31,slab(2.4,2.4,.5),steel)
+    around(0,34,slab(80,14,4),seal)
 # The windscreen's fixed frame ahead of it goes straight down to the foot of the glass.
 fixed = [(NARROW+20,360,lean(360))]+[p for p in half if p[1] < KNEE+1 and p[2] > lean(KNEE)-1]
 fixed += [(-x,y,z) for x,y,z in fixed[-2::-1]]
-around(14,66,slab(40,48,5),shell,fixed)
+slim(9,62,slab(24,44,5),sill,fixed) if EAGLE else around(14,66,slab(40,48,5),shell,fixed)
 
-# Hexagon nuts on both flanges.
-run, last = 0, Vector(bow[0])
-for p,u,n in frames(bow):
-    step = (p-last).length
-    while run+step > 47:
-        t = (47-run)/step
-        last = last+(p-last)*t
+if not EAGLE:
+    # Hexagon nuts on both flanges.
+    run, last = 0, Vector(bow[0])
+    for p,u,n in frames(bow):
         step = (p-last).length
-        run = 0
-        for off in (30.5,-30.5):
-            q = last+u*off
-            if last.z > LANDING+4:
-                rod(q-n*36,q-n*29,5.2,steel,6)
-                rod(q-n*41,q-n*36,3,steel,10)
-                rod(q-n*29.4,q-n*28,7.4,tin,12)
-    run += step
-    last = p
+        while run+step > 47:
+            t = (47-run)/step
+            last = last+(p-last)*t
+            step = (p-last).length
+            run = 0
+            for off in (30.5,-30.5):
+                q = last+u*off
+                if last.z > LANDING+4:
+                    rod(q-n*36,q-n*29,5.2,steel,6)
+                    rod(q-n*41,q-n*36,3,steel,10)
+                    rod(q-n*29.4,q-n*28,7.4,tin,12)
+        run += step
+        last = p
 
 
 def station(angle, back=34):
@@ -154,74 +191,81 @@ def bent(angle, radius, length, width):
     loft(rings,hood)
 
 
-RIGHT = .637 # 36.5 degrees up.
-bent(RIGHT,BEND,196,58)
-bent(tau/2-RIGHT,BEND,196,58)
-bent(tau/4,BEND,216,54)
+def fittings():
+    """Mirrors, lights, compass and leads that the F-15E carries on its arch."""
+    RIGHT = .637 # 36.5 degrees up.
+    bent(RIGHT,BEND,196,58)
+    bent(tau/2-RIGHT,BEND,196,58)
+    bent(tau/4,BEND,216,54)
 
-# Lock and shoot lights on both shoulders, and the tanker's ready light.
-for angle,word,name,rgb in [(.955,'LOCK\nSHOOT','SHOOT',AMBER),(tau/2-.955,'LOCK\nSHOOT','SHOOT',AMBER),(tau/2-1.19,'READY','READY',GREEN)]:
-    place, z, turn = unit(angle,58,50,42,tin,62)
-    box(*place(0,0),z-3,40,32,4,hood,2,turn,1)
-    if word == 'READY':
-        box(*place(0,0),z-5,34,17,3,black,1,turn)
-        label(*place(0,0),z-5,word,9,lamp(name,rgb),turn)
-    else:
-        box(*place(0,0),z-5,28,24,3,lamp(name,rgb),1,turn,.6)
-        label(*place(0,0),z-5,word,6.4,boot,turn)
-    for u in (-23,23):
-        for v in (-19,19):
-            bolt(*place(u,v),z,2.2)
-    # Its lead goes over the edge of the arch.
-    a, b = place(0,-24), place(16,-34)
-    rod((*a,z+26),(*b,z+34),4,sleeve,12)
+    # Lock and shoot lights on both shoulders, and the tanker's ready light.
+    for angle,word,name,rgb in [(.955,'LOCK\nSHOOT','SHOOT',AMBER),(tau/2-.955,'LOCK\nSHOOT','SHOOT',AMBER),(tau/2-1.19,'READY','READY',GREEN)]:
+        place, z, turn = unit(angle,58,50,42,tin,62)
+        box(*place(0,0),z-3,40,32,4,hood,2,turn,1)
+        if word == 'READY':
+            box(*place(0,0),z-5,34,17,3,black,1,turn)
+            label(*place(0,0),z-5,word,9,lamp(name,rgb),turn)
+        else:
+            box(*place(0,0),z-5,28,24,3,lamp(name,rgb),1,turn,.6)
+            label(*place(0,0),z-5,word,6.4,boot,turn)
+        for u in (-23,23):
+            for v in (-19,19):
+                bolt(*place(u,v),z,2.2)
+        # Its lead goes over the edge of the arch.
+        a, b = place(0,-24), place(16,-34)
+        rod((*a,z+26),(*b,z+34),4,sleeve,12)
 
-# Magnetic compass right of the centre mirror.
-place, z, turn = unit(1.17,62,66,54,tin,92)
-X, Y = place(0,0)
-box(X,Y,z-3,48,48,5,hood,8,turn,1.5)
-ring(X,Y,z-6,23,4,boot,8)
-disc(X,Y,z-2,20,black,2)
-compass_card(X,Y,z+13)
-line(X,Y-14,X,Y+14,z-7,yellow,1)
-for u in (-25,25):
-    for v in (-27,27):
-        bolt(*place(u,v),z,2.6)
-# Its lead loops down along the arch.
-loop = [(*place(26,30),z+30),(*place(38,40),z+16),(*place(56,30),z+14),(*place(74,14),z+26)]
-for p,q in zip(loop,loop[1:]):
-    rod(p,q,3.4,sleeve,10)
+    # Magnetic compass right of the centre mirror.
+    place, z, turn = unit(1.17,62,66,54,tin,92)
+    X, Y = place(0,0)
+    box(X,Y,z-3,48,48,5,hood,8,turn,1.5)
+    ring(X,Y,z-6,23,4,boot,8)
+    disc(X,Y,z-2,20,black,2)
+    compass_card(X,Y,z+13)
+    line(X,Y-14,X,Y+14,z-7,yellow,1)
+    for u in (-25,25):
+        for v in (-27,27):
+            bolt(*place(u,v),z,2.6)
+    # Its lead loops down along the arch.
+    loop = [(*place(26,30),z+30),(*place(38,40),z+16),(*place(56,30),z+14),(*place(74,14),z+26)]
+    for p,q in zip(loop,loop[1:]):
+        rod(p,q,3.4,sleeve,10)
 
-# Braided cable and its clamps down the right side.
-cable = [p+u*22-n*24 for p,u,n in frames(half) if (rise(p) < .30 or p.y > WAIST) and p.z > LANDING+30]
-for p,q in zip(cable,cable[1:]):
-    rod(p,q,6,sleeve,12)
-for i in range(3,len(cable)-2,8):
-    p, q = cable[i], cable[i+1]
-    rod(p,p+(q-p).normalized()*12,8,steel,14)
+    # Braided cable and its clamps down the right side.
+    cable = [p+u*22-n*24 for p,u,n in frames(half) if (rise(p) < .30 or p.y > WAIST) and p.z > LANDING+30]
+    for p,q in zip(cable,cable[1:]):
+        rod(p,q,6,sleeve,12)
+    for i in range(3,len(cable)-2,8):
+        p, q = cable[i], cable[i+1]
+        rod(p,p+(q-p).normalized()*12,8,steel,14)
+
+
+if not EAGLE:
+    fittings()
 
 for s in (-1,1):
-    # Curved grab handles on the legs of the arch, on their lugs.
-    grip = [(p,u,n) for p,u,n in frames(half) if 104 < p.y < 262 and p.z > LANDING+40]
-    path = []
-    for i,(p,u,n) in enumerate(grip):
-        k = i/(len(grip)-1)
-        q = p-u*8-n*(34+26*sin(k*tau/2)**.5)
-        path.append(Vector((s*q.x,q.y,q.z)))
-    for p,q in zip(path,path[1:]):
-        rod(p,q,7.6,tin,14)
-    for k in (0,-1):
-        q = path[k]
-        box(q.x,q.y,q.z-4,30,24,22,hood,5,0,2)
-        bolt(q.x+s*8,q.y,q.z-4,3)
-    # Instruction plates between the mirror and the handle.
-    a = .20 if s > 0 else tau/2-.20
-    x, y, z, turn = station(a,30)
-    turn += -tau/4 if s > 0 else tau/4
-    box(x,y,z,40,54,4,black,3,turn,.6)
-    for i,word in enumerate(['EXTERNAL CANOPY','JETTISON','','SEE T.O.','BEFORE FLIGHT']):
-        v = -16+i*8
-        label(x-v*sin(turn),y+v*cos(turn),z,word,3.6,ivory,turn)
+    if not EAGLE:
+        # Curved grab handles on the legs of the arch, on their lugs.
+        grip = [(p,u,n) for p,u,n in frames(half) if 104 < p.y < 262 and p.z > LANDING+40]
+        path = []
+        for i,(p,u,n) in enumerate(grip):
+            k = i/(len(grip)-1)
+            q = p-u*8-n*(34+26*sin(k*tau/2)**.5)
+            path.append(Vector((s*q.x,q.y,q.z)))
+        for p,q in zip(path,path[1:]):
+            rod(p,q,7.6,tin,14)
+        for k in (0,-1):
+            q = path[k]
+            box(q.x,q.y,q.z-4,30,24,22,hood,5,0,2)
+            bolt(q.x+s*8,q.y,q.z-4,3)
+        # Instruction plates between the mirror and the handle.
+        a = .20 if s > 0 else tau/2-.20
+        x, y, z, turn = station(a,30)
+        turn += -tau/4 if s > 0 else tau/4
+        box(x,y,z,40,54,4,black,3,turn,.6)
+        for i,word in enumerate(['EXTERNAL CANOPY','JETTISON','','SEE T.O.','BEFORE FLIGHT']):
+            v = -16+i*8
+            label(x-v*sin(turn),y+v*cos(turn),z,word,3.6,ivory,turn)
 
     # Foot of the windscreen, from the nose to the sill.
     foot = [(s*x,y,z) for x,y,z in [(0,142,1016),(150,146,990),(260,170,920),(350,226,820),(410,300,712),(440,350,626)]]
@@ -319,6 +363,8 @@ rod((450,452,290),(456,452,120),8,steel,14)
 
 # Emergency canopy jettison: a striped egg on its arm at the left of the panel.
 cx, cy, cz = -424, 392, 634
+tiny = .62 if EAGLE else 1
+first = len(verts)
 eggs = []
 for i in range(17):
     a = tau/2*i/16
@@ -331,8 +377,29 @@ for i in range(3,14,3):
     rod((cx-34*cos(a),cy,cz),(cx-34*cos(b),cy,cz),17.6*sin(a),boot,20,17.6*sin(b))
 rod((cx+4,cy+10,cz+4),(cx+14,cy+62,cz+30),7,tin,12)
 box(cx+22,cy+14,cz-16,18,12,4,white,2)
+for i in range(first,len(verts)):
+    verts[i] = tuple(c+(v-c)*tiny for v,c in zip(verts[i],(cx,cy,cz)))
 on_wall(-1,on_rail(520).x-47.4,on_rail(520).y+64,500,'CANOPY EMERG JETT',7,boot)
 # Data plate on the wall behind it.
 box(-404,352,672,2,20,44,black,1)
 
-build('Strike canopy', 'models/interior/strike_canopy.glb', 'Strike_canopy', station='seat')
+if EAGLE:
+    # Push button of the canopy's lock at the left foot of the arch, in its yellow ring.
+    size = .62
+    knob_ = paint('Lock button', '8c8f92', .16, .3, .5)
+    at = Vector((-398,330,628))
+    way = -at.normalized() # It faces the pilot.
+    side = Vector((0,1,0)).cross(way).normalized()*-1
+    drop = way.cross(side)*-1
+    rod(at-way*34,at-way*10,14*size,hood,20)
+    rod(at-way*10,at+way*13,22*size,yellow,40)
+    rod(at,at+way*13.6,18*size,boot,40)
+    rod(at,at+way*17,15.4*size,knob_,4)
+    first = len(verts)
+    label(0,0,0,'DRF',7.4*size,white)
+    for i in range(first,len(verts)):
+        a, b, _ = verts[i]
+        verts[i] = at+way*17.4+side*a+drop*b
+
+build('Eagle canopy' if EAGLE else 'Strike canopy', 'models/interior/%s_canopy.glb' % ('eagle' if EAGLE else 'strike'),
+    'Eagle_canopy' if EAGLE else 'Strike_canopy', station='seat')
