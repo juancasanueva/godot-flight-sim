@@ -2,7 +2,7 @@
 
 Press **I** in flight to enter the cockpit. Look around to see the side panels
 and lower console. The view stays where you leave it; press **J** to look forward
-again (twice in the F-16, Barak II, A-10, F/A-18F, F-15E and F-15EX, where the
+again (twice in the F-16, Barak II, A-10, F-14A, F/A-18F, F-15E and F-15EX, where the
 first press leans in to the panel).
 **H** hides the entire interior, including the canopy.
 
@@ -38,7 +38,11 @@ and a slim canopy bow without mirrors. On the display you can:
 Its own pages are the navigation camera with head-up symbols (N-F), the flight controls (FCS),
 the infrared search (IRST), electronic warfare (EW-P) and the merged picture (SIT-P).
 
-The Tomcat uses a sea-gray panel with large ivory-rimmed dials.
+The F-14A has the front seat of a Tomcat: a round head-up glass between two posts, the air
+combat panel under it, two green displays one above the other, and round dials and engine
+tapes on a pale panel. The deep canopy bow carries a grab bar, a long mirror down each side
+and a wide one at the top.
+
 The Su-35 pairs four digital displays with a teal instrument panel.
 All 15 jets share the same controls, with their own instrument mounts,
 console hardware and finishes. These are game interiors, not full systems simulations.
@@ -53,7 +57,7 @@ Click the highlighted switch or use its number:
 3. **START** spins up the engine. Wait for **IDLE**.
 4. **BRAKE** releases the parking brake and returns you to the pilot view.
 
-In the F-16C, Barak II, A-10C, F/A-18F, F-15E and F-15EX these are the real switches of the cockpit. In the F-16: MAIN PWR on the
+In the F-16C, Barak II, A-10C, F-14A, F/A-18F, F-15E and F-15EX these are the real switches of the cockpit. In the F-16: MAIN PWR on the
 left console, MFD on the right one, START on the jet fuel panel and PARKING beside the
 gear handle. In the A-10: BATTERY on the right console, CICU at the foot of the armament
 panel, the START switch behind the throttles and PARKING on the left console; the left
@@ -61,7 +65,10 @@ engine starts first, then the right one. In the F/A-18F: BATT on the right conso
 knob over the left display, ENG CRANK behind the throttles and the parking brake under the
 gear handle. In the F-15E: EMERG GEN on the right console, the brightness knob of the
 up-front controller, the JFS handle at the lower right of the panel and the brake switch
-beside it. The F-15EX has them in the same places, with DISP BRT on its keypad panel. Your head turns to each in time, and to the displays and the engine page
+beside it. The F-15EX has them in the same places, with DISP BRT on its keypad panel. In the
+F-14A: MASTER GEN on the right console, the power switch of the DISPLAYS panel beside the
+right knee, the crank switch behind the throttles and the striped brake arm beside the left
+knee. Your head turns to each in time, and to the displays and the engine page
 as they come alive. Look around whenever you like: the view stays yours until the next
 step. The other jets use a rail of keys on the panel.
 
@@ -74,7 +81,7 @@ The usual **6** shortcut skips the procedure.
 **Shift+I** opens the switch panel. The jet keeps flying. Mouse steering
 and firing are disabled while you click. **Esc** returns to the pilot view.
 
-In the F-16C, Barak II, A-10C, F/A-18F and F-15E there is no extra panel, and you do not need **Shift+I**:
+In the F-16C, Barak II, A-10C, F-14A, F/A-18F, F-15E and F-15EX there is no extra panel, and you do not need **Shift+I**:
 point at a control and click it at any time in flight. A ring names it and shows its
 setting. RADAR is the FCR switch and NVG the NVIS knob, both on the right console with
 the FLOOD knob; RANGE is the rocker with two arrows below the keypad. The A-10 has no
@@ -82,7 +89,8 @@ radar: its switch 5 is JTRS, the data link that puts other aircraft on the map, 
 is the DATA rocker of the keypad under the HUD. In the F/A-18F, RADAR, FLOOD and NVG are
 knobs on the right console and RANGE is the SCL key above the center display. In the
 F-15E, RADAR is on the left console, STORM FLD and DAY-NIGHT on the right one, and RANGE
-is the key above RNG on the HSI, TSD and radar pages. Clicks anywhere
+is the key above RNG on the HSI, TSD and radar pages. In the F-14A, RADAR is a knob on the
+left console, FLOOD and NVG are knobs on the right one, and RANGE is the knob beside the lower display. Clicks anywhere
 else still fire. If the mouse steers the jet, press **J** first: leaning in frees it.
 
 | Switch | Action |
@@ -92,7 +100,7 @@ else still fire. If the mouse steers the jet, press **J** first: leaning in free
 | 7 FLOOD | Cycle night lighting through high, dim and off |
 | 8 NVG | Toggle night vision, also available with **Shift+N** in pilot view |
 
-Except in the F-16, the A-10, the F/A-18F and the F-15E, the left display is heading-up: straight ahead is always at the top.
+Except in the F-16, the A-10, the F-14A, the F/A-18F, the F-15E and the F-15EX, the left display is heading-up: straight ahead is always at the top.
 Mint contacts are traffic, cyan contacts are wingmen, and amber contacts
 are range targets. A ring marks your lock. The right display is north-up
 and shows your position, landmarks and course guidance. On jets with a
@@ -202,6 +210,29 @@ light on the panel. LOCK/SHOOT on the bow is steady with a lock and flashes with
 range. The engine monitor, the fuel gauge, the standby dials, the clock, the compass, the
 stick and both throttles follow the flight.
 
+### F-14A
+
+**J** and clicks work as in the F-16. **-** turns the pages of the upper display and **=**
+those of the lower one; a click on either does the same.
+
+| Page | Display | Shows |
+| --- | --- | --- |
+| VDI | Upper | Sky and ground plane, pitch, heading and climb |
+| TV | Upper | Television camera on the target |
+| NAV | Lower | Compass rose with the course, the next waypoint or the nearest airfield |
+| TID | Lower | Radar picture: contacts ahead by bearing and range, the lock and its closure rate |
+| ECM | Lower | Threats around the jet by bearing |
+
+When you launch a missile the upper display rides along until the hit. The head-up display
+adds scales for climb and radar altitude, and for closing rate and range with a lock. The
+flags of the air combat panel show the stations: white when loaded, checkered when
+selected and armed, black when empty. The round counter reads in tens.
+
+The wing sweep tape follows the wings. The engine tapes, fuel, hydraulics, nozzles, both
+altimeters, Mach and airspeed, climb, load, bearing and distance, the threat scope, the
+standby horizon, the clock, the flag windows for gear and flaps, the caution panel, both fire
+lights, the hook and gear handles, the stick and both throttles follow the flight.
+
 On the other dashboards, the center instrument shows the horizon behind fixed wings as the aircraft
 banks and pitches. The heading strip above it wraps at north. The two main
 readouts show speed in knots and altitude above sea level in feet. The small
@@ -231,18 +262,22 @@ everything and moves the needles, lamps and controls. The export keeps each movi
 part as its own node, with its local up axis as the axis of the dial, and each
 warning light as a `Lamp <name>` material.
 
-`station.gd` holds what the F-16, the A-10, the F/A-18F and the F-15E share: mounting, switches, lamps, clicks and
+`station.gd` holds what the F-16, the A-10, the F-14A, the F/A-18F and the F-15E share: mounting, switches, lamps, clicks and
 lighting. The A-10 adds `warthog.gd`, `warthog_systems.gd` with its two engines,
 `warthog_faces.gd` with the HUD, caution panel and counters, and `warthog_page.gd` with the
 pages of `warthog_pages/`. Its gauges print their scales in `warthog_front.py`; the needle
 angles in `warthog.gd` follow the same formulas, so change both together.
 The F/A-18F follows the same plan with `hornet.gd`, `hornet_systems.gd`, `hornet_faces.gd`,
 `hornet_page.gd`, `hornet_pages/` and `hornet_front.py`. `glass_faces.gd` holds the head-up
-symbols that stay on the world in the A-10, the F/A-18F and the F-15E. The frames of its mirrors belong to
+symbols that stay on the world in the A-10, the F-14A, the F/A-18F and the F-15E. The frames of its mirrors belong to
 `hornet_canopy.py` and their glass to `optics.gd`: they share radii, slope and lean.
 The F-15E does the same with `strike.gd`, `strike_systems.gd`, `strike_faces.gd`,
 `strike_page.gd` and `strike_pages/`. There, `sector.gd` samples the terrain ahead for the
 ground radar and `fan.gdshader` spreads it into the picture.
+The F-14A follows with `tomcat.gd`, `tomcat_systems.gd`, `tomcat_faces.gd`, `tomcat_page.gd`
+and `tomcat_pages/`. Its panel is drawn upright and then leaned back: `on_panel()` in
+`tomcat.gd` and `tomcat_front.py` must agree on the line and the angle. The glass of its
+mirrors comes from `tomcat_canopy.py` as `Pane` parts, which `optics.gd` lights.
 `front_kit.py` and `tray_kit.py` are the drawing kits of the Blender scripts.
 
 Positions far from the center of the map are only accurate to about 2 mm, which would
@@ -267,7 +302,10 @@ done
 for part in front sides canopy; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/strike_$part.py"
 done
-for jet in warthog hornet strike; do
+for part in front sides canopy; do
+  blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/tomcat_$part.py"
+done
+for jet in warthog hornet strike tomcat; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/viper_seat.py -- $jet
 done
 godot --headless --import
@@ -275,6 +313,7 @@ godot --headless -s tests/viper.gd
 godot --headless -s tests/warthog_cockpit.gd
 godot --headless -s tests/hornet_cockpit.gd
 godot --headless -s tests/strike_cockpit.gd
+godot --headless -s tests/tomcat_cockpit.gd
 ```
 
 For rendered checks, set `BAY_CAPTURE` to an existing output directory and run

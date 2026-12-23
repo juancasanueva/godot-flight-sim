@@ -503,8 +503,8 @@ click **Close**, to return to the previous view.
 | I | Toggle the 3D cockpit; drag the right mouse button to look around |
 | Shift + I | Open cockpit switches in flight; click or press 5–8, then Esc to return |
 | Shift + N | Toggle night vision in the cockpit |
-| J | Cockpit: look forward again. In the F-16, Barak II, A-10, F/A-18F, F-15E and F-15EX it also leans in to read the panel; press it again to lean back |
-| - / = | F-16, Barak II, A-10, F/A-18F, F-15E and F-15EX cockpit: next page of the left / right display; add Shift to go back |
+| J | Cockpit: look forward again. In the F-16, Barak II, A-10, F-14A, F/A-18F, F-15E and F-15EX it also leans in to read the panel; press it again to lean back |
+| - / = | F-16, Barak II, A-10, F-14A, F/A-18F, F-15E and F-15EX cockpit: next page of the left / right display (upper / lower in the F-14A); add Shift to go back |
 | G / Shift+G | Toggle the automatic flyby reel / cut to the next shot |
 | Comma (,) | Call two AI wingmen and frame the group, or dismiss them |
 | Shift + Comma | Switch between delta, line abreast and open wedge |
