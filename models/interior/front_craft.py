@@ -1,5 +1,5 @@
 """More tools for front panels in baked light: turned bezels, pale screws, bat switches,
-milled knobs, plates with openings. Used with front_kit.py by the scripts that build with `lit=True`.
+milled knobs, castings, plates with openings. Used with front_kit.py by the scripts that build with `lit=True`.
 
 A paint that front_kit.py does not have is looked up by its name, so the script has to mix it first.
 """
@@ -242,6 +242,63 @@ def shell(points, thick):
         q = Vector(p)+Vector((-along.y,along.x))*thick
         under.append((q.x,q.y))
     return points+under[::-1]
+
+
+def ringed(x, y, w, h, corner, n=5, arcs=True):
+    """Outline of a rectangle whose corners (upper left, upper right, lower right, lower left) are
+    turned or cut, always with the same number of points."""
+    if not isinstance(corner,(tuple,list)):
+        corner = (corner,)*4
+    out = []
+    for i,(u,v) in enumerate([(-1,-1),(1,-1),(1,1),(-1,1)]):
+        r = max(corner[i],.05)
+        a, b = x+u*(w/2-r), y+v*(h/2-r)
+        first = tau/2+i*tau/4
+        p, q = (a+r*cos(first),b+r*sin(first)), (a+r*cos(first+tau/4),b+r*sin(first+tau/4))
+        for j in range(n+1):
+            t = j/n
+            out.append((a+r*cos(first+t*tau/4),b+r*sin(first+t*tau/4)) if arcs else (p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t))
+    return out
+
+
+def casting(points, z, depth, color, edge=1.2):
+    """Plate of any outline with a turned front edge."""
+    cx, cy = (sum(p[i] for p in points)/len(points) for i in (0,1))
+    if sum(a*d-b*c for (a,b),(c,d) in zip(points,points[1:]+points[:1])) < 0:
+        points = points[::-1]
+    def inset(t):
+        out = []
+        for x,y in points:
+            d = hypot(x-cx,y-cy) or 1
+            out.append((x-(x-cx)/d*t*1.3,y-(y-cy)/d*t*1.3))
+        return out
+    loft([[(*p,z+d) for p in inset(t)] for t,d in ((edge,0),(edge*.3,edge*.3),(0,edge),(0,depth))],color)
+
+
+def rivet(x, y, z, r=3.4, color=None):
+    """Domed head."""
+    lathe(x,y,[(.05,z-2),(r*.5,z-1.7),(r*.85,z-.9),(r,z+.4)],alloy if color is None else color,16)
+
+
+def milled(x, y, z, r0, r1, long, n=12, color=None, angle=0, name=None, mark=True):
+    """Fluted knob, narrower toward the pilot, with a flat arrow on its end."""
+    color = named('Knobs') if color is None else color
+    first = len(faces)
+    rows = []
+    for d,k,deep in [(long,.86,.0),(long-.8,.97,.03),(long*.55,1,.16),(1.4,1,.16),(0,1,0)]:
+        r = r1+(r0-r1)*(1-d/long)
+        rows.append([(x+r*k*(1-(deep if i%2 else 0))*cos(i*tau/(2*n)),y+r*k*(1-(deep if i%2 else 0))*sin(i*tau/(2*n)),z-d) for i in range(2*n)])
+    loft(rows[::1],color)
+    if mark:
+        u, v = way(angle)
+        a, b = -v, u
+        e = z-long-.4
+        box(x+u*r1*.42,y+v*r1*.42,e-1.2,r1*.62,r1*.98,2,color,.4,radians(angle),.4)
+        for s in (-1,1):
+            line(x+a*s*r1*.2-u*r1*.02,y+b*s*r1*.2-v*r1*.02,x+a*s*r1*.2+u*r1*.6,y+b*s*r1*.2+v*r1*.6,e-1.4,boot,.5)
+            line(x+a*s*r1*.2+u*r1*.6,y+b*s*r1*.2+v*r1*.6,x+u*r1*.86,y+v*r1*.86,e-1.4,boot,.5)
+    if name:
+        moving.append(('Switch '+name,dial_frame(x,y,z-long*.5),first,len(faces)))
 
 
 def bulb(name, rgb, dim=.15, bright=.5):
