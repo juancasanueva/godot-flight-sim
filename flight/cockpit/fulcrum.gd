@@ -1,4 +1,4 @@
-extends "res://flight/cockpit/station.gd"
+extends "res://flight/cockpit/crafted_station.gd"
 ## MiG-29 pilot station: round dials on turquoise enamel, a narrow head-up display between two
 ## posts with its repeater beside it, a column of annunciators, and a plain round bow with
 ## three mirrors that follow its curve.
@@ -14,7 +14,6 @@ const SMALL := Vector2(.047, .028) # and of the ЭКРАН.
 ## The panel leans back about this line, as in fulcrum_front.py.
 const HINGE := Vector3(0, -.113, -.670)
 const BACKWARD := deg_to_rad(9.6)
-const Craft := preload("res://flight/cockpit/craft.gd")
 ## What each paint of the models is made of, as in craft.gd.
 const MADE := {
 	"paint": ["Cast magnesium", "Cockpit enamel", "Inner wall", "Knobs", "Guards", "Orange guard", "Rescue", "Rescue red",
@@ -28,14 +27,6 @@ const MADE := {
 	"metal": ["Brushed steel", "Gunmetal", "Nickel", "Machined edges", "Valve"],
 	"plain": ["Stencil", "Scale", "Stencils", "Rescue stencil", "Instrument dial", "Primer", "Engraving"],
 }
-const SHEETS := {"Panel": "front", "Consoles": "sides", "Seat": "seat", "Canopy": "canopy"}
-const LETTERS := ["Stencil", "Scale", "Stencils"]
-const LAMPS := Color(1.0, .78, .52) # Of the floodlights,
-const EDGE_LIGHT := Color("ff9a3c") # and of the lamps behind the letters.
-## Windows with a picture that glows, and those whose bright colours are lamps. Daylight
-## shows all others, as printed faces.
-const TUBES := ["Screen REPEATER", "Screen EKRAN", "Screen RADIO"]
-const BULBS := ["Screen TELLTALES", "Screen MODE LIGHTS", "Screen GEAR", "Screen THREAT"]
 const NEAR := .86 # The annunciators stand this much closer to the eye, and are smaller for it.
 
 # --- Printed scales: the reading, and degrees clockwise from the top -----------------------
@@ -46,19 +37,19 @@ const CLIMB := [[-300, 92], [-200, 110], [-100, 165], [-50, 195], [-20, 225], [0
 const CHOICES := {"ЗЕМЛЯ": -122.0, "НАВ": -92.0, "МРШ": -92.0, "ПОС": -92.0, "СНП": -58.0, "АТК": -58.0, "ОПТ": 66.0}
 const HEAT_SEEKER := -20.0 # And for a close fight, whatever else it does.
 
-var craft := Craft.new("fulcrum")
-var _letters: Array[ShaderMaterial] = []
-var _lettered := -1.0
-
 
 func _init(aircraft: String, panel: Control) -> void:
-	super(aircraft, panel, FulcrumFaces.new(), Tubes.new(Picture.new(Systems.new())))
+	super(aircraft, panel, FulcrumFaces.new(), Tubes.new(Picture.new(Systems.new())), "fulcrum")
 	monitors = ["Repeater", "Ekran"]
 	engines = 2
-	lamplight = false
 	placards = ["BATTERY", "CONVERTER", "ENGINE START", "PARKING BRAKE", "N019 RADAR", "MAP RANGE", "FLOOD LIGHT", "NIGHT VISION"]
 	levers = {"BATT": 0, "POWER": 1, "START": 2, "BRAKE": 3, "RADAR": 4}
-	add_child(craft)
+	paints = MADE
+	floodlight = Color(1.0, .78, .52)
+	edge_light = Color("ff9a3c")
+	tubes = ["Screen REPEATER", "Screen EKRAN", "Screen RADIO"]
+	bulbs = ["Screen TELLTALES", "Screen MODE LIGHTS", "Screen GEAR", "Screen THREAT"]
+	sheet_of = {"Screen RADIO": "sides"}
 	_mount(preload("res://models/interior/fulcrum_front.glb"), "Panel")
 	_mount(preload("res://models/interior/fulcrum_sides.glb"), "Consoles")
 	_mount(preload("res://models/interior/fulcrum_seat.glb"), "Seat")
@@ -68,8 +59,8 @@ func _init(aircraft: String, panel: Control) -> void:
 	for title in ["LEFT", "RIGHT", "CROWN"]:
 		panes[title] = moving["Pane " + title]
 		moving.erase("Pane " + title)
-	for bulbs: Array in lamps.values() + [[caution]]:
-		for bulb: StandardMaterial3D in bulbs:
+	for group: Array in lamps.values() + [[caution]]:
+		for bulb: StandardMaterial3D in group:
 			bulb.emission = Color.from_hsv(bulb.albedo_color.h, bulb.albedo_color.s, .4 if bulb == caution else .75)
 			bulb.albedo_color = bulb.albedo_color.darkened(.45 if bulb == caution else .72)
 	for side in 2:
@@ -100,60 +91,6 @@ static func on_panel(right: float, down: float, ahead: float) -> Transform3D:
 	return Transform3D(tip, HINGE + tip * (Vector3(right, -down, -ahead) * .001 - HINGE))
 
 
-func _dress(part: MeshInstance3D, station: String) -> void:
-	super(part, station)
-	var sheet: String = SHEETS[station]
-	for i in part.mesh.get_surface_count():
-		var source := part.mesh.surface_get_material(i) as StandardMaterial3D
-		var title := source.resource_name.get_slice(".", 0)
-		if title == "Gauge glass":
-			part.set_surface_override_material(i, craft.glaze())
-			continue
-		if title.begins_with("Print "):
-			title = title.trim_prefix("Print ")
-			if title.begins_with("Lamp "):
-				var bulb := title.trim_prefix("Lamp ")
-				if not lamps.has(bulb):
-					lamps[bulb] = []
-				lamps[bulb].append(_copy(part, i))
-				craft.light_letters(lamps[bulb][-1], sheet)
-				continue
-			var words := craft.letter(source, sheet)
-			part.set_surface_override_material(i, words)
-			if title in LETTERS:
-				_glow_with(words)
-			continue
-		for finish: String in MADE:
-			if title in MADE[finish]:
-				var made := craft.dress(source, sheet, finish, part.name != station)
-				part.set_surface_override_material(i, made)
-				if title in LETTERS:
-					_glow_with(made)
-	coatings.clear()
-	legends.clear()
-
-
-func _window(id: String, part: String, dimensions: Vector2, atlas: SubViewport, region: Rect2) -> MeshInstance3D:
-	var shape: Mesh = moving[part].mesh
-	var face := super(id, part, dimensions, atlas, region)
-	var printed := part not in TUBES
-	craft.light_window(face.material_override, "sides" if part == "Screen RADIO" else "front", shape, printed, part in BULBS)
-	if printed:
-		_glow_with(face.material_override)
-	return face
-
-
-func _glow_with(made: ShaderMaterial) -> void:
-	if made not in _letters:
-		made.set_shader_parameter("glow_tint", EDGE_LIGHT)
-		_letters.append(made)
-
-
-func suspend() -> void:
-	super()
-	craft.suspend()
-
-
 func _edge(side: int) -> float:
 	return TUBE.x if side == Tubes.REPEATER else SMALL.x
 
@@ -180,15 +117,6 @@ func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
 	jet.parked = game.panel.switches.cold
 	jet.stick = _stick
 	super(game, dt, spool, illumination)
-	var pit: Node3D = get_parent()
-	var night: float = game.weather.night_amount
-	craft.fly(pit.global_transform, pit.eye, game.weather, LAMPS * (illumination * night * .34), dt)
-	var dusk := maxf(night, 1 - smoothstep(.12, .45, game.weather.direction.y))
-	var glow := dusk * illumination * .55
-	if not is_equal_approx(glow, _lettered):
-		_lettered = glow
-		for made in _letters:
-			made.set_shader_parameter("glow", glow)
 	_flip("LIGHTS", down > 0, dt)
 
 
