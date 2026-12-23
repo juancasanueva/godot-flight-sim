@@ -1,4 +1,4 @@
-extends "res://flight/cockpit/station.gd"
+extends "res://flight/cockpit/crafted_station.gd"
 ## F-14A pilot station: round glass over the air combat panel, the vertical and horizontal
 ## displays, white panel with round dials, and three mirrors set into the deep canopy bow.
 const LOOK_DOWN := .21
@@ -8,8 +8,6 @@ const MIRRORS := Vector3(.418, -.115, -.400) # The panes of the model say the re
 const Systems := preload("res://flight/cockpit/tomcat_systems.gd")
 const TomcatFaces := preload("res://flight/cockpit/tomcat_faces.gd")
 const TomcatPage := preload("res://flight/cockpit/tomcat_page.gd")
-const VERTICAL := Vector2(.155, .156) # Glass of the displays, metres.
-const HORIZONTAL := Vector2(.158, .203)
 ## The panel leans back about this line, as in tomcat_front.py.
 const HINGE := Vector3(0, -.440, -.760)
 const BACKWARD := deg_to_rad(10)
@@ -20,67 +18,90 @@ const KNOTS := [[0, 0], [80, 9], [100, 24], [120, 45], [150, 72], [200, 104], [2
 const MACH := [[0, 40], [.4, 75], [.7, 130], [1, 187], [1.2, 215], [1.4, 240], [1.6, 262], [1.8, 280], [2.0, 297], [2.4, 322]]
 const RADAR := [[0, 0], [100, 45], [200, 82], [300, 120], [400, 152], [600, 186], [800, 214], [1000, 238], [2000, 264], [3000, 285], [4000, 302], [5000, 320]]
 const MILK := Color("b9bbc4") # Unlit glass of the large warning lights.
+const PHOSPHOR := Vector3(.10, 1.0, .16)
+## What each paint of the models is made of, as in craft.gd.
+const MADE := {
+	"paint": ["Cockpit enamel", "Navy enamel", "Worn navy", "Unit frame", "Inner wall", "Side panels", "Khaki", "Olive drab", "Cadmium",
+		"Guards", "Rescue", "Vermilion wheels", "Orange band", "Yellow tags", "Worn enamel", "Throttle enamel"],
+	"casting": ["Bow enamel", "Anodized sill", "Phosphate", "Seat castings", "Floor"],
+	"black": ["Powder coat", "Parkerized", "Console", "Turned bezel", "Bakelite", "Legend caps"],
+	"moulded": ["Instrument rubber", "Rubber", "Molded resin", "Shroud", "Switch boots"],
+	"hide": ["Padding", "Head pads"],
+	"cloth": ["Worn cushion", "Cushion seam", "Seat cover", "Cover seams", "Blue webbing", "Trim", "Canvas seal", "Canvas piping",
+		"Boot cloth", "Braided sleeve"],
+	"metal": ["Brushed steel", "Nickel", "Machined edges", "Brass"],
+	"plain": ["Stencil", "Scale", "Stencils", "Instrument dial", "Engraving", "Knobs", "Ivory grips", "White keys", "Channel card",
+		"Lamp glass", "Phosphor", "Arc green"],
+}
+const ON_THE_SIDES := ["GEAR STATE", "SURFACES", "CAUTION", "UHF SET", "ROUNDS", "LEAD"]
 const MODES := {"Key TO": "TO", "Key CRUISE": "CRUISE", "Key AA": "AA", "Key AG": "AG", "Key LDG": "LDG"}
 
 
 func _init(aircraft: String, panel: Control) -> void:
 	super(aircraft, panel, TomcatFaces.new(), Displays.new(Picture.new(Systems.new()), TomcatPage,
-		[TomcatPage.VDI, TomcatPage.NAV]))
+		[TomcatPage.VDI, TomcatPage.NAV]), "tomcat")
 	monitors = ["VerticalDisplay", "HorizontalDisplay"]
 	engines = 2
-	edge = VERTICAL.x
+	sharp = true
 	placards = ["MASTER GENERATOR", "DISPLAY POWER", "ENGINE CRANK", "PARKING BRAKE", "AWG-9 RADAR", "COURSE + RANGE", "FLOOD LIGHT", "NIGHT VISION"]
 	levers = {"BATT": 0, "POWER": 1, "START": 2, "BRAKE": 3}
 	urgent = ["SAM", "WHEELS", "HOT TRIG"]
 	rocker = on_panel(103, 569, 706).origin
 	rocker_reach = 14
+	paints = MADE
+	edge_light = Color("ff5a48") # Its letters are lit red.
+	tubes = ["Screen VDI", "Screen HSD", "Screen THREAT"]
+	bulbs = ["Screen CAUTION", "Screen ADVISORY L", "Screen ADVISORY R", "Screen UHF", "Screen VHF", "Screen UHF SET"]
+	for title: String in ON_THE_SIDES:
+		sheet_of["Screen " + title] = "sides"
+	combiner = Color(.08, .30, .24, .22)
 	_mount(preload("res://models/interior/tomcat_front.glb"), "Panel")
 	_mount(preload("res://models/interior/tomcat_sides.glb"), "Consoles")
 	_mount(preload("res://models/interior/tomcat_seat.glb"), "Seat")
 	_mount(preload("res://models/interior/tomcat_canopy.glb"), "Canopy")
+	for title in ["COMPASS", "CARD"]:
+		Craft.even_light(moving[title])
 	for title in ["LEFT", "RIGHT", "CROWN"]:
 		panes[title] = moving["Pane " + title]
 		moving.erase("Pane " + title)
-	for title: String in lamps:
-		if not title.ends_with("FIRE"): # Those two are of white glass.
-			for bulb: StandardMaterial3D in lamps[title]:
-				bulb.albedo_color = bulb.albedo_color.darkened(.5)
-	for sign in _indexer:
-		sign.albedo_color = sign.albedo_color.darkened(.6)
-	for coating in coatings:
-		coating.set_shader_parameter("brow", Vector3(.22, .21, .66))
-		coating.set_shader_parameter("keypad", 0.0)
-		coating.set_shader_parameter("ambient", Vector3(.46, .47, .50))
+	_dim()
 
 	var atlas := _sheet(Vector2i(2048, 1056))
 	for side in 2:
-		var low := side == Displays.RIGHT
-		var size := HORIZONTAL if low else VERTICAL
-		var glass := _face(monitors[side], Vector3.ZERO, size, displays, Rect2(512 * side, 0, 512, 512))
-		glass.transform = on_panel(3, 646, 724.6) if low else on_panel(2, 428, 723.6)
-		glass.material_override.set_shader_parameter("phosphor", 1.0)
-		displays.screens[side].low = low
-	for item in [["THREAT", Vector2(86, 86), TomcatFaces.SCOPE_FACE], ["FUEL", Vector2(90, 114), TomcatFaces.FUEL],
-			["HYDRAULIC", Vector2(54, 40), TomcatFaces.HYDRAULIC], ["RPM", Vector2(26, 100), TomcatFaces.TAPES[0]],
-			["TIT", Vector2(26, 100), TomcatFaces.TAPES[1]], ["FUEL FLOW", Vector2(26, 100), TomcatFaces.TAPES[2]],
-			["GEAR STATE", Vector2(80, 60), TomcatFaces.GEAR], ["SURFACES", Vector2(70, 56), TomcatFaces.SURFACES],
-			["CAUTION", Vector2(138, 108), TomcatFaces.CAUTIONS], ["ADVISORY L", Vector2(46, 82), TomcatFaces.ADVICE_LEFT],
-			["ADVISORY R", Vector2(46, 38), TomcatFaces.ADVICE_RIGHT], ["ALPHA", Vector2(27, 79), TomcatFaces.ALPHA_TAPE],
-			["SWEEP", Vector2(27, 79), TomcatFaces.SWEEP], ["TURN", Vector2(42, 25), TomcatFaces.TURN],
-			["STATIONS L", Vector2(90, 8.6), TomcatFaces.STATIONS[0]], ["STATIONS R", Vector2(90, 8.6), TomcatFaces.STATIONS[1]],
-			["UHF", Vector2(68, 11), TomcatFaces.RADIOS[0]], ["VHF", Vector2(68, 11), TomcatFaces.RADIOS[1]],
-			["UHF SET", Vector2(60, 12), TomcatFaces.RADIOS[2]], ["ALTITUDE", Vector2(22.4, 11.4), TomcatFaces.HEIGHT],
-			["BARO", Vector2(14, 6), TomcatFaces.BARO], ["DISTANCE", Vector2(14, 7), TomcatFaces.DISTANCE],
-			["ROUNDS", Vector2(22, 10), TomcatFaces.ROUNDS], ["LEAD", Vector2(27, 11), TomcatFaces.LEAD]]:
-		_window(item[0].capitalize(), "Screen " + item[0], item[1] * .001, atlas, item[2])
-	get_node("Threat").material_override.set_shader_parameter("lens", true)
-	_ball("Standby", Vector3.ZERO, .0472, true)
-	get_node("Standby").transform = on_panel(191, 384, 749.6)
+		var tube: String = ["VDI", "HSD"][side]
+		var glass: ShaderMaterial = _window(monitors[side], "Screen " + tube, _glass(tube), displays, Rect2(512 * side, 0, 512, 512)).material_override
+		glass.set_shader_parameter("phosphor", 1.0)
+		glass.set_shader_parameter("phosphor_tint", PHOSPHOR)
+		displays.screens[side].low = side == Displays.RIGHT
+	for item in [["THREAT", TomcatFaces.SCOPE_FACE], ["FUEL", TomcatFaces.FUEL], ["HYDRAULIC", TomcatFaces.HYDRAULIC],
+			["RPM", TomcatFaces.TAPES[0]], ["TIT", TomcatFaces.TAPES[1]], ["FUEL FLOW", TomcatFaces.TAPES[2]],
+			["GEAR STATE", TomcatFaces.GEAR], ["SURFACES", TomcatFaces.SURFACES], ["CAUTION", TomcatFaces.CAUTIONS],
+			["ADVISORY L", TomcatFaces.ADVICE_LEFT], ["ADVISORY R", TomcatFaces.ADVICE_RIGHT], ["ALPHA", TomcatFaces.ALPHA_TAPE],
+			["SWEEP", TomcatFaces.SWEEP], ["TURN", TomcatFaces.TURN], ["STATIONS L", TomcatFaces.STATIONS[0]],
+			["STATIONS R", TomcatFaces.STATIONS[1]], ["UHF", TomcatFaces.RADIOS[0]], ["VHF", TomcatFaces.RADIOS[1]],
+			["UHF SET", TomcatFaces.RADIOS[2]], ["ALTITUDE", TomcatFaces.HEIGHT], ["BARO", TomcatFaces.BARO],
+			["DISTANCE", TomcatFaces.DISTANCE], ["ROUNDS", TomcatFaces.ROUNDS], ["LEAD", TomcatFaces.LEAD]]:
+		_window(item[0].capitalize(), "Screen " + item[0], _glass(item[0]), atlas, item[1])
+	_gyro("Standby", "STANDBY", true)
 	_print_digits()
 	var hud := _face("CombinerHUD", TomcatFaces.GLASS, TomcatFaces.COMBINER.size / TomcatFaces.SCALE, atlas, TomcatFaces.COMBINER)
 	hud.rotation.x = TomcatFaces.LEAN
 	hud.material_override.shader = preload("res://flight/cockpit/viper_hud.gdshader")
 	hud.material_override.render_priority = 2
+
+
+# Lamps at rest have to look dead, whatever the sun does.
+func _dim() -> void:
+	for title: String in lamps:
+		for bulb: StandardMaterial3D in lamps[title]:
+			bulb.metallic_specular = 0
+			if not title.ends_with("FIRE"): # Those two are of white glass.
+				bulb.emission = Color.from_hsv(bulb.albedo_color.h, bulb.albedo_color.s, .5)
+				bulb.albedo_color = bulb.albedo_color.darkened(.8)
+	for sign in _indexer:
+		sign.metallic_specular = 0
+		sign.albedo_color = sign.albedo_color.darkened(.8)
+	caution.metallic_specular = 0
 
 
 ## Place on the leaning panel of a point that tomcat_front.py gives in millimetres to the
@@ -91,11 +112,11 @@ static func on_panel(right: float, down: float, ahead: float) -> Transform3D:
 
 
 func _edge(side: int) -> float:
-	return HORIZONTAL.x if side == Displays.RIGHT else edge
+	return .158 if side == Displays.RIGHT else .155
 
 
 func _tall(side: int) -> float:
-	return HORIZONTAL.y if side == Displays.RIGHT else VERTICAL.y
+	return .203 if side == Displays.RIGHT else .156
 
 
 func _reach() -> Rect2:
@@ -174,6 +195,9 @@ func _lights(power: bool, illumination: float) -> void:
 	for title: String in lamps:
 		for bulb: StandardMaterial3D in lamps[title]:
 			bulb.emission_energy_multiplier = bulb.emission_energy_multiplier if bulb.emission_energy_multiplier > 1 else .08
+	for sign in _indexer:
+		if sign.emission_energy_multiplier < 1:
+			sign.emission_energy_multiplier = .04
 	# White glass has to turn its own colour, or daylight washes the glow out.
 	for title in ["L FIRE", "R FIRE"]:
 		for bulb: StandardMaterial3D in lamps[title]:
@@ -206,6 +230,7 @@ func _dials(power: bool) -> void:
 	elif not picture.nav.route.is_empty():
 		goal = picture.nav.route[0]
 	_turn("TARGET", _toward(goal) if goal != Vector2.INF else 0.0)
+	_turn("COMPASS", -picture.heading)
 	_clock()
 	_horizons(true) # Its only ball is the standby one.
 

@@ -35,6 +35,8 @@ func test() -> void:
 	check_lights(dash)
 	check_flags(dash)
 	check_levers(dash)
+	check_closed(dash)
+	check(faces_pilot(dash.get_node("Canopy").mesh.generate_triangle_mesh(), Vector3.ZERO, Vector3(.01, -.04, -1)), "The round glass faces the pilot")
 	check_mirrors(pit)
 	check_start(pit)
 	check_frame()
@@ -257,7 +259,7 @@ func check_frame() -> void:
 		walls.append_array(pose * mesh.mesh.get_faces())
 	model.free()
 	# Right and down, as seen from the eyes.
-	for spot in [Vector2(1.03, .90), Vector2(1.04, .95), Vector2(1.05, 1.0), Vector2(.545, .55), Vector2(.52, .53), Vector2(.50, .52)]:
+	for spot in [Vector2(1.03, .90), Vector2(1.04, .95), Vector2(1.05, 1.0), Vector2(.545, .55), Vector2(.52, .55), Vector2(.50, .52)]:
 		for side in [-1, 1]:
 			var way := Vector3(spot.x * side, -spot.y, -1)
 			var closed := false
