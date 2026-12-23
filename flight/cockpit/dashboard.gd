@@ -17,7 +17,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 	for s in [-1, 1]:
 		match aircraft:
 			"Strike": _strike(s)
-			"Flanker": _flanker(s)
 			"Fulcrum": _fulcrum(s)
 			"Flagon": _flagon(s)
 			"Raptor": _raptor(s)
@@ -58,17 +57,6 @@ func _strike(s: int) -> void:
 	for i in 5:
 		_box(s*(.313+i*.025), -.385, -.598, .014, .007, .019,
 			Color("ffad48") if i < 2 else SEAL)
-
-func _flanker(s: int) -> void:
-	var teal := Color("376f76")
-	_box(s*.271, -.29, -.636, .338, .235, .059, teal)
-	_box(s*.27, -.262, -.605, .324, .175, .017, SEAL)
-	_box(s*.271, -.173, -.61, .347, .015, .082, BODY)
-	_face(s, true, .19, -.26, .15)
-	_face(s, false, .352, -.26, .15)
-	for i in 6:
-		_box(s*(.154+i*.046), -.37, -.601, .03, .018, .014, STEEL if i else SEAL)
-	_knob(s*.412, -.37, .015, SEAL)
 
 func _fulcrum(s: int) -> void:
 	# Round instruments flank the horizon; the auxiliary faces sit in

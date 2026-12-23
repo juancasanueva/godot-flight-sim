@@ -27,8 +27,9 @@ const Hornet := preload("res://flight/cockpit/hornet.gd")
 const Strike := preload("res://flight/cockpit/strike.gd")
 const Eagle := preload("res://flight/cockpit/eagle.gd")
 const Tomcat := preload("res://flight/cockpit/tomcat.gd")
+const Flanker := preload("res://flight/cockpit/flanker.gd")
 const STATIONS := {"Falcon": Viper, "Barak": Viper, "Warthog": Warthog, "Hornet": Hornet, "Strike": Strike, "Eagle": Eagle,
-	"Tomcat": Tomcat}
+	"Tomcat": Tomcat, "Flanker": Flanker}
 var dashboard: Node3D
 var standard := Node3D.new()
 var optics := preload("res://flight/cockpit/optics.gd").new()
@@ -222,7 +223,7 @@ func select_aircraft(aircraft: String) -> void:
 	steady.fit()
 	if dashboard is Station:
 		dashboard.spare_materials().map(steady.ask)
-	panel.digital = aircraft in ["Flanker", "Raptor", "Felon", "Lightning", "Widow", "Gripen", "Typhoon"]
+	panel.digital = aircraft in ["Raptor", "Felon", "Lightning", "Widow", "Gripen", "Typhoon"]
 
 func _toggle(lever: Node3D, x: float, tint: Color) -> void:
 	var mount := Node3D.new()
