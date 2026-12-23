@@ -222,8 +222,6 @@ for s in (-1,1):
     # What closes the sill on the outside.
     out = rim_[STEPS+7:]
     skin([out]+[[p+Vector((s*x,y,0)) for p in out] for x,y in ((26,30),(76,98),(106,186))],seal,False,Vector((s,-1,0)))
-    for z in (330,240,150,60,-30):
-        box(s*484,430,z,10,120,12,wall,2)
     for y in (404,520):
         rod((s*478,y,440),(s*478,y,AFT),6,seal,12)
 
