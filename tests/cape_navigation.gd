@@ -50,8 +50,7 @@ func test() -> void:
 	check(art._cabins[0].global_position.distance_to(b) < 15, "Cabin descends")
 	check(art._cabins[1].global_position.distance_to(a) < 15, "Cabin ascends")
 	game.start(4)
-	for i in 45:
-		await process_frame
+	await wait_until(func() -> bool: return not game.bay._resident.is_empty())
 	check(art._traffic.instance_count > 0 and not game.bay._resident.is_empty(), "Foreshore traffic and districts")
 	game.weather.set_hour(23)
 	game.weather.set_weather(2)

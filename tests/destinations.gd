@@ -32,6 +32,12 @@ func wait_for_scene(path: String) -> bool:
 			return true
 	return false
 
+# Tiles of a city are built on other threads, so a count of frames says nothing about them.
+func wait_until(done: Callable, seconds := 20.0) -> void:
+	var limit := Time.get_ticks_msec() + int(seconds * 1000)
+	while not done.call() and Time.get_ticks_msec() < limit:
+		await process_frame
+
 func test() -> void:
 	var start: String = ProjectSettings.get_setting("application/run/main_scene")
 	if start == "res://flight.tscn":

@@ -31,8 +31,7 @@ func test() -> void:
 		game.chart.open()
 	game.chart.hide()
 	game.start(1)
-	for i in 45:
-		await process_frame
+	await wait_until(func() -> bool: return not city._resident.is_empty())
 	check(not city._resident.is_empty(), "Offline cells loaded")
 	for layer in 3:
 		check(city._survey.values().any(func(cell): return not cell[layer].is_empty()),

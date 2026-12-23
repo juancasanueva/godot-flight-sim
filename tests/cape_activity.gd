@@ -6,14 +6,12 @@ func test() -> void:
 	await scene_changed
 	var game = current_scene
 	game.start(4)
-	for i in 100:
-		await process_frame
-	var trees := false
-	var buildings := false
-	for entry in game.bay._resident.values():
-		trees = trees or entry[0].has_node("Trees")
-		buildings = buildings or entry[0].mesh.get_surface_count() > 0
-	check(trees and buildings and game.bay._survey.size() == 576, "Downtown detail")
+	var detailed := func() -> bool:
+		var tiles: Array = game.bay._resident.values()
+		return (tiles.any(func(entry): return entry[0].has_node("Trees"))
+			and tiles.any(func(entry): return entry[0].mesh.get_surface_count() > 0))
+	await wait_until(detailed)
+	check(detailed.call() and game.bay._survey.size() == 576, "Downtown detail")
 	check(game.harbor.routes.size() > 0, "Shipping lanes")
 	for lane in game.harbor.routes:
 		var p: Vector3 = lane.sample(20).origin
