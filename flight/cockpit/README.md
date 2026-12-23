@@ -2,8 +2,8 @@
 
 Press **I** in flight to enter the cockpit. Look around to see the side panels
 and lower console. The view stays where you leave it; press **J** to look forward
-again (twice in the F-16, Barak II, A-10, F/A-18F and F-15E, where the first press leans in to
-the panel).
+again (twice in the F-16, Barak II, A-10, F/A-18F, F-15E and F-15EX, where the
+first press leans in to the panel).
 **H** hides the entire interior, including the canopy.
 
 The F-16C and Barak II share a Blender cockpit with an unobstructed bubble
@@ -24,7 +24,20 @@ text and its keypad under a wide head-up display, a green display on each side, 
 one between the knees, and round dials for the standby instruments, engines and fuel. The
 round canopy bow carries three mirrors, the compass and the LOCK/SHOOT lights.
 
-The Eagle II uses digital tapes across a glass strip.
+The F-15EX has the front seat of an Eagle II: one large touch display from side to side, a
+narrow head-up display between two posts, a tall display for engines, fuel and hydraulics,
+and a slim canopy bow without mirrors. On the display you can:
+
+- click a legend along the edges of a large window to bring that page; **M** opens the menu;
+- click a small window to swap it with the large window in the blue dashed frame, and click a
+  large window to choose it;
+- click **SSB** at the right end of the strip to change between eight, five and two windows;
+- click the boxes of the strip: **CAUTION** lists the cautions, **HUD**, **NF-ON** and
+  **TCN** bring their pages.
+
+Its own pages are the navigation camera with head-up symbols (N-F), the flight controls (FCS),
+the infrared search (IRST), electronic warfare (EW-P) and the merged picture (SIT-P).
+
 The Tomcat uses a sea-gray panel with large ivory-rimmed dials.
 The Su-35 pairs four digital displays with a teal instrument panel.
 All 15 jets share the same controls, with their own instrument mounts,
@@ -40,7 +53,7 @@ Click the highlighted switch or use its number:
 3. **START** spins up the engine. Wait for **IDLE**.
 4. **BRAKE** releases the parking brake and returns you to the pilot view.
 
-In the F-16C, Barak II, A-10C, F/A-18F and F-15E these are the real switches of the cockpit. In the F-16: MAIN PWR on the
+In the F-16C, Barak II, A-10C, F/A-18F, F-15E and F-15EX these are the real switches of the cockpit. In the F-16: MAIN PWR on the
 left console, MFD on the right one, START on the jet fuel panel and PARKING beside the
 gear handle. In the A-10: BATTERY on the right console, CICU at the foot of the armament
 panel, the START switch behind the throttles and PARKING on the left console; the left
@@ -48,7 +61,7 @@ engine starts first, then the right one. In the F/A-18F: BATT on the right conso
 knob over the left display, ENG CRANK behind the throttles and the parking brake under the
 gear handle. In the F-15E: EMERG GEN on the right console, the brightness knob of the
 up-front controller, the JFS handle at the lower right of the panel and the brake switch
-beside it. Your head turns to each in time, and to the displays and the engine page
+beside it. The F-15EX has them in the same places, with DISP BRT on its keypad panel. Your head turns to each in time, and to the displays and the engine page
 as they come alive. Look around whenever you like: the view stays yours until the next
 step. The other jets use a rail of keys on the panel.
 

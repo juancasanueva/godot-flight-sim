@@ -14,7 +14,6 @@ const RED := Color("db4826")
 enum Type { ROTARY, KEYS, GUARDS }
 # Finish, luminous enamel, sight height, shoulder station, shoulder drop, controls.
 const STATIONS := {
-	"Eagle": ["475f76", "86d4ff", 46, 267, 137, Type.KEYS],
 	"Strike": ["595743", "ffb95a", 61, 212, 111, Type.ROTARY],
 	"Tomcat": ["516766", "ffe5ae", 83, 211, 144, Type.GUARDS],
 	"Flanker": ["387476", "a7ffe3", 65, 244, 138, Type.ROTARY],
