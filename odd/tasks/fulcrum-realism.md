@@ -34,4 +34,5 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - Shared kits: Su-35, F-14A, F/A-18F, A-10C and F-16 models rebuild byte for byte. `strike_front.glb` differs by 20 bytes from the stored one with the old kit too; stored file kept.
 - RED: `cockpit_systems` failed on the viewports of `craft.gd` ("Trying to assign value of type 'SubViewport'"); the test and `steady.gd` now leave out parts that another camera draws. New test `fulcrum_light`.
 - Seen up close with the final light and fixed: teeth along the shadow edges (the filter was finer than the sheet; it now follows the slope of the surface and stays wider than a pixel) and four holes of the padded box half buried in its curve. Only those discs moved, so the baked sheets stay valid.
+- Commits: ce72ad5 (T1, T3), d9a330b (T2, T4, T5). Review assessment from 6ef467a: medium, not due (under_budget).
 - Whole suite: 260 of 261 passed beside the bake under 4.5 GB; `rig` needs 4.6 GB and passed alone under 7 GB. After the last fixes the 14 cockpit tests passed again.
