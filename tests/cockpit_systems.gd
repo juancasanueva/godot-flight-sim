@@ -342,20 +342,47 @@ func test() -> void:
 
 # Below the rails of the canopy the pilot sees cockpit in every direction, and never the world outside.
 func check_closed(dash: Node3D) -> void:
-	var shells: Array[TriangleMesh] = []
-	for title in ["Panel", "Consoles", "Seat", "Canopy"]:
-		shells.append(dash.get_node(title).mesh.generate_triangle_mesh())
 	var open := []
+	var tried := 0
 	for eye in [Vector3.ZERO, Vector3(-.04, .02, 0), Vector3(.04, .02, 0)]:
+		var shell := drawn_from(dash, eye)
+		var spots: Array[Vector3] = []
 		for down in range(46, 92, 3):
 			for back in range(-30, 52, 2): # Both side walls,
 				for side in [-.505, .505]:
-					open.append([eye, Vector3(side, down * -.01, back * .01)])
-			for across in range(-50, 51, 2): # and the bulkhead behind the seat.
-				open.append([eye, Vector3(across * .01, down * -.01, .515)])
-	var holes := open.filter(func(line: Array) -> bool:
-		return not shells.any(func(shell: TriangleMesh) -> bool: return faces_pilot(shell, line[0], line[1])))
-	check(holes.is_empty(), "The world shows through the cockpit in %d of %d directions, as from %s to %s" % ([holes.size(), open.size()] + (holes[0] if holes else [0, 0])))
+					spots.append(Vector3(side, down * -.01, back * .01))
+			for across in range(-50, 51, 2): # the bulkhead behind the seat,
+				spots.append(Vector3(across * .01, down * -.01, .515))
+		for down in range(50, 121): # and what lies ahead, under the panel.
+			for across in range(-42, 43):
+				spots.append(Vector3(across * .01, down * -.01, -1))
+		tried += spots.size()
+		for spot in spots:
+			if shell.intersect_ray(eye, (spot - eye).normalized()).is_empty():
+				open.append([eye, spot])
+	check(open.is_empty(), "The world shows through the cockpit in %d of %d directions, as from %s to %s" % ([open.size(), tried] + (open[0] if open else [0, 0])))
+
+
+# What an eye sees of the cockpit: the engine only draws the sheets that face it.
+func drawn_from(dash: Node3D, eye: Vector3) -> TriangleMesh:
+	var sheets := PackedVector3Array()
+	for part: MeshInstance3D in dash.find_children("*", "MeshInstance3D", true, false):
+		if not part.is_visible_in_tree() or not part.mesh:
+			continue
+		var pose := part.transform
+		var holder := part.get_parent() as Node3D
+		while holder and holder != dash:
+			pose = holder.transform * pose
+			holder = holder.get_parent() as Node3D
+		if not holder: # In a viewport of its own.
+			continue
+		var points: PackedVector3Array = pose * part.mesh.get_faces()
+		for i in range(0, points.size(), 3):
+			if (points[i + 2] - points[i]).cross(points[i + 1] - points[i]).dot(points[i] - eye) < 0:
+				sheets.append_array([points[i], points[i + 1], points[i + 2]])
+	var shell := TriangleMesh.new()
+	shell.create_from_faces(sheets)
+	return shell
 
 
 # Whether a line of sight meets a sheet from the front; the engine does not draw the others.
