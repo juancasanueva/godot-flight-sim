@@ -37,6 +37,7 @@ func test() -> void:
 	check_levers(dash)
 	check_mirrors(pit)
 	check_start(pit)
+	check_frame()
 	print("F-14A cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 
@@ -239,6 +240,32 @@ func check_start(pit: Node3D) -> void:
 		for i in 90:
 			game.move_camera(.05)
 	check(not bank.cold and pit.panel.powered, "Ready to go")
+
+
+## The sills of the windscreen close the corners at the blade and at the glareshield.
+func check_frame() -> void:
+	var model: Node3D = preload("res://models/interior/tomcat_canopy.glb").instantiate()
+	var walls := PackedVector3Array()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mesh.name.begins_with("Pane"):
+			continue
+		var pose := mesh.transform
+		var parent := mesh.get_parent() as Node3D
+		while parent:
+			pose = parent.transform * pose
+			parent = parent.get_parent() as Node3D
+		walls.append_array(pose * mesh.mesh.get_faces())
+	model.free()
+	# Right and down, as seen from the eyes.
+	for spot in [Vector2(1.03, .90), Vector2(1.04, .95), Vector2(1.05, 1.0), Vector2(.545, .55), Vector2(.52, .53), Vector2(.50, .52)]:
+		for side in [-1, 1]:
+			var way := Vector3(spot.x * side, -spot.y, -1)
+			var closed := false
+			for i in range(0, walls.size(), 3):
+				if Geometry3D.ray_intersects_triangle(Vector3.ZERO, way, walls[i], walls[i + 1], walls[i + 2]) != null:
+					closed = true
+					break
+			check(closed, "No gap in the frame at %s" % [spot * Vector2(side, 1)])
 
 
 func check_mirrors(pit: Node3D) -> void:

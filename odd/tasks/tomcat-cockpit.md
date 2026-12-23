@@ -31,3 +31,5 @@ Tests: `godot --headless --path . -s tests/<name>.gd`; the full suite is `python
 - Pictures checked by day, afternoon and night, in a dogfight, damaged, and on approach with the gear down. A lit fire light looked almost unlit in daylight, so its glass now takes the colour of the light.
 - Frame time at 1080p, median of three runs each: F-14A 15.5 ms, F-15E 15.8 ms.
 - Full suite: 258 of 258 in 7 min 36 s under the 7 GB cap.
+- 2026-12-23 (user, verbatim, with circled pictures of the approach view): "there are some gaps in the frame. [...] also, the canopy looks like its deformed in various places. look at the reference image I gave you"
+- Cause and fix (T2, S1): the edges of the bow were traced by hand point by point, so the strips swelled and kinked. They were measured again in the wide picture and each is now one smooth law about a common hub, within about 10 pixels of it. The sills of the windscreen stopped short of the blade and of the glareshield; they now run on behind both. The big fasteners only show below the mirrors, as in the picture, and the canvas has a fine fray. `check_frame` in the test looks through the corners; it fails on the former model.

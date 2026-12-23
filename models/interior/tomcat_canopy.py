@@ -3,7 +3,6 @@
 Run from repo root in Blender. The bow is drawn as it appears from the pilot's eyes: every
 curve is a list of level tangents (right, down), and only then gets its distance.
 """
-from bisect import bisect_right
 from contextlib import contextmanager
 from math import cos, sin, tau, atan2, radians
 from pathlib import Path
@@ -35,35 +34,24 @@ GREEN, AMBER, RED = '3fae5e', 'd9922c', 'd2402c'
 dice = Random(14)
 HUB = .60 # The curves are measured as angles about this point, from the crown to the foot.
 
-# Right half of the bow, from the outside in.
-SEAL_OUT = [(0,-.405),(.22,-.37),(.45,-.29),(.60,-.24),(.78,-.15),(.94,-.02),(1.09,.13),(1.22,.29),(1.35,.48),(1.423,.631),(1.508,.866),(1.62,1.199),(1.708,1.338)]
-SEAL_IN = [(0,-.360),(.22,-.325),(.42,-.265),(.53,-.225),(.71,-.14),(.86,-.04),(1.06,.16),(1.19,.33),(1.30,.51),(1.363,.63),(1.446,.83),(1.522,1.081),(1.592,1.261)]
-RIB_OUT = [(0,-.325),(.15,-.312),(.284,-.274),(.408,-.241),(.504,-.203),(.618,-.15),(.73,-.078),(.838,.021),(.98,.18),(1.12,.37),(1.21,.51),(1.251,.588),(1.315,.768),(1.362,.992),(1.388,1.151),(1.41,1.305)]
-RIB_IN = [(0,-.275),(.15,-.262),(.277,-.239),(.411,-.196),(.49,-.165),(.579,-.12),(.662,-.07),(.747,-.002),(.796,.05),(.93,.20),(1.06,.37),(1.15,.51),(1.188,.588),(1.249,.768),(1.291,.97),(1.305,1.151),(1.33,1.325)]
-SEAM = [(0,-.245),(.14,-.232),(.267,-.208),(.376,-.17),(.475,-.125),(.579,-.073),(.688,.004),(.788,.085),(.92,.25),(1.04,.42),(1.144,.631),(1.202,.846),(1.224,1.081),(1.265,1.325)]
-EDGE = [(0,-.148),(.12,-.147),(.24,-.143),(.37,-.133),(.46,-.10),(.55,-.055),(.69,.05),(.82,.20),(.95,.38),(1.03,.54),(1.094,.694),(1.118,.887),(1.125,1.025),(1.108,1.151)]
-GLASS = [(0,-.098),(.12,-.099),(.236,-.101),(.329,-.098),(.45,-.05),(.57,.02),(.67,.09),(.75,.19),(.86,.32),(.93,.45),(.98,.60),(1.003,.676),(1.044,.807),(1.062,.992),(1.044,1.081)]
-STEPS = 72
-
-
-def bearing(p):
-    return atan2(p[0],HUB-p[1])
+# Edges of the bow, from the outside in. Each is one smooth law, so that no strip swells or
+# kinks: the distance to the hub is c0 + c2 a^2 + c3 a^3 + c4 a^4 + c5 a^5 at the angle a, up
+# to the degrees given last.
+SEAL_OUT = (1.0070, -0.1621, 0.5780, -0.3795, 0.0912), 113.4
+SEAL_IN = (0.9631, 0.1370, -0.0124, 0.0206, -0.0014), 112.5
+RIB_OUT = (0.9263, -0.1685, 0.5051, -0.2996, 0.0638), 116.6
+RIB_IN = (0.8772, 0.0250, 0.1388, -0.0756, 0.0182), 118.6
+SEAM = (0.8517, -0.1118, 0.3913, -0.2459, 0.0554), 119.8
+EDGE = (0.7529, 0.5413, -0.7813, 0.4704, -0.0930), 116.4
+GLASS = (0.7014, 0.6383, -0.9615, 0.6052, -0.1305), 113
+STEPS = 96
 
 
 def along(curve, k):
-    """Place on a curve at a share of its angle, on a smooth line through its points."""
-    angles = [bearing(p) for p in curve]
-    a = k*angles[-1]
-    i = min(max(bisect_right(angles,a)-1,0),len(curve)-2)
-    t = (a-angles[i])/(angles[i+1]-angles[i])
-    reach = [Vector((p[0],p[1]-HUB)).length for p in curve]
-    slope = []
-    for j in range(len(curve)):
-        # At the crown the curve is level.
-        lo, hi = max(j-1,0), min(j+1,len(curve)-1)
-        slope.append((reach[hi]-reach[lo])/(angles[hi]-angles[lo]) if j else 0)
-    h = angles[i+1]-angles[i]
-    r = (reach[i]*(1+2*t)*(1-t)**2 + slope[i]*h*t*(1-t)**2 + reach[i+1]*t*t*(3-2*t) - slope[i+1]*h*t*t*(1-t))
+    """Place on a curve at a share of its angle."""
+    (c0,c2,c3,c4,c5), end = curve
+    a = k*radians(end)
+    r = c0+a*a*(c2+a*(c3+a*(c4+a*c5)))
     return r*sin(a), HUB-r*cos(a)
 
 
@@ -191,19 +179,20 @@ for s in (-1,1):
     sink = lambda row, d: [p+p.normalized()*d for p in row]
     folds = [sink(blend(seal_out,seal_in,k),d) for k,d in [(-.12,16),(0,4),(.22,-3),(.44,1),(.62,-3),(.86,2),(1,9)]]
     skin(folds,canvas)
-    for p,way in spaced(seal_out,3.2):
+    for p,way in spaced(seal_out,1.5):
         if p.z < -120:
             break
         out = Vector((p.x,p.y-180 if p.z > 300 else 0,0)).normalized()
-        q = p+out*dice.uniform(2,8)+way*dice.uniform(-3,3)
-        verts.extend([tuple(p-way*2+p.normalized()*3),tuple(p+way*2+p.normalized()*3),tuple(q+p.normalized()*4)])
+        q = p+out*dice.uniform(.8,3.2)+way*dice.uniform(-2,2)
+        verts.extend([tuple(p-way*.7+p.normalized()*3),tuple(p+way*.7+p.normalized()*3),tuple(q+p.normalized()*4)])
         tile([len(verts)-3,len(verts)-2,len(verts)-1],canvas,False)
     skin([sink(blend(seal_out,seal_in,k),d) for k,d in [(.93,-1),(1.0,-4),(1.07,-1)]],piping)
 
     # Black band with the heads of the big fasteners pressed through it.
     skin([sink(blend(seal_in,rib_out,k),d) for k,d in [(0,3),(.12,-2),(.5,2),(1,0)]],band)
+    # They only show below the mirrors; higher up the band is plain.
     middle = blend(seal_in,rib_out,.56)
-    for p,way in spaced(middle[:BOW-2],33,14):
+    for p,way in spaced(middle[BOW*58//100:BOW-2],33,14):
         across = p.cross(way).normalized()
         dome(p+p.normalized()*1.5,normal(p,way,across)+Vector((0,.1,0)),9.5,band,.42,14)
 
@@ -227,15 +216,15 @@ for s in (-1,1):
     foot = len(glass_)
     skin([edge[:foot],[p.lerp(q,.5) for p,q in zip(edge,glass_)],glass_],band)
     skin([glass_,[p*1.06 for p in glass_]],shroud,False)
-    for i,(p,way) in enumerate(spaced([glass_[j] for j in range(20,64)],46,18)):
+    for i,(p,way) in enumerate(spaced([glass_[j] for j in range(30,BOW*88//100)],46,18)):
         inward = Vector((-p.x,-(p.y-240),0)).normalized()
         rod(p+p.normalized()*3-inward*3,p+p.normalized()*3+inward*9,2.6,boot,8,1.8)
         rod(p+p.normalized()*3+inward*8,p+p.normalized()*3+inward*10,3.2,rim,8)
     # Scratches that shine on the edge of the blade.
-    for i in range(24):
-        j = dice.randrange(6,66)
+    for i in range(9):
+        j = dice.randrange(10,86)
         p, q = edge[j].lerp(glass_[j],dice.uniform(.03,.10)), edge[j+1].lerp(glass_[j+1],dice.uniform(.03,.12))
-        rod(p*.996,q*.996,dice.uniform(.3,.8),steel,4)
+        rod(p*.996,q*.996,dice.uniform(.25,.45),strap,4)
 
     # Sill of the windscreen from the foot of the blade to the panel, under its glass.
     def side(points):
@@ -247,6 +236,11 @@ for s in (-1,1):
         [(397,413,380),(410,447,481),(421,495,613),(436,535,700)],
         [(394,470,376),(410,500,481),(422,540,613),(438,560,700)],
         [(392,600,376),(412,620,481),(430,640,613),(442,640,700)]]]
+    # It starts behind the blade and runs on behind the glareshield, without a gap at its ends.
+    for i,row in enumerate(rows):
+        a, b = row[0], row[-1]
+        row.insert(0,Vector((s*1.125*(a.z+16),a.y/a.z*(a.z+16)+4,a.z+16)))
+        row.append(Vector((s*(.405-.010*i)*870,(.458+.030*i)*870,870)))
     skin(rows[:3],band,False)
     skin(rows[2:4],casting,False)
     skin(rows[3:],band,False)
@@ -255,7 +249,7 @@ for s in (-1,1):
     tube([p*.997 for p in rows[3]],1.1,worn,6)
     for i in range(9):
         k = .06+i*.10
-        p, q = rows[3][0].lerp(rows[3][1],min(1,k*1.4)), rows[4][0].lerp(rows[4][1],min(1,k*1.4))
+        p, q = rows[3][1].lerp(rows[3][2],min(1,k*1.4)), rows[4][1].lerp(rows[4][2],min(1,k*1.4))
         rod(p.lerp(q,.62)+Vector((-s*3,0,0)),p.lerp(q,.62)+Vector((s*2,0,0)),3.6,steel if i%3 else rim,10)
     # Fluorescent tube on it, in its clamps.
     a, b = side([(395,372,425),(394,396,590)])
@@ -273,7 +267,7 @@ for s in (-1,1):
     end = edge[BOW-1:]
     skin([end,[p+Vector((s*1,46,0)) for p in end]],band,False)
     # Under the foot of the blade it joins the sill of the windscreen.
-    skin([[glass_[-1]*1.002,end[0]],[rows[4][0],end[0]+Vector((s*1,46,0))],[rows[5][0],end[0]+Vector((s*1,140,0))]],band,False)
+    skin([[glass_[-1]*1.002,end[0]],[rows[4][1],end[0]+Vector((s*1,46,0))],[rows[5][1],end[0]+Vector((s*1,140,0))]],band,False)
     skin([[p+Vector((s*1,46,0)) for p in end],[p+Vector((s*1,150,0)) for p in end]],band,False)
     tube(sink(edge[BOW-1:],-1.5),1.2,worn,6)
     for i in range(16):
