@@ -11,6 +11,34 @@ func button(code: JoyButton, down: bool, device := 3) -> void:
 	event.pressed = down
 	screen.push_input(event, true)
 
+func press(code: JoyButton) -> InputEventJoypadButton:
+	var event := InputEventJoypadButton.new()
+	event.device = 3
+	event.button_index = code
+	event.pressed = true
+	return event
+
+
+## Button 6 leans in to the instruments and back, as J does.
+func check_lean() -> void:
+	game.panel.select_aircraft("Falcon")
+	game.instruments = true
+	game.move_camera(0)
+	button(JOY_BUTTON_GUIDE, true, 1)
+	button(JOY_BUTTON_GUIDE, false, 1)
+	check(not game.panel.reading, "Only on the Combatstick")
+	game.orbit = Vector2(.5, 0)
+	button(JOY_BUTTON_GUIDE, true)
+	button(JOY_BUTTON_GUIDE, false)
+	game.move_camera(1)
+	game.move_camera(1)
+	check(game.panel.reading and game.panel.closeness > .9 and game.orbit.length() < .01, "Button 6 leans in")
+	button(JOY_BUTTON_GUIDE, true)
+	button(JOY_BUTTON_GUIDE, false)
+	game.move_camera(1)
+	check(not game.panel.reading and game.panel.closeness < .1, "And leans back")
+
+
 func test() -> void:
 	screen.size = Vector2i(1600, 900)
 	root.add_child(screen)
@@ -122,6 +150,15 @@ func test() -> void:
 	check(is_equal_approx(game.orbit.y, 1.13), "Down respects cockpit look limit")
 	button(JOY_BUTTON_DPAD_DOWN, false)
 	check(game.pad.stick() == Vector3.ZERO and game.pad.power() == 0, "Looking never steers or throttles")
+	check_lean()
+	game.cinema.replay = true
+	game.cinema.hint = ""
+	button(JOY_BUTTON_GUIDE, true)
+	button(JOY_BUTTON_GUIDE, false)
+	check(game.cinema.replay and game.cinema.hint.is_empty(), "Button 6 exports no film")
+	key(KEY_J)
+	check(not game.cinema.hint.is_empty(), "J does")
+	game.cinema.replay = false
 	key(KEY_P)
 	var initial: Vector2 = game.cinema.orbit
 	button(JOY_BUTTON_DPAD_RIGHT, true)

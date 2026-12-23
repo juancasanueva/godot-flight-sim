@@ -8,6 +8,9 @@ const BUTTONS := {
 	JOY_BUTTON_DPAD_UP: KEY_UP, JOY_BUTTON_DPAD_DOWN: KEY_DOWN,
 	JOY_BUTTON_DPAD_LEFT: KEY_LEFT, JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT,
 }
+## Its buttons 2 and 6, in the raw order that the stick reports: weapons, and a look at the
+## instruments.
+const COMBATSTICK := {JOY_BUTTON_B: KEY_Z, JOY_BUTTON_GUIDE: KEY_J}
 var device := -1
 var combatstick := false
 var axes := {}
@@ -39,8 +42,8 @@ func accept(event: InputEvent) -> Key:
 		axes[event.axis] = signf(v)*clampf((absf(v)-0.14)/0.86,0,1)
 	else:
 		buttons[event.button_index] = float(event.pressed)
-		if combatstick and event.pressed and event.button_index == JOY_BUTTON_B:
-			return KEY_Z
+		if combatstick and event.pressed and COMBATSTICK.has(event.button_index):
+			return COMBATSTICK[event.button_index]
 		if event.pressed or (combatstick and event.button_index == JOY_BUTTON_A):
 			return BUTTONS.get(event.button_index,KEY_NONE)
 	return KEY_NONE

@@ -378,6 +378,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif event.button_index == JOY_BUTTON_RIGHT_STICK:
 					missions.duel.dispense(missions.duel.Decoys.CHAFF)
 			return
+		if action == KEY_J and (cinema.photo or cinema.replay or settings.visible or (hangar and hangar.visible)):
+			return # There the key saves pictures; the stick only looks at the instruments.
 		var button := InputEventKey.new()
 		button.keycode = action
 		button.pressed = event.pressed
