@@ -36,3 +36,5 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - Frame time at 1920x1080 in the same place: 12.6 to 12.8 ms with the A-10, 12.5 to 12.6 ms with the F-16, 11.1 ms without a cockpit.
 - Looks at 11:00, 12:00, 17:36, 19:24 and 23:00, in a fight, damaged, on approach and during start-up; every start-up switch can be seen from the seat.
 - After the last bake of the consoles: the 64 tests that touch a cockpit or an aircraft passed in 3 min 24 s.
+- Shared code: the F-16, MiG-29 and F/A-18F cockpits were photographed on `main` and on this branch from three angles; the pictures differ only by edge shimmer and by the settling of the exposure.
+- Review assessment of the branch: medium, `under_budget`, no review due.
