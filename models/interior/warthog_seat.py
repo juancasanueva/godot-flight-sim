@@ -182,8 +182,9 @@ for s in (-1,1):
     rod((s*188,lean(90)+92,90),(s*188,lean(90)+95,90),8,shroud,20)
     for z in (-560,-430,-300,-170):
         rod((s*203,lean(z)-40,z),(s*208,lean(z)-40,z),7,rim,6)
-# Dark bulkhead behind it.
-plank([(-500,-486,FLOOR),(500,-486,FLOOR),(500,-486,-430),(-500,-486,-430)][::-1],wall)
+# Dark bulkhead behind it. Its edge runs behind the quilted walls of warthog_canopy.py.
+edge = [(500,-430),(530,-490),(560,-532),(574,-590),(580,-662),(580,FLOOR)]
+plank([(x,-486,z) for x,z in edge]+[(-x,-486,z) for x,z in edge[::-1]],wall)
 
 # --- Straps: two over each side of the pan, two over the shoulders ------------------------------------------------
 def buckle(x, y, z, turn, tilt=0):

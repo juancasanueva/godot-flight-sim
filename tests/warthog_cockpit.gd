@@ -31,6 +31,7 @@ func test() -> void:
 	check(pit.optics.get_node("Left").visible and pit.optics.get_node("Right").visible, "Mirrors in the bow")
 	check(pit.optics.get_node("Crown").visible, "A third one at its crown")
 	check_clear(dash)
+	check_closed(dash)
 	check_dials(dash)
 	check_glass()
 	check_pages(dash)

@@ -338,3 +338,39 @@ func test() -> void:
 	check_rail()
 	print("Cockpit systems: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+
+# Below the rails of the canopy the pilot sees cockpit in every direction, and never the world outside.
+func check_closed(dash: Node3D) -> void:
+	var shells: Array[TriangleMesh] = []
+	for title in ["Panel", "Consoles", "Seat", "Canopy"]:
+		shells.append(dash.get_node(title).mesh.generate_triangle_mesh())
+	var open := []
+	for eye in [Vector3.ZERO, Vector3(-.04, .02, 0), Vector3(.04, .02, 0)]:
+		for down in range(46, 92, 3):
+			for back in range(-30, 52, 2): # Both side walls,
+				for side in [-.505, .505]:
+					open.append([eye, Vector3(side, down * -.01, back * .01)])
+			for across in range(-50, 51, 2): # and the bulkhead behind the seat.
+				open.append([eye, Vector3(across * .01, down * -.01, .515)])
+	var holes := open.filter(func(line: Array) -> bool:
+		return not shells.any(func(shell: TriangleMesh) -> bool: return faces_pilot(shell, line[0], line[1])))
+	check(holes.is_empty(), "The world shows through the cockpit in %d of %d directions, as from %s to %s" % ([holes.size(), open.size()] + (holes[0] if holes else [0, 0])))
+
+
+# Whether a line of sight meets a sheet from the front; the engine does not draw the others.
+func faces_pilot(shell: TriangleMesh, eye: Vector3, to: Vector3) -> bool:
+	var way := (to - eye).normalized()
+	for i in 40:
+		var hit := shell.intersect_ray(eye, way)
+		if hit.is_empty():
+			return false
+		var first: int = hit.face_index * 3
+		var points := shell.get_meta("points", PackedVector3Array()) as PackedVector3Array
+		if points.is_empty():
+			points = shell.get_faces()
+			shell.set_meta("points", points)
+		if (points[first + 2] - points[first]).cross(points[first + 1] - points[first]).dot(way) < 0:
+			return true
+		eye = hit.position + way * 1e-5
+	return false

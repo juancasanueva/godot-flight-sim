@@ -38,3 +38,4 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - After the last bake of the consoles: the 64 tests that touch a cockpit or an aircraft passed in 3 min 24 s.
 - Shared code: the F-16, MiG-29 and F/A-18F cockpits were photographed on `main` and on this branch from three angles; the pictures differ only by edge shimmer and by the settling of the exposure.
 - Review assessment of the branch: medium, `under_budget`, no review due.
+- 2026-12-23, found by the scan for the F-15E and approved by the user: a sliver of the outside beside the seat, on both sides, because the bulkhead was narrower than the quilted walls. The bulkhead of `warthog_seat.py` now runs behind them; light of the seat baked again. `check_closed` moved to `cockpit_systems.gd` and runs for both jets: 28 of 6384 lines of sight met nothing with the old seat, none with the new one. 13 cockpit tests pass.
