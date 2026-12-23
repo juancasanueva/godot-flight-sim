@@ -17,9 +17,10 @@ from viper_finish import bake
 # `-- hornet` builds the F/A-18 seat: a round striped loop, steel pedals and a pale footwell.
 # `-- strike` builds the F-15E seat: handles beside the thighs in a pale footwell.
 # `-- eagle` builds the F-15EX seat: the same handles, an olive cushion and a dark footwell.
+# `-- tomcat` builds the F-14A seat: the round loop, brown cushions and no footwell.
 STATION = sys.argv[-1] if '--' in sys.argv else 'viper'
-WARTHOG, HORNET, STRIKE, EAGLE = [STATION == name for name in ('warthog','hornet','strike','eagle')]
-assert STATION in ('viper','warthog','hornet','strike','eagle')
+WARTHOG, HORNET, STRIKE, EAGLE, TOMCAT = [STATION == name for name in ('warthog','hornet','strike','eagle','tomcat')]
+assert STATION in ('viper','warthog','hornet','strike','eagle','tomcat')
 
 # Model in millimetres. Keep all components in one mesh, split only by finish.
 vertices, faces, surfaces, palette = [], [], [], []
@@ -37,15 +38,15 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
     return len(palette) - 1
 
 
-leather = paint('Sage cushion', '6a6d4d' if HORNET else '3b3632' if STRIKE else '625b26' if EAGLE else '798379', .02, .93)
-piping = paint('Rolled cushion edge', '7b7e5c' if HORNET else '4a4440' if STRIKE else '736b34' if EAGLE else 'a6afa2', .02, .81)
-seam = paint('Cushion crease', '3c3e2c' if HORNET else '221f1d' if STRIKE else '37331a' if EAGLE else '484c45', .02, .84)
-webbing = paint('Harness webbing', '62644f' if WARTHOG else '555a48' if HORNET else '3f4a36' if STRIKE or EAGLE else '607c82', .04, .89)
-alloy = paint('Seat castings', '86817a' if WARTHOG else '5b5f60' if STRIKE else '4a4e51' if EAGLE else '9499a7', .33)
+leather = paint('Sage cushion', '4a3f33' if TOMCAT else '6a6d4d' if HORNET else '3b3632' if STRIKE else '625b26' if EAGLE else '798379', .02, .93)
+piping = paint('Rolled cushion edge', '5b4d3e' if TOMCAT else '7b7e5c' if HORNET else '4a4440' if STRIKE else '736b34' if EAGLE else 'a6afa2', .02, .81)
+seam = paint('Cushion crease', '2a231c' if TOMCAT else '3c3e2c' if HORNET else '221f1d' if STRIKE else '37331a' if EAGLE else '484c45', .02, .84)
+webbing = paint('Harness webbing', '62644f' if WARTHOG else '555a48' if HORNET else '3f4a36' if STRIKE or EAGLE or TOMCAT else '607c82', .04, .89)
+alloy = paint('Seat castings', '86817a' if WARTHOG else '5b5f60' if STRIKE else '4a4e51' if EAGLE or TOMCAT else '9499a7', .33)
 rim = paint('Machined edges', 'b4aea4' if WARTHOG else 'b9bfcc', .48, .34)
-slate = paint('Seat frame', '5d5953' if WARTHOG else '3a3f46' if HORNET else '34383b' if STRIKE or EAGLE else '616876', .31)
+slate = paint('Seat frame', '5d5953' if WARTHOG else '3a3f46' if HORNET else '34383b' if STRIKE or EAGLE or TOMCAT else '616876', .31)
 pad = paint('Headrest', '484f56', .02, .75)
-dark = paint('Floor', '211f1d' if WARTHOG else '191b1d' if STRIKE or EAGLE else '1d2027', .04, .93)
+dark = paint('Floor', '211f1d' if WARTHOG else '191b1d' if STRIKE or EAGLE or TOMCAT else '1d2027', .04, .93)
 black = paint('Black enamel', '13151a')
 yellow = paint('Rescue yellow', 'ffb91e', .12, .38)
 green = paint('Oxygen green', '679237', .27, .39)
@@ -302,7 +303,7 @@ def round_loop():
             rod(p-(b-a)/60,p+(b-a)/60,9.6,black,16)
 
 
-side_handles() if WARTHOG or STRIKE or EAGLE else round_loop() if HORNET else centre_loop()
+side_handles() if WARTHOG or STRIKE or EAGLE else round_loop() if HORNET or TOMCAT else centre_loop()
 
 # Side guards and the two different safety handles.
 for s in (-1,1):
@@ -313,7 +314,7 @@ for s in (-1,1):
            rounded([(185,-633),(185,-561),(195,-561),(243,-633)],7)])
     for y in (-83,66,184,294):
         rod((s*202,y,-670),(s*208,y,-670),6,rim,6)
-if not WARTHOG and not STRIKE and not EAGLE:
+if not WARTHOG and not STRIKE and not EAGLE and not TOMCAT:
     plate(rect(14,-612,131,65,11),lambda y,z,d:(206+d,y,z),18,yellow,
           [rect(y,-612,49,44,6) for y in (-16,44)])
     for y in range(-32,57,21):
@@ -344,12 +345,14 @@ for s in (-1,1):
         for v in (-1,1):
             rod((x+u*95,-378,-321+v*67),(x+u*95,-368,-321+v*67),3,rim,6)
 
-# Footwell. Perforations are open all the way through the sloping pedals.
-box(0,252,-922,1020,1450,24,dark,0)
-box(0,972,-625,1020,24,578,dark,0)
-box(0,865,-350,1020,212,24,dark,0)
-box(0,825,-845,141,136,127,well if HORNET or STRIKE or EAGLE else slate)
-for s in (-1,1):
+# Footwell; that of the F-14 comes with its consoles. Perforations are open all the way
+# through the sloping pedals.
+if not TOMCAT:
+    box(0,252,-922,1020,1450,24,dark,0)
+    box(0,972,-625,1020,24,578,dark,0)
+    box(0,865,-350,1020,212,24,dark,0)
+    box(0,825,-845,141,136,127,well if HORNET or STRIKE or EAGLE else slate)
+for s in () if TOMCAT else (-1,1):
     low = 50 if EAGLE else 0 # Below the sill of its canopy frame.
     box(s*502,244,-623-low/2,20,1440,580-low,well,0)
     x = s*140
