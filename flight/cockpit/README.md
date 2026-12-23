@@ -7,9 +7,12 @@ first press leans in to the panel).
 **H** hides the entire interior, including the canopy.
 
 The F-16C and Barak II share a Blender cockpit with an unobstructed bubble
-canopy, without a front frame or rear-view mirrors. Hold the right mouse
-button and look down to see the compass and pedals, left for the throttle
-or right for the side stick.
+canopy, without a front frame or rear-view mirrors: a keypad under a wide head-up
+display, two color displays, round gauges on the pedestal and light grey consoles. Hold
+the right mouse button and look down to see the situation indicator, left for the throttle,
+the landing gear and the countermeasures, or right for the side stick, the compass, the fuel
+gauge and the caution lights. The panel stays sharp at speed; the world outside does not blur
+either while you sit in this cockpit.
 
 The A-10C has a Blender cockpit of its own, with the bolted canopy bow and its two
 mirrors, twin throttles, a center stick and two color displays between the gauges of
@@ -147,10 +150,19 @@ to its page. Press **=** to dismiss that picture. A red frame around both
 displays means that an enemy has a lock; a flashing one, that a missile is coming.
 The displays run a self-test at power up and break up when the jet is hit.
 
-The green HUD shows speed, altitude, heading, pitch, g and Mach, the flight path and
-the selected weapon. Both horizons, the engine and hydraulic dials, the clock, the
-threat scope, the angle of attack and climb tapes, the warning lights, the stick and
-the throttle follow the flight. The small horizon beside the keypad needs no power.
+The green HUD lies on the world: its horizon and pitch bars match the real ones, and the
+small circle shows where the jet is going. Beside it are the speed on the left and the
+altitude on the right, then g, Mach, the highest g and the selected weapon on the lower left,
+the height over the ground and the next waypoint on the lower right, and the heading and bank
+scales at the bottom. With the wheels down it adds the 2.5 degree glide slope and the angle of
+attack bracket.
+
+The airspeed and Mach dial, the altimeter, both horizons, the engine, fuel and hydraulic
+dials, the clock, the compass, the threat scope, the angle of attack and climb tapes, the
+fuel flow, the flare and chaff counters, the list of faults, the warning lights, the gear
+handle, the stick and the throttle follow the flight. The five lines above the right display
+repeat the time, the fuel, the waypoint or the locked target. The small horizon beside the
+keypad needs no power.
 Fuel and engine readings are indications only: the jet never runs dry. Radio
 frequencies and most switches are decoration. Use **Shift+I** for the interactive
 controls.
@@ -322,19 +334,25 @@ with less than three seconds of clearance at the current descent rate.
 
 ## Artwork
 
-Both F-16 variants use three self-contained GLBs aligned to the pilot's eye.
+Both F-16 variants use four GLBs aligned to the pilot's eye, `viper_front.glb`,
+`viper_sides.glb`, `viper_canopy.glb` and `viper_seat.glb`, and
+[light baked in Blender](#baked-light-mig-29-and-f-16).
 `models/interior/viper_finish.py` bakes the paint, edge wear, fabric and
-harness textures into those meshes during export. The panel and consoles
-use different projections so raised controls cast contact shadows on their
-own surfaces. Keep the GLB import settings with the models: Godot reads
-the embedded maps directly. No external texture pack is required.
+harness textures into the meshes of every cockpit during export. Keep the GLB import
+settings with the models: Godot reads the embedded maps directly. No external texture pack
+is required.
 
 `viper_picture.gd` gathers the flight data once per frame and `viper_systems.gd`
 models the engine, fuel and warnings. `viper_displays.gd` renders both displays into
 one texture; `viper_page.gd` draws one of them with a page from `viper_pages/`.
 `viper_pod.gd` is the second camera behind TGP and renders only while a display
-shows it. `viper_faces.gd` draws the HUD and the small faces, and `viper.gd` mounts
-everything and moves the needles, lamps and controls. The export keeps each moving
+shows it. `falcon_faces.gd` draws the HUD and the small faces of the F-16, `falcon_page.gd` and
+`falcon_pages/` its radar and situation pages, and `viper.gd` mounts
+everything and moves the needles, lamps and controls. `viper_faces.gd` and `viper_page.gd` are
+what the faces and pages of every jet start from. The scales of the F-16 dials are printed by
+`viper_front.py` and `viper_sides.py`; the tables `KNOTS`, `RPM`, `FTIT` and `FUEL` in
+`viper.gd` give the same angles, so change both together. `PANE` and `RAKE` in
+`falcon_faces.gd` say where the glass of `viper_front.py` stands. The export keeps each moving
 part as its own node, with its local up axis as the axis of the dial, and each
 warning light as a `Lamp <name>` material.
 
@@ -366,25 +384,26 @@ The MiG-29 follows the Su-35 with `fulcrum.gd`, `fulcrum_systems.gd`, `fulcrum_f
 are printed by `fulcrum_front.py`; `fulcrum.gd` turns the needles by the same angles.
 `front_kit.py` and `tray_kit.py` are the drawing kits of the Blender scripts.
 
-### Light of the MiG-29
+### Baked light: MiG-29 and F-16
 
-The MiG-29 does not take the engine's ambient light. `cockpit_light.py` renders in Blender how
+These two cockpits do not take the engine's ambient light. `cockpit_light.py` renders in Blender how
 much light of the sky reaches every point of the cockpit from five sides, what the surfaces pass
 on to each other, and what the lamps under the hood give at night. In flight, `craft.gd`:
 
 - measures the sky of the game on those five sides with a tiny viewport (`daylight.gdshader`),
   so the cockpit follows the hour, the weather and the attitude of the jet;
-- draws `fulcrum_shade.glb` from the sun (`shade.gdshader`) for soft shadows of the frame, the
+- draws `<jet>_shade.glb` from the sun (`shade.gdshader`) for soft shadows of the frame, the
   mirrors and the hood;
 - gives each paint its relief, gloss, smudges and worn edges: see `FINISHES`.
 
 `crafted.gdshaderinc` puts these together for the paints (`crafted.gdshader`), the words
-(`crafted_print.gdshader`), the dials and screens (`crafted_dial.gdshader`) and their glass
-(`crafted_glass.gdshader`). Words are not polygons but cards that show a printed sheet
+(`crafted_print.gdshader`), the dials and screens (`crafted_dial.gdshader`), the horizon balls
+of the F-16 (`crafted_ball.gdshader`) and their glass (`crafted_glass.gdshader`). Words are not polygons but cards that show a printed sheet
 (`lettering.py`), so they stay readable from the seat. Both viewports rest outside the cockpit.
 
-The sheets belong to the shape of the models. After a change to `fulcrum_*.py`, `lettering.py`
-or `light_map.py`, run the light again:
+The sheets belong to the shape of the models. After a change to `fulcrum_*.py`, `viper_*.py`,
+`front_craft.py`, `lettering.py` or `light_map.py`, run the light again, or dark blotches
+appear. A change of color alone needs no new light. For the F-16, write `viper` for `fulcrum`:
 
 ```sh
 # About a minute per part, coarse:
@@ -393,11 +412,17 @@ blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/inter
 blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/cockpit_light.py -- fulcrum 40
 godot --headless --import
 godot --headless -s tests/fulcrum_light.gd
+godot --headless -s tests/viper_light.gd
 ```
 
-`surface_maps.py` writes `relief.webp` and `wear.webp` from [public domain scans](../../models/README.md#surfaces-of-the-mig-29-cockpit).
+`RIMS`, `FLOODS` and `TURNED` in `cockpit_light.py` hold what differs between the jets: the
+height of the sills, the lamps, and handles that spend the flight away from where they are
+modelled. `front_craft.py` has the panels, screws, switches and gauges of both front scripts.
+`fleece_map.py` draws the sheepskin of the F-16 seat.
+
+`surface_maps.py` writes `relief.webp` and `wear.webp` from [public domain scans](../../models/README.md#surfaces-of-the-mig-29-and-f-16-cockpits).
 To give another cockpit this light, build its models with `lit=True`, bake it, and dress it as
-`fulcrum.gd` does.
+`fulcrum.gd` and `viper.gd` do.
 
 Positions far from the center of the map are only accurate to about 2 mm, which would
 make the panel shake and flicker. `steady.gd` tells every part of the cockpit where the
@@ -409,7 +434,7 @@ To rebuild the meshes from
 the project root, run the following, then reimport in Godot:
 
 ```sh
-for part in front sides seat; do
+for part in front sides canopy seat; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/viper_$part.py"
 done
 for part in front sides canopy; do
@@ -442,9 +467,10 @@ godot --headless -s tests/tomcat_cockpit.gd
 godot --headless -s tests/flanker_cockpit.gd
 godot --headless -s tests/fulcrum_cockpit.gd
 godot --headless -s tests/fulcrum_light.gd
+godot --headless -s tests/viper_light.gd
 ```
 
-The MiG-29 also needs [its light](#light-of-the-mig-29) again.
+The MiG-29 and the F-16 also need [their light](#baked-light-mig-29-and-f-16) again.
 
 For rendered checks, set `BAY_CAPTURE` to an existing output directory and run
 `godot -s tests/viper.gd` with a graphics device. No scan or Downloads folder is needed.

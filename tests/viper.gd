@@ -1,6 +1,7 @@
 extends "res://tests/cockpit_systems.gd"
 
 const Field := preload("res://flight/gunnery/range.gd")
+const Faces := preload("res://flight/cockpit/falcon_faces.gd")
 
 func test() -> void:
 	screen.size = Vector2i(1600, 900)
@@ -21,16 +22,17 @@ func test() -> void:
 		return
 	check(not pit.switches.visible and not pit.lights.is_visible_in_tree(), "No arcade overlays")
 	check_finishes(dash)
-	for part in ["Panel", "Consoles", "Seat", "Radar", "Map", "Airspeed", "Altitude",
-			"Attitude", "Compass", "Data", "CombinerHUD"]:
+	for part in ["Panel", "Consoles", "Seat", "Canopy", "Radar", "Map", "Altitude", "Attitude", "Standby",
+			"Compass", "Data", "CombinerHUD", "Threats", "FuelFlow", "Alpha", "Climb", "Dispenser", "Total", "Faults"]:
 		check(dash.get_node(part).is_visible_in_tree(), "Mounted " + part)
 	var camera = game.camera
-	for part in ["CombinerHUD", "Radar", "Map", "Airspeed", "Altitude"]:
+	for part in ["CombinerHUD", "Radar", "Map", "Altitude", "Data"]:
 		check(camera.is_position_in_frustum(dash.get_node(part).global_position), "Framing: " + part)
 	for part in ["Radar", "Map"]:
 		check(dash.get_node(part).material_override.get_shader_parameter("atlas") == dash.displays.get_texture(),
 			part + " shows a live display")
 	check_attitude(dash)
+	check_gauges(dash)
 	await check_displays(dash)
 	check_faults(dash)
 	await shot("forward")
@@ -50,13 +52,15 @@ func test() -> void:
 			var right: Color = side.call(reach)
 			check(left.r - left.b > right.r - right.b + .1, "%s shows earth left and sky right: %s %s" % [ball, left, right])
 		image = dash.faces.get_viewport().get_texture().get_image()
-		check(image.get_pixel(256 + 69, 256 + 40).g > .5, "HUD horizon slopes down to the right")
+		var level: Vector2 = Faces.FRAME.get_center() + Faces.through(Vector3.FORWARD, dash.picture.eye)
+		check(brightest(image, level + Vector2(80, 0).rotated(PI / 6)) > .5 and brightest(image, level + Vector2(80, 0).rotated(-PI / 6)) < .3,
+			"HUD horizon slopes down to the right")
 		game.plane.roll = 0.0
 		lean_in()
 	key(KEY_Z)
 	var bore: Vector2 = camera.unproject_position(camera.global_position - pit.global_basis.z * 1000)
-	check(bore.y >= screen.size.y * .45 and bore.y <= screen.size.y * .5,
-		"Level F-16 sightline just above screen center")
+	check(bore.y >= screen.size.y * .3 and bore.y <= screen.size.y * .37,
+		"The sightline leaves room for the panel below it")
 	var short_radius := 0.0
 	for mode in ["short", "long", "maverick"]:
 		key(KEY_Z)
@@ -269,7 +273,7 @@ func check_ring_edge(camera: Camera3D, missile, ring, mode: String) -> void:
 
 func check_finishes(dash: Node3D) -> void:
 	var finishes := {"Panel": ["Powder coat", "Cast magnesium", "Glare shield"],
-		"Consoles": ["Console", "Anodized sill", "Molded resin"],
+		"Consoles": ["Console", "Cockpit enamel", "Guards"],
 		"Seat": ["Sage cushion", "Harness webbing", "Seat castings"]}
 	for station in finishes:
 		var part: MeshInstance3D = dash.get_node(station)
@@ -282,7 +286,36 @@ func check_finishes(dash: Node3D) -> void:
 			var label: String = station + ": " + source.resource_name
 			check(part.mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_TEX_UV != 0, label + " UVs")
 			check(source.albedo_texture != null, label + " texture")
-			var active := part.get_active_material(i)
-			if active is ShaderMaterial:
-				check(active.get_shader_parameter("finish_map") == source.albedo_texture, label + " live map")
 		check(pending.is_empty(), station + ": missing finishes " + str(pending))
+
+# --- Round gauges and tapes ----------------------------------------------------------------
+
+func check_gauges(dash: Node3D) -> void:
+	for scale: Array in [dash.KNOTS, dash.RPM, dash.FTIT, dash.FUEL]:
+		for mark: Array in scale:
+			check(absf(Faces.read(scale, mark[0]) - mark[1]) < .001, "A needle stands on its mark: %s" % [mark])
+	var panel = dash.faces.panel
+	var turn := func(needle: String) -> float:
+		return (dash._rest[needle].basis.inverse() * dash.moving[needle].transform.basis).get_rotation_quaternion().get_angle()
+	var knots: float = panel.speed_kt
+	var feet: float = panel.altitude_ft
+	for reading in [[80.0, 20.0], [150.0, 91.0], [300.0, 193.0]]:
+		panel.speed_kt = reading[0]
+		dash._dials(true)
+		var angle: float = rad_to_deg(turn.call("KNOTS"))
+		check(absf(angle - minf(reading[1], 360 - reading[1])) < .5, "Airspeed needle at %d knots: %.1f" % [reading[0], angle])
+	panel.altitude_ft = 12250.0
+	dash._dials(true)
+	check(absf(rad_to_deg(turn.call("ALTITUDE")) - 90) < .5, "One turn of the altimeter is a thousand feet")
+	panel.speed_kt = knots
+	panel.altitude_ft = feet
+	dash._dials(true)
+
+
+# The brightest green near a point, as a line may fall between pixels.
+func brightest(image: Image, at: Vector2) -> float:
+	var best := 0.0
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			best = maxf(best, image.get_pixelv(Vector2i(at) + Vector2i(x, y)).g)
+	return best

@@ -12,7 +12,7 @@ const SPAN := 1.9 # and how wide it is, metres.
 const SHEET := 1536
 const LOOK_AGAIN := .2 # Seconds between two looks at the sky.
 const STILL := .0006 # The sun has moved when it turned more than this, radians.
-enum { ENAMEL, WRINKLE, MOULDED, HIDE, CLOTH, METAL }
+enum { ENAMEL, WRINKLE, MOULDED, HIDE, CLOTH, METAL, FLEECE }
 ## Layer, tile in metres, depth, smudges, scratches, worn edges; then roughness and metal when they
 ## differ from the model.
 const FINISHES := {
@@ -22,6 +22,7 @@ const FINISHES := {
 	"moulded": [MOULDED, .06, .7, .6, .3, .25],
 	"hide": [HIDE, .12, 1.0, .8, .1, 0.0],
 	"cloth": [CLOTH, .05, 1.0, .3, 0.0, 0.0],
+	"fleece": [FLEECE, .12, 1.8, 0.0, 0.0, 0.0, 1.0, 0.0],
 	"metal": [METAL, .10, .7, .9, .8, 0.0],
 	"plain": [ENAMEL, .11, .3, .3, .3, 0.0],
 }
@@ -112,8 +113,9 @@ func dress(source: BaseMaterial3D, sheet: String, finish: String, turns: bool) -
 	made.set_shader_parameter("metallic", look[7] if look.size() > 7 else source.metallic)
 	made.set_shader_parameter("edge_map", _map(sheet, "edges"))
 	made.set_shader_parameter("rounded", 0.0 if turns else 1.0)
-	made.set_shader_parameter("relief", _relief)
-	made.set_shader_parameter("grain", look[0])
+	var fleece: bool = look[0] == FLEECE # On a sheet of its own.
+	made.set_shader_parameter("relief", load(FOLDER + "fleece.webp") if fleece else _relief)
+	made.set_shader_parameter("grain", 0 if fleece else look[0])
 	made.set_shader_parameter("grain_size", look[1])
 	made.set_shader_parameter("grain_depth", look[2])
 	made.set_shader_parameter("smudges", look[3])

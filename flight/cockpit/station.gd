@@ -25,6 +25,7 @@ var levers := {} # Start-up lever and its place in switches.gd.
 var knobs := {"FLOOD": "Switch FLOOD", "NVG": "Switch NVG"}
 var meaning := {} # Lamps whose name differs from the fault that lights them.
 var lamplight := true # Lit by the lamps of optics.gd at night; a model with baked light has its own.
+var sharp := false # The speed blur of the lens leaves the panel alone.
 var urgent := [] # Lamps that flash.
 var rocker := Vector3.ZERO # Control of the map range.
 var rocker_reach := 30.0 # How near a click has to come to it, in pixels of a 720p screen.

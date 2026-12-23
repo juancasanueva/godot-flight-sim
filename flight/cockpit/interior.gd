@@ -179,6 +179,10 @@ func jolt(camera: Camera3D, offset: Vector3) -> void:
 	camera.translate_object_local(offset)
 	eye += global_basis.inverse() * (camera.global_basis * offset)
 
+## Whether the pilot is in a cockpit that no motion blur may smear.
+func is_sharp() -> bool:
+	return is_visible_in_tree() and dashboard is Station and dashboard.sharp
+
 func view_depression(aircraft: String) -> float:
 	return STATIONS[aircraft].LOOK_DOWN if visible and aircraft in STATIONS else 0.0
 

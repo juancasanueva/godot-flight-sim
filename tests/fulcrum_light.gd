@@ -1,9 +1,16 @@
 extends "res://tests/lighting.gd"
-## The baked light of the MiG-29 cockpit: its sheets, the paint of every surface, windows and
+## The baked light of a cockpit, here the MiG-29's: its sheets, the paint of every surface, windows and
 ## words, the shadows of the sun, the look at the sky, and nothing of it in other cockpits.
 const Craft := preload("res://flight/cockpit/craft.gd")
-const Station := preload("res://flight/cockpit/fulcrum.gd")
-const SHADERS := [Craft.Crafted, Craft.Print, Craft.Glass, Craft.Dial]
+const SHADERS := [Craft.Crafted, Craft.Print, Craft.Glass, Craft.Dial, preload("res://flight/cockpit/crafted_ball.gdshader")]
+## What differs from one jet to the next; viper_light.gd has its own.
+var jet := "Fulcrum"
+var station: GDScript = load("res://flight/cockpit/fulcrum.gd")
+var sheets := "fulcrum"
+var mute := ["seat"] # Models without words.
+var windows := {"Attitude": true, "Course": true, "Fuel": true, "Telltales": true, "Repeater": false, "Ekran": false} # Printed or glowing.
+var gauge := "Fuel" # A tall window,
+var gauge_shape := 105 / 29.6 # and its height by its width in the model.
 
 
 func test() -> void:
@@ -14,11 +21,11 @@ func test() -> void:
 	key(KEY_6)
 	key(KEY_ENTER)
 	key(KEY_I)
-	game.effects.trim.airframe = "Fulcrum"
+	game.effects.trim.airframe = jet
 	game.move_camera(0)
 	var dash = game.panel.dashboard
-	if not dash is Station:
-		push_error("The MiG-29 needs its modelled cockpit")
+	if dash.get_script() != station:
+		push_error(jet + " needs its modelled cockpit")
 		quit(1)
 		return
 	check_sheets()
@@ -27,17 +34,17 @@ func test() -> void:
 	check_shadows()
 	check_day(dash)
 	check_others(dash)
-	print("MiG-29 light: ", "FAILED" if failed else "OK")
+	print(jet, " light: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 
 
 func check_sheets() -> void:
 	for part in ["front", "sides", "canopy", "seat"]:
 		for title in ["sky", "sky_sides", "bounce", "bounce_sides", "lamps", "edges"]:
-			var path := Craft.FOLDER + "fulcrum_%s_%s.webp" % [part, title]
+			var path := Craft.FOLDER + "%s_%s_%s.webp" % [sheets, part, title]
 			check(ResourceLoader.exists(path) and load(path) is Texture2D, "A sheet of light is missing: " + path)
-		if part != "seat":
-			check(ResourceLoader.exists(Craft.FOLDER + "fulcrum_%s_print.webp" % part), "Words are missing: " + part)
+		if part not in mute:
+			check(ResourceLoader.exists(Craft.FOLDER + "%s_%s_print.webp" % [sheets, part]), "Words are missing: " + part)
 
 
 # Every surface of the models has its paint; only lamps and clear lids keep the engine's.
@@ -49,8 +56,9 @@ func check_surfaces(dash: Node3D) -> void:
 		for i in part.mesh.get_surface_count():
 			var title: String = part.mesh.surface_get_material(i).resource_name.get_slice(".", 0)
 			var paint := part.get_active_material(i)
-			var plain: bool = title.trim_prefix("Print ").begins_with("Lamp ") or title in ["Combiner", "MasterCaution", "Glass edge",
-				"Projector", "Phosphor", "Clear lid", "Smoked glass", "Mirror"]
+			var bulb := title.trim_prefix("Print ")
+			var plain: bool = bulb.begins_with("Lamp ") or bulb.begins_with("Aoa") or bulb in ["Combiner", "MasterCaution", "Gear locked",
+				"Glass edge", "Projector", "Phosphor", "Clear lid", "Smoked glass", "Mirror"]
 			check(plain or paint is ShaderMaterial and paint.shader in SHADERS, "No paint for %s on %s" % [title, part.name])
 			if paint is ShaderMaterial and paint.shader == Craft.Crafted:
 				made += 1
@@ -61,18 +69,18 @@ func check_surfaces(dash: Node3D) -> void:
 
 
 func check_windows(dash: Node3D) -> void:
-	for title in ["Attitude", "Course", "Fuel", "Telltales", "Repeater", "Ekran"]:
+	for title: String in windows:
 		var glass: ShaderMaterial = dash.get_node(title).material_override
 		check(glass.shader == Craft.Dial, title + " takes the light of the cockpit")
-		check(glass.get_shader_parameter("printed") == (0.0 if title in ["Repeater", "Ekran"] else 1.0), title + " glows or is printed")
+		check(glass.get_shader_parameter("printed") == (1.0 if windows[title] else 0.0), title + " glows or is printed")
 		var middle: Vector2 = glass.get_shader_parameter("sheet_middle")
 		var across: Vector2 = glass.get_shader_parameter("sheet_right")
 		var up: Vector2 = glass.get_shader_parameter("sheet_up")
 		check(Rect2(0, 0, 1, 1).has_point(middle) and absf(across.normalized().dot(up.normalized())) < .02, title + " lies square on the sheet")
 	# Wider than tall in the panel, wider than tall on the sheet.
-	var fuel: ShaderMaterial = dash.get_node("Fuel").material_override
-	var ratio: float = fuel.get_shader_parameter("sheet_up").length() / fuel.get_shader_parameter("sheet_right").length()
-	check(absf(ratio - 105 / 29.6) < .1, "The fuel gauge keeps its shape on the sheet: %.2f" % ratio)
+	var face: ShaderMaterial = dash.get_node(gauge).material_override
+	var ratio: float = face.get_shader_parameter("sheet_up").length() / face.get_shader_parameter("sheet_right").length()
+	check(absf(ratio - gauge_shape) < .1, "%s keeps its shape on the sheet: %.2f" % [gauge, ratio])
 
 
 # A place lands where the camera that looks from the sun sees it, and higher when nearer to it.
@@ -110,7 +118,7 @@ func check_day(dash: Node3D) -> void:
 
 
 func check_others(_dash: Node3D) -> void:
-	for aircraft in ["Flanker", "Falcon"]:
+	for aircraft in ["Flanker", "Strike"]:
 		game.panel.select_aircraft(aircraft)
 		var other = game.panel.dashboard
 		check(other.lamplight, aircraft + " keeps its lamps")

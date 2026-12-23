@@ -181,7 +181,7 @@ The converter rescales and aligns the model, rigs the landing gear and
 lights, adjusts HUD transparency and adds the bundled pilot. It writes
 `models/local/fulcrum.glb` and leaves the download unchanged.
 
-### Surfaces of the MiG-29 cockpit
+### Surfaces of the MiG-29 and F-16 cockpits
 
 `interior/light/relief.webp` and `interior/light/wear.webp` are made from scans of
 [ambientCG](https://ambientcg.com), released under
@@ -196,7 +196,8 @@ lights, adjusts HUD transparency and adds the bundled pilot. It writes
 [SurfaceImperfections015](https://ambientcg.com/a/SurfaceImperfections015).
 The words on `interior/light/*_print.webp` are set in [Inter](https://rsms.me/inter/)
 ([SIL Open Font License 1.1](https://openfontlicense.org)), which comes with Blender.
-The game needs none of the downloads.
+`interior/light/fleece.webp`, the sheepskin of the F-16 seat, is drawn by
+`interior/fleece_map.py`. The game needs none of the downloads.
 
 ## Local YF-23 Black Widow II
 

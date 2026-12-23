@@ -142,7 +142,7 @@ func _camera(dt: float, speed: float) -> void:
 	previous = forward
 	if not lens.visible:
 		return
-	var moving: bool = (game.state == game.FLYING or game.cinema.replay) and not game.cinema.photo
+	var moving: bool = (game.state == game.FLYING or game.cinema.replay) and not game.cinema.photo and not game.panel.is_sharp()
 	var blur := Vector2.ZERO
 	var rush := 0.0
 	if moving and dt > 0 and delta.length_squared() < 0.01:

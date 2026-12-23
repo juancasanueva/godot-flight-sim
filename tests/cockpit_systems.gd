@@ -307,7 +307,8 @@ func test() -> void:
 	for i in 3:
 		key(KEY_U)
 	await shot("night")
-	check(pit.optics.lamps[0].visible and bank.illumination < 1, "Dim night wash")
+	var letters: float = pit.dashboard._letters[0].get_shader_parameter("glow")
+	check(letters > .02 and letters < .54 and bank.illumination < 1, "Dim night wash")
 	shift(KEY_N)
 	await shot("goggles")
 	check(pit.optics.goggles.visible, "Cockpit night vision")

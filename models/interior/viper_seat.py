@@ -23,6 +23,7 @@ from viper_finish import bake
 STATION = sys.argv[-1] if '--' in sys.argv else 'viper'
 WARTHOG, HORNET, STRIKE, EAGLE, TOMCAT, FLANKER, FULCRUM = [STATION == name for name in ('warthog','hornet','strike','eagle','tomcat','flanker','fulcrum')]
 FLANKER = FLANKER or FULCRUM # The same seat, but for its colours.
+VIPER = STATION == 'viper'
 assert STATION in ('viper','warthog','hornet','strike','eagle','tomcat','flanker','fulcrum')
 
 # Model in millimetres. Keep all components in one mesh, split only by finish.
@@ -41,18 +42,18 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
     return len(palette) - 1
 
 
-leather = paint('Sage cushion', '4a3f33' if TOMCAT else '6a6d4d' if HORNET else '3b3632' if STRIKE else '625b26' if EAGLE else '4a3b2c' if FULCRUM else '4c5230' if FLANKER else '798379', .02, .93)
-piping = paint('Rolled cushion edge', '5b4d3e' if TOMCAT else '7b7e5c' if HORNET else '4a4440' if STRIKE else '736b34' if EAGLE else '5a4937' if FULCRUM else '5b6239' if FLANKER else 'a6afa2', .02, .81)
-seam = paint('Cushion crease', '2a231c' if TOMCAT else '3c3e2c' if HORNET else '221f1d' if STRIKE else '37331a' if EAGLE else '2a2119' if FULCRUM else '2b2f1b' if FLANKER else '484c45', .02, .84)
-webbing = paint('Harness webbing', '62644f' if WARTHOG else '555a48' if HORNET else '3f4a36' if STRIKE or EAGLE or TOMCAT or FLANKER else '607c82', .04, .89)
-alloy = paint('Seat castings', '86817a' if WARTHOG else '5b5f60' if STRIKE else '4a4e51' if EAGLE or TOMCAT or FLANKER else '9499a7', .33)
+leather = paint('Sage cushion', '4a3f33' if TOMCAT else '6a6d4d' if HORNET else '3b3632' if STRIKE else '625b26' if EAGLE else '4a3b2c' if FULCRUM else '4c5230' if FLANKER else '2e2f31' if VIPER else '798379', .02, .93)
+piping = paint('Rolled cushion edge', '5b4d3e' if TOMCAT else '7b7e5c' if HORNET else '4a4440' if STRIKE else '736b34' if EAGLE else '5a4937' if FULCRUM else '5b6239' if FLANKER else '3f4042' if VIPER else 'a6afa2', .02, .81)
+seam = paint('Cushion crease', '2a231c' if TOMCAT else '3c3e2c' if HORNET else '221f1d' if STRIKE else '37331a' if EAGLE else '2a2119' if FULCRUM else '2b2f1b' if FLANKER else '1b1c1e' if VIPER else '484c45', .02, .84)
+webbing = paint('Harness webbing', '62644f' if WARTHOG else '555a48' if HORNET else '3f4a36' if STRIKE or EAGLE or TOMCAT or FLANKER else '6f7257' if VIPER else '607c82', .04, .89)
+alloy = paint('Seat castings', '86817a' if WARTHOG else '5b5f60' if STRIKE else '4a4e51' if EAGLE or TOMCAT or FLANKER else '5d6163' if VIPER else '9499a7', .33)
 rim = paint('Machined edges', 'b4aea4' if WARTHOG else 'b9bfcc', .48, .34)
-slate = paint('Seat frame', '5d5953' if WARTHOG else '3a3f46' if HORNET else '34383b' if STRIKE or EAGLE or TOMCAT or FLANKER else '616876', .31)
-pad = paint('Headrest', '484f56', .02, .75)
-dark = paint('Floor', '211f1d' if WARTHOG else '191b1d' if STRIKE or EAGLE or TOMCAT or FLANKER else '1d2027', .04, .93)
+slate = paint('Seat frame', '5d5953' if WARTHOG else '3a3f46' if HORNET else '34383b' if STRIKE or EAGLE or TOMCAT or FLANKER else '3c4043' if VIPER else '616876', .31)
+pad = paint('Headrest', '323436' if VIPER else '484f56', .02, .75)
+dark = paint('Floor', '211f1d' if WARTHOG else '191b1d' if STRIKE or EAGLE or TOMCAT or FLANKER else '34383b' if VIPER else '1d2027', .04, .93)
 black = paint('Black enamel', '13151a')
-yellow = paint('Rescue red', 'b5182a', .06, .42) if FLANKER else paint('Rescue yellow', 'ffb91e', .12, .38)
-green = paint('Oxygen green', '34452b' if FULCRUM else '679237', .27, .39)
+yellow = paint('Rescue red', 'b5182a', .06, .42) if FLANKER else paint('Rescue yellow', 'dd9a22' if VIPER else 'ffb91e', .12, .38)
+green = paint('Oxygen green', '34452b' if FULCRUM else '414d33' if VIPER else '679237', .27, .39)
 brass = paint('Valve', 'c5a779', .55, .28)
 white = paint('Rescue stencil', 'fff8df', .01)
 well = paint('Cockpit enamel', '848d95' if STRIKE else '34383c' if EAGLE else '34755f' if FULCRUM else '456f80' if FLANKER else '6f7e91', .10, .68) if HORNET or STRIKE or EAGLE or FLANKER else dark
@@ -388,13 +389,15 @@ for s in (-1,1):
 # Footwell; that of the F-14 comes with its consoles. Perforations are open all the way
 # through the sloping pedals.
 if not TOMCAT:
-    box(0,252,-922,1020,1450,24,dark,0)
-    box(0,972,-625,1020,24,578,dark,0)
+    span = 1160 if VIPER else 1020
+    box(0,252,-922,span,1450,24,dark,0)
+    box(0,972,-625,span,24,578,dark,0)
     box(0,865,-350,1020,212,24,dark,0)
     box(0,825,-845,141,136,127,well if HORNET or STRIKE or EAGLE or FLANKER else slate)
 for s in () if TOMCAT else (-1,1):
     low = 50 if EAGLE or FLANKER else 0 # Below the sill of its canopy frame.
-    box(s*502,244,-623-low/2,20,1440,580-low,well,0)
+    if not VIPER: # Its canopy sills bring the walls.
+        box(s*502,244,-623-low/2,20,1440,580-low,well,0)
     x = s*140
     if not FLANKER: # Its floor comes with the consoles.
         box(x,641,-907,145,419,7,well if HORNET or STRIKE or EAGLE else slate)
@@ -440,7 +443,7 @@ for poly in mesh.polygons:
         poly.flip()
 mesh.update()
 bake(mesh, 'seat', STATION.capitalize())
-if FULCRUM:
+if FULCRUM or VIPER:
     from light_map import unwrap
     obj.select_set(False)
     unwrap(mesh)
