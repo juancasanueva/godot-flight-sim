@@ -164,7 +164,7 @@ func check_steady() -> void:
 	game.start(5, game.FLYING)
 	key(KEY_I)
 	game._process(1.0 / 60)
-	for aircraft in ["Falcon", "Eagle", "Tomcat", "Warthog", "Hornet"]:
+	for aircraft in ["Falcon", "Eagle", "Tomcat", "Warthog", "Hornet", "Strike"]:
 		pit.select_aircraft(aircraft)
 		pit.eye = Vector3(.01, .02, -.03)
 		pit.steady.place()

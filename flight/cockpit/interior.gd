@@ -24,7 +24,8 @@ const Viper := preload("res://flight/cockpit/viper.gd")
 ## Aircraft with a modelled cockpit of their own; the others share the binnacle.
 const Warthog := preload("res://flight/cockpit/warthog.gd")
 const Hornet := preload("res://flight/cockpit/hornet.gd")
-const STATIONS := {"Falcon": Viper, "Barak": Viper, "Warthog": Warthog, "Hornet": Hornet}
+const Strike := preload("res://flight/cockpit/strike.gd")
+const STATIONS := {"Falcon": Viper, "Barak": Viper, "Warthog": Warthog, "Hornet": Hornet, "Strike": Strike}
 var dashboard: Node3D
 var standard := Node3D.new()
 var optics := preload("res://flight/cockpit/optics.gd").new()
@@ -117,7 +118,9 @@ func touch(camera: Camera3D, point: Vector2) -> bool:
 	if not dashboard is Station:
 		return false
 	var hit: Vector2i = dashboard.touch(camera, point)
-	if hit.x >= 0:
+	if hit.x >= 0 and hit.y == Station.RANGE_KEY:
+		switches.scale_map()
+	elif hit.x >= 0:
 		dashboard.displays.turn(hit.x, hit.y)
 	return hit.x >= 0
 
@@ -211,7 +214,8 @@ func select_aircraft(aircraft: String) -> void:
 	if standard.visible:
 		optics.fit(self)
 	else:
-		optics.fit(self, dashboard.MIRRORS != Vector3.ZERO, dashboard.MIRRORS, dashboard.mirror, dashboard.crown)
+		optics.fit(self, dashboard.MIRRORS != Vector3.ZERO, dashboard.MIRRORS, dashboard.mirror, dashboard.crown,
+			dashboard.bend, dashboard.slope)
 	steady.fit()
 	if dashboard is Station:
 		dashboard.spare_materials().map(steady.ask)
