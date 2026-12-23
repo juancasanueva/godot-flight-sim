@@ -18,9 +18,10 @@ from viper_finish import bake
 # `-- strike` builds the F-15E seat: handles beside the thighs in a pale footwell.
 # `-- eagle` builds the F-15EX seat: the same handles, an olive cushion and a dark footwell.
 # `-- tomcat` builds the F-14A seat: the round loop, brown cushions and no footwell.
+# `-- flanker` builds the Su-35S seat: twin red loops, an olive cushion and a blue footwell.
 STATION = sys.argv[-1] if '--' in sys.argv else 'viper'
-WARTHOG, HORNET, STRIKE, EAGLE, TOMCAT = [STATION == name for name in ('warthog','hornet','strike','eagle','tomcat')]
-assert STATION in ('viper','warthog','hornet','strike','eagle','tomcat')
+WARTHOG, HORNET, STRIKE, EAGLE, TOMCAT, FLANKER = [STATION == name for name in ('warthog','hornet','strike','eagle','tomcat','flanker')]
+assert STATION in ('viper','warthog','hornet','strike','eagle','tomcat','flanker')
 
 # Model in millimetres. Keep all components in one mesh, split only by finish.
 vertices, faces, surfaces, palette = [], [], [], []
@@ -38,21 +39,21 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
     return len(palette) - 1
 
 
-leather = paint('Sage cushion', '4a3f33' if TOMCAT else '6a6d4d' if HORNET else '3b3632' if STRIKE else '625b26' if EAGLE else '798379', .02, .93)
-piping = paint('Rolled cushion edge', '5b4d3e' if TOMCAT else '7b7e5c' if HORNET else '4a4440' if STRIKE else '736b34' if EAGLE else 'a6afa2', .02, .81)
-seam = paint('Cushion crease', '2a231c' if TOMCAT else '3c3e2c' if HORNET else '221f1d' if STRIKE else '37331a' if EAGLE else '484c45', .02, .84)
-webbing = paint('Harness webbing', '62644f' if WARTHOG else '555a48' if HORNET else '3f4a36' if STRIKE or EAGLE or TOMCAT else '607c82', .04, .89)
-alloy = paint('Seat castings', '86817a' if WARTHOG else '5b5f60' if STRIKE else '4a4e51' if EAGLE or TOMCAT else '9499a7', .33)
+leather = paint('Sage cushion', '4a3f33' if TOMCAT else '6a6d4d' if HORNET else '3b3632' if STRIKE else '625b26' if EAGLE else '4c5230' if FLANKER else '798379', .02, .93)
+piping = paint('Rolled cushion edge', '5b4d3e' if TOMCAT else '7b7e5c' if HORNET else '4a4440' if STRIKE else '736b34' if EAGLE else '5b6239' if FLANKER else 'a6afa2', .02, .81)
+seam = paint('Cushion crease', '2a231c' if TOMCAT else '3c3e2c' if HORNET else '221f1d' if STRIKE else '37331a' if EAGLE else '2b2f1b' if FLANKER else '484c45', .02, .84)
+webbing = paint('Harness webbing', '62644f' if WARTHOG else '555a48' if HORNET else '3f4a36' if STRIKE or EAGLE or TOMCAT or FLANKER else '607c82', .04, .89)
+alloy = paint('Seat castings', '86817a' if WARTHOG else '5b5f60' if STRIKE else '4a4e51' if EAGLE or TOMCAT or FLANKER else '9499a7', .33)
 rim = paint('Machined edges', 'b4aea4' if WARTHOG else 'b9bfcc', .48, .34)
-slate = paint('Seat frame', '5d5953' if WARTHOG else '3a3f46' if HORNET else '34383b' if STRIKE or EAGLE or TOMCAT else '616876', .31)
+slate = paint('Seat frame', '5d5953' if WARTHOG else '3a3f46' if HORNET else '34383b' if STRIKE or EAGLE or TOMCAT or FLANKER else '616876', .31)
 pad = paint('Headrest', '484f56', .02, .75)
-dark = paint('Floor', '211f1d' if WARTHOG else '191b1d' if STRIKE or EAGLE or TOMCAT else '1d2027', .04, .93)
+dark = paint('Floor', '211f1d' if WARTHOG else '191b1d' if STRIKE or EAGLE or TOMCAT or FLANKER else '1d2027', .04, .93)
 black = paint('Black enamel', '13151a')
-yellow = paint('Rescue yellow', 'ffb91e', .12, .38)
+yellow = paint('Rescue red', 'b5182a', .06, .42) if FLANKER else paint('Rescue yellow', 'ffb91e', .12, .38)
 green = paint('Oxygen green', '679237', .27, .39)
 brass = paint('Valve', 'c5a779', .55, .28)
 white = paint('Rescue stencil', 'fff8df', .01)
-well = paint('Cockpit enamel', '848d95' if STRIKE else '34383c' if EAGLE else '6f7e91', .10, .68) if HORNET or STRIKE or EAGLE else dark
+well = paint('Cockpit enamel', '848d95' if STRIKE else '34383c' if EAGLE else '456f80' if FLANKER else '6f7e91', .10, .68) if HORNET or STRIKE or EAGLE or FLANKER else dark
 steel = paint('Brushed steel', '8f979f', .5, .42) if HORNET else slate
 
 
@@ -303,7 +304,44 @@ def round_loop():
             rod(p-(b-a)/60,p+(b-a)/60,9.6,black,16)
 
 
-side_handles() if WARTHOG or STRIKE or EAGLE else round_loop() if HORNET or TOMCAT else centre_loop()
+def twin_loops():
+    """Two red loops side by side between the legs, each with its white legend."""
+    box(0,300,-694,150,62,44,slate,8)
+    font = bpy.data.curves.new('Pull tab', 'FONT')
+    font.body = 'ТЯНУТЬ ТОЛЬКО\nПРИ КАТАПУЛЬТИРОВАНИИ'
+    font.align_x, font.align_y, font.resolution_u, font.offset = 'CENTER', 'CENTER', 3, .012
+    label = bpy.data.objects.new('Pull tab',font)
+    bpy.context.collection.objects.link(label)
+    bpy.context.view_layer.update()
+    scale = 58/label.dimensions.x
+    letters = label.to_mesh()
+    for s in (-1,1):
+        lean = Vector((0,.18,1)).normalized()
+        def at(x, up, out=0):
+            return Vector((s*56+x,302,-672))+lean*up+Vector((0,-out,0))
+        path = [(-20,-8),(-25,14),(-37,34),(-44,52),(-42,68),(-32,80),(-14,86),(14,86),(32,80),(42,68),(44,52),(37,34),(25,14),(20,-8)]
+        last = None
+        for i,(x,up) in enumerate(path):
+            a, b = path[max(i-1,0)], path[min(i+1,len(path)-1)]
+            way = Vector((b[0]-a[0],0,b[1]-a[1])).normalized()
+            across = Vector((way.z,0,-way.x))
+            section = ring(at(x,up)+across*(8.4*cos(j*tau/16))+Vector((0,6.6*sin(j*tau/16),0)) for j in range(16))
+            if last:
+                bridge(last,section,yellow,True)
+            else:
+                face(section,yellow)
+            last = section
+        face(last,yellow)
+        # Flat web across the top of the loop carries the words.
+        plate(rounded([(-36,58),(36,58),(34,82),(-34,82)],6),lambda x,up,d:at(x,up,d),7,yellow)
+        text = ring(at(v.co.x*scale,70+v.co.y*scale,4.4) for v in letters.vertices)
+        for poly in letters.polygons:
+            face([text[i] for i in poly.vertices],white)
+    label.to_mesh_clear()
+    bpy.data.objects.remove(label,do_unlink=True)
+
+
+twin_loops() if FLANKER else side_handles() if WARTHOG or STRIKE or EAGLE else round_loop() if HORNET or TOMCAT else centre_loop()
 
 # Side guards and the two different safety handles.
 for s in (-1,1):
@@ -314,7 +352,7 @@ for s in (-1,1):
            rounded([(185,-633),(185,-561),(195,-561),(243,-633)],7)])
     for y in (-83,66,184,294):
         rod((s*202,y,-670),(s*208,y,-670),6,rim,6)
-if not WARTHOG and not STRIKE and not EAGLE and not TOMCAT:
+if STATION in ('viper','hornet'):
     plate(rect(14,-612,131,65,11),lambda y,z,d:(206+d,y,z),18,yellow,
           [rect(y,-612,49,44,6) for y in (-16,44)])
     for y in range(-32,57,21):
@@ -351,13 +389,14 @@ if not TOMCAT:
     box(0,252,-922,1020,1450,24,dark,0)
     box(0,972,-625,1020,24,578,dark,0)
     box(0,865,-350,1020,212,24,dark,0)
-    box(0,825,-845,141,136,127,well if HORNET or STRIKE or EAGLE else slate)
+    box(0,825,-845,141,136,127,well if HORNET or STRIKE or EAGLE or FLANKER else slate)
 for s in () if TOMCAT else (-1,1):
-    low = 50 if EAGLE else 0 # Below the sill of its canopy frame.
+    low = 50 if EAGLE or FLANKER else 0 # Below the sill of its canopy frame.
     box(s*502,244,-623-low/2,20,1440,580-low,well,0)
     x = s*140
-    box(x,641,-907,145,419,7,well if HORNET or STRIKE or EAGLE else slate)
-    box(x,641,-902,123,397,5,dark)
+    if not FLANKER: # Its floor comes with the consoles.
+        box(x,641,-907,145,419,7,well if HORNET or STRIKE or EAGLE else slate)
+        box(x,641,-902,123,397,5,dark)
     rod((s*47,834,-812),(s*205,834,-812),13,slate,24)
     rod((s*204,834,-812),(s*209,834,-812),8,rim,6)
     box(x,847,-829,104,61,9,alloy)
@@ -395,7 +434,7 @@ bpy.ops.mesh.normals_make_consistent(inside=False)
 bpy.ops.object.mode_set(mode='OBJECT')
 # Unlike the solid castings the flat stencil has no intrinsic outside.
 for poly in mesh.polygons:
-    if poly.material_index == white and poly.normal.z < 0:
+    if poly.material_index == white and (poly.normal.y > 0 if FLANKER else poly.normal.z < 0):
         poly.flip()
 mesh.update()
 bake(mesh, 'seat', STATION.capitalize())

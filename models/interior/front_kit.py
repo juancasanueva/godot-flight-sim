@@ -276,6 +276,22 @@ def turned(x, z, angle):
         moving[i] = (name, swing @ pivot, start, end)
 
 
+@contextmanager
+def leaned(y, z, angle):
+    """Tip what the block draws about a level hinge, its top away from the pilot."""
+    first, parts = len(verts), len(moving)
+    yield
+    c, s = cos(angle), sin(angle)
+    for i in range(first,len(verts)):
+        a,b,d = verts[i]
+        verts[i] = (a, y+(b-y)*c+(d-z)*s, z-(b-y)*s+(d-z)*c)
+    hinge = Matrix.Translation((0,z*.001,-y*.001))
+    tip = hinge @ Matrix.Rotation(-angle,4,'X') @ hinge.inverted()
+    for i in range(parts,len(moving)):
+        name, pivot, start, end = moving[i]
+        moving[i] = (name, tip @ pivot, start, end)
+
+
 def screen(name, x, y, z, w, h, color):
     """A window that keeps its own frame, so that Godot can lay a live face on it."""
     first, i = len(faces), len(verts)

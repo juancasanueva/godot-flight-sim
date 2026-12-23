@@ -3,7 +3,6 @@
 Run from repo root in Blender. Everything is drawn on a flat panel 760 mm ahead of the eye,
 which then leans back about its middle; round and live faces keep their own frames.
 """
-from contextlib import contextmanager
 from math import cos, sin, tau, radians
 from pathlib import Path
 import sys
@@ -36,22 +35,6 @@ def lens(name, rgb):
     color = tuple((c/255)**2.2 for c in bytes.fromhex(rgb))+(1,)
     palette[index].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = color
     return index
-
-
-@contextmanager
-def leaned(y, z, angle):
-    """Tip what the block draws about a level hinge, its top away from the pilot."""
-    first, parts = len(verts), len(moving)
-    yield
-    c, s = cos(angle), sin(angle)
-    for i in range(first,len(verts)):
-        a,b,d = verts[i]
-        verts[i] = (a, y+(b-y)*c+(d-z)*s, z-(b-y)*s+(d-z)*c)
-    hinge = Matrix.Translation((0,z*.001,-y*.001))
-    tip = hinge @ Matrix.Rotation(-angle,4,'X') @ hinge.inverted()
-    for i in range(parts,len(moving)):
-        name, pivot, start, end = moving[i]
-        moving[i] = (name, tip @ pivot, start, end)
 
 
 def cross(x, y, z, r=3.4):

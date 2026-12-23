@@ -15,7 +15,7 @@ if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
 
 sys.path.insert(0, str(Path(__file__).parent))
-from front_kit import *
+from canopy_kit import *
 
 for coat,rgb in [(frame,'3b3d3f'),(rim,'4a4c4c'),(panel,'292c30'),(hood,'2b2c2e'),(boot,'17181a')]:
     recolor(coat,rgb)
@@ -93,30 +93,6 @@ def trace(name, lift=0):
     return points
 
 
-def tile(ids, color, smooth, away=None):
-    """A face that looks at the pilot, or along `away`."""
-    a, b, c = (Vector(verts[i]) for i in (ids[0],ids[1],ids[-1]))
-    middle = sum((Vector(verts[i]) for i in ids),Vector())/len(ids)
-    if (b-a).cross(c-a).dot(away if away else -middle) < 0:
-        ids = ids[::-1]
-    face_ids(ids,color,smooth)
-
-
-def skin(rows, color, smooth=True, away=None):
-    """Sheet through rows of points of equal length."""
-    n, start = len(rows[0]), len(verts)
-    for row in rows:
-        verts.extend(tuple(p) for p in row)
-    for j in range(len(rows)-1):
-        for i in range(n-1):
-            p = start+j*n+i
-            tile([p,p+1,p+n+1,p+n],color,smooth,away)
-
-
-def flip(s, points):
-    return [Vector((s*p[0],p[1],p[2])) for p in points]
-
-
 def match(a, b):
     """Rows of two traces, whose sills may have another number of points."""
     if len(a) == len(b):
@@ -134,38 +110,6 @@ def match(a, b):
 def blend(a, b, k):
     a, b = match(a,b)
     return [p.lerp(q,k) for p,q in zip(a,b)]
-
-
-def tube(points, r, color, n=10):
-    """Bent rod without gaps at its corners."""
-    circle = [(r*cos(i*tau/n),r*sin(i*tau/n)) for i in range(n)]
-    sweep([tuple(p) for p in points],circle,color,lambda p,d: p.cross(d) if p.cross(d).length > 1e-3 else d.orthogonal())
-
-
-def dome(p, out, r, color, tall=.5, n=12):
-    """Round rivet head standing out from a surface."""
-    out = out.normalized()
-    u = out.orthogonal().normalized()
-    v = out.cross(u)
-    rings = [[p+out*(r*tall*sin(a))+(u*cos(i*tau/n)+v*sin(i*tau/n))*r*cos(a) for i in range(n)] for a in (0,tau/12,tau/6,tau/4.3)]
-    loft(rings,color,True)
-
-
-def spaced(points, gap, first=0):
-    """Places at equal distances along a path, with the way it goes."""
-    want = first
-    for p,q in zip(points,points[1:]):
-        step = (q-p).length
-        while want <= step:
-            yield p.lerp(q,want/step), (q-p).normalized()
-            want += gap
-        want -= step
-
-
-def normal(p, way, across):
-    """Out of the bow, towards the pilot."""
-    n = way.cross(across).normalized()
-    return n if n.dot(p) < 0 else -n
 
 
 # --- The bow -------------------------------------------------------------------------------
@@ -509,28 +453,12 @@ box(0,.203*Z,Z-6,17,13,3,casting,1)
 
 def glazing(title, outline, near, thick=1.9):
     """Mirror drawn by its outline: a dark frame and a pane that Godot fills."""
-    smooth_ = []
-    n = len(outline)
-    for i in range(n):
-        p0,p1,p2,p3 = (Vector(outline[(i+d)%n]) for d in (-1,0,1,2))
-        for j in range(5):
-            t = j/5
-            smooth_.append(.5*((2*p1)+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3))
-    ring_ = [place(p.x,p.y,near) for p in smooth_]
-    # A flat pane through them.
-    middle = sum(ring_,Vector())/len(ring_)
-    n_ = sum((p.cross(q) for p,q in zip([r-middle for r in ring_],[r-middle for r in ring_[1:]+ring_[:1]])),Vector()).normalized()
-    n_ = n_ if n_.dot(middle) < 0 else -n_
-    ring_ = [p*(middle.dot(n_)/p.dot(n_)) for p in ring_]
+    ring_, middle, n_ = flat([place(p.x,p.y,near) for p in rounded(outline)])
     tube(ring_+ring_[:2],thick,hood,8)
     # Its thin case behind the glass.
     back = [p-n_*9-(p-middle).normalized()*3 for p in ring_]
     skin([ring_+ring_[:1],back+back[:1]],casting,True,Vector((0,0,0)) or None)
-    first, start = len(faces), len(verts)
-    verts.extend(tuple(p+n_*1) for p in ring_)
-    ids = list(range(start,len(verts)))
-    tile(ids,silver,False)
-    moving.append(('Pane '+title,dial_frame(*middle),first,len(faces)))
+    looking_glass(title,ring_,middle,n_,silver)
 
 
 SIDE = [(.806,.052),(.807,.075),(.818,.102),(.93,.232),(1.08,.44),(1.125,.52),(1.142,.562),(1.165,.578),(1.21,.574),(1.285,.556),(1.309,.540),(1.314,.51),(1.22,.33),(1.05,.13),(.935,.026),(.915,.010),(.89,.010)]

@@ -113,6 +113,13 @@ letters = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./+", [
     "BFLNJDB JC", "DBN MO", "DBFIGMO", "ACOM GI", "AGI CO", "CAGILNM",
     "CBDJNLIG", "ACN", "BFIGDB GJNLI", "IGDBFLNM", "GI", "KN", "MC", "GI EK"]))
 
+# The Russian letters that no Latin one can stand for; the others share a drawing.
+letters |= dict(zip("БГДЖЗИЙЛПУФЦЧШЩЪЫЬЭЮЯ", [
+    "CAMNLHG", "CAM", "MJLO JBCL", "AO CM BN", "DBFHLNJ", "AMCO", "AMCO", "MBCO", "MACO",
+    "AGI CLNM", "BN DFLJD", "AMO CO", "AGI CO", "AMO CO BN", "AMO CO BN", "ABNLH", "AMNKG CO",
+    "AMNLHG", "ABFLNM HI", "AM GH BCONB", "OCBDHI HM"]))
+letters |= {there: letters[here] for there,here in zip("АВЕКМНОРСТХЁ", "ABEKMHOPCTXE")}
+
 
 def stroke(x, y, u, v, z, width, mat):
     a, b = Vector((x,y,z)), Vector((u,v,z))
