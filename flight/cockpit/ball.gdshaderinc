@@ -5,6 +5,7 @@ uniform float heading = 0.0; // Radians, clockwise.
 uniform vec3 sky : source_color = vec3(0.16, 0.42, 0.72);
 uniform vec3 earth : source_color = vec3(0.36, 0.19, 0.10);
 uniform vec3 mark : source_color = vec3(0.95, 0.95, 0.90);
+uniform vec4 mark_above : source_color = vec4(0.0); // Its opacity replaces that colour over the sky.
 uniform vec3 wings : source_color = vec3(1.0, 0.70, 0.12);
 uniform sampler2D digits : source_color, filter_linear, repeat_disable; // 10 to 80, side by side.
 uniform float flag = 0.0; // The OFF flag, for a ball without power.
@@ -56,7 +57,7 @@ vec3 ball(vec2 p) {
 	float turn = degrees(heading) + longitude;
 	float tick = stroke(mod(turn + 5.0, 10.0) - 5.0, 0.35, fine) * step(latitude, 0.0) * smoothstep(-2.6 - fine, -2.6, latitude);
 	ladder = max(ladder, max(stroke(latitude, 0.45, fine), tick));
-	paint = mix(paint, mark, ladder);
+	paint = mix(paint, mix(mark, mark_above.rgb, mark_above.a * smoothstep(-fine, fine, latitude)), ladder);
 
 	// Light from above, and the shadow of the case around the ball.
 	vec3 normal = vec3(p / window, sqrt(max(0.0, 1.0 - reach * reach)));

@@ -45,8 +45,10 @@ func _alpha_sign(at: Vector2) -> void:
 		_pen.line(at + ALPHA_SIGN[i], at + ALPHA_SIGN[i + 1])
 
 
-# Every bar lies at its true angle above or below the world's horizon.
-func _ladder(reach := Vector2(190, 262)) -> void:
+# Every bar lies at its true angle above or below the world's horizon. `arm` is its half length.
+func _ladder(reach := Vector2(190, 262), arm := 104.0) -> void:
+	var gap := (arm - 32) / 4 # From dash to dash in the bars below the horizon,
+	var space := gap * 7 / 18 # and how much of it stays open.
 	var level := Vector3(sin(see.heading + atan2(see.path.x, -see.path.z)), 0, 0)
 	level.z = -cos(see.heading + atan2(see.path.x, -see.path.z))
 	var home := see.frame.transposed()
@@ -59,10 +61,10 @@ func _ladder(reach := Vector2(190, 262)) -> void:
 			continue
 		var down := tilt.orthogonal() * -1
 		for s in [-1, 1]:
-			var end := 150 if i == 0 else 104
+			var end := arm * 75 / 52 if i == 0 else arm
 			if i < 0:
 				for dash in 4:
-					_pen.line(at + tilt * s * (36 + dash * 18), at + tilt * s * (47 + dash * 18))
+					_pen.line(at + tilt * s * (36 + dash * gap), at + tilt * s * (36 + (dash + 1) * gap - space))
 			else:
 				_pen.line(at + tilt * s * 36, at + tilt * s * end)
 			if i:
