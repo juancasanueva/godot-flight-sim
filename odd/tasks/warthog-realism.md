@@ -16,13 +16,13 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 
 ## Tasks
 
-- [ ] T1 (S5, S7) Tools shared with the F-16 scripts, its models unchanged. Route: inline.
-- [ ] T2 (S1-S5) Front: panel, brows, keypad, displays, gauges, pedestal, head-up display. Route: inline.
-- [ ] T3 (S1-S5) Canopy: bow, mirrors, windscreen posts, sills, handles. Route: inline.
-- [ ] T4 (S1-S5) Sides: consoles, throttles, stick, brake and camera boxes; seat. Route: inline.
-- [ ] T5 (S1, S6, S7) Station: materials, live faces, balls, symbols on the combiner. Route: inline.
-- [ ] T6 (S6) Bake the light. Route: inline.
-- [ ] T7 (S1-S7) Checks by eye at several hours, frame time, tests, documents, whole suite. Route: inline.
+- [x] T1 (S5, S7) Tools shared with the F-16 scripts, its models unchanged; one station for the cockpits with baked light. Route: inline. Commits 89740dc, bfe049d, c19804c.
+- [x] T2 (S1-S5) Front: panel, brows, keypad, displays, gauges, pedestal, head-up display. Route: inline. Commit 41914f5.
+- [x] T3 (S1-S5) Canopy: bow, mirrors, windscreen posts, sills, handles. Route: inline. Commit 41914f5.
+- [x] T4 (S1-S5) Sides: consoles, throttles, stick, brake and camera boxes; seat. Route: inline. Commit 41914f5.
+- [x] T5 (S1, S6, S7) Station: materials, live faces, balls, symbols on the combiner. Route: inline. Commit 41914f5.
+- [x] T6 (S6) Bake the light. Route: inline. Commit 41914f5.
+- [x] T7 (S1-S7) Checks by eye at several hours, frame time, tests, documents, whole suite. Route: inline. Commit 41914f5.
 
 ## Log
 
@@ -30,3 +30,9 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - **L2** (2026-12-23) User, during the work: "also, I am not sure the shape of the circular frame is correct on our current a10 cockpit"
 - References: the DCS A-10C II Flight Manual, pages 105-206, and Chuck's A-10C guide, pages 13-70, for the names and places of the controls. All geometry, prints and pictures here are drawn anew.
 - Measured: the wide front view of Chuck's guide (page 14) fits a lens of 831.5 pixels that looks 8.4 degrees down at an upright panel. With 21 points of the panel, the first screenshot of the user was placed too (1.8 pixels rms), so parts seen in both have a depth: bow 544 mm, brows 640 to 670 mm, canopy handle 491 mm.
+- Shape of the bow: the new one follows the outline of the first screenshot, with the mirrors inside the band; a check ties the panes of the mirrors to the model.
+- Found on the way: a plate in front of both displays hid their pictures (`check_clear` in `tests/warthog_cockpit.gd` now looks along the pilot's line of sight), and the bake skips clear materials, which left the caution lights black by day (`check_baked_windows` in `tests/warthog_light.gd`).
+- Whole suite on 2026-12-23: 263 of 263 passed in 21 min 59 s, with the final models and a coarse bake. The caution lights and the console sheets changed after it; the cockpit tests ran again.
+- Frame time at 1920x1080 in the same place: 12.6 to 12.8 ms with the A-10, 12.5 to 12.6 ms with the F-16, 11.1 ms without a cockpit.
+- Looks at 11:00, 12:00, 17:36, 19:24 and 23:00, in a fight, damaged, on approach and during start-up; every start-up switch can be seen from the seat.
+- After the last bake of the consoles: the 64 tests that touch a cockpit or an aircraft passed in 3 min 24 s.
