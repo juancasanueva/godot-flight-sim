@@ -62,12 +62,16 @@ func _ready() -> void:
 
 ## `strip` is the glass of a tall mirror whose frame belongs to the cockpit; without it the
 ## mirrors come with their own housings. `top` is the place of a third one at the crown.
-## `bend` and `slope` describe the bow that carries them.
+## `bend` and `slope` describe the bow that carries them. `panes` holds glass of any shape cut
+## by the model itself, LEFT, RIGHT and CROWN, which then takes the place of all these.
 func fit(interior: Node3D, mirrors := true, place := PLACE, strip := Vector2.ZERO, top := Vector3.ZERO,
-		bend := BEND, slope := SLOPE) -> void:
+		bend := BEND, slope := SLOPE, panes := {}) -> void:
 	$Crown.position = top
 	$Crown.mesh = _bent(CROWN, bend.y, 0)
+	$Crown.rotation.x = LEAN
 	$Crown.visible = mirrors and top != Vector3.ZERO
+	$Crown.material_override.set_shader_parameter("shape", Vector2(CROWN.x / CROWN.y, 1))
+	$Crown.material_override.set_shader_parameter("cut", 1.0)
 	for side in [-1, 1]:
 		var housing: Node3D = $Left if side < 0 else $Right
 		var tall := strip != Vector2.ZERO
@@ -76,6 +80,7 @@ func fit(interior: Node3D, mirrors := true, place := PLACE, strip := Vector2.ZER
 		for part: MeshInstance3D in housing.get_children():
 			part.visible = part.name == "Glass" or not tall
 		var glass: MeshInstance3D = housing.get_node("Glass")
+		glass.position.z = .008
 		var dimensions := strip if tall else GLASS
 		if tall:
 			glass.mesh = _bent(dimensions, bend.x, side)
@@ -91,6 +96,11 @@ func fit(interior: Node3D, mirrors := true, place := PLACE, strip := Vector2.ZER
 		silver.set_shader_parameter("turn", slope * side if over else 0.0)
 		if over:
 			silver.set_shader_parameter("span", Vector2(-.16, .5))
+		silver.set_shader_parameter("cut", 1.0)
+	if not panes.is_empty():
+		for title: String in panes:
+			_cut(panes[title], $Crown if title == "CROWN" else ($Left if title == "LEFT" else $Right))
+		panes.clear()
 	mirrors_enabled = mirrors
 	$Left.visible = mirrors
 	$Right.visible = mirrors
@@ -176,6 +186,42 @@ func _bent(size: Vector2, radius: float, side: int) -> ArrayMesh:
 				at = Vector2(at.y * side, -at.x)
 			tool.add_vertex(Vector3(at.x, at.y, 0))
 	return tool.commit()
+
+# The model has the outline of the glass and its frame; the picture is laid over it.
+func _cut(pane: MeshInstance3D, holder: Node3D) -> void:
+	var crown := holder == $Crown
+	var glass: MeshInstance3D = holder if crown else holder.get_node("Glass")
+	holder.position = pane.position
+	holder.rotation = Vector3.ZERO
+	if not crown:
+		for part: MeshInstance3D in holder.get_children():
+			part.visible = part == glass
+		glass.position = Vector3.ZERO
+	holder.show()
+	var source := pane.mesh.surface_get_arrays(0)
+	var corners: PackedVector3Array = source[Mesh.ARRAY_VERTEX]
+	var box := AABB(pane.basis * corners[0], Vector3.ZERO)
+	for i in corners.size():
+		corners[i] = pane.basis * corners[i]
+		box = box.expand(corners[i])
+	var places := PackedVector2Array()
+	for corner in corners:
+		places.append(Vector2((corner.x - box.position.x) / box.size.x, (box.end.y - corner.y) / box.size.y))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = corners
+	arrays[Mesh.ARRAY_NORMAL] = source[Mesh.ARRAY_NORMAL]
+	arrays[Mesh.ARRAY_TEX_UV] = places
+	arrays[Mesh.ARRAY_INDEX] = source[Mesh.ARRAY_INDEX]
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	glass.mesh = mesh
+	var silver := glass.material_override as ShaderMaterial
+	silver.set_shader_parameter("cut", 0.0)
+	silver.set_shader_parameter("turn", 0.0)
+	silver.set_shader_parameter("shape", Vector2(box.size.x / box.size.y, 1) if crown else Vector2(2 * box.size.x / box.size.y, 2))
+	silver.set_shader_parameter("span", Vector2(-.155, .8) if crown else Vector2(-.24, .46))
+	pane.free()
 
 func _finish(color: Color, metal: float) -> StandardMaterial3D:
 	var finish := StandardMaterial3D.new()

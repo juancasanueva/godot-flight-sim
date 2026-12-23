@@ -31,6 +31,7 @@ var mirror := Vector2.ZERO # Glass of the mirrors, when the model has their fram
 var crown := Vector3.ZERO # Middle of the mirror at the top of the bow, if there is one.
 var bend := Optics.BEND # How the bow that carries them curves, and how far up it they sit.
 var slope := Optics.SLOPE
+var panes := {} # Free-shaped glass of the model: LEFT, RIGHT and CROWN, instead of the above.
 var wheels := 1.0 # Travel of the landing gear, 0 up and locked.
 var caution: StandardMaterial3D
 var indicators: StandardMaterial3D
@@ -255,10 +256,10 @@ func touch(camera: Camera3D, point: Vector2) -> Vector2i:
 		var face: Node3D = get_node(monitors[side])
 		var corner := func(x: float, y: float) -> Vector2:
 			return camera.unproject_position(face.global_transform * Vector3(x, y, 0))
-		var half := _edge(side) * .5
-		var a: Vector2 = corner.call(-half, half)
-		var across: Vector2 = corner.call(half, half) - a
-		var down: Vector2 = corner.call(-half, -half) - a
+		var half := Vector2(_edge(side), _tall(side)) * .5
+		var a: Vector2 = corner.call(-half.x, half.y)
+		var across: Vector2 = corner.call(half.x, half.y) - a
+		var down: Vector2 = corner.call(-half.x, -half.y) - a
 		var place := Transform2D(across, down, a).affine_inverse() * point
 		if _reach().has_point(place):
 			return Vector2i(side, _answer(side, place))
@@ -272,6 +273,11 @@ func _reach() -> Rect2:
 
 func _edge(_side: int) -> float:
 	return edge
+
+
+# Most displays are square.
+func _tall(side: int) -> float:
+	return _edge(side)
 
 
 # The steps that a click turns the page, given its place on the glass.
@@ -288,10 +294,10 @@ func _steps(_side: int, key: int, under: bool) -> int:
 ## The edge of a display on the screen.
 func outline(camera: Camera3D, side: int) -> PackedVector2Array:
 	var face: Node3D = get_node(monitors[side])
-	var half := _edge(side) * .5 + .0015
+	var half := Vector2(_edge(side), _tall(side)) * .5 + Vector2.ONE * .0015
 	var line := PackedVector2Array()
 	for corner in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1)]:
-		line.append(camera.unproject_position(face.global_transform * Vector3(corner.x * half, corner.y * half, 0)))
+		line.append(camera.unproject_position(face.global_transform * Vector3(corner.x * half.x, corner.y * half.y, 0)))
 	return line
 
 
