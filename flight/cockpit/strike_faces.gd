@@ -20,6 +20,13 @@ const FEW := 5 # Flares or chaff that are left when their light comes on.
 const LIMIT := 9.0 # Load that the jet allows, in g.
 
 var testing := false # Every light on.
+## Where the symbols of the combiner stand, in pixels from its middle.
+var words_end := -186.0 # Right edge of the weapon's block.
+var gauge := 212.0 # Scale of the climb or of the range.
+var steer := Vector3(196, 150, 18) # Block of the target or the steerpoint: left edge, top and letter height.
+var bow := Vector2(40, 176) # Hub and radius of the bank scale.
+var quiet := Color("5b6362") # Captions of the caution lights at rest.
+var rim := Vector2(330, 190) # Beyond this the steerpoint is off the glass.
 
 
 func _draw() -> void:
@@ -108,46 +115,46 @@ func _headings() -> void:
 		_pen.line(Vector2(at + x, Y + 2), Vector2(at + x, Y + 20))
 	# Four corners stand around the steerpoint itself.
 	var spot := _on_glass((see.frame.transposed() * Vector3(line.x, -see.position.y, line.y)).normalized())
-	if spot != Vector2.INF and absf(spot.x) < 330 and absf(spot.y) < 190:
+	if spot != Vector2.INF and absf(spot.x) < rim.x and absf(spot.y) < rim.y:
 		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			_pen.path([spot + corner * 24 - Vector2(corner.x * 12, 0), spot + corner * 24, spot + corner * 24 - Vector2(0, corner.y * 12)])
 
 
 # Vertical speed in tens of feet per minute, as in 1200 up or down.
 func _climb_scale() -> void:
-	const X := 212.0
+	var x := gauge
 	const MID := 40.0
 	const UNIT := .42
-	_pen.line(Vector2(X, MID - 200 * UNIT), Vector2(X, MID + 200 * UNIT))
+	_pen.line(Vector2(x, MID - 200 * UNIT), Vector2(x, MID + 200 * UNIT))
 	for mark in [200, 100, 0, -100, -200]:
 		var y: float = MID - mark * UNIT
-		_pen.line(Vector2(X, y), Vector2(X + 9, y))
-		_symbols(X + 17, y, str(mark), 15, 0)
+		_pen.line(Vector2(x, y), Vector2(x + 9, y))
+		_symbols(x + 17, y, str(mark), 15, 0)
 	var rate := panel.climb * 19.685
 	var at := MID - clampf(rate, -215, 215) * UNIT
-	_pen.path([Vector2(X - 13, at - 8), Vector2(X - 2, at), Vector2(X - 13, at + 8)])
+	_pen.path([Vector2(x - 13, at - 8), Vector2(x - 2, at), Vector2(x - 13, at + 8)])
 	if absf(rate) > 215:
-		_symbols(X - 18, at, str(roundi(rate)), 15, 1)
+		_symbols(x - 18, at, str(roundi(rate)), 15, 1)
 
 
 # The reach of the radar, with the target and the best and longest shots beside it.
 func _ranges() -> void:
-	const X := 212.0
+	var x := gauge
 	const TOP := -30.0
 	const FOOT := 128.0
 	var reach := see.nav.km * 1000.0
 	var place := func(metres: float) -> float: return FOOT - minf(metres / reach, 1) * (FOOT - TOP)
-	_symbols(X, TOP - 18, str(see.nav.km), 19)
-	_pen.path([Vector2(X + 10, TOP), Vector2(X, TOP), Vector2(X, FOOT), Vector2(X + 10, FOOT)])
+	_symbols(x, TOP - 18, str(see.nav.km), 19)
+	_pen.path([Vector2(x + 10, TOP), Vector2(x, TOP), Vector2(x, FOOT), Vector2(x + 10, FOOT)])
 	for i in range(1, 4):
 		var y := lerpf(FOOT, TOP, i / 4.0)
-		_pen.line(Vector2(X, y), Vector2(X + 10, y))
+		_pen.line(Vector2(x, y), Vector2(x + 10, y))
 	var longest: float = place.call(see.reach)
-	_pen.path([Vector2(X, longest - 9), Vector2(X + 9, longest + 7), Vector2(X - 9, longest + 7)], true)
-	_pen.arc(Vector2(X, place.call(see.reach * .62)), 8, 0, TAU, 18)
+	_pen.path([Vector2(x, longest - 9), Vector2(x + 9, longest + 7), Vector2(x - 9, longest + 7)], true)
+	_pen.arc(Vector2(x, place.call(see.reach * .62)), 8, 0, TAU, 18)
 	var at: float = place.call(see.target.distance)
-	_pen.path([Vector2(X - 13, at - 8), Vector2(X - 2, at), Vector2(X - 13, at + 8)])
-	_symbols(X - 18, at, str(see.closure(see.target)), 17, 1)
+	_pen.path([Vector2(x - 13, at - 8), Vector2(x - 2, at), Vector2(x - 13, at + 8)])
+	_symbols(x - 18, at, str(see.closure(see.target)), 17, 1)
 
 
 func _weapon() -> void:
@@ -160,30 +167,30 @@ func _weapon() -> void:
 				left = item.count
 		var codes := {"AIM-120": "A%sC MS", "AIM-9X": "S%sX HS", "AGM-65": "G%sD MV", "GUN": "%s GDS"}
 		words = codes.get(see.weapon, see.weapon + " %s") % (str(left) if left >= 0 else ("500" if see.weapon == "GUN" else "4"))
-	_symbols(-186, 90, words, 19, 1)
+	_symbols(words_end, 90, words, 19, 1)
 	if see.weapon and not nav.armed:
-		_pen.line(Vector2(-272, 102), Vector2(-182, 78))
+		_pen.line(Vector2(words_end - 86, 102), Vector2(words_end + 4, 78))
 	if see.weapon == "GUN" and nav.armed:
 		_pen.line(Vector2(-13, -160), Vector2(13, -160))
 		_pen.line(Vector2(0, -173), Vector2(0, -147))
 	var seconds := see.impact()
 	if seconds >= 0:
-		_symbols(-186, 174, "TTI %02d" % ceili(seconds), 17, 1)
+		_symbols(words_end, 174, "TTI %02d" % ceili(seconds), 17, 1)
 
 
 # Lower right: the target, or where the jet is going.
 func _steering() -> void:
-	const X := 196.0
+	var step := steer.z + 8
 	if see.target:
 		var height := see.target.place.y * .00328084
-		_symbols(X, 150, "%d-%d  %s" % [int(height), int(height * 10) % 10, aspect(see)], 18, 0)
-		_symbols(X, 176, "R %s" % Look.range_text(see.target.distance), 18, 0)
+		_symbols(steer.x, steer.y, "%d-%d  %s" % [int(height), int(height * 10) % 10, aspect(see)], steer.z, 0)
+		_symbols(steer.x, steer.y + step, "R %s" % Look.range_text(see.target.distance), steer.z, 0)
 		return
 	if see.nav.guidance and not see.nav.route.is_empty():
 		var lines := Rose.steering(see, see.nav.route[0])
-		_symbols(X, 150, "NAV " + see.nav.guidance.get_slice(" ", 0), 18, 0)
-		_symbols(X, 176, "N %s" % lines[0].get_slice("/", 1), 18, 0)
-		_symbols(X, 202, lines[1], 18, 0)
+		_symbols(steer.x, steer.y, "NAV " + see.nav.guidance.get_slice(" ", 0), steer.z, 0)
+		_symbols(steer.x, steer.y + step, "N %s" % lines[0].get_slice("/", 1), steer.z, 0)
+		_symbols(steer.x, steer.y + 2 * step, lines[1], steer.z, 0)
 
 
 ## How the target shows itself: H head on, T from behind, else tens of degrees off its tail.
@@ -199,12 +206,12 @@ static func aspect(view: Picture) -> String:
 
 # Bank scale at the foot of the glass.
 func _bank() -> void:
-	const HUB := Vector2(0, 40)
+	var hub := Vector2(0, bow.x)
 	for at in [-45, -30, -20, -10, 0, 10, 20, 30, 45]:
 		var way := Vector2.DOWN.rotated(deg_to_rad(at))
-		_pen.line(HUB + way * 176, HUB + way * (190 if at % 15 == 0 else 184))
+		_pen.line(hub + way * bow.y, hub + way * (bow.y + (14 if at % 15 == 0 else 8)))
 	var low := Vector2.DOWN.rotated(clampf(panel.bank, -.82, .82))
-	_pen.path([HUB + low * 173, HUB + low * 160 + low.orthogonal() * 7, HUB + low * 160 - low.orthogonal() * 7], true)
+	_pen.path([hub + low * (bow.y - 3), hub + low * (bow.y - 16) + low.orthogonal() * 7, hub + low * (bow.y - 16) - low.orthogonal() * 7], true)
 	_pen.flush(self, GREEN, 1, 2.6)
 
 
@@ -306,4 +313,4 @@ func _cautions(power: bool) -> void:
 		var words: PackedStringArray = CAPTIONS[i].split("\n")
 		for row in words.size():
 			_text(box.get_center().x, box.get_center().y + (row - (words.size() - 1) * .5) * 18, words[row],
-				24 if words.size() == 1 else 19, bright if on else Color("5b6362"))
+				24 if words.size() == 1 else 19, bright if on else quiet)

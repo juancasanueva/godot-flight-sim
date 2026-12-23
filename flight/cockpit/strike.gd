@@ -1,4 +1,4 @@
-extends "res://flight/cockpit/station.gd"
+extends "res://flight/cockpit/f15.gd"
 ## F-15E pilot station: the up-front controller between two green displays, a colour display
 ## below it, and the round canopy bow with its three mirrors.
 const LOOK_DOWN := .13
@@ -7,14 +7,9 @@ const MONITORS := Vector2(.214, -.284) # Middle of the right display.
 const MIRRORS := Vector3(.3473, .0562, -.5775) # Of the right one, on the shoulder of the bow.
 const StrikeFaces := preload("res://flight/cockpit/strike_faces.gd")
 const StrikePage := preload("res://flight/cockpit/strike_page.gd")
-const Systems := preload("res://flight/cockpit/strike_systems.gd")
 const CENTRE := 2 # The colour display, low in the middle.
 const ROWS := [153, 172, 191, 210, 229, 248] # Lines of the up-front controller, in mm below the eye.
-const FLAPS := 30.0 # Degrees when down.
-const PULL := .018 # Metres that the starter handle comes out.
 const KNOTS := [[0, 0], [100, 60], [150, 105], [200, 150], [300, 205], [400, 245], [500, 275], [600, 300], [700, 322], [800, 342]]
-
-var _drawn := 0.0 # How far the starter handle is out.
 
 
 func _init(aircraft: String, panel: Control) -> void:
@@ -74,13 +69,6 @@ func _edge(side: int) -> float:
 	return .120 if side == CENTRE else edge
 
 
-func controls() -> Array[Node3D]:
-	var order := super()
-	order[1] = moving["Switch UFC"]
-	order[4] = moving["Switch RADAR"]
-	return order
-
-
 # The keys all around a display belong to it.
 func _reach() -> Rect2:
 	return Rect2(-.19, -.21, 1.38, 1.42)
@@ -92,56 +80,18 @@ func _answer(side: int, place: Vector2) -> int:
 	return RANGE_KEY if page == StrikePage.RANGE_KEY else page - screen.page
 
 
-func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
-	var jet: Systems = picture.systems
-	var down := float(game.effects.gear_down)
-	_lower(down, dt)
-	jet.flaps = move_toward(jet.flaps, FLAPS * down, dt * 9 if dt > 0 else FLAPS)
-	var trap: bool = faces.panel.deck_status == "APPROACH" or faces.panel.deck_status.begins_with("WIRE")
-	jet.wheels = wheels
-	jet.hook = trap
-	jet.parked = game.panel.switches.cold
-	jet.stick = _stick
-	super(game, dt, spool, illumination)
-	_flip("HOOK", not trap, dt)
-
-
-func operate(states: Array, illumination: float, pending: int, dt: float) -> void:
-	super(states, illumination, pending, dt)
-	_turn("Switch UFC", .9 if states[1] else -.9)
-	_turn("Switch RADAR", .8 if states[4] else -.8)
-	for index in [1, 4]:
-		moving["Switch UFC" if index == 1 else "Switch RADAR"].material_overlay = _glow if pending == index else null
-	# The starter is a handle on a cable: pull it, do not tilt it.
-	_drawn = lerpf(_drawn, float(states[2]), 1 - exp(-dt * 12) if dt > 0 else 1.0)
-	moving["Switch START"].transform = _rest["Switch START"] * Transform3D(Basis.IDENTITY, Vector3(0, PULL * _drawn, 0))
-	_flip("ARM", picture.nav.armed, dt)
-
-
 func _fragile() -> Array:
 	return monitors + ["Engines"]
 
 
 func _lit(title: String) -> bool:
-	var jet: Systems = picture.systems
-	var ground := picture.weapon.begins_with("AGM")
 	var fighting: bool = picture.nav.armed and picture.weapon != ""
 	match title:
-		"GO": return jet.condition >= 1
+		"GO": return picture.systems.condition >= 1
 		"EMIS LMT": return not picture.nav.radar
-		"LOW ALT": return jet.lit("MINIMUM")
-		"SAM": return picture.warning > 1
-		"AI": return picture.contacts.any(func(contact) -> bool: return contact.hunting)
-		"CAN UNLKD": return jet.parked and jet.core[1] < 40
-		"A/A": return fighting and not ground
-		"A/G": return fighting and ground
 		"INST": return not fighting and picture.gear
 		"NAV": return not fighting and not picture.gear
-		"LASER ARMED": return fighting and ground
-		"NOSE", "LEFT", "RIGHT": return wheels >= 1
-		"GEAR UNSAFE": return wheels > 0 and wheels < 1
-		"FLAP": return jet.flaps >= FLAPS
-		"FLAP MOVING": return jet.flaps > 0 and jet.flaps < FLAPS
+		"LASER ARMED": return fighting and picture.weapon.begins_with("AGM")
 		"SHOOT": return picture.target != null and (not picture.shoot or fposmod(picture.now, .5) < .34) # LOCK is steady.
 	return super(title)
 
@@ -173,9 +123,7 @@ func _dials(_power: bool) -> void:
 	_point("FUEL", 240 + jet.internal() * .017142857)
 	# Full stick authority when slow, less as the jet gets fast.
 	_point("PITCH RATIO", 270 + 225 * clampf(1.1 - jet.mach * .7, .3, 1))
-	# The cabin holds the pressure of 8000 feet from there up to 23000.
-	var height := maxf(0, panel.altitude_ft * .001)
-	_point("CABIN", 180 + 5.8 * (height if height < 8 else (8.0 if height < 23 else 8 + (height - 23) * .45)))
+	_cabin()
 	_turn("COMPASS", -picture.heading)
 	_clock()
 	_horizons(true) # Its only ball is the standby one.

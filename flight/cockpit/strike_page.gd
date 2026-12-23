@@ -1,65 +1,25 @@
-extends "res://flight/cockpit/viper_page.gd"
+extends "res://flight/cockpit/f15_page.gd"
 ## One of the F-15E's three displays. Twenty keys stand around the glass: M, at the lower
 ## right, brings the menu that lists the pages, and the lower row leads to those used most.
-const Attitude := preload("res://flight/cockpit/strike_pages/attitude.gd")
-const Arms := preload("res://flight/cockpit/strike_pages/arms.gd")
-const Rose := preload("res://flight/cockpit/strike_pages/rose.gd")
-const Profile := preload("res://flight/cockpit/strike_pages/profile.gd")
-const Chart := preload("res://flight/cockpit/strike_pages/chart.gd")
-const Air := preload("res://flight/cockpit/strike_pages/air.gd")
-const Ground := preload("res://flight/cockpit/strike_pages/ground.gd")
-const Sector := preload("res://flight/cockpit/strike_pages/sector.gd")
-const Status := preload("res://flight/cockpit/strike_pages/status.gd")
 const NAMES := ["ADI", "ARMT", "HSI", "TF", "TSD", "A/A RDR", "A/G RDR", "TEWS", "TPOD", "ENG", "HUD", "BIT", "MENU"]
-enum { ADI, ARMT, HSI, TF, TSD, AIR, GROUND, TEWS, TPOD, ENGINES, HUD, BIT, MENU }
-const GAP := 512.0 / 6 # Pixels between the keys.
 const LOWER := [AIR, TSD, HSI, ARMT, TPOD]
 const SHORT := ["A/A", "TSD", "HSI", "ARMT", "TPOD"]
 ## Pages of the menu beside the left, right and upper keys; -1 for a key without one.
 const SIDES := [[ADI, ARMT, HSI, TF, TSD], [AIR, GROUND, TEWS, TPOD]]
 const UPPER := [BIT, -1, ENGINES, HUD, -1]
-const RANGED := [HSI, TSD, AIR, GROUND] # Their fifth upper key changes the range.
-const RANGE_KEY := 99 # As in station.gd.
-const LAST := 4
 
-var mono := false # The tubes beside the up-front controller only show green.
 var advises := false # This one spells out the cautions.
-var mirror: Texture2D # The head-up display, for the page that repeats it.
-var mirror_region: Rect2
-var _sector := Sector.new()
-var _fan := ColorRect.new()
 
 
 func _init() -> void:
-	titles = NAMES
-	map_page = TSD
-	pod_page = TPOD
-	engine_page = ENGINES
-	alarm_frame = Rect2(3, 3, 506, 506)
-
-
-func _ready() -> void:
 	super()
-	_fan.size = size
-	_fan.mouse_filter = MOUSE_FILTER_IGNORE
-	_fan.material = ShaderMaterial.new()
-	_fan.material.shader = preload("res://flight/cockpit/strike_pages/fan.gdshader")
-	_fan.material.set_shader_parameter("echoes", _sector.texture)
-	_fan.material.set_shader_parameter("apex", Ground.APEX)
-	_fan.material.set_shader_parameter("radius", Ground.RADIUS)
-	add_child(_fan)
-	move_child(_fan, 0)
+	titles = NAMES
+	alarm_frame = Rect2(3, 3, 506, 506)
 
 
 func refresh() -> void:
 	super()
-	_fan.visible = shown() and page == GROUND
 	alarm_tab = Vector2(320, 444) if page == TEWS else Vector2(256, 92) # Clear of the threats and of ARM.
-	if _fan.visible and see.nav.radar and see.ground.is_valid():
-		_sector.sweep(3, see.position, see.heading, see.nav.km * 1000.0, see.ground)
-		_fan.material.set_shader_parameter("beam", _sector.beam())
-	_fan.modulate.a = float(see.nav.radar)
-	_video.modulate = Color(.5, .5, .5) if mono else Color.WHITE # Symbols have to stand out from one colour.
 
 
 ## The page behind a point of the bezel, in sides of the glass, or the next one when the
@@ -82,34 +42,11 @@ func answer(place: Vector2) -> int:
 	return SIDES[side][row] if page == MENU and row < SIDES[side].size() else page
 
 
-func _lay(chart: Control) -> void:
-	Chart.place(chart, see, Chart.HERE, Chart.REACH)
-
-
 func _body(pen: Look.Stroke) -> void:
-	match page:
-		ADI: Attitude.show(_ink, pen, see, mono)
-		ARMT: Arms.show(_ink, pen, see)
-		HSI: Rose.show(_ink, pen, see)
-		TF: Profile.show(_ink, pen, see)
-		TSD: Chart.show(_ink, pen, see)
-		AIR: Air.show(_ink, pen, see)
-		GROUND: Ground.show(_ink, pen, see)
-		TEWS: Rose.threats(_ink, pen, see)
-		TPOD: Camera.draw(_ink, pen, see, pod)
-		ENGINES: Status.engines(_ink, pen, see)
-		HUD: _repeat()
-		BIT: Status.tests(_ink, pen, see)
-		MENU: _menu(pen)
-
-
-# The head-up display again, for the crew member who looks down.
-func _repeat() -> void:
-	if not mirror:
-		return
-	var wide := Look.SIZE - 8
-	var tall := wide * mirror_region.size.y / mirror_region.size.x
-	_ink.draw_texture_rect_region(mirror, Rect2(4, 244 - tall * .5, wide, tall), mirror_region)
+	if page == MENU:
+		_menu(pen)
+	else:
+		super(pen)
 
 
 func _tabs(pen: Look.Stroke) -> void:

@@ -5,10 +5,11 @@ extends Node
 const Picture := preload("res://flight/cockpit/viper_picture.gd")
 const CABIN := 1 << 18 # The cockpit's own layer, as in optics.gd.
 const EYE := Vector3(.9, -1.7, -3.5) # The pod under the intake.
+const NOSE := Vector3(0, -.4, -9) # Ahead of the airframe, for the camera along the nose.
 const SPAN := 16.0 # Metres across a fighter.
 const SKY := Color(.80, .82, .84) # Cold sky is bright, so that a hot jet stands out dark.
 const HOLD := .9 # Seconds of lost picture after a hit.
-enum { IDLE, TARGET, STEER, GROUND, MISSILE, LOST }
+enum { IDLE, TARGET, STEER, GROUND, MISSILE, LOST, AHEAD }
 
 var view := SubViewport.new()
 var lens := Camera3D.new()
@@ -67,6 +68,17 @@ func follow(see: Picture, ground: Callable) -> void:
 		_ride(see)
 	else:
 		_point(see, ground)
+	if DisplayServer.get_name() != "headless":
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+## A fixed camera along the nose, as wide as the head-up display.
+func look_ahead(see: Picture, across: float) -> void:
+	mode = AHEAD
+	_held = false
+	lens.transform = Transform3D(see.frame, see.position + see.frame * NOSE)
+	lens.fov = across
+	lens.far = 24000
 	if DisplayServer.get_name() != "headless":
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 

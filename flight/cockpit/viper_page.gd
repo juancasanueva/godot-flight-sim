@@ -16,6 +16,7 @@ enum { FCR, HSD, SMS, ENG, PFD, TGP }
 
 var alarm_frame := Rect2(4, 4, 504, 458) # Around the page while a radar holds the jet.
 var alarm_tab := Vector2(256, 444) # The word for a missile in the air.
+var back := Look.BACK # Colour of the empty glass.
 var see: Picture
 var pod: Pod
 var page: int = FCR
@@ -70,7 +71,7 @@ func _lay(chart: Control) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK if awake < 0 else Look.BACK)
+	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK if awake < 0 else back)
 
 
 func _draw_page() -> void:
