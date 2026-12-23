@@ -82,7 +82,8 @@ for s in (-1,1):
     plate([(s*x,y) for x,y in edge_],Z+3,9,frame)
     rod((s*331,203,Z+6),(s*362,288,Z+6),2.4,frame,8)
     rod((s*362,288,Z+6),(s*398,430,Z+6),2.4,frame,8)
-    plate([(s*x,y) for x,y in [(0,188),(318,188),(356,290),(392,436),(392,556),(0,556)]],Z+26,4,shroud)
+    # Black sheet behind it all. It reaches further down beside the louvers, where the frame is cut out.
+    plate([(s*x,y) for x,y in [(0,188),(318,188),(356,290),(392,436),(392,620),(226,620),(226,556),(0,556)]],Z+26,4,shroud)
     # Louvers under the instruments, with their lip and slider.
     a, b = (-234,-69) if s < 0 else (69,226)
     m, w = (a+b)/2, b-a

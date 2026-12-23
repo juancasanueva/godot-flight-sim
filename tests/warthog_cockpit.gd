@@ -37,6 +37,7 @@ func test() -> void:
 			break
 	check_clear(dash)
 	check_closed(dash)
+	check_hood(dash)
 	check_dials(dash)
 	check_glass()
 	check_pages(dash)
@@ -61,6 +62,15 @@ func check_clear(dash: Node3D) -> void:
 			var at: Vector3 = glass.transform * Vector3(corner.x * dash.edge, corner.y * dash.edge, 0)
 			var hit := panel.intersect_segment(Vector3.ZERO, at)
 			check(hit.is_empty(), "%s is covered at %s" % [title, corner])
+
+
+## Only the view stands above the ends of the hood: the sheet that closes the nose stays behind it.
+func check_hood(dash: Node3D) -> void:
+	for title in ["Panel", "Canopy"]:
+		var shell: TriangleMesh = dash.get_node(title).mesh.generate_triangle_mesh()
+		for spot in [Vector2(.36, .175), Vector2(.375, .18), Vector2(.385, .185)]: # Right and down.
+			for side in [-1, 1]:
+				check(not faces_pilot(shell, Vector3.ZERO, Vector3(spot.x * side, -spot.y, -1)), "%s sticks out above the hood at %s" % [title, spot * Vector2(side, 1)])
 
 
 # Degrees clockwise of a needle from where the model has it.

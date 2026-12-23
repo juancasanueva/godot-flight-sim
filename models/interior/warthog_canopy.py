@@ -304,7 +304,9 @@ for s in (-1,1):
 # Deck under the windscreen.
 skin([[Vector((x,y,z)) for x in (-270,-150,0,150,270)] for y,z in ((178,968),(186,1050),(187,1075))],post,False,Vector((0,-1,0)))
 box(0,230,1062,560,90,10,shroud)
-skin([[Vector((x,y,z)) for x in (-420,-210,0,210,420)] for y,z in ((186,1078),(420,1100),(760,1110))],seal,False,Vector((0,0,-1))) # Keeps the sky out of the nose.
+# Keeps the sky out of the nose. Its ends drop, or they would stand above those of the hood.
+skin([[Vector((x,top if y is None else y,z)) for x,top in ((-420,250),(-340,215),(-270,190),(0,186),(270,190),(340,215),(420,250))]
+      for y,z in ((None,1078),(420,1100),(760,1110))],seal,False,Vector((0,0,-1)))
 
 # --- Accelerometer and standby compass on the posts, the indexers under them --------------------------------
 Z = 726
