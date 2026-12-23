@@ -15,6 +15,7 @@ var nozzle := 0.0 # Percent open.
 var oil := 0.0 # PSI.
 var flow := 0.0 # Pounds per hour.
 var full := FULL
+var reserve := RESERVE
 var bingo := BINGO
 var lift := 4.1 # Degrees that hold the jet level at 160 m/s.
 var on_speed := ON_SPEED
@@ -56,7 +57,7 @@ func step(plane: RefCounted, hull: RefCounted, now: float, dt: float, spool := 1
 	burning = hull != null and hull.burning(now)
 	struck = hull.struck if hull else -INF
 	_engine(plane.throttle, spool, 1.0 if fresh else 1 - exp(-dt / .9), now)
-	fuel = maxf(RESERVE, fuel - flow * dt / 3600)
+	fuel = maxf(reserve, fuel - flow * dt / 3600)
 	_air(plane, 1.0 if fresh else 1 - exp(-dt / .12))
 	_lamps(now)
 

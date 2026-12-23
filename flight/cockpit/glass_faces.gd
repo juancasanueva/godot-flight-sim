@@ -9,6 +9,14 @@ const SCALE := 2560.0 # Pixels per metre of glass.
 const ALPHA_SIGN := [Vector2(8, -6), Vector2(3, 3), Vector2(-2, 6), Vector2(-6, 3), Vector2(-6, -3), Vector2(-2, -6), Vector2(3, -3), Vector2(8, 6)]
 
 
+## Reading of a printed scale, given its points in order.
+static func read(points: Array, value: float) -> float:
+	for i in range(1, points.size()):
+		if value <= points[i][0]:
+			return remap(maxf(value, points[0][0]), points[i - 1][0], points[i][0], points[i - 1][1], points[i][1])
+	return points[-1][1]
+
+
 ## Pixel of the combiner, from its middle, that covers a direction of the aircraft frame
 ## for an eye at this place. The symbols therefore stay on the world when the head moves.
 static func project(way: Vector3, eye := Vector3.ZERO) -> Vector2:

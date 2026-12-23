@@ -65,14 +65,6 @@ static func mode(now: Picture) -> String:
 	return "CRUISE"
 
 
-## Reading of a printed scale, given its points in order.
-static func read(points: Array, value: float) -> float:
-	for i in range(1, points.size()):
-		if value <= points[i][0]:
-			return remap(maxf(value, points[0][0]), points[i - 1][0], points[i][0], points[i - 1][1], points[i][1])
-	return points[-1][1]
-
-
 ## The flag of a station: 0 empty, 1 ready, 2 selected.
 func flag(station: int) -> int:
 	for item in see.weapons:

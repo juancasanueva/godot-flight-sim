@@ -17,7 +17,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 	for s in [-1, 1]:
 		match aircraft:
 			"Strike": _strike(s)
-			"Fulcrum": _fulcrum(s)
 			"Flagon": _flagon(s)
 			"Raptor": _raptor(s)
 			"Felon": _felon(s)
@@ -57,21 +56,6 @@ func _strike(s: int) -> void:
 	for i in 5:
 		_box(s*(.313+i*.025), -.385, -.598, .014, .007, .019,
 			Color("ffad48") if i < 2 else SEAL)
-
-func _fulcrum(s: int) -> void:
-	# Round instruments flank the horizon; the auxiliary faces sit in
-	# recessed boxes under the sloped shoulders of the blue-green panel.
-	var enamel := Color("44797a")
-	_box(s*.271, -.292, -.638, .336, .224, .059, enamel)
-	_box(s*.195, -.173, -.615, .186, .016, .07, SEAL)
-	_box(s*.36, -.194, -.625, .161, .016, .067, BODY, -s*.24)
-	_round(s, .195, -.269, .144, STEEL)
-	_box(s*.361, -.285, -.607, .138, .126, .023, SEAL)
-	_face(s, true, .361, -.285, .122)
-	for i in 4:
-		_knob(s*(.139+i*.038), -.371, .011, SEAL)
-	for i in 3:
-		_box(s*(.314+i*.044), -.372, -.60, .034, .012, .012, Color("f6ae45") if i == 0 else STEEL)
 
 func _flagon(s: int) -> void:
 	var enamel := Color("437d79")
