@@ -15,11 +15,11 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 
 ## Tasks
 
-- [x] T1 (S1-S4) Front: glareshield, keypad, displays, pedestal, instruments, head-up display. Route: inline.
-- [x] T2 (S1-S4) Sides: auxiliary and side consoles, stick, throttle; sills, bolts, seal, grab bars; seat. Route: inline.
-- [x] T3 (S5) Light baker for more than one aircraft; bake the F-16. Route: inline.
-- [x] T4 (S1, S5, S6) Station: materials, faces of the instruments, symbols on the combiner. Route: inline.
-- [x] T5 (S1-S6) Checks by eye at several hours, frame time, tests, documents, whole suite. Route: inline.
+- [x] T1 (S1-S4) Front: glareshield, keypad, displays, pedestal, instruments, head-up display. Route: inline. Commit: 6f511cb.
+- [x] T2 (S1-S4) Sides: auxiliary and side consoles, stick, throttle; sills, bolts, seal, grab bars; seat. Route: inline. Commit: 6f511cb.
+- [x] T3 (S5) Light baker for more than one aircraft; bake the F-16. Route: inline. Commit: 8bde5e0, 6f511cb.
+- [x] T4 (S1, S5, S6) Station: materials, faces of the instruments, symbols on the combiner. Route: inline. Commit: 6f511cb.
+- [x] T5 (S1-S6) Checks by eye at several hours, frame time, tests, documents, whole suite. Route: inline. Commit: 6f511cb.
 
 ## Log
 
