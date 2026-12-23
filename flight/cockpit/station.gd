@@ -6,7 +6,6 @@ const Displays := preload("res://flight/cockpit/viper_displays.gd")
 const Picture := preload("res://flight/cockpit/viper_picture.gd")
 const Page := preload("res://flight/cockpit/viper_page.gd")
 const Glass := preload("res://flight/cockpit/viper_glass.gdshader")
-const Optics := preload("res://flight/cockpit/optics.gd")
 const Ball := preload("res://flight/cockpit/viper_ball.gdshader")
 const RANGE_KEY := 99 # Answer of touch() for a key that changes the range of the map.
 const LAMP_TEST := 1.6 # Seconds that every lamp stays lit after power up.
@@ -31,8 +30,6 @@ var rocker := Vector3.ZERO # Control of the map range.
 var rocker_reach := 30.0 # How near a click has to come to it, in pixels of a 720p screen.
 var mirror := Vector2.ZERO # Glass of the mirrors, when the model has their frames.
 var crown := Vector3.ZERO # Middle of the mirror at the top of the bow, if there is one.
-var bend := Optics.BEND # How the bow that carries them curves, and how far up it they sit.
-var slope := Optics.SLOPE
 var panes := {} # Free-shaped glass of the model: LEFT, RIGHT and CROWN, instead of the above.
 var wheels := 1.0 # Travel of the landing gear, 0 up and locked.
 var caution: StandardMaterial3D

@@ -5,7 +5,6 @@ render_mode unshaded, fog_disabled, cull_disabled;
 uniform sampler2D aft : source_color, filter_linear, repeat_disable;
 uniform float side;
 uniform vec2 shape = vec2(2.0, 1.0); // Width and height of the glass.
-uniform float turn = 0.0; // How far the glass lies over, clockwise from behind it.
 uniform vec2 span = vec2(-0.26, 0.95); // Part of the picture that it shows.
 uniform float cut = 1.0; // 0 for glass whose outline and rim are in the model.
 
@@ -18,7 +17,6 @@ void fragment() {
 	// The aft camera's right is the aircraft's left. Overlap the two
 	// fields slightly so a target dead astern stays in both mirrors.
 	vec2 ray = p * (0.97 + 0.06 * dot(p, p));
-	ray = vec2(cos(turn) * ray.x + sin(turn) * ray.y, cos(turn) * ray.y - sin(turn) * ray.x);
 	vec2 sample_uv = vec2(0.5 - side * 0.225, 0.5) + ray * span;
 	vec3 silver = texture(aft, sample_uv).rgb * vec3(0.83, 0.92, 0.98);
 	silver += vec3(0.016, 0.025, 0.033) * smoothstep(0.04, 0.34, -p.y + side * p.x * 0.13);
