@@ -19,24 +19,33 @@ func press(code: JoyButton) -> InputEventJoypadButton:
 	return event
 
 
-## Button 6 leans in to the instruments and back, as J does.
+## Button 7 leans in to the instruments and back, as J does.
 func check_lean() -> void:
 	game.panel.select_aircraft("Falcon")
 	game.instruments = true
 	game.move_camera(0)
-	button(JOY_BUTTON_GUIDE, true, 1)
-	button(JOY_BUTTON_GUIDE, false, 1)
-	check(not game.panel.reading, "Only on the Combatstick")
+	button(JOY_BUTTON_START, true, 1)
+	button(JOY_BUTTON_START, false, 1)
+	check(not game.panel.reading and game.state == game.PAUSED, "Start still pauses on a gamepad")
+	button(JOY_BUTTON_GUIDE, true)
+	button(JOY_BUTTON_GUIDE, false)
+	check(game.state == game.FLYING, "Button 6 resumes")
+	button(JOY_BUTTON_GUIDE, true)
+	button(JOY_BUTTON_GUIDE, false)
+	check(game.state == game.PAUSED, "And pauses")
+	button(JOY_BUTTON_GUIDE, true)
+	button(JOY_BUTTON_GUIDE, false)
 	game.orbit = Vector2(.5, 0)
-	button(JOY_BUTTON_GUIDE, true)
-	button(JOY_BUTTON_GUIDE, false)
+	button(JOY_BUTTON_START, true)
+	button(JOY_BUTTON_START, false)
 	game.move_camera(1)
 	game.move_camera(1)
-	check(game.panel.reading and game.panel.closeness > .9 and game.orbit.length() < .01, "Button 6 leans in")
-	button(JOY_BUTTON_GUIDE, true)
-	button(JOY_BUTTON_GUIDE, false)
+	check(game.panel.reading and game.panel.closeness > .9 and game.orbit.length() < .01, "Button 7 leans in")
+	button(JOY_BUTTON_START, true)
+	button(JOY_BUTTON_START, false)
 	game.move_camera(1)
 	check(not game.panel.reading and game.panel.closeness < .1, "And leans back")
+	check(game.state == game.FLYING, "Without a pause")
 
 
 func test() -> void:
@@ -153,9 +162,9 @@ func test() -> void:
 	check_lean()
 	game.cinema.replay = true
 	game.cinema.hint = ""
-	button(JOY_BUTTON_GUIDE, true)
-	button(JOY_BUTTON_GUIDE, false)
-	check(game.cinema.replay and game.cinema.hint.is_empty(), "Button 6 exports no film")
+	button(JOY_BUTTON_START, true)
+	button(JOY_BUTTON_START, false)
+	check(game.cinema.replay and game.cinema.hint.is_empty(), "Button 7 exports no film")
 	key(KEY_J)
 	check(not game.cinema.hint.is_empty(), "J does")
 	game.cinema.replay = false

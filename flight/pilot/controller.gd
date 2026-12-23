@@ -8,9 +8,9 @@ const BUTTONS := {
 	JOY_BUTTON_DPAD_UP: KEY_UP, JOY_BUTTON_DPAD_DOWN: KEY_DOWN,
 	JOY_BUTTON_DPAD_LEFT: KEY_LEFT, JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT,
 }
-## Its buttons 2 and 6, in the raw order that the stick reports: weapons, and a look at the
-## instruments.
-const COMBATSTICK := {JOY_BUTTON_B: KEY_Z, JOY_BUTTON_GUIDE: KEY_J}
+## Its buttons 2, 6 and 7, in the raw order that the stick reports: weapons, pause, and a look
+## at the instruments.
+const COMBATSTICK := {JOY_BUTTON_B: KEY_Z, JOY_BUTTON_GUIDE: KEY_ESCAPE, JOY_BUTTON_START: KEY_J}
 var device := -1
 var combatstick := false
 var axes := {}

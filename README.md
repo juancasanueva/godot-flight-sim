@@ -599,7 +599,8 @@ The [USS Enterprise](models/README.md#carrier-and-deck-kit) stays on station.
 or shoulders adjust power. A starts or pauses, Back opens the map, the
 D-pad selects a route and A launches it. On a **CH Combatstick**, use
 **button 2** or **Z** to cycle weapons, the trigger to fire, the small
-hat to look around and **button 6** as **J**, to lean in to the instruments and back.
+hat to look around, **button 7** to lean in to the instruments and back (as **J**)
+and **button 6** to pause.
 Release the hat to recenter; in the cockpit the view stays until you press
 **J**. See [input and audio](flight/pilot/README.md)
 for joystick mapping, rumble and sound effects.

@@ -12,8 +12,9 @@ and weapons safe. **R** still restarts the route. Hold the trigger
 for a gun burst, or pull once per missile when **SHOOT** appears. The trigger
 does nothing with weapons safe. Hold the small hat to look around in cockpit
 or chase view. The chase view recenters on release; the cockpit view stays until
-you press **J** or **button 6**. In photo mode it works like right drag.
-In the cockpit, **button 6** does what **J** does: it leans in to read the panel, and back.
+you press **J** or **button 7**. In photo mode it works like right drag.
+In the cockpit, **button 7** does what **J** does: it leans in to read the panel, and back.
+**Button 6** pauses and resumes, as **Esc** does.
 In the flight map, the hat selects a route and the trigger launches it.
 
 **F2 → Flight controls** applies to both the keys and the physical stick.
