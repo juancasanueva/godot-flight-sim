@@ -20,7 +20,7 @@ Tests: `godot --headless --path . -s tests/<name>.gd`; the full suite is `python
 - [x] T3. Pages of the large displays and the small one (S3, S4) — inline
 - [x] T4. Head-up display, up-front panel, standby display, lamps, systems (S2, S5) — inline
 - [x] T5. Station, switches, start-up, test (S5, S6) — inline
-- [ ] T6. Documentation, visual checks by day and night, frame rate, full suite (S1, S7) — inline
+- [x] T6. Documentation, visual checks by day and night, frame rate, full suite (S1, S7) — inline
 
 ## Log
 
@@ -31,3 +31,5 @@ Tests: `godot --headless --path . -s tests/<name>.gd`; the full suite is `python
 - L5 (2026-12-23) [picture of a Su-30SM with three unfolded mirrors] "they shiukd be ike this more or less"
 - L6 (2026-12-23) "can we move the view a bit up so that by default, the top rearview mirror is seen?" Done: `LOOK_DOWN` .22 to .12; the displays stay whole in view.
 - L7 Checks: `tests/flanker_cockpit.gd` OK; rendered views at noon, night, landing, dogfight and hurt compared with the pictures; frame time 15.7 ms against 15.6 ms for the F-14A at 1080p. Push lights and enamel darkened after comparison (sunlit words looked lit).
+- L8 Full suite: 259 of 259 passed on 4264d39. The start-up was watched step by step. Afterwards four buried ribs that showed through each side wall were removed from the canopy model; `flanker_cockpit` and `cockpit_kit` passed again.
+- L9 Commits: 93ea7a1 (models), 4264d39 (station, pages, test), 8229101 (documentation), then the fix of the walls. Native assessment over the branch: medium, under_budget, no review due.
