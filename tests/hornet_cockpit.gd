@@ -225,7 +225,7 @@ func check_mirrors(pit: Node3D) -> void:
 	check(crown.is_visible_in_tree() and crown.position.y > .19 and is_zero_approx(crown.position.x)
 		and crown.material_override.get_shader_parameter("aft") == glass.material_override.get_shader_parameter("aft"), "A wide mirror at the top of the bow shows the same rear view")
 	check(crown.mesh.get_aabb().size.x > .19 and crown.mesh.get_aabb().size.y > pit.optics.CROWN.y + .005, "So does the one at the top")
-	pit.select_aircraft("Tomcat")
+	pit.select_aircraft("Kurnass")
 	check(not crown.visible, "Only the Hornet has the mirror at the crown")
 	check((glass.mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS) and pit.optics.get_node("Right").position.is_equal_approx(pit.optics.PLACE)
 		and left.get_children().all(func(part: Node3D) -> bool: return part.visible), "The shared mirrors come back whole")

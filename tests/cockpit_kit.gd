@@ -35,8 +35,8 @@ func test() -> void:
 			check(cockpit.dashboard == dash and cockpit.atlas == atlas, id + ": reuse cockpit")
 			previous = consoles
 			continue
-		if id in ["Warthog", "Hornet", "Strike", "Eagle"]:
-			var displays := ["LargeDisplay"] if id == "Eagle" else ["LeftDisplay", "RightDisplay"]
+		if id in ["Warthog", "Hornet", "Strike", "Eagle", "Tomcat"]:
+			var displays := ["LargeDisplay"] if id == "Eagle" else ["VerticalDisplay", "HorizontalDisplay"] if id == "Tomcat" else ["LeftDisplay", "RightDisplay"]
 			for part in ["Panel", "Consoles", "Seat", "Canopy", "CombinerHUD"] + displays:
 				check(dash.has_node(part), id + ": cockpit assembly, " + part)
 			var bow: MeshInstance3D = dash.get_node("Canopy")

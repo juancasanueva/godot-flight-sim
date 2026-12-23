@@ -15,7 +15,6 @@ enum Type { ROTARY, KEYS, GUARDS }
 # Finish, luminous enamel, sight height, shoulder station, shoulder drop, controls.
 const STATIONS := {
 	"Strike": ["595743", "ffb95a", 61, 212, 111, Type.ROTARY],
-	"Tomcat": ["516766", "ffe5ae", 83, 211, 144, Type.GUARDS],
 	"Flanker": ["387476", "a7ffe3", 65, 244, 138, Type.ROTARY],
 	"Fulcrum": ["418785", "ffd47a", 73, 321, 142, Type.GUARDS],
 	"Flagon": ["3a7e75", "ffc049", 88, 229, 140, Type.ROTARY],

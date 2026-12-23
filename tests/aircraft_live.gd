@@ -36,7 +36,7 @@ func test() -> void:
 		if aircraft in ["Flanker", "Raptor", "Felon", "Lightning", "Widow", "Gripen", "Typhoon"]:
 			check(cockpit.panel.digital and dash.screens.get_surface_count() == 4,
 				aircraft + " uses a digital instrument panel")
-		if aircraft in ["Tomcat", "Kurnass", "Mirage"]:
+		if aircraft in ["Kurnass", "Mirage"]:
 			check(not cockpit.panel.digital and dash.screens.get_surface_count() == 4,
 				aircraft + " mounts both analog dials and auxiliary displays")
 		var voice = voices.for_aircraft(aircraft)

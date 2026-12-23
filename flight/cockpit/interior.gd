@@ -26,7 +26,9 @@ const Warthog := preload("res://flight/cockpit/warthog.gd")
 const Hornet := preload("res://flight/cockpit/hornet.gd")
 const Strike := preload("res://flight/cockpit/strike.gd")
 const Eagle := preload("res://flight/cockpit/eagle.gd")
-const STATIONS := {"Falcon": Viper, "Barak": Viper, "Warthog": Warthog, "Hornet": Hornet, "Strike": Strike, "Eagle": Eagle}
+const Tomcat := preload("res://flight/cockpit/tomcat.gd")
+const STATIONS := {"Falcon": Viper, "Barak": Viper, "Warthog": Warthog, "Hornet": Hornet, "Strike": Strike, "Eagle": Eagle,
+	"Tomcat": Tomcat}
 var dashboard: Node3D
 var standard := Node3D.new()
 var optics := preload("res://flight/cockpit/optics.gd").new()
@@ -216,7 +218,7 @@ func select_aircraft(aircraft: String) -> void:
 		optics.fit(self)
 	else:
 		optics.fit(self, dashboard.MIRRORS != Vector3.ZERO, dashboard.MIRRORS, dashboard.mirror, dashboard.crown,
-			dashboard.bend, dashboard.slope)
+			dashboard.bend, dashboard.slope, dashboard.panes)
 	steady.fit()
 	if dashboard is Station:
 		dashboard.spare_materials().map(steady.ask)

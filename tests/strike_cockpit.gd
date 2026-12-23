@@ -254,5 +254,5 @@ func check_mirrors(pit: Node3D) -> void:
 	check(crown.is_visible_in_tree() and is_zero_approx(crown.position.x), "A wide mirror at the top of the bow")
 	pit.select_aircraft("Hornet")
 	check(is_equal_approx(glass.mesh.get_aabb().size.y, pit.dashboard.mirror.y) or absf(glass.mesh.get_aabb().size.y - pit.dashboard.mirror.y) < .02, "The Hornet gets its own back")
-	pit.select_aircraft("Tomcat")
+	pit.select_aircraft("Kurnass")
 	check(not crown.visible and (glass.mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS), "The shared mirrors come back whole")
