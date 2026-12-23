@@ -12,6 +12,7 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - **S4** (assumption) Shapes and colours follow the screenshots: blue grey enamel with chipped edges and rivets, dark units with pale lettering, deep up-front controller with maroon lines, black bow with bolts, three rounded mirrors, compass box, cables, grab handles and shoot lights, wide glass in black arms, yellow and black handles, worn grey floor plates.
 - **S5** (assumption) Light: skylight, bounced sunlight and lamps are baked; the sun casts live shadows; the speed blur leaves the panel alone.
 - **S6** (assumption) Everything that worked keeps working: three displays and their keys, up-front controller, engine display, gauges, clickable controls, start-up, lamps, night view, mirrors, combat. The F-15EX, which shares code with it, and the other cockpits keep their look; frame time stays close to that of the F-16.
+- **S7** User, with a screenshot of the rear end of the right wall: "we can see through". No direction below the rails of the canopy shows the world outside, from any position of the head.
 
 ## Tasks
 
@@ -22,6 +23,7 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - [x] T5 (S1, S5, S6) Station: materials, live faces, pages, ball, symbols on the combiner. Route: inline.
 - [x] T6 (S5) Bake the light. Route: inline.
 - [x] T7 (S1-S6) Checks by eye at several hours, frame time, tests, documents, whole suite. Route: inline.
+- [x] T8 (S7) Close the gaps behind the seat line, with a test. Route: inline.
 
 ## Log
 
@@ -34,3 +36,4 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - **L7** Frame time at 1920 x 1080: F-15E 13.3 ms, A-10 13.4 ms, F-16 10.8 ms (median).
 - **L8** Whole suite: 264 of 264 pass; the F-15E tests ran again after the last change to the lights. The F-15EX, F/A-18F, F-14A, Su-35, MiG-29, F-16 and A-10 look the same as on `main` in two views each, within the noise of the renderer.
 - **L9** Commits: 17b136d (shared station and kits), d2ebdd2 (F-15E, T1-T6), cae4b15 (mirror parameters that nothing uses). `review assess`: medium, no review due. Risk: none; the shared station keeps its behaviour and tests cover both F-15s.
+- **L10** (2026-12-23) User, while flying, with a circled screenshot: "we can see through". The walls of `strike_sides.py` ended 9 cm ahead of the bulkhead of `strike_seat.py`, on both sides. Walls, ledges and trays now reach it, the lock tube ends in a socket, and the corners of the bulkhead no longer show above the rails. New check `check_closed` in `strike_cockpit.gd` casts 6384 lines of sight from three head positions: 34 met nothing with the old model, none with the new one. Light of the sides and the seat baked again. Looks from both sides at 11 h show closed walls; `strike_cockpit`, `strike_light`, `strike` and `strike_systems` pass. The same scan finds a sliver beside the seat of the A-10, on both sides (131 degrees to the side, 40 down); not changed here. Risk: none.

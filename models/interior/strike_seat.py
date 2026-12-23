@@ -206,10 +206,10 @@ for x in (-120,-60,0,60,120):
     with local(x,lean(-196)+40,-196), local(0,0,0,-tau/4,'X'):
         disk(0,0,2,4.6,3,rim,12)
 
-# Bulkhead with its rows of rivets and stiffeners.
-plank([(600,BACK,FLOOR-46),(-600,BACK,FLOOR-46),(-600,BACK,-430),(600,BACK,-430)],sheet_)
+# Bulkhead with its rows of rivets and stiffeners. Its corners stay below the rails of the canopy.
+plank([(600,BACK,FLOOR-46),(-600,BACK,FLOOR-46),(-600,BACK,-560),(-530,BACK,-500),(-474,BACK,-436),(474,BACK,-436),(530,BACK,-500),(600,BACK,-560)],sheet_)
 for x in (-540,-400,-290,290,400,540):
-    for i in range(11):
+    for i in range(3 if abs(x) > 500 else 0,11):
         with local(x,BACK,-450-i*29), local(0,0,0,-tau/4,'X'):
             loft([oval(0,0,h,r,r,10) for h,r in ((-.4,3.4),(.8,3),(1.5,1.4))],sheet_)
 for s in (-1,1):

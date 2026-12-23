@@ -226,18 +226,19 @@ def level(points, s, lift=0):
 
 
 FLOOR = -1100
+HIND = -519 # The walls and what is under the panels meet the bulkhead of strike_seat.py.
 for s in (-1,1):
     # Dark tray under the gaps of the panels.
-    quilt([[(s*x,y,up(x)-4.6) for y in (640,BACK)] for x in (INNER,OUTER+6)],shroud,False,(0,0,1))
+    quilt([[(s*x,y,up(x)-4.6) for y in (640,HIND)] for x in (INNER,OUTER+6)],shroud,False,(0,0,1))
     # Rolled inner edge.
-    lengths = [661,560,460,360,260,160,60,-40,-140,BACK]
+    lengths = [661,560,460,360,260,160,60,-40,-140,BACK,HIND]
     roll = [(299,-3),(298.4,1.8),(297,3),(285.4,3),(283.4,2),(282.6,-1),(282.6,-9)]
     quilt([[(s*x,y,up(x)+z) for y in lengths] for x,z in roll],shell,True,(-s*.6,0,1))
     chipped([(s*283.2,y,up(283)+2.4) for y in lengths],11+s,.62)
     chipped([(s*297.6,y,up(297)+2.6) for y in lengths],21+s,.25,.55)
     # Side that falls to the floor; ahead of the seat its front edge goes back.
     side = [(661,up(283)-9),(642,-800),(596,-905),(560,-1010),(545,FLOOR)]
-    quilt([[(s*282.6,y,z) for y,z in side],[(s*282.6,400,z) for _,z in side],[(s*282.6,BACK,z) for _,z in side]],shell,False,(-s,0,0))
+    quilt([[(s*282.6,y,z) for y,z in side],[(s*282.6,400,z) for _,z in side],[(s*282.6,HIND,z) for _,z in side]],shell,False,(-s,0,0))
     for i in range(5):
         for j in range(3):
             a, b = Vector((s*282.6,*side[i])), Vector((s*282.6,*side[min(i+1,4)]))
@@ -257,7 +258,7 @@ for s in (-1,1):
         a, b = Vector((s*300,641,up(300))), Vector((s*566,604,up(566)))
         rivet(a.lerp(b,t),(0,0,1),3)
     # Ledge between the panels and the wall, and the wall below the sill.
-    quilt([[(s*x,y,up(x)-(1.4 if x == OUTER+1 else 0)) for y in (572,300,60,-180,BACK)] for x in (OUTER+1,OUTER+4,WALL)],cheek,False,(0,0,1))
+    quilt([[(s*x,y,up(x)-(1.4 if x == OUTER+1 else 0)) for y in (572,300,60,-180,BACK,HIND)] for x in (OUTER+1,OUTER+4,WALL)],cheek,False,(0,0,1))
 
 
 def sill(f):
@@ -271,12 +272,12 @@ for s in (-1,1):
     rows = []
     for k in range(4):
         row = []
-        for f in SILL[3:-1]:
+        for f in SILL[3:-1]+[HIND]:
             x, z = sill(f)
             row.append([(s*WALL,f,up(WALL)),(s*(WALL-3),f,-640),(s*(x+62),f,-588),(s*(x+28),f,z-44)][k])
         rows.append(row)
     quilt(rows,cheek,False,(-s,0,.1))
-    for f in ((436,300,110,-60,-250) if s < 0 else (470,330,40,-120,-280)):
+    for f in ((436,300,110,-60,-250,-440) if s < 0 else (470,330,40,-120,-280,-450)):
         x, z = sill(f)
         rib = [(s*(WALL-1),-706),(s*(WALL-20),-694),(s*(WALL-19),-640),(s*(x+44),-590),(s*(x+20),z-44),(s*(x+34),z-40),(s*(x+80),-586),(s*(WALL+4),-636)]
         loft([[(u,f+d,v) for u,v in (rib if s < 0 else rib[::-1])][::-1] for d in (-9,9)],cheek,False)
@@ -601,8 +602,12 @@ with local(x-9,355,z-19), local(0,0,0,.095), local(0,0,0,-radians(62),'Y'), loca
 tube(arc_([(470,452,-556),(474,424,-556),(482,384,-560),(494,344,-572),(506,316,-584)],6),7.4,steel,18)
 loft([oval(469,456,-556+d,r,r,30) for d,r in [(-13*cos(i*tau/16),13*sin(i*tau/16)+.05) for i in range(9)]],nickel)
 rod((506,330,-592),(506,296,-592),17,casting,28); rod((506,336,-592),(506,330,-592),11,nickel,6)
-lock = [(505,300,-600),(506,243,-600),(513,112,-600),(530,-59,-601),(548,-240,-602),(560,BACK,-604)]
+lock = [(505,300,-600),(506,243,-600),(513,112,-600),(530,-59,-601),(548,-240,-602),(560,BACK,-604),(564,HIND,-605)]
 tube(lock,9.4,worn,18)
+# It ends in a socket on the bulkhead.
+rod((564,HIND+3,-605),(564,HIND-4,-605),24,casting,28); rod((563.4,HIND+16,-604.8),(564,HIND+2,-605),13,casting,28)
+for i in range(4):
+    rivet((564+18*cos(i*tau/4+.8),HIND+3,-605+18*sin(i*tau/4+.8)),(0,1,0),3,nickel)
 dice = Random(3)
 for a,b in zip(lock,lock[1:]): # Chipped all along.
     a, b = Vector(a), Vector(b)
