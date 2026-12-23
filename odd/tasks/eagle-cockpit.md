@@ -21,7 +21,7 @@ Tests: `godot --headless --path . -s tests/<name>.gd`; the full suite is `python
 - [x] T4. Large display: formats, touch, status strip (S1, S3, S5) — inline — 4e27f33
 - [x] T5. New pages (S4) — inline — 4e27f33
 - [x] T6. Head-up display, engine and standby displays, lamps, switches, start-up (S5, S6) — inline — 4e27f33, ba02202
-- [ ] T7. Documentation, visual checks by day and night, frame rate, full suite (S1, S7) — inline
+- [x] T7. Documentation, visual checks by day and night, frame rate, full suite (S1, S7) — inline
 
 ## Log
 
@@ -32,3 +32,4 @@ Tests: `godot --headless --path . -s tests/<name>.gd`; the full suite is `python
 - The F-15E's GLBs rebuilt from the shared scripts have the same geometry and materials as before.
 - Full suite: 257 of 257 passed (7 min 41 s). Viewed by day, dusk and night, and damaged in a dogfight. T7 still open: frame rate against the F-15E.
 - L3 (2026-12-23, user, verbatim, with a circled screenshot of the foot of the bow): "This does not look right. compare it to the Boing image" Bow and sill are now one casting with the gusset, pocket and hole of the picture (c0e78a3). F-15EX, F-15E and cockpit kit tests pass; the F-15E models are unchanged.
+- Frame time at 1920x1080 in level flight over San Francisco, three alternating rounds of 240 frames: F-15E 15.2 ms median and 17.2 ms p95, F-15EX 16.5 ms and 17.5 ms. After the canopy fix the user said "perfect" (2026-12-23). T7 closed.
