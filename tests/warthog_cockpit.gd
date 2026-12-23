@@ -30,6 +30,11 @@ func test() -> void:
 			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
 	check(pit.optics.get_node("Left").visible and pit.optics.get_node("Right").visible, "Mirrors in the bow")
 	check(pit.optics.get_node("Crown").visible, "A third one at its crown")
+	var crown: MeshInstance3D = pit.optics.get_node("Crown")
+	for point in crown.mesh.get_faces():
+		if not game.camera.is_position_in_frustum(crown.global_transform * point):
+			check(false, "All of it in view when looking ahead")
+			break
 	check_clear(dash)
 	check_closed(dash)
 	check_dials(dash)
