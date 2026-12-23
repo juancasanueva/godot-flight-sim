@@ -83,6 +83,22 @@ func check_windows(dash: Node3D) -> void:
 	check(absf(ratio - gauge_shape) < .1, "%s keeps its shape on the sheet: %.2f" % [gauge, ratio])
 
 
+# A window that the bake left out, as it does with clear materials, stays black by day.
+func check_baked_windows() -> void:
+	for part in ["front", "sides", "canopy"]:
+		var model: Node = load("res://models/interior/%s_%s.glb" % [sheets, part]).instantiate()
+		var sheet: Image = load(Craft.FOLDER + "%s_%s_sky.webp" % [sheets, part]).get_image()
+		sheet.decompress()
+		for window: MeshInstance3D in model.find_children("Screen *", "MeshInstance3D", true, false):
+			var place := Craft.light_of(window.mesh)
+			var light := 0.0
+			for i in 25:
+				var at: Vector2 = place[0] + place[1] * (i % 5 - 2) * .45 + place[2] * (i / 5 - 2) * .45
+				light += sheet.get_pixelv(Vector2i(at * sheet.get_width())).get_luminance() / 25
+			check(light > .1, "%s receives skylight: %.3f" % [window.name, light])
+		model.free()
+
+
 # A place lands where the camera that looks from the sun sees it, and higher when nearer to it.
 func check_shadows() -> void:
 	var shared: ShaderInclude = load("res://flight/cockpit/crafted.gdshaderinc")
@@ -118,10 +134,11 @@ func check_day(dash: Node3D) -> void:
 
 
 func check_others(_dash: Node3D) -> void:
-	for aircraft in ["Flanker", "Strike"]:
+	for aircraft in ["Eagle", "Flanker"]:
 		game.panel.select_aircraft(aircraft)
 		var other = game.panel.dashboard
 		check(other.lamplight, aircraft + " keeps its lamps")
+		check(other.get("craft") == null, aircraft + " has no baked light")
 		for part: MeshInstance3D in other.find_children("*", "MeshInstance3D", true, false):
 			for i in part.mesh.get_surface_count():
 				var paint := part.get_active_material(i) as ShaderMaterial

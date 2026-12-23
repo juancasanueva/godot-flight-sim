@@ -286,3 +286,67 @@ def between(table):
                 return p+(q-p)*(v-a)/(b-a)
         return table[-1][1]
     return turn
+
+
+# --- Seats and floors ---------------------------------------------------------------------------------
+def rounded(points, r, steps=5):
+    """Closed outline with round corners."""
+    pts = [Vector((*p,0)) for p in points]
+    out = []
+    for i,p in enumerate(pts):
+        a, b = pts[i-1]-p, pts[(i+1)%len(pts)]-p
+        d = min(r,a.length*.48,b.length*.48)
+        for j in range(steps+1):
+            t = j/steps
+            q = p+a.normalized()*d*(1-t)**2+b.normalized()*d*t*t
+            out.append((q.x,q.y))
+    return out
+
+
+def ribbon(points, w, mat, thick=2.4, stitched=True):
+    """Strap along a path; `points` are (place, direction across)."""
+    rows, path = [], [Vector(p) for p,_ in points]
+    for i,(p,across) in enumerate(points):
+        along = (path[min(i+1,len(path)-1)]-path[max(i-1,0)]).normalized()
+        u = Vector(across); u = (u-along*u.dot(along)).normalized()
+        n = along.cross(u)
+        n = n if n.z+n.y*.8 > 0 else -n
+        c = path[i]
+        rows.append((c,u,n,along))
+    thread = named('Trim')
+    ring_ = lambda c,u,n: [c+u*(a*w/2)+n*(b*thick/2) for a,b in ((-1,-1),(1,-1),(1,1),(-1,1))]
+    order = rows[0][1].cross(rows[0][2]).dot(rows[0][3]) > 0
+    loft([ring_(c,u,n) if order else ring_(c,u,n)[::-1] for c,u,n,_ in rows],mat)
+    if stitched:
+        for (c,u,n,_),(d,v,m,_) in zip(rows,rows[1:]):
+            long = (d-c).length
+            k = max(1,round(long/8))
+            for i in range(k):
+                for side in (-1,1):
+                    a, b = c.lerp(d,(i+.2)/k), c.lerp(d,(i+.75)/k)
+                    o, q = u*(side*(w/2-4)), n*(thick/2+.25)
+                    way = (b-a).normalized(); cross = way.cross(n)*.5
+                    first = len(vertices)
+                    pts = [a+o+q-cross,b+o+q-cross,b+o+q+cross,a+o+q+cross]
+                    if (pts[1]-pts[0]).cross(pts[2]-pts[0]).dot(n) < 0:
+                        pts = pts[::-1]
+                    vertices.extend(tray_kit.frame @ p for p in pts)
+                    face(range(first,first+4),thread)
+
+
+def arc(points, n=6):
+    """More points between the corners of a strap."""
+    out = []
+    for i in range(len(points)-1):
+        a, b, c, d = (Vector(points[max(0,min(len(points)-1,k))]) for k in (i-1,i,i+1,i+2))
+        for j in range(n):
+            t = j/n
+            out.append((b*2+(c-a)*t+(a*2-b*5+c*4-d)*t*t+(b*3-a-c*3+d)*t**3)/2)
+    return out+[Vector(points[-1])]
+
+
+def plank(points, coat):
+    """One flat face, seen from the side where its corners run counterclockwise."""
+    first = len(vertices)
+    vertices.extend(tray_kit.frame @ Vector(p) for p in points)
+    face(range(first,first+len(points)),coat)

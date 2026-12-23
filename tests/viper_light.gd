@@ -1,6 +1,8 @@
 extends "res://tests/fulcrum_light.gd"
 ## The baked light of the F-16 cockpit, and a panel that stays sharp at speed.
 
+var gyros := ["Attitude", "Standby"]
+
 
 func _init() -> void:
 	jet = "Falcon"
@@ -15,7 +17,7 @@ func _init() -> void:
 
 func check_windows(dash: Node3D) -> void:
 	super(dash)
-	for title in ["Attitude", "Standby"]:
+	for title: String in gyros:
 		check(dash.get_node(title).material_override.shader == preload("res://flight/cockpit/crafted_ball.gdshader"), title + " takes the light of the cockpit")
 
 

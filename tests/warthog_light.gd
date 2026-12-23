@@ -23,22 +23,6 @@ func check_windows(dash: Node3D) -> void:
 	check_baked_windows()
 
 
-# A window that the bake left out, as it does with clear materials, stays black by day.
-func check_baked_windows() -> void:
-	for part in ["front", "sides", "canopy"]:
-		var model: Node = load("res://models/interior/warthog_%s.glb" % part).instantiate()
-		var sheet: Image = load("res://models/interior/light/warthog_%s_sky.webp" % part).get_image()
-		sheet.decompress()
-		for window: MeshInstance3D in model.find_children("Screen *", "MeshInstance3D", true, false):
-			var place := Craft.light_of(window.mesh)
-			var light := 0.0
-			for i in 25:
-				var at: Vector2 = place[0] + place[1] * (i % 5 - 2) * .45 + place[2] * (i / 5 - 2) * .45
-				light += sheet.get_pixelv(Vector2i(at * sheet.get_width())).get_luminance() / 25
-			check(light > .1, "%s receives skylight: %.3f" % [window.name, light])
-		model.free()
-
-
 func check_others(dash: Node3D) -> void:
 	super(dash)
 	game.panel.select_aircraft("Falcon")

@@ -180,6 +180,32 @@ static func light_of(mesh: Mesh) -> Array[Vector2]:
 	return [middle / points.size(), right / points.size(), up / points.size()]
 
 
+## Give a part that turns all the way round the light of the side that faces the pilot in the
+## model. Its own would go round with it.
+static func even_light(part: MeshInstance3D) -> void:
+	var toward := (part.transform.basis.inverse() * -part.position).normalized()
+	var whole := ArrayMesh.new()
+	var sheets: Array[Array] = []
+	var best := -INF
+	var place := Vector2.ZERO
+	for i in part.mesh.get_surface_count():
+		sheets.append(part.mesh.surface_get_arrays(i))
+		for j in sheets[i][Mesh.ARRAY_VERTEX].size():
+			var near := toward.dot(sheets[i][Mesh.ARRAY_VERTEX][j])
+			if near > best and toward.dot(sheets[i][Mesh.ARRAY_NORMAL][j]) > .8:
+				best = near
+				place = sheets[i][Mesh.ARRAY_TEX_UV2][j]
+	var paints: Array[Material] = []
+	for i in sheets.size():
+		sheets[i][Mesh.ARRAY_TEX_UV2].fill(place)
+		whole.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sheets[i])
+		whole.surface_set_material(i, part.mesh.surface_get_material(i))
+		paints.append(part.get_surface_override_material(i))
+	part.mesh = whole
+	for i in paints.size():
+		part.set_surface_override_material(i, paints[i])
+
+
 func _lit(shader: Shader, sheet: String) -> ShaderMaterial:
 	var made := ShaderMaterial.new()
 	made.shader = shader

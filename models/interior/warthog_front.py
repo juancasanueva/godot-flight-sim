@@ -60,37 +60,6 @@ def at(X, Y, h=0, hinge=0, z=PANEL, lean=0):
     return OFF+a*t, hinge+(b*t-hinge)*c-(d*t-z)*s
 
 
-def collar(outer, inner, near, far, color, wall=None, floor=None):
-    """Plate with an opening; both outlines have the same number of points."""
-    if sum(a*d-b*c for (a,b),(c,d) in zip(outer,outer[1:]+outer[:1])) < 0:
-        outer, inner = outer[::-1], inner[::-1]
-    lay = lambda pts, z: [(*p,z) for p in pts]
-    middle = [((a+c)/2,(b+d)/2) for (a,b),(c,d) in zip(outer,inner)]
-    loft([lay(inner,near+.8),lay([(p[0]+(m[0]-p[0])*.05,p[1]+(m[1]-p[1])*.05) for p,m in zip(inner,middle)],near),
-        lay([(p[0]+(m[0]-p[0])*.05,p[1]+(m[1]-p[1])*.05) for p,m in zip(outer,middle)],near),lay(outer,near+.8),lay(outer,far)],color,False,False)
-    loft([lay(inner,far if floor is None else floor),lay(inner,near+.8)],color if wall is None else wall,False,False)
-
-
-def cut(x, y, w, h, *corners_):
-    """Rectangle with its four corners cut: upper left, upper right, lower right, lower left."""
-    a, b, c, d = corners_ if len(corners_) == 4 else corners_*4
-    l, r, t, u = x-w/2, x+w/2, y-h/2, y+h/2
-    return [(l+a,t),(r-b,t),(r,t+b),(r,u-c),(r-c,u),(l+d,u),(l,u-d),(l,t+a)]
-
-
-def strip(points, z, w, step=9.4):
-    """Danger stripes along a line."""
-    for (x,y),(a,b) in zip(points,points[1:]):
-        n = max(1,round(hypot(a-x,b-y)/step))
-        long, turn = hypot(a-x,b-y)/n, atan2(b-y,a-x)
-        for i in range(n):
-            t = (i+.5)/n
-            box(x+(a-x)*t,y+(b-y)*t,z,long+.3,w,.5,boot,angle=turn)
-            c, s = cos(turn), sin(turn)
-            p = [(-long*.40,w/2),(long*.16,w/2),(long*.40,-w/2),(-long*.16,-w/2)]
-            plate([(x+(a-x)*t+u*c-v*s,y+(b-y)*t+u*s+v*c) for u,v in p],z-.2,.4,yellow)
-
-
 def lampshade(x, y, z, turn=2.2):
     """Black cap of a post light, its point toward the dial."""
     rod((x,y,z-9),(x,y,z),3.4,boot,16)
@@ -135,17 +104,6 @@ for s in (-1,1):
         rod((x,543,Z-9),(x,543,Z-6),2.6,alloy,12)
 
 # --- Glareshield ----------------------------------------------------------------------------------
-def shell(points, thick):
-    """Outline of a bent sheet from its upper side."""
-    under = []
-    for i,p in enumerate(points):
-        a, b = Vector(points[max(i-1,0)]), Vector(points[min(i+1,len(points)-1)])
-        along = (b-a).normalized()
-        q = Vector(p)+Vector((-along.y,along.x))*thick
-        under.append((q.x,q.y))
-    return points+under[::-1]
-
-
 for s in (-1,1):
     X = lambda pts: [(s*x,y) for x,y in pts]
     # Upper lip: a sheet that comes toward the pilot and turns down to a point.
