@@ -44,51 +44,8 @@ NEAR, RAKE = 460, .3 # Distance of the bow at eye level; its crown sits forward 
 STEPS, TURN, AFT = 150, 14, -460
 
 
-def radius(curve, a):
-    c0,c2,c3,c4,c5 = curve
-    return c0+a*a*(c2+a*(c3+a*(c4+a*c5)))
-
-
-def place(x, y, lift=0):
-    z = NEAR/(1+RAKE*y)-lift
-    return Vector((x*z,y*z,z))
-
-
-def on_bow(s, degrees, r, lift=0):
-    a = radians(degrees)
-    return place(s*r*sin(a),HUB-r*cos(a),lift)
-
-
-def edge(law, rail, pull=(56,96)):
-    """An edge from the crown to the foot, through its bend and along the sill at `rail`."""
-    curve, foot = law
-    points = [on_bow(1,foot*i/STEPS,radius(curve,radians(foot*i/STEPS))) for i in range(STEPS+1)]
-    start, end = points[-1], Vector((*rail,150))
-    way = (points[-1]-points[-4]).normalized()
-    for i in range(1,TURN+1):
-        t = i/TURN
-        points.append(start*(1-t)**3+(start+way*pull[0])*3*t*(1-t)**2+(end+Vector((0,0,pull[1])))*3*t*t*(1-t)+end*t**3)
-    return points+[Vector((*rail,z)) for z in (0,-150,-300,AFT)]
-
-
-def blend(a, b, k):
-    return [p.lerp(q,k) for p,q in zip(a,b)]
-
-
-def deeper(points, d):
-    """Away from the pilot, by one distance or by one for each point."""
-    return [p+p.normalized()*(d[i] if isinstance(d,list) else d) for i,p in enumerate(points)]
-
-
-def behind(points, d):
-    """Away from the pilot on the bow, and down into the wall along the sill."""
-    return [p+p.normalized()*(d*(1-k))+Vector((0,min(d,20)*k,0)) for p,k in
-        ((p,ease((i-STEPS+20)/(TURN+20))) for i,p in enumerate(points))]
-
-
-def ease(x):
-    x = max(0,min(1,x))
-    return x*x*(3-2*x)
+bow = Bow(HUB,NEAR,RAKE,AFT,STEPS,TURN)
+place, on_bow, edge, behind = bow.place, bow.on, bow.edge, bow.behind
 
 
 def depth(i):
@@ -113,15 +70,7 @@ def hexagon(p, out, r, washer, tall=1):
 
 
 def mirror(title, outline, near):
-    """Glass that Godot fills in a thick rubber frame, and its enamelled case behind."""
-    ring_, middle, n_ = flat([p-p.normalized()*near for p in rounded(outline)])
-    whole = ring_+ring_[:1]
-    def case(grow, back):
-        return [p+(p-middle).normalized()*grow-n_*back for p in whole]
-    tube(ring_+ring_[:2],2.7,boot,10)
-    skin([case(1.6,1),case(1,8),case(-7,13)],boot,True,None)
-    tile([verts.append(tuple(v)) or len(verts)-1 for v in case(-7,13)[:-1]],casting,False,-n_)
-    looking_glass(title,ring_,middle,n_,silver)
+    framed_mirror(title,outline,near,boot,casting,silver)
 
 
 for s in (-1,1):

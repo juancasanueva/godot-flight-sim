@@ -2,7 +2,7 @@
 
 Coordinates are those of front_kit.py: right, down and forward in mm from the pilot's eyes.
 """
-from math import cos, sin, tau
+from math import cos, sin, tau, radians
 
 from mathutils import Vector
 
@@ -90,3 +90,67 @@ def looking_glass(title, ring_, middle, n_, color):
     verts.extend(tuple(p+n_*1) for p in ring_)
     tile(list(range(start,len(verts))),color,False)
     moving.append(('Pane '+title,dial_frame(*middle),first,len(faces)))
+
+
+def ease(x):
+    x = max(0,min(1,x))
+    return x*x*(3-2*x)
+
+
+def blend(a, b, k):
+    return [p.lerp(q,k) for p,q in zip(a,b)]
+
+
+def deeper(points, d):
+    """Away from the pilot, by one distance or by one for each point."""
+    return [p+p.normalized()*(d[i] if isinstance(d,list) else d) for i,p in enumerate(points)]
+
+
+def radius(curve, a):
+    """Law of an edge: c0 + c2 a^2 + c3 a^3 + c4 a^4 + c5 a^5."""
+    c0,c2,c3,c4,c5 = curve
+    return c0+a*a*(c2+a*(c3+a*(c4+a*c5)))
+
+
+class Bow:
+    """A bow drawn as it appears from the pilot's eyes. Its edges are smooth laws of level
+    tangents, measured as angles about `hub` from the crown to the foot; `near` is its distance
+    at eye level, and `rake` puts the crown forward of the feet. The sills end at `aft`."""
+    def __init__(self, hub, near, rake, aft, steps=150, turn=14):
+        self.hub, self.near, self.rake, self.aft, self.steps, self.turn = hub, near, rake, aft, steps, turn
+
+    def place(self, x, y, lift=0):
+        z = self.near/(1+self.rake*y)-lift
+        return Vector((x*z,y*z,z))
+
+    def on(self, s, degrees, r, lift=0):
+        a = radians(degrees)
+        return self.place(s*r*sin(a),self.hub-r*cos(a),lift)
+
+    def edge(self, law, rail, pull=(56,96)):
+        """An edge from the crown to the foot, through its bend and along the sill at `rail`."""
+        curve, foot = law
+        points = [self.on(1,foot*i/self.steps,radius(curve,radians(foot*i/self.steps))) for i in range(self.steps+1)]
+        start, end = points[-1], Vector((*rail,150))
+        way = (points[-1]-points[-4]).normalized()
+        for i in range(1,self.turn+1):
+            t = i/self.turn
+            points.append(start*(1-t)**3+(start+way*pull[0])*3*t*(1-t)**2+(end+Vector((0,0,pull[1])))*3*t*t*(1-t)+end*t**3)
+        return points+[Vector((*rail,z)) for z in (0,-150,-300,self.aft)]
+
+    def behind(self, points, d):
+        """Away from the pilot on the bow, and down into the wall along the sill."""
+        return [p+p.normalized()*(d*(1-k))+Vector((0,min(d,20)*k,0)) for p,k in
+            ((p,ease((i-self.steps+20)/(self.turn+20))) for i,p in enumerate(points))]
+
+
+def framed_mirror(title, outline, near, rubber, enamel, silver):
+    """Glass that Godot fills in a thick rubber frame, and its enamelled case behind."""
+    ring_, middle, n_ = flat([p-p.normalized()*near for p in rounded(outline)])
+    whole = ring_+ring_[:1]
+    def case(grow, back):
+        return [p+(p-middle).normalized()*grow-n_*back for p in whole]
+    tube(ring_+ring_[:2],2.7,rubber,10)
+    skin([case(1.6,1),case(1,8),case(-7,13)],rubber,True,None)
+    tile([verts.append(tuple(v)) or len(verts)-1 for v in case(-7,13)[:-1]],enamel,False,-n_)
+    looking_glass(title,ring_,middle,n_,silver)

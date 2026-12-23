@@ -330,7 +330,7 @@ def cap(x, y, z, w, h, word='', size=3, color=None, ink=white, deep=5):
         label(x,y,z-deep,word,size,ink)
 
 
-def compass_card(x, y, z):
+def compass_card(x, y, z, names='NESW'):
     """Drum of a magnetic compass, read through its window. Its axis stands at z."""
     first = len(faces)
     for a in (-9.5,9.5):
@@ -339,7 +339,7 @@ def compass_card(x, y, z):
     for i in range(36):
         start = len(verts)
         if i%3 == 0:
-            label(0,-2.4,0,{0:'N',9:'E',18:'S',27:'W'}.get(i,str(i)),7,white)
+            label(0,-2.4,0,dict(zip((0,9,18,27),names)).get(i,str(i)),7,white)
         box(0,5.4,0,.8,5 if i%3 == 0 else 3,.3,white)
         for j in range(start,len(verts)):
             a,b,_ = verts[j]
