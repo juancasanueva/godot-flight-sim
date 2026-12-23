@@ -4,9 +4,11 @@ Panel coordinates are (right, down, forward) in mm from the pilot's eyes.
 """
 from contextlib import contextmanager
 from math import cos, sin, tau, atan2, hypot, radians
+from pathlib import Path
 from mathutils import Matrix, Vector
 import bpy
 
+import lettering
 from viper_finish import bake, export
 
 verts, faces, finishes, palette = [], [], [], []
@@ -123,7 +125,23 @@ def lamp(name, rgb):
     return paint('Lamp '+name, rgb)
 
 
+PRINTED = False # Set by a script whose words come from a sheet, see lettering.py.
+
+
+def card(x, y, z, text, size, color, angle=0):
+    """One word of the printed sheet."""
+    key, middle, extent = lettering.card(text,size*(1.24 if size < 5.4 else 1.08),.86)
+    start = len(verts)
+    for u,v in ((-1,-1),(1,-1),(1,1),(-1,1)):
+        a, b = middle[0]+u*extent[0]/2, -(middle[1]+v*extent[1]/2)
+        verts.append((x+a*cos(angle)-b*sin(angle), y+a*sin(angle)+b*cos(angle), z-.28))
+    face_ids(range(start,start+4),color)
+    lettering.place(len(faces)-1,key)
+
+
 def label(x,y,z,text,size=5,color=ivory,angle=0):
+    if PRINTED:
+        return card(x,y,z,text,size,color,angle)
     font = bpy.data.curves.new('Stencil', 'FONT')
     font.body, font.size, font.align_x, font.align_y = text, size, 'CENTER', 'CENTER'
     font.resolution_u, font.offset, font.fill_mode = 2, .009*size, 'FRONT'
@@ -348,8 +366,9 @@ def compass_card(x, y, z, names='NESW'):
     moving.append(('Needle COMPASS',Matrix.Translation((x*.001,z*.001,-y*.001)),first,len(faces)))
 
 
-def build(name, path, *finish, station='front'):
-    """Join everything drawn so far, bake its paint and write the GLB."""
+def build(name, path, *finish, station='front', lit=False):
+    """Join everything drawn so far, bake its paint and write the GLB. `lit` adds the UV set for
+    cockpit_light.py."""
     bpy.ops.object.select_all(action='DESELECT')
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([(x*.001,z*.001,-y*.001) for x,y,z in verts], [], faces)
@@ -360,4 +379,8 @@ def build(name, path, *finish, station='front'):
         poly.use_smooth = smooth
     assert not mesh.validate(), 'Invalid geometry'
     bake(mesh, station, *finish)
+    if lit:
+        from light_map import unwrap
+        lettering.finish(mesh, Path(path).parent/'light'/(Path(path).stem+'_print.webp'))
+        unwrap(mesh)
     export(mesh, name, moving, path)

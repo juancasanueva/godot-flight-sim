@@ -181,6 +181,23 @@ The converter rescales and aligns the model, rigs the landing gear and
 lights, adjusts HUD transparency and adds the bundled pilot. It writes
 `models/local/fulcrum.glb` and leaves the download unchanged.
 
+### Surfaces of the MiG-29 cockpit
+
+`interior/light/relief.webp` and `interior/light/wear.webp` are made from scans of
+[ambientCG](https://ambientcg.com), released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
+[Leather037](https://ambientcg.com/a/Leather037), [Leather026](https://ambientcg.com/a/Leather026),
+[Plastic018B](https://ambientcg.com/a/Plastic018B), [Fabric061](https://ambientcg.com/a/Fabric061),
+[Metal009](https://ambientcg.com/a/Metal009), [Metal048B](https://ambientcg.com/a/Metal048B),
+[PaintedMetal002](https://ambientcg.com/a/PaintedMetal002),
+[Fingerprints009](https://ambientcg.com/a/Fingerprints009),
+[Scratches003](https://ambientcg.com/a/Scratches003), [Scratches005](https://ambientcg.com/a/Scratches005),
+[SurfaceImperfections001](https://ambientcg.com/a/SurfaceImperfections001) and
+[SurfaceImperfections015](https://ambientcg.com/a/SurfaceImperfections015).
+The words on `interior/light/*_print.webp` are set in [Inter](https://rsms.me/inter/)
+([SIL Open Font License 1.1](https://openfontlicense.org)), which comes with Blender.
+The game needs none of the downloads.
+
 ## Local YF-23 Black Widow II
 
 Press **Tab** and select **YF-23**. The bundled Black Widow II flies clean

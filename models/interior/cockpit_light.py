@@ -1,0 +1,323 @@
+"""Bake how light travels in a finished cockpit: skylight from five sides, the light that
+surfaces pass on to each other, and the lamps under the hood.
+
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/cockpit_light.py -- fulcrum [samples[@pixels]] [part ...]
+
+Reads the four <jet>_<part>.glb with their UV set 'Light' and writes models/interior/light/:
+  <jet>_<part>_sky.webp    light of an even sky; alpha: the share that comes from above
+  <jet>_<part>_sky_sides.webp  shares that come from the left, right, front; alpha: rear
+  <jet>_<part>_bounce.webp, _bounce_sides.webp  the same for light that surfaces pass on
+  <jet>_<part>_lamps.webp  the lamps under the hood and along the walls; alpha: open, not in a corner
+  <jet>_<part>_edges.webp  normals with rounded edges; alpha: the edges themselves
+Colours are stored as square roots. <jet>_shade.glb is what casts shadows, without its small pieces.
+"""
+import json
+import struct
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+HERE = Path(__file__).parent
+argv = sys.argv[sys.argv.index('--')+1:]
+sys.path.insert(0, str(HERE))
+from light_map import CARDS
+JET = argv[0]
+SAMPLES, SIDE = [int(v) for v in ((argv[1] if len(argv) > 1 else '48')+'@2048').split('@')[:2]] # A quarter of the pixels do for a look.
+PARTS = ('front','sides','canopy','seat')
+WANTED = argv[2:] or PARTS
+# Lobes of the sky, squared cosines about each axis: x right, y forward, z up.
+LOBES = {'up': (0,0,1), 'left': (-1,0,0), 'right': (1,0,0), 'front': (0,1,0), 'rear': (0,-1,0)}
+CLEAR = {'Combiner', 'Glass edge', 'Clear lid', 'Smoked glass'}
+ROUND = .0013 # Radius of the edges, metres.
+BASE = .44 # Mean of the paint textures that multiply a tint.
+
+
+def colours(path):
+    data = path.read_bytes()
+    size, = struct.unpack('<I', data[12:16])
+    found = {}
+    for mat in json.loads(data[20:20+size])['materials']:
+        look = mat.get('pbrMetallicRoughness', {})
+        k = BASE if 'baseColorTexture' in look else 1
+        found[mat['name']] = [c*k for c in look.get('baseColorFactor',[1,1,1,1])[:3]]
+    return found
+
+
+def load(part):
+    """One object with the paints of a part as plain diffuse surfaces."""
+    path = HERE/f'{JET}_{part}.glb'
+    tints = colours(path)
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    fresh = [o for o in bpy.data.objects if o not in before]
+    bpy.ops.object.select_all(action='DESELECT')
+    meshes = [o for o in fresh if o.type == 'MESH']
+    for o in meshes:
+        o.select_set(True)
+        o.data = o.data.copy()
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+    bpy.ops.object.join()
+    whole = bpy.context.view_layer.objects.active
+    whole.name = part
+    whole.data.uv_layers.active_index = 1
+    clear = []
+    for slot in whole.material_slots:
+        source = slot.material
+        name = source.name.split('.')[0]
+        if name in CLEAR or name.startswith(CARDS):
+            clear.append(slot.slot_index)
+        rgb = tints.get(name) or next((c for n,c in tints.items() if n.split('.')[0] == name), (.2,.2,.2))
+        plain = bpy.data.materials.new('Bake '+name)
+        nodes = plain.node_tree.nodes
+        nodes.clear()
+        out, coat = nodes.new('ShaderNodeOutputMaterial'), nodes.new('ShaderNodeBsdfDiffuse')
+        coat.inputs[0].default_value = (*rgb,1)
+        plain.node_tree.links.new(coat.outputs[0],out.inputs[0])
+        slot.material = plain
+    import bmesh
+    cut = bmesh.new()
+    cut.from_mesh(whole.data)
+    # Screws and such share one point of the sheet with what carries them, which has to stay clear.
+    spot = cut.loops.layers.uv[1]
+    small = [f for f in cut.faces if all((loop[spot].uv-f.loops[0][spot].uv).length < 1e-6 for loop in f.loops)]
+    bmesh.ops.delete(cut, geom=list({f for f in cut.faces if f.material_index in clear} | set(small)), context='FACES')
+    cut.to_mesh(whole.data)
+    cut.free()
+    return whole
+
+
+def hull():
+    """The dark skin of the aircraft below the sills, so that light only enters by the canopy."""
+    corners = [(x,y,z) for z in (-1.1,-.262) for x,y in ((-.62,-1),(.62,-1),(.62,1.12),(-.62,1.12))]
+    mesh = bpy.data.meshes.new('Hull')
+    mesh.from_pydata(corners, [], [(0,1,2,3)]+[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)])
+    mesh.materials.append(bpy.data.materials.new('Hull'))
+    mesh.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.02,.02,.02,1)
+    bpy.context.collection.objects.link(bpy.data.objects.new('Hull',mesh))
+
+
+def sky():
+    world = bpy.data.worlds.new('Lobe')
+    bpy.context.scene.world = world
+    nodes, links = world.node_tree.nodes, world.node_tree.links
+    nodes.clear()
+    where = nodes.new('ShaderNodeTexCoord')
+    dot = nodes.new('ShaderNodeVectorMath')
+    dot.operation = 'DOT_PRODUCT'
+    top = nodes.new('ShaderNodeMath')
+    top.operation = 'MAXIMUM'
+    top.inputs[1].default_value = 0
+    square = nodes.new('ShaderNodeMath')
+    square.operation = 'POWER'
+    square.inputs[1].default_value = 2
+    back, out = nodes.new('ShaderNodeBackground'), nodes.new('ShaderNodeOutputWorld')
+    links.new(where.outputs['Generated'],dot.inputs[0])
+    links.new(dot.outputs['Value'],top.inputs[0])
+    links.new(top.outputs[0],square.inputs[0])
+    links.new(square.outputs[0],back.inputs['Strength'])
+    links.new(back.outputs[0],out.inputs[0])
+    return dot.inputs[1], back
+
+
+def lamps():
+    """Small floodlights under the hood and along the walls."""
+    found = []
+    for x,y,z,aim,power in ((-.17,.60,-.115,(-.10,.70,-.42),1.),(.17,.60,-.115,(.12,.70,-.42),1.),
+            (-.40,.20,-.24,(-.36,.02,-.5),.8),(.40,.20,-.24,(.36,.02,-.5),.8),(-.40,-.15,-.24,(-.36,-.2,-.5),.6),(.40,-.15,-.24,(.36,-.2,-.5),.6)):
+        light = bpy.data.lights.new('Flood','AREA')
+        light.shape = 'DISK'
+        light.size = .03
+        light.energy = power
+        light.spread = 2.6
+        o = bpy.data.objects.new('Flood',light)
+        o.location = (x,y,z)
+        o.rotation_euler = (Vector(aim)-Vector((x,y,z))).to_track_quat('-Z','Y').to_euler()
+        bpy.context.collection.objects.link(o)
+        found.append(o)
+    return found
+
+
+def bake(whole, passes=None):
+    """Bake one kind of light on a part, or what its materials glow with, as floats."""
+    image = bpy.data.images.new('Bake', SIDE, SIDE, alpha=False, float_buffer=True, is_data=True)
+    for slot in whole.material_slots:
+        nodes = slot.material.node_tree.nodes
+        node = nodes.get('Target') or nodes.new('ShaderNodeTexImage')
+        node.name = 'Target'
+        node.image = image
+        nodes.active = node
+    bpy.ops.object.select_all(action='DESELECT')
+    whole.select_set(True)
+    bpy.context.view_layer.objects.active = whole
+    kind = {'type': 'DIFFUSE', 'pass_filter': passes} if passes else {'type': 'EMIT'}
+    bpy.ops.object.bake(**kind, margin=6, margin_type='EXTEND', use_clear=True)
+    values = np.empty(SIDE*SIDE*4, np.float32)
+    image.pixels.foreach_get(values)
+    bpy.data.images.remove(image)
+    return clean(values.reshape(SIDE,SIDE,4)[:,:,:3])
+
+
+def clean(values):
+    """Take the grain out of a bake."""
+    source = bpy.data.images.new('Grain', SIDE, SIDE, alpha=False, float_buffer=True, is_data=True)
+    source.pixels.foreach_set(np.dstack([values,np.ones((SIDE,SIDE),np.float32)]).ravel())
+    tree = bpy.data.node_groups.new('Clean','CompositorNodeTree')
+    tree.interface.new_socket('Image',in_out='OUTPUT',socket_type='NodeSocketColor')
+    look, smooth, out = (tree.nodes.new(k) for k in ('CompositorNodeImage','CompositorNodeDenoise','NodeGroupOutput'))
+    look.image = source
+    tree.links.new(look.outputs[0],smooth.inputs[0])
+    tree.links.new(smooth.outputs[0],out.inputs[0])
+    scene.compositing_node_group = tree
+    with tempfile.TemporaryDirectory() as folder:
+        scene.render.filepath = folder+'/clean.exr'
+        bpy.ops.render.render(write_still=True)
+        done = bpy.data.images.load(scene.render.filepath)
+        done.colorspace_settings.name = 'Non-Color'
+        result = np.empty(SIDE*SIDE*4, np.float32)
+        done.pixels.foreach_get(result)
+    scene.compositing_node_group = None
+    for thing in (done,source):
+        bpy.data.images.remove(thing)
+    bpy.data.node_groups.remove(tree)
+    return np.maximum(result.reshape(SIDE,SIDE,4)[:,:,:3],0)
+
+
+def shapes(whole):
+    """Normals that round off the edges, where the edges are, and how open each place is."""
+    outs = []
+    for slot in whole.material_slots:
+        nodes, links = slot.material.node_tree.nodes, slot.material.node_tree.links
+        glow = nodes.new('ShaderNodeEmission')
+        out = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
+        outs.append((links, out, out.inputs[0].links[0].from_socket))
+        links.new(glow.outputs[0],out.inputs[0])
+        bevel = nodes.new('ShaderNodeBevel')
+        bevel.samples = 8
+        bevel.inputs['Radius'].default_value = ROUND
+        half = nodes.new('ShaderNodeVectorMath')
+        half.operation = 'MULTIPLY_ADD'
+        half.inputs[1].default_value = half.inputs[2].default_value = (.5,.5,.5)
+        links.new(bevel.outputs[0],half.inputs[0])
+        links.new(half.outputs[0],glow.inputs[0])
+        near, inner = nodes.new('ShaderNodeAmbientOcclusion'), nodes.new('ShaderNodeAmbientOcclusion')
+        near.inputs['Distance'].default_value = .022
+        inner.inside = True
+        inner.inputs['Distance'].default_value = .0035
+        both = nodes.new('ShaderNodeCombineXYZ')
+        links.new(near.outputs['AO'],both.inputs[0])
+        links.new(inner.outputs['AO'],both.inputs[1])
+        slot.material['both'] = both.name
+        slot.material['glow'] = glow.name
+    turned = bake(whole)
+    for slot in whole.material_slots:
+        tree = slot.material.node_tree
+        tree.links.new(tree.nodes[slot.material['both']].outputs[0],tree.nodes[slot.material['glow']].inputs[0])
+    both = bake(whole)
+    for links, out, socket in outs:
+        links.new(socket,out.inputs[0])
+    return np.dstack([turned[:,:,0],turned[:,:,2],1-turned[:,:,1]]), np.clip((1-both[:,:,1])*1.6-.12,0,1)*(turned.sum(2) > 0), both[:,:,0]
+
+
+def casters(wholes):
+    """One mesh of everything that throws a shadow worth seeing."""
+    import bmesh
+    from light_map import pieces
+    bpy.ops.object.select_all(action='DESELECT')
+    copies = []
+    for whole in wholes.values():
+        mesh = whole.data.copy()
+        cut = bmesh.new()
+        cut.from_mesh(mesh)
+        bmesh.ops.remove_doubles(cut, verts=cut.verts, dist=1e-6) # The file splits them.
+        cut.to_mesh(mesh)
+        group = pieces(mesh)
+        low, high = {}, {}
+        for poly,key in zip(mesh.polygons,group):
+            for v in poly.vertices:
+                p = mesh.vertices[v].co
+                low[key] = [min(a,b) for a,b in zip(low.get(key,p),p)]
+                high[key] = [max(a,b) for a,b in zip(high.get(key,p),p)]
+        cut.faces.ensure_lookup_table()
+        bmesh.ops.delete(cut, geom=[f for f,key in zip(cut.faces,group) if max(b-a for a,b in zip(low[key],high[key])) < .016], context='FACES')
+        cut.to_mesh(mesh)
+        cut.free()
+        while mesh.uv_layers:
+            mesh.uv_layers.remove(mesh.uv_layers[0])
+        copy = bpy.data.objects.new('Shade',mesh)
+        bpy.context.collection.objects.link(copy)
+        copy.select_set(True)
+        copies.append(copy)
+    bpy.context.view_layer.objects.active = copies[0]
+    bpy.ops.object.join()
+    shade = bpy.context.view_layer.objects.active
+    shade.data.materials.clear()
+    print('# shade: %d triangles' % sum(len(p.vertices)-2 for p in shade.data.polygons))
+    bpy.ops.export_scene.gltf(filepath=str(HERE/f'{JET}_shade.glb'), export_format='GLB', use_selection=True, export_yup=True, export_normals=False)
+    bpy.data.objects.remove(shade)
+
+
+def store(title, rgb, alpha):
+    image = bpy.data.images.new(title, SIDE, SIDE, alpha=True, is_data=True)
+    # The format drops the colour of clear pixels.
+    whole = np.dstack([rgb,np.maximum(alpha,.02)]).astype(np.float32).clip(0,1)
+    image.alpha_mode = 'CHANNEL_PACKED'
+    image.pixels.foreach_set(whole.ravel())
+    folder = HERE/'light'
+    folder.mkdir(exist_ok=True)
+    image.filepath_raw = str(folder/f'{JET}_{title}.webp')
+    image.file_format = 'WEBP'
+    image.save(quality=92)
+    bpy.data.images.remove(image)
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.engine = 'CYCLES'
+scene.cycles.device = 'CPU'
+scene.cycles.samples = SAMPLES
+scene.cycles.use_denoising = False
+scene.cycles.max_bounces = scene.cycles.diffuse_bounces = 5
+scene.cycles.sample_clamp_indirect = 4
+scene.render.bake.use_pass_color = False
+scene.render.resolution_x = scene.render.resolution_y = SIDE
+scene.render.image_settings.file_format = 'OPEN_EXR'
+scene.view_settings.view_transform = 'Raw'
+scene.camera = bpy.data.objects.new('Eye',bpy.data.cameras.new('Eye'))
+scene.collection.objects.link(scene.camera)
+wholes = {part: load(part) for part in PARTS}
+casters(wholes)
+hull()
+axis, background = sky()
+floods = lamps()
+GREY = np.array([.2126,.7152,.0722], np.float32)
+for part in WANTED:
+    whole = wholes[part]
+    for flood in floods:
+        flood.hide_render = True
+    clock = time.time()
+    direct, passed = {}, {}
+    for name,way in LOBES.items():
+        axis.default_value = way
+        direct[name] = bake(whole,{'DIRECT'})
+        passed[name] = bake(whole,{'INDIRECT'})
+        print('# %s %s %.0f s, mean %.3f + %.3f' % (part,name,time.time()-clock,direct[name].mean(),passed[name].mean()), flush=True)
+    for title,lobes in (('sky',{k: direct[k]+passed[k] for k in LOBES}),('bounce',passed)):
+        total = sum(lobes.values())
+        shares = {k: (v@GREY)/np.maximum(total@GREY,1e-4) for k,v in lobes.items()}
+        store(f'{part}_{title}', np.sqrt(total), shares['up'])
+        store(f'{part}_{title}_sides', np.dstack([shares['left'],shares['right'],shares['front']]), shares['rear'])
+    for flood in floods:
+        flood.hide_render = False
+    background.inputs['Color'].default_value = (0,0,0,1)
+    glow = bake(whole,{'DIRECT','INDIRECT'})
+    background.inputs['Color'].default_value = (1,1,1,1)
+    print('# %s lamps, 99%% %.3f' % (part,np.percentile(glow,99)))
+    normals, edges, spaces = shapes(whole)
+    store(f'{part}_edges', normals, edges)
+    store(f'{part}_lamps', np.sqrt(glow/max(1e-6,np.percentile(glow,99.7))), spaces)

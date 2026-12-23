@@ -144,13 +144,13 @@ class Bow:
             ((p,ease((i-self.steps+20)/(self.turn+20))) for i,p in enumerate(points))]
 
 
-def framed_mirror(title, outline, near, rubber, enamel, silver):
+def framed_mirror(title, outline, near, rubber, enamel, silver, thick=2.7):
     """Glass that Godot fills in a thick rubber frame, and its enamelled case behind."""
     ring_, middle, n_ = flat([p-p.normalized()*near for p in rounded(outline)])
     whole = ring_+ring_[:1]
     def case(grow, back):
         return [p+(p-middle).normalized()*grow-n_*back for p in whole]
-    tube(ring_+ring_[:2],2.7,rubber,10)
+    tube(ring_+ring_[:2],thick,rubber,10)
     skin([case(1.6,1),case(1,8),case(-7,13)],rubber,True,None)
     tile([verts.append(tuple(v)) or len(verts)-1 for v in case(-7,13)[:-1]],enamel,False,-n_)
     looking_glass(title,ring_,middle,n_,silver)

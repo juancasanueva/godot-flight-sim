@@ -4,10 +4,12 @@ Dimensions are mm from the pilot's eyes: X right, Y forward, Z up.
 """
 from contextlib import contextmanager
 from math import cos, sin, tau
+from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector
 
+import lettering
 from viper_finish import bake, export
 
 vertices, faces, surfaces, palette = [], [], [], []
@@ -130,7 +132,22 @@ def stroke(x, y, u, v, z, width, mat):
     face(range(i, i+4), mat)
 
 
+PRINTED = False # Set by a script whose words come from a sheet, see lettering.py.
+
+
+def card(x, y, z, label, size, mat):
+    """One word of the printed sheet, its capitals about `size` tall."""
+    key, middle, extent = lettering.card(label,size*1.5,.84)
+    i = len(vertices)
+    for u,v in ((-1,-1),(1,-1),(1,1),(-1,1)):
+        vertices.append(frame @ Vector((x+middle[0]+u*extent[0]/2,y+size*.5+middle[1]+v*extent[1]/2,z)))
+    face(range(i,i+4), mat)
+    lettering.place(len(faces)-1,key)
+
+
 def text(x, y, z, label, size=4.5, mat=ink):
+    if PRINTED:
+        return card(x,y,z,label,size,mat)
     for i, char in enumerate(label):
         cx = x+(i-(len(label)-1)/2)*size*.79
         for line in letters.get(char,'').split():
@@ -332,8 +349,9 @@ def danger(x, y, w, h, t=6):
                 stroke(at-t/2+.6,y+q-2,at+t/2-.6,y+q+2,6.7,3.4,rubber)
 
 
-def build(name, path, *finish):
-    """Join everything drawn so far, bake its paint and write the GLB."""
+def build(name, path, *finish, lit=False):
+    """Join everything drawn so far, bake its paint and write the GLB. `lit` adds the UV set for
+    cockpit_light.py."""
     bpy.ops.object.select_all(action='DESELECT')
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([v*.001 for v in vertices], [], faces)
@@ -344,6 +362,10 @@ def build(name, path, *finish):
         polygon.use_smooth = smooth
     assert not mesh.validate(), 'Invalid geometry'
     bake(mesh, 'sides', *finish)
+    if lit:
+        from light_map import unwrap
+        lettering.finish(mesh, Path(path).parent/'light'/(Path(path).stem+'_print.webp'))
+        unwrap(mesh)
     for i, (title, pivot, first, end) in enumerate(moving):
         if title.startswith('Screen'):
             # The sloping bay bends its contents, so take the frame from the corners.

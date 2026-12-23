@@ -127,11 +127,11 @@ def export(mesh, name, parts, path):
     import bmesh
     body = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(body)
-    layer = mesh.uv_layers['Surface'].data
+    layers = [(layer.name, layer.data) for layer in mesh.uv_layers]
     objects = [body]
     for title, frame, first, end in parts:
         inverse = frame.inverted()
-        points, polygons, coords, looks = [], [], [], []
+        points, polygons, corners, looks = [], [], [], []
         index = {}
         for poly in mesh.polygons[first:end]:
             for v in poly.vertices:
@@ -139,7 +139,7 @@ def export(mesh, name, parts, path):
                     index[v] = len(points)
                     points.append(inverse @ mesh.vertices[v].co)
             polygons.append([index[v] for v in poly.vertices])
-            coords.extend(layer[i].uv.copy() for i in poly.loop_indices)
+            corners.extend(poly.loop_indices)
             looks.append((poly.material_index, poly.use_smooth))
         part = bpy.data.meshes.new(title)
         part.from_pydata(points, [], polygons)
@@ -149,9 +149,10 @@ def export(mesh, name, parts, path):
         for poly, (slot, smooth) in zip(part.polygons, looks):
             poly.material_index = used.index(slot)
             poly.use_smooth = smooth
-        target = part.uv_layers.new(name='Surface').data
-        for loop, uv in zip(target, coords):
-            loop.uv = uv
+        for label, source in layers:
+            target = part.uv_layers.new(name=label).data
+            for loop, i in zip(target, corners):
+                loop.uv = source[i].uv
         node = bpy.data.objects.new(title, part)
         node.matrix_world = frame
         bpy.context.collection.objects.link(node)
