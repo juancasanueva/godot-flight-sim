@@ -1,0 +1,32 @@
+# A-10C cockpit realism
+
+Objective: make the A-10C cockpit look close to a photograph, with the baked light of the F-16 and rebuilt models. Branch `feat/warthog-realism` from `main` (56a439e).
+Delivery: `ask-on-risk`; push and merge only when the user asks.
+Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB memory limit.
+
+## Specs
+
+- **S1** User: "Lets improve the visuals of the A10 cockpit. I want it to look very very realistic, like the screenshots, it has to look like a AAA game, like a real photograph almost." The screenshots show the DCS A-10C II: the panel in hard sunlight from the left seat edge, the left console and throttle from close by, and the default view with the head-up display.
+- **S2** User: "Make whatever change you need, 3d model, light, shadows, surfaces, etc."
+- **S3** User: "Have a look at the A10 DCS manuals for references."
+- **S4** User: "also, I am not sure the shape of the circular frame is correct on our current a10 cockpit". It is not: ours has upright sides and a round top; the real bow narrows from the sills to the crown in one curve, stands upright 54 cm before the pilot, and carries three mirrors set into its band.
+- **S5** (assumption) Shapes and colours follow the screenshots: dark brown grey panels with chipped edges, light grey sheet behind them, dark bow with domed bolts, yellow canopy handles, blue grey keys, white bat switches, console panels held by quarter-turn screws, ribbed throttle grips, yellow ejection handles.
+- **S6** (assumption) Light: skylight, bounced sunlight and lamps are baked; the sun casts live shadows; the speed blur leaves the panel alone.
+- **S7** (assumption) Everything that worked keeps working: displays, clickable controls, start-up, lamps, night view, mirrors, sight ring, gauges. Other cockpits keep their look; frame time stays close to that of the F-16.
+
+## Tasks
+
+- [ ] T1 (S5, S7) Tools shared with the F-16 scripts, its models unchanged. Route: inline.
+- [ ] T2 (S1-S5) Front: panel, brows, keypad, displays, gauges, pedestal, head-up display. Route: inline.
+- [ ] T3 (S1-S5) Canopy: bow, mirrors, windscreen posts, sills, handles. Route: inline.
+- [ ] T4 (S1-S5) Sides: consoles, throttles, stick, brake and camera boxes; seat. Route: inline.
+- [ ] T5 (S1, S6, S7) Station: materials, live faces, balls, symbols on the combiner. Route: inline.
+- [ ] T6 (S6) Bake the light. Route: inline.
+- [ ] T7 (S1-S7) Checks by eye at several hours, frame time, tests, documents, whole suite. Route: inline.
+
+## Log
+
+- **L1** (2026-12-23) User request, verbatim: "Lets improve the visuals of the A10 cockpit. I want it to look very very realistic, like the screenshots, it has to look like a AAA game, like a real photograph almost. Make whatever change you need, 3d model, light, shadows, surfaces, etc. Have a look at the A10 DCS manuals for references." [Images: a0f684bd...jpg, factory-new.png, maxresdefault.jpg]
+- **L2** (2026-12-23) User, during the work: "also, I am not sure the shape of the circular frame is correct on our current a10 cockpit"
+- References: the DCS A-10C II Flight Manual, pages 105-206, and Chuck's A-10C guide, pages 13-70, for the names and places of the controls. All geometry, prints and pictures here are drawn anew.
+- Measured: the wide front view of Chuck's guide (page 14) fits a lens of 831.5 pixels that looks 8.4 degrees down at an upright panel. With 21 points of the panel, the first screenshot of the user was placed too (1.8 pixels rms), so parts seen in both have a depth: bow 544 mm, brows 640 to 670 mm, canopy handle 491 mm.

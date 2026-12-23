@@ -117,3 +117,86 @@ def cushion(x, y, z, w, h, deep, corner, r, color=None, n=9):
 
 def octagon(x, y, z, w, h, cut, deep=14, color=panel):
     box(x,y,z-6,w,h,deep,color,cut,bevel=1.6)
+
+
+def solid(profiles, color, smooth=False):
+    """Loft whose outside faces out, whichever way its sections run."""
+    n = len(profiles[0])
+    volume = 0
+    middle = Vector([sum(p[i] for ring_ in profiles for p in ring_)/(n*len(profiles)) for i in range(3)])
+    for a,b in zip(profiles,profiles[1:]):
+        for i in range(n):
+            j = (i+1)%n
+            p,q,r,s = (Vector(k)-middle for k in (a[i],a[j],b[j],b[i]))
+            volume += p.dot(q.cross(r))+p.dot(r.cross(s))
+    if volume < 0:
+        profiles = [ring_[::-1] for ring_ in profiles]
+    loft(profiles,color,smooth)
+
+
+def slab_of(points, near, far, color):
+    """Prism over a flat outline; `near` and `far` may change along it as functions of the point."""
+    f = lambda d: (lambda p: d) if not callable(d) else d
+    near, far = f(near), f(far)
+    if sum(a*d-b*c for (a,b),(c,d) in zip(points,points[1:]+points[:1])) < 0:
+        points = points[::-1]
+    loft([[(*p,near(p)) for p in points],[(*p,far(p)) for p in points]],color)
+
+
+def rounded(points, r, steps=4, closed=True):
+    """Outline with its corners turned."""
+    out = []
+    n = len(points)
+    for i,p in enumerate(points):
+        if not closed and i in (0,n-1):
+            out.append(tuple(p))
+            continue
+        p, a, b = Vector(p), Vector(points[i-1]), Vector(points[(i+1)%n])
+        u, v = a-p, b-p
+        d = min(r,u.length*.48,v.length*.48)
+        for j in range(steps+1):
+            t = j/steps
+            out.append(tuple(p+u.normalized()*d*(1-t)**2+v.normalized()*d*t*t))
+    return out
+
+
+def phillips(x, y, z, r=3.4, color=boot):
+    """Dark cross-head screw, its slots named('Machined edges') bright."""
+    disc(x,y,z-.2,r*1.2,named('Shroud'),1)
+    rod((x,y,z-1.8),(x,y,z),r*.8,color,16,r)
+    a = x*7+y*13
+    for b in (a,a+tau/4):
+        box(x,y,z-1.95,r*1.15,r*.24,.25,named('Machined edges'),angle=b)
+
+
+def heads(x, y, z, a, b, r=2.6):
+    for i in (-a,a):
+        for j in (-b,b):
+            phillips(x+i,y+j,z,r)
+
+
+def switch(x, y, z, way=1, lean=0, long=22, live=None, r=3.6):
+    """Steel toggle in a pale collar with a red throat."""
+    disc(x,y,z-1,8,boot)
+    ring(x,y,z-5,6.8,2.6,alloy,5,20)
+    disc(x,y,z-3,4.6,red)
+    first = len(faces)
+    d, e = (0,0) if live else (-7*way,7*lean)
+    rod((x+e*.8,y+d*.8,z-long+4),(x,y,z-3),2.7,named('Phosphate'),14,2.2)
+    rod((x+e*1.5,y+d*1.5,z-long-9),(x+e*.8,y+d*.8,z-long+4),4.3,alloy,18,2.9)
+    rod((x+e*1.62,y+d*1.62,z-long-11),(x+e*1.5,y+d*1.5,z-long-9),2.6,alloy,18,4.3)
+    if live:
+        moving.append(('Switch '+live,dial_frame(x,y,z-3),first,len(faces)))
+
+
+def tall(x, y, z, word, size, step, color=white):
+    """Letters one under the other."""
+    for i,c in enumerate(word):
+        label(x,y+(i-(len(word)-1)/2)*step,z,c,size,color)
+
+
+def flat_needle(name, x, y, z, r, w=5.4, tail=0, color=None, tip=.95):
+    """Short broad pointer with its boss."""
+    first = len(faces)
+    plate([(x-w*.32,y+r*tail),(x+w*.32,y+r*tail),(x+w*.5,y-r*.34),(x+w*.5,y-r*.68),(x,y-r*tip),(x-w*.5,y-r*.68),(x-w*.5,y-r*.34)],z,.9,named('Knobs') if color is None else color)
+    moving.append(('Needle '+name,dial_frame(x,y,z),first,len(faces)))
