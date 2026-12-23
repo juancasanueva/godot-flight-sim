@@ -36,5 +36,5 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - **L8** Final light: 40 samples at 2048 pixels; sides and canopy baked again after L6, the lamps of the seat after L9. `tomcat_light` and `tomcat_cockpit` pass. New checks: no line of sight below the rails meets the world (`check_closed`), and the round glass faces the pilot (fails with the model of `main`).
 - **L9** Looks with the final light at 11, 16 and 22 h. Fixed: a pale floor at night, because every part shows its lamps at full strength; `FAINT` in `cockpit_light.py` holds them back.
 - **L10** Frame time at 1920 x 1080, median of two rounds: F-14A 13.5 and 13.8 ms, F-15E 12.7 ms (second round disturbed), F-16 10.2 and 11.8 ms. The former F-14A cockpit took 15.5 ms.
-- **L11** Commits: 148103f (shared castings), 93be8c2 (light entries), de59e17 (F-14A, T1-T6).
-- **L12** Whole suite: 265 of 265 pass in 10 min 45 s; `tomcat_cockpit` ran again with its last check. `review assess` of a704efc..de59e17: medium, no review due. Risk: none; the shared kits give the other jets the same models byte for byte.
+- **L11** Commits: 148103f (shared castings), 93be8c2 (light entries), e59e174 (F-14A, T1-T6).
+- **L12** Whole suite: 265 of 265 pass in 10 min 45 s; `tomcat_cockpit` ran again with its last check. `review assess` of a704efc..e59e174: medium, no review due. Risk: none; the shared kits give the other jets the same models byte for byte.
