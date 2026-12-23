@@ -284,6 +284,54 @@ def screen(name, x, y, z, w, h, color):
     moving.append(('Screen '+name,dial_frame(x,y,z),first,len(faces)))
 
 
+def board(x, y, w, h, z, color=panel, inset=6, r=2.6):
+    """Flat unit with a screw in each corner."""
+    box(x,y,z,w,h,14,color,4,bevel=1.5)
+    if inset:
+        corners(x,y,z,w/2-inset,h/2-inset,r)
+
+
+def pointer(x, y, z, r=8, angle=0, name=None, color=key):
+    """Pale knob with a raised bar and a white line that shows where it points."""
+    disc(x,y,z-2,r+1.6,black,4)
+    first = len(faces)
+    rod((x,y,z-9),(x,y,z-2),r*.94,color,28,r)
+    for i in range(12):
+        a = tau*(i+.5)/12
+        box(x+r*.93*cos(a),y+r*.93*sin(a),z-8,1.4,2.2,6,color,angle=a)
+    u, v = sin(angle), -cos(angle)
+    box(x,y,z-15,r*.62,r*1.84,7,color,1.4,angle,1)
+    line(x+u*r*.1,y+v*r*.1,x+u*r*.86,y+v*r*.86,z-15.4,white,1.3)
+    if name:
+        moving.append(('Switch '+name,dial_frame(x,y,z-9),first,len(faces)))
+
+
+def cap(x, y, z, w, h, word='', size=3, color=None, ink=white, deep=5):
+    """Square key or light in its dark frame."""
+    box(x,y,z-1.4,w+1.6,h+1.6,4,boot,1)
+    box(x,y,z-deep,w,h,deep,key if color is None else color,1,bevel=.7)
+    if word:
+        label(x,y,z-deep,word,size,ink)
+
+
+def compass_card(x, y, z):
+    """Drum of a magnetic compass, read through its window. Its axis stands at z."""
+    first = len(faces)
+    for a in (-9.5,9.5):
+        rod((x,y+a-.6,z),(x,y+a+.6,z),17.6,black,36)
+    rod((x,y-9,z),(x,y+9,z),17,face,36)
+    for i in range(36):
+        start = len(verts)
+        if i%3 == 0:
+            label(0,-2.4,0,{0:'N',9:'E',18:'S',27:'W'}.get(i,str(i)),7,white)
+        box(0,5.4,0,.8,5 if i%3 == 0 else 3,.3,white)
+        for j in range(start,len(verts)):
+            a,b,_ = verts[j]
+            turn = i*tau/36-a/17.3
+            verts[j] = (x-17.4*sin(turn),y+b,z-17.4*cos(turn))
+    moving.append(('Needle COMPASS',Matrix.Translation((x*.001,z*.001,-y*.001)),first,len(faces)))
+
+
 def build(name, path, *finish, station='front'):
     """Join everything drawn so far, bake its paint and write the GLB."""
     bpy.ops.object.select_all(action='DESELECT')

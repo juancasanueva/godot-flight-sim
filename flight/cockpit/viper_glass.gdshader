@@ -7,6 +7,7 @@ uniform float gain = 1.0;
 uniform float sheen = 0.5; // How much sky the glass reflects.
 uniform vec3 sun_local;
 uniform float daylight = 1.0;
+uniform float phosphor = 0.0; // 1 for a tube that only glows green.
 uniform float storm = 0.0; // Picture break-up after a hit, 0 to 1.
 uniform bool lens = false; // Round instrument.
 varying vec3 facing;
@@ -32,6 +33,7 @@ void fragment() {
 	}
 	vec4 face = ink(uv, dx, dy);
 	vec3 color = face.rgb * gain;
+	color = mix(color, vec3(0.30, 1.0, 0.42) * dot(color, vec3(0.46, 0.62, 0.30)) + vec3(0.004, 0.012, 0.016), phosphor);
 	if (storm > 0.0) {
 		color = mix(color, vec3(0.5, 0.62, 0.58) * hash(floor(UV * 160.0) + beat), 0.45 * storm);
 		color *= 1.0 - 0.75 * storm * step(0.82, hash(vec2(beat, 3.0)));

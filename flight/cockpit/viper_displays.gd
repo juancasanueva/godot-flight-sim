@@ -49,6 +49,7 @@ func suspend() -> void:
 
 
 func refresh(powered: bool, dt: float, ground: Callable) -> void:
+	see.ground = ground
 	for screen in screens:
 		screen.awake = -1.0 if not powered else (screen.awake + dt if screen.awake >= 0 else 0.0)
 	_ride_along()

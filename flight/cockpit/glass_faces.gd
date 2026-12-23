@@ -6,6 +6,7 @@ const COMBINER := Rect2(0, 0, 512, 612)
 const GLASS := Vector3(0, -.004, -.750)
 const LEAN := atan(56.0 / 232.0) # The top leans toward the pilot.
 const SCALE := 2560.0 # Pixels per metre of glass.
+const ALPHA_SIGN := [Vector2(8, -6), Vector2(3, 3), Vector2(-2, 6), Vector2(-6, 3), Vector2(-6, -3), Vector2(-2, -6), Vector2(3, -3), Vector2(8, 6)]
 
 
 ## Pixel of the combiner, from its middle, that covers a direction of the aircraft frame
@@ -29,6 +30,11 @@ func _marker(at: Vector2) -> void:
 	_pen.arc(at, 9, 0, TAU, 24)
 	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
 		_pen.line(at + way * 9, at + way * (27 if way.y == 0 else 20))
+
+
+func _alpha_sign(at: Vector2) -> void:
+	for i in ALPHA_SIGN.size() - 1:
+		_pen.line(at + ALPHA_SIGN[i], at + ALPHA_SIGN[i + 1])
 
 
 # Every bar lies at its true angle above or below the world's horizon.

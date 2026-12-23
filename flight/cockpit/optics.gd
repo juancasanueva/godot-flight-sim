@@ -9,6 +9,7 @@ const TILT := Vector3(.14, -.24, -.095)
 const GLASS := Vector2(.146, .073)
 const CROWN := Vector2(.206, .046)
 # Bent mirrors follow the bow: radius of the tall pair and of the crown, its slope and its lean.
+# The slope is how far up the arch the pair sits, in radians.
 const BEND := Vector2(.250, .480)
 const SLOPE := .135
 const LEAN := -.13
@@ -44,7 +45,6 @@ func _ready() -> void:
 
 	var crown := _pane(self, 0)
 	crown.name = "Crown"
-	crown.mesh = _bent(CROWN, BEND.y, 0)
 	crown.rotation.x = LEAN
 	crown.material_override.set_shader_parameter("shape", Vector2(CROWN.x / CROWN.y, 1))
 	crown.material_override.set_shader_parameter("span", Vector2(-.155, .8))
@@ -62,20 +62,23 @@ func _ready() -> void:
 
 ## `strip` is the glass of a tall mirror whose frame belongs to the cockpit; without it the
 ## mirrors come with their own housings. `top` is the place of a third one at the crown.
-func fit(interior: Node3D, mirrors := true, place := PLACE, strip := Vector2.ZERO, top := Vector3.ZERO) -> void:
+## `bend` and `slope` describe the bow that carries them.
+func fit(interior: Node3D, mirrors := true, place := PLACE, strip := Vector2.ZERO, top := Vector3.ZERO,
+		bend := BEND, slope := SLOPE) -> void:
 	$Crown.position = top
+	$Crown.mesh = _bent(CROWN, bend.y, 0)
 	$Crown.visible = mirrors and top != Vector3.ZERO
 	for side in [-1, 1]:
 		var housing: Node3D = $Left if side < 0 else $Right
 		var tall := strip != Vector2.ZERO
 		housing.position = place * Vector3(side, 1, 1)
-		housing.rotation = Vector3(LEAN, 0, SLOPE * side) if tall else TILT * Vector3(1, side, side)
+		housing.rotation = Vector3(LEAN, 0, slope * side) if tall else TILT * Vector3(1, side, side)
 		for part: MeshInstance3D in housing.get_children():
 			part.visible = part.name == "Glass" or not tall
 		var glass: MeshInstance3D = housing.get_node("Glass")
 		var dimensions := strip if tall else GLASS
 		if tall:
-			glass.mesh = _bent(dimensions, BEND.x, side)
+			glass.mesh = _bent(dimensions, bend.x, side)
 		else:
 			var flat := QuadMesh.new()
 			flat.size = dimensions
@@ -83,6 +86,11 @@ func fit(interior: Node3D, mirrors := true, place := PLACE, strip := Vector2.ZER
 		var silver := glass.material_override as ShaderMaterial
 		silver.set_shader_parameter("shape", Vector2(2 * dimensions.x / dimensions.y, 2) if tall else Vector2(2, 1))
 		silver.set_shader_parameter("span", Vector2(-.24, .46) if tall else Vector2(-.26, .95))
+		# High on a round bow the glass lies over; what it shows stays level.
+		var over := tall and slope > .3
+		silver.set_shader_parameter("turn", slope * side if over else 0.0)
+		if over:
+			silver.set_shader_parameter("span", Vector2(-.16, .5))
 	mirrors_enabled = mirrors
 	$Left.visible = mirrors
 	$Right.visible = mirrors

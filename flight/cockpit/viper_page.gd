@@ -14,6 +14,8 @@ const TITLES := ["FCR", "HSD", "SMS", "ENG", "PFD", "TGP"]
 const TEST := 2.6 # Seconds of self-test after power up.
 enum { FCR, HSD, SMS, ENG, PFD, TGP }
 
+var alarm_frame := Rect2(4, 4, 504, 458) # Around the page while a radar holds the jet.
+var alarm_tab := Vector2(256, 444) # The word for a missile in the air.
 var see: Picture
 var pod: Pod
 var page: int = FCR
@@ -113,9 +115,9 @@ func _alert(pen: Look.Stroke) -> void:
 	var launch := see.warning > 1
 	if launch and fposmod(see.now, .36) > .24:
 		return
-	_ink.draw_rect(Rect2(4, 4, 504, 458), Look.RED, false, 8 if launch else 4)
+	_ink.draw_rect(alarm_frame, Look.RED, false, 8 if launch else 4)
 	if launch:
-		Look.tab(_ink, Vector2(256, 444), "MISSILE", 28, Look.RED)
+		Look.tab(_ink, alarm_tab, "MISSILE", 28, Look.RED)
 
 
 func _self_test(pen: Look.Stroke) -> void:

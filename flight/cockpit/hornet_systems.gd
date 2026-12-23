@@ -1,6 +1,7 @@
 extends "res://flight/cockpit/viper_systems.gd"
 ## Two afterburning turbofans, the auxiliary power unit and the fuel behind the F/A-18F
 ## displays. Indications only, like those of the F-16. Pairs hold left and right.
+## strike_systems.gd puts the F-15E's engines in their place.
 const CAPACITY := 13760.0
 const LOW_FUEL := 1600.0
 const TANKS := [.17, .16, .19, .16, .16, .16] # Four in the fuselage, then left and right wing.
@@ -8,6 +9,9 @@ const GENERATOR := 58.0 # Core speed that brings a generator on line.
 const TRIM := [1.0, .995] # No two engines are alike.
 const APPROACH := Vector2(7.4, 8.8) # On-speed band of the angle of attack; 8.1 in the middle.
 
+## Readings at idle and at full dry power, and what the afterburner adds.
+var turbine := {"core": [61, 96, 2], "fan": [32, 94, 3], "egt": [340, 830, 80], "supply": [750, 10900, 28000],
+	"nozzle": [80, 11, 86], "oil": [62, 112]} # The nozzle's last figure is its opening in afterburner.
 var core := [0.0, 0.0] # N2, percent.
 var fan := [0.0, 0.0] # N1, percent.
 var egt := [0.0, 0.0] # Degrees Celsius.
@@ -42,12 +46,12 @@ func _engine(throttle: float, spool: float, share: float, now: float) -> void:
 		var lit_ := smoothstep(.2, .8, turning)
 		var fire := burning and i == 1
 		var rough := .8 * sin(now * 23) + .6 * sin(now * 37) if fire else 0.0
-		core[i] = lerpf(core[i], (lerpf(61, 96, pow(dry, .7)) + 2 * wet + rough) * smoothstep(0, 1, turning) * TRIM[i], share)
-		fan[i] = lerpf(fan[i], (lerpf(32, 94, dry) + 3 * wet + rough) * smoothstep(.1, 1, turning) * TRIM[i], share)
-		egt[i] = lerpf(egt[i], (lerpf(340, 830, dry) + 80 * wet + (200 + 20 * rough if fire else 0.0)) * lit_ * TRIM[i], share)
-		supply[i] = lerpf(supply[i], (lerpf(750, 10900, pow(dry, 1.6)) + 28000 * wet) * lit_ * TRIM[i], share)
-		nozzles[i] = lerpf(nozzles[i], lerpf(lerpf(80, 11, smoothstep(0, .85, dry)), 86, wet) * smoothstep(0, .4, turning), share)
-		pressure[i] = lerpf(pressure[i], lerpf(62, 112, dry) * smoothstep(0, .8, turning)
+		core[i] = lerpf(core[i], (_burn("core", pow(dry, .7), wet) + rough) * smoothstep(0, 1, turning) * TRIM[i], share)
+		fan[i] = lerpf(fan[i], (_burn("fan", dry, wet) + rough) * smoothstep(.1, 1, turning) * TRIM[i], share)
+		egt[i] = lerpf(egt[i], (_burn("egt", dry, wet) + (200 + 20 * rough if fire else 0.0)) * lit_ * TRIM[i], share)
+		supply[i] = lerpf(supply[i], _burn("supply", pow(dry, 1.6), wet) * lit_ * TRIM[i], share)
+		nozzles[i] = lerpf(nozzles[i], lerpf(lerpf(turbine.nozzle[0], turbine.nozzle[1], smoothstep(0, .85, dry)), turbine.nozzle[2], wet) * smoothstep(0, .4, turning), share)
+		pressure[i] = lerpf(pressure[i], lerpf(turbine.oil[0], turbine.oil[1], dry) * smoothstep(0, .8, turning)
 			* (lerpf(.3, .6, clampf(condition * 2, 0, 1)) if fire else 1.0) * TRIM[i], share)
 		hydraulic[i] = lerpf(hydraulic[i], 3000 * TRIM[i] * smoothstep(.1, .7, turning) * (.6 if fire else 1.0), share)
 	rpm = maxf(core[0], core[1])
@@ -55,6 +59,10 @@ func _engine(throttle: float, spool: float, share: float, now: float) -> void:
 	oil = minf(pressure[0], pressure[1])
 	nozzle = maxf(nozzles[0], nozzles[1])
 	flow = supply[0] + supply[1]
+
+
+func _burn(gauge: String, dry: float, wet: float) -> float:
+	return lerpf(turbine[gauge][0], turbine[gauge][1], dry) + turbine[gauge][2] * wet
 
 
 ## Pounds in each tank: 1 to 4 along the fuselage, then left and right wing.

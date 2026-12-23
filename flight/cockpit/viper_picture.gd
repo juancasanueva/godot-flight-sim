@@ -45,6 +45,7 @@ var chaff := -1
 var shot: RefCounted # The player's latest missile in the air.
 var gear := false
 var hour := 12.0
+var ground: Callable # Height of the terrain at x and z, for the pages that look at it.
 var _chosen := -1 # Index of the designated target.
 
 

@@ -218,6 +218,10 @@ func toggle_nv() -> void:
 		_refresh()
 
 
+func scale_map() -> void:
+	_press(5)
+
+
 func _press(index: int) -> void:
 	var before := [states(), km, illumination]
 	match index:
@@ -301,10 +305,11 @@ func _seek(point: Vector2) -> void:
 func _hit(point: Vector2) -> int:
 	if not on_rail():
 		var best := -1
-		var nearest := 30 * _unit()
+		var nearest := INF
 		for i in parts.size():
+			var limit: float = parts[i].get_meta("reach", 30.0) * _unit()
 			# The first four only matter during the start-up.
-			if (cold or i > 3) and not camera.is_position_behind(_spot(i)) and center(i).distance_to(point) < nearest:
+			if (cold or i > 3) and not camera.is_position_behind(_spot(i)) and center(i).distance_to(point) < minf(nearest, limit):
 				nearest = center(i).distance_to(point)
 				best = i
 		return best

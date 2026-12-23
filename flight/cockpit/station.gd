@@ -6,7 +6,9 @@ const Displays := preload("res://flight/cockpit/viper_displays.gd")
 const Picture := preload("res://flight/cockpit/viper_picture.gd")
 const Page := preload("res://flight/cockpit/viper_page.gd")
 const Glass := preload("res://flight/cockpit/viper_glass.gdshader")
+const Optics := preload("res://flight/cockpit/optics.gd")
 const Ball := preload("res://flight/cockpit/viper_ball.gdshader")
+const RANGE_KEY := 99 # Answer of touch() for a key that changes the range of the map.
 const LAMP_TEST := 1.6 # Seconds that every lamp stays lit after power up.
 
 var picture: Picture
@@ -24,8 +26,11 @@ var knobs := {"FLOOD": "Switch FLOOD", "NVG": "Switch NVG"}
 var meaning := {} # Lamps whose name differs from the fault that lights them.
 var urgent := [] # Lamps that flash.
 var rocker := Vector3.ZERO # Control of the map range.
+var rocker_reach := 30.0 # How near a click has to come to it, in pixels of a 720p screen.
 var mirror := Vector2.ZERO # Glass of the mirrors, when the model has their frames.
 var crown := Vector3.ZERO # Middle of the mirror at the top of the bow, if there is one.
+var bend := Optics.BEND # How the bow that carries them curves, and how far up it they sit.
+var slope := Optics.SLOPE
 var wheels := 1.0 # Travel of the landing gear, 0 up and locked.
 var caution: StandardMaterial3D
 var indicators: StandardMaterial3D
@@ -220,6 +225,7 @@ func controls() -> Array[Node3D]:
 	var spot := Node3D.new()
 	spot.name = "Range rocker"
 	spot.position = rocker
+	spot.set_meta("reach", rocker_reach)
 	add_child(spot)
 	var order: Array[Node3D] = [null, null, null, null, null, spot, moving[knobs.FLOOD], moving[knobs.NVG]]
 	for title: String in levers:
@@ -243,7 +249,7 @@ func operate(states: Array, illumination: float, pending: int, dt: float) -> voi
 
 
 ## Display and pushbutton under a point of the screen: x is the side, y the steps to
-## turn the page. Vector2i(-1, 0) when neither display is there.
+## turn the page, or RANGE_KEY. Vector2i(-1, 0) when neither display is there.
 func touch(camera: Camera3D, point: Vector2) -> Vector2i:
 	for side in monitors.size():
 		var face: Node3D = get_node(monitors[side])
@@ -396,6 +402,8 @@ func _lights(power: bool, illumination: float) -> void:
 		indicators.emission_energy_multiplier = 1.4 if power else 0.0
 	var speed := jet.indexer()
 	for i in 3:
+		if not _indexer[i]:
+			continue # Some jets have no indexer.
 		_indexer[i].emission_energy_multiplier = (2.6 if i == 0 else 14.0) if power and (testing or speed == i - 1) else (.08 if i == 0 else .5)
 	for bulb in _gear:
 		var down := power and picture.gear

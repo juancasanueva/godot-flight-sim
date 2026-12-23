@@ -1,9 +1,9 @@
 """F/A-18F front instrument panel, glareshield, HUD frame and quarter panels. Run from repo root in Blender."""
+from functools import partial
 from math import cos, sin, tau, radians, hypot, atan2
 from pathlib import Path
 import sys
 import bpy
-from mathutils import Matrix
 
 if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
@@ -19,33 +19,7 @@ pale = paint('Knobs', '9aa6b6', .16, .06, .6)
 PANEL = 742  # Front of the instrument boards.
 
 
-def board(x, y, w, h, z=PANEL, color=panel, inset=6, r=2.6):
-    box(x,y,z,w,h,14,color,4,bevel=1.5)
-    if inset:
-        corners(x,y,z,w/2-inset,h/2-inset,r)
-
-
-def pointer(x, y, z, r=8, angle=0, name=None):
-    """Pale knob with a raised bar and a white line that shows where it points."""
-    disc(x,y,z-2,r+1.6,black,4)
-    first = len(faces)
-    rod((x,y,z-9),(x,y,z-2),r*.94,pale,28,r)
-    for i in range(12):
-        a = tau*(i+.5)/12
-        box(x+r*.93*cos(a),y+r*.93*sin(a),z-8,1.4,2.2,6,pale,angle=a)
-    u, v = sin(angle), -cos(angle)
-    box(x,y,z-15,r*.62,r*1.84,7,pale,1.4,angle,1)
-    line(x+u*r*.1,y+v*r*.1,x+u*r*.86,y+v*r*.86,z-15.4,white,1.3)
-    if name:
-        moving.append(('Switch '+name,dial_frame(x,y,z-9),first,len(faces)))
-
-
-def cap(x, y, z, w, h, word='', size=3, color=None, ink=white, deep=5):
-    """Square key or light in its dark frame."""
-    box(x,y,z-1.4,w+1.6,h+1.6,4,boot,1)
-    box(x,y,z-deep,w,h,deep,key if color is None else color,1,bevel=.7)
-    if word:
-        label(x,y,z-deep,word,size,ink)
+pointer = partial(pointer, color=pale)
 
 
 # --- Structure -------------------------------------------------------------------------
@@ -355,20 +329,7 @@ X, Y, DEEP = 366, 392, 700
 box(X,Y,DEEP+12,58,60,26,hood,8,bevel=3)
 ring(X,Y,DEEP,26,4,boot,14)
 disc(X,Y,DEEP+11,23,black,2)
-first = len(faces)
-for a in (-9.5,9.5):
-    rod((X,Y+a-.6,DEEP+20),(X,Y+a+.6,DEEP+20),17.6,black,36)
-rod((X,Y-9,DEEP+20),(X,Y+9,DEEP+20),17,face,36)
-for i in range(36):
-    start = len(verts)
-    if i%3 == 0:
-        label(0,-2.4,0,{0:'N',9:'E',18:'S',27:'W'}.get(i,str(i)),7,white)
-    box(0,5.4,0,.8,5 if i%3 == 0 else 3,.3,white)
-    for j in range(start,len(verts)):
-        a,b,_ = verts[j]
-        turn = i*tau/36-a/17.3
-        verts[j] = (X-17.4*sin(turn),Y+b,DEEP+20-17.4*cos(turn))
-moving.append(('Needle COMPASS',Matrix.Translation((X*.001,(DEEP+20)*.001,-Y*.001)),first,len(faces)))
+compass_card(X,Y,DEEP+20)
 line(X,Y-14,X,Y+14,DEEP+1.4,yellow,1)
 for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]:
     bolt(X+u*23,Y+v*24,DEEP+12,2.2)

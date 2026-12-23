@@ -18,7 +18,6 @@ const LIT := Color("5dff86")
 const PALE := Color("e6fff0")
 const PIXELS := 9.0 # Of the heading scale, for each degree.
 const DEGREE_ := 33.5 # Pixels of the combiner for each degree near its middle.
-const ALPHA_SIGN := [Vector2(8, -6), Vector2(3, 3), Vector2(-2, 6), Vector2(-6, 3), Vector2(-6, -3), Vector2(-2, -6), Vector2(3, -3), Vector2(8, 6)]
 
 var notes := {} # Captions that the aircraft lights by itself.
 var testing := false # Every light on.
@@ -65,8 +64,7 @@ func _combiner() -> void:
 	_symbols(218, -128, "%d" % (roundi(panel.climb * 19.685) * 10), 17, 1)
 	if panel.clearance_ft < 5000:
 		_symbols(222, -56, "%d R" % panel.clearance_ft, 18, 1)
-	for point in ALPHA_SIGN.size() - 1:
-		_pen.line(Vector2(-210, -2) + ALPHA_SIGN[point], Vector2(-210, -2) + ALPHA_SIGN[point + 1])
+	_alpha_sign(Vector2(-210, -2))
 	_symbols(-192, -2, "%.1f" % jet.alpha, 19, 0)
 	_symbols(-216, 25, "M %.2f" % jet.mach, 19, 0)
 	_symbols(-214, 52, "G %.1f" % jet.load, 19, 0)
