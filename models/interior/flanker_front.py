@@ -210,8 +210,8 @@ with leaned(HINGE,PANEL,LEAN):
         for i in range(n-1):
             q = (start+i,start+n+i,start+n+i+1,start+i+1)
             face_ids(q if s < 0 else q[::-1],hood)
-        # Bracket inside each ear.
-        plate([(s*344,212),(s*(388 if s > 0 else 384),212),(s*398,226),(s*394,270),(s*344,238)],Z+26,3,shell)
+        # Wall behind the panel: it closes the slot under the edge and the ear beside the display.
+        plate([(x*.995,y+2) for x,y in run]+[(s*120,256)],Z+29,3,shell)
     plate([(-210,78),(210,78),(180,60),(-180,60)],Z+120,6,hood)
 
     # Boxes beside the head-up display, with the windows of the helmet sight's sensors.

@@ -230,10 +230,9 @@ func check_start(pit: Node3D) -> void:
 	check(not bank.cold and pit.panel.powered, "Ready to go")
 
 
-## The feet of the bow close onto the sills: rays that the open air must not get through.
-func check_frame() -> void:
-	var model: Node3D = preload("res://models/interior/flanker_canopy.glb").instantiate()
-	var walls := PackedVector3Array()
+## Triangles of a model, seen from the eyes. The glass of the mirrors does not count.
+func walls(model: Node3D) -> PackedVector3Array:
+	var found := PackedVector3Array()
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mesh.name.begins_with("Pane"):
 			continue
@@ -242,18 +241,38 @@ func check_frame() -> void:
 		while parent:
 			pose = parent.transform * pose
 			parent = parent.get_parent() as Node3D
-		walls.append_array(pose * mesh.mesh.get_faces())
+		found.append_array(pose * mesh.mesh.get_faces())
 	model.free()
+	return found
+
+
+func closed(faces: PackedVector3Array, way: Vector3) -> bool:
+	for i in range(0, faces.size(), 3):
+		# A face seen from behind is not drawn.
+		if Plane(faces[i], faces[i + 1], faces[i + 2]).normal.dot(way) < 0 \
+				and Geometry3D.ray_intersects_triangle(Vector3.ZERO, way, faces[i], faces[i + 1], faces[i + 2]) != null:
+			return true
+	return false
+
+
+## Open air must not show at the feet of the bow, nor anywhere inside the edge of the hood.
+func check_frame() -> void:
+	var bow := walls(preload("res://models/interior/flanker_canopy.glb").instantiate())
 	# Right and down, as seen from the eyes.
-	for spot_ in [Vector2(0.855, 0.35), Vector2(0.86, 0.472), Vector2(0.88, 0.587), Vector2(0.911, 0.666), Vector2(1.011, 0.748), Vector2(1.096, 0.804)]:
+	for spot_ in [Vector2(.855, .35), Vector2(.86, .472), Vector2(.88, .587), Vector2(.911, .666), Vector2(1.011, .748), Vector2(1.096, .804)]:
 		for side in [-1, 1]:
-			var way := Vector3(spot_.x * side, -spot_.y, -1)
-			var closed := false
-			for i in range(0, walls.size(), 3):
-				if Geometry3D.ray_intersects_triangle(Vector3.ZERO, way, walls[i], walls[i + 1], walls[i + 2]) != null:
-					closed = true
-					break
-			check(closed, "No gap in the frame at %s" % [spot_ * Vector2(side, 1)])
+			check(closed(bow, Vector3(spot_.x * side, -spot_.y, -1)), "No gap in the frame at %s" % [spot_ * Vector2(side, 1)])
+	# Millimetres on the panel, as in flanker_front.py: within the edge on either side.
+	var panel := walls(preload("res://models/interior/flanker_front.glb").instantiate())
+	for edge: Array in [[Vector2(-200, 82), Vector2(-226, 88), Vector2(-390, 208), Vector2(-398, 222), Vector2(-393, 276), Vector2(-341, 250), Vector2(-200, 250)],
+			[Vector2(200, 82), Vector2(332, 82), Vector2(405, 184), Vector2(409, 194), Vector2(404, 268), Vector2(341, 246), Vector2(200, 246)]]:
+		var open: Array[Vector2] = []
+		for x in range(200, 420, 9):
+			for y in range(82, 280, 9):
+				var spot_ := Vector2(x * signf(edge[0].x), y)
+				if Geometry2D.is_point_in_polygon(spot_, PackedVector2Array(edge)) and not closed(panel, Station.on_panel(spot_.x, spot_.y, 630).origin):
+					open.append(spot_)
+		check(open.is_empty(), "The panel is closed inside its hood: %d open spots, %s" % [open.size(), open.slice(0, 6)])
 
 
 func check_mirrors(pit: Node3D) -> void:
