@@ -1,7 +1,7 @@
-"""What the side consoles of the F-15E and the F-15EX share: the tub, small controls, the
-throttle quadrant, the oxygen hose, the throttles and the centre stick.
+"""Side consoles of the F-15EX that any F-15 has: the tub, small controls, the throttle
+quadrant, the oxygen hose, the throttles and the centre stick.
 
-Used by strike_sides.py and eagle_sides.py; dimensions are those of tray_kit.py.
+Used by eagle_sides.py, and tomcat_sides.py takes some controls; dimensions are those of tray_kit.py.
 """
 from contextlib import contextmanager
 from math import cos, sin, tau
@@ -96,16 +96,6 @@ def blank(x, y, w, h):
 
 def rule(x, y, u, v):
     stroke(x,y,u,v,6.4,.8,ink)
-
-
-def hanging(s, y, word, z=-500):
-    box(s*452,y,z+36,14,34,14,rubber,2)
-    box(s*448,y,z+26,20,24,62,red,3)
-    box(s*443,y,z-32,14,24,12,red,2)
-    with local(s*437.6,y,z,-s*tau/4,'Y'), local(0,0,0,-tau/4*s):
-        box(0,0,.5,15,42,1,rubber,1)
-        for i,c in enumerate(word):
-            text(0,15-i*10,.9,c,7)
 
 
 def tub():

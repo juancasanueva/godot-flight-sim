@@ -365,6 +365,6 @@ func check_mirrors(pit: Node3D) -> void:
 			for part: Node3D in holder.get_children():
 				check(part == glass or not part.visible, "No housing besides that of the bow")
 	var crown: MeshInstance3D = pit.optics.get_node("Crown")
-	pit.select_aircraft("Strike")
+	pit.select_aircraft("Hornet")
 	check(crown.is_visible_in_tree() and crown.material_override.get_shader_parameter("cut") == 1.0
-		and crown.position.is_equal_approx(pit.dashboard.crown), "The F-15E gets its own mirrors back")
+		and crown.position.is_equal_approx(pit.dashboard.crown), "The F/A-18F gets its own mirrors back")

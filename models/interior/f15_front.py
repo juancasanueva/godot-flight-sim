@@ -1,7 +1,7 @@
-"""What the instrument panels of the F-15E and the F-15EX share: paints, small controls, the
-glareshield with its boards, landing gear, starter and quarter panels.
+"""Panel parts of the F-15EX that any F-15 has: paints, small controls, the glareshield with
+its boards, landing gear, starter and quarter panels.
 
-Used by strike_front.py and eagle_front.py; coordinates are those of front_kit.py.
+Used by eagle_front.py; coordinates are those of front_kit.py.
 """
 from math import cos, sin, tau
 

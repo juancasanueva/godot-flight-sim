@@ -5,6 +5,7 @@ const FRAME := Rect2(0, 0, 612, 612)
 const LINE := Rect2(0, 616, 600, 50) # Above the keypad.
 const STANDBY := Rect2(620, 0, 280, 280)
 const MONITOR := Rect2(1168, 0, 320, 908) # Engines, hydraulics and fuel.
+const CAUTIONS := Rect2(904, 372, 256, 460)
 const OFF := Color("ff9d1c")
 const FULL := Color("22dd36")
 const SKY := Color("0a35c8")
@@ -18,6 +19,12 @@ func _init() -> void:
 	bow = Vector2(84, 116)
 	rim = Vector2(235, 190)
 	quiet = Color("2f3435")
+	board = CAUTIONS
+
+
+# The narrow glass stands where glass_faces.gd has it.
+func _on_glass(way: Vector3) -> Vector2:
+	return project(way, see.eye)
 
 
 func _draw() -> void:

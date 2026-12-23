@@ -31,7 +31,9 @@ func test() -> void:
 		check(dash.get_node(part).is_visible_in_tree()
 			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
 	check(dash.displays.size == Vector2i(1536, 512) and dash.displays.screens.size() == 3, "Three pictures side by side")
+	check_clear(dash)
 	check_dials(dash)
+	check_glass()
 	check_upfront(dash)
 	check_pages(dash)
 	check_radar()
@@ -73,6 +75,29 @@ func check_dials(dash: Node3D) -> void:
 	check((card * Vector3.LEFT).is_equal_approx(Vector3.BACK), "The compass card shows east when flying east")
 
 
+# Nothing of the panel stands between the pilot and the pictures.
+func check_clear(dash: Node3D) -> void:
+	var panel: TriangleMesh = dash.get_node("Panel").mesh.generate_triangle_mesh()
+	for title: String in dash.monitors + ["Engines", "Upfront 0", "Upfront 5"]:
+		var glass: Node3D = dash.get_node(title)
+		var size: Vector2 = glass.mesh.size
+		for corner: Vector2 in [Vector2.ZERO, Vector2(-.4, -.4), Vector2(.4, -.4), Vector2(-.4, .4), Vector2(.4, .4)]:
+			var at: Vector3 = glass.transform * Vector3(corner.x * size.x, corner.y * size.y, 0)
+			check(panel.intersect_segment(Vector3.ZERO, at).is_empty(), "%s is covered at %s" % [title, corner])
+
+
+# Symbols stay on the world: the same direction meets the same spot of the scene from any head position.
+func check_glass() -> void:
+	check(absf(Faces.through(Vector3.FORWARD).x) < 1 and absf(Faces.through(Vector3.FORWARD).y) < 200, "Straight ahead is on the glass")
+	for eye in [Vector3.ZERO, Vector3(.015, -.01, .01)]:
+		for way in [Vector3(0, 0, -1), Vector3(.08, .06, -1), Vector3(-.05, -.09, -1)]:
+			var spot: Vector2 = Faces.through(way.normalized(), eye) / Faces.SCALE
+			var up := Vector3(0, cos(Faces.RAKE), sin(Faces.RAKE))
+			var at := Faces.SPOT + Vector3.RIGHT * spot.x - up * spot.y
+			check((at - eye).normalized().is_equal_approx(way.normalized()), "Collimated symbol at %s from %s" % [way, eye])
+	check(Faces.through(Vector3.BACK) == Vector2.INF, "Nothing behind the pilot")
+
+
 func check_upfront(dash: Node3D) -> void:
 	var faces: Faces = dash.faces
 	var rows := faces.upfront()
@@ -102,8 +127,8 @@ func check_pages(dash: Node3D) -> void:
 	for i in 30:
 		game.move_camera(.05)
 	for side in 3:
-		var out := Vector2(91, 91) if side < 2 else Vector2(73, 79)
-		var gap := 24.0 if side < 2 else 20.0
+		var out := Vector2(90.5, 88) if side < 2 else Vector2(78, 78)
+		var gap := 24.0 if side < 2 else 20.1
 		for i in 5:
 			check(game.panel.touch(game.camera, bezel(dash, side, (i - 2) * gap, -out.y))
 				and screens[side].page == Page.LOWER[i], "Lower key %d of display %d" % [i, side])
@@ -141,7 +166,7 @@ func check_pages(dash: Node3D) -> void:
 		check(game.panel.switches.km == reach, "Pointing at it changes nothing")
 	# Its neighbour keeps its own key.
 	screens[2].page = Page.MENU
-	game.panel.switches.use(game.camera, bezel(dash, 2, 20, 79))
+	game.panel.switches.use(game.camera, bezel(dash, 2, 20.1, 78))
 	check(screens[2].page == Page.UPPER[3], "The key beside the range key")
 	key(KEY_J)
 	screens[0].page = Page.ADI
@@ -178,14 +203,15 @@ func check_lamps(dash: Node3D) -> void:
 	dash.picture.now = 0.0
 	dash._lights(true, 1)
 	check(fire.emission_energy_multiplier > dark * 5, "The fire light burns")
+	check(dash.lamps["TF FAIL"][0].emission_energy_multiplier < dark * .1, "A light that burns all over is black at rest")
 	jet.faults.clear()
 	jet.faults["R GEN"] = 0.0
 	check(dash.faces.alight("R GEN") and not dash.faces.alight("L GEN"), "One caption lights")
 	jet.faults.clear()
-	for title in ["SHOOT", "READY", "NOSE", "LEFT", "RIGHT", "FLAP", "FLAP MOVING", "GEAR UNSAFE", "A/A", "A/G", "NAV", "INST", "AI", "SAM", "LOW ALT", "GO"]:
+	for title in ["SHOOT", "READY", "NOSE", "LEFT", "RIGHT", "FLAP", "FLAP MOVING", "GEAR UNSAFE", "A/A", "A/G", "NAV", "INST", "AI", "SAM", "LOW ALT", "LASER ARMED", "EMIS LMT"]:
 		check(dash.lamps.has(title), "Lamp in the model: " + title)
 	dash.picture.warning = 0
-	check(dash._lit("GO") and not dash._lit("SAM"), "Quiet sky")
+	check(not dash._lit("SAM"), "Quiet sky")
 	dash.picture.warning = 2
 	check(dash._lit("SAM"), "A missile lights the warning panel")
 	dash.picture.warning = 0
@@ -225,6 +251,12 @@ func check_levers(dash: Node3D) -> void:
 	dash.operate(states, 1, -1, 1)
 	var pulled: Transform3D = dash.moving["Switch START"].transform
 	check(pulled.basis.is_equal_approx(pushed.basis) and pulled.origin.z > pushed.origin.z + .01, "The starter handle comes toward the pilot")
+	# Night vision has a lever of its own.
+	var off: Transform3D = dash.moving["Switch NVG"].transform
+	states[7] = true
+	dash.operate(states, 1, -1, 1)
+	var turned: Basis = off.basis.inverse() * dash.moving["Switch NVG"].transform.basis
+	check(absf(turned.get_euler().x) > .4 and absf(turned.get_euler().y) < .01, "The night vision lever tips over")
 
 
 func check_start(pit: Node3D) -> void:
@@ -247,11 +279,16 @@ func check_start(pit: Node3D) -> void:
 
 
 func check_mirrors(pit: Node3D) -> void:
-	var left: Node3D = pit.optics.get_node("Left")
-	var glass: MeshInstance3D = left.get_node("Glass")
-	check(left.visible and absf(glass.rotation.z) + absf(left.rotation.z) + glass.mesh.get_aabb().size.x > pit.dashboard.mirror.x, "The mirrors follow the round bow")
+	for title in ["Left", "Right", "Crown"]:
+		var holder: Node3D = pit.optics.get_node(title)
+		var glass: MeshInstance3D = holder if title == "Crown" else holder.get_node("Glass")
+		check(glass.is_visible_in_tree() and glass.mesh is ArrayMesh and glass.mesh.get_faces().size() > 6, "Mirror cut by the model: " + title)
+		check(is_zero_approx(glass.material_override.get_shader_parameter("cut")), "Its frame is in the model")
+		if title != "Crown":
+			for part: Node3D in holder.get_children():
+				check(part == glass or not part.visible, "No housing besides that of the bow")
+	var glass: MeshInstance3D = pit.optics.get_node("Left/Glass")
 	var crown: MeshInstance3D = pit.optics.get_node("Crown")
-	check(crown.is_visible_in_tree() and is_zero_approx(crown.position.x), "A wide mirror at the top of the bow")
 	pit.select_aircraft("Hornet")
 	check(is_equal_approx(glass.mesh.get_aabb().size.y, pit.dashboard.mirror.y) or absf(glass.mesh.get_aabb().size.y - pit.dashboard.mirror.y) < .02, "The Hornet gets its own back")
 	pit.select_aircraft("Kurnass")

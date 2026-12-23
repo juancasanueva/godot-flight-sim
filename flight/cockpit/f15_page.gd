@@ -11,7 +11,6 @@ const Ground := preload("res://flight/cockpit/strike_pages/ground.gd")
 const Sector := preload("res://flight/cockpit/strike_pages/sector.gd")
 const Status := preload("res://flight/cockpit/strike_pages/status.gd")
 enum { ADI, ARMT, HSI, TF, TSD, AIR, GROUND, TEWS, TPOD, ENGINES, HUD, BIT, MENU }
-const GAP := 512.0 / 6 # Pixels between the keys.
 const RANGED := [HSI, TSD, AIR, GROUND] # Their fifth upper key changes the range.
 const RANGE_KEY := 99 # As in station.gd.
 const LAST := 4

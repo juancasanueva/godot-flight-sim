@@ -19,6 +19,7 @@ const SIDES := [[ADI, ARMT, HSI, TF, TSD], [AIR, GROUND, TEWS, TPOD]]
 const UPPER := [BIT, -1, ENGINES, HUD, -1]
 const UNDER := [CAMERA, -1, SIT, FCS, SEARCH]
 const LENS := 18.1 # Degrees across the head-up display, so that its symbols fit the camera's picture.
+const GAP := 512.0 / 6 # Pixels between the legends.
 const EDGE := .11 # Share of the window beside each edge that belongs to the legends.
 const CHOSEN := Color("59b8ff")
 const BOXES := Color(.62, .74, .92, .13)

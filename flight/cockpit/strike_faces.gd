@@ -4,17 +4,22 @@ extends "res://flight/cockpit/glass_faces.gd"
 const Systems := preload("res://flight/cockpit/strike_systems.gd")
 const Rose := preload("res://flight/cockpit/strike_pages/rose.gd")
 const PANE := Rect2(0, 0, 900, 612)
-const LINES := Rect2(0, 616, 600, 50) # The first of six, one below the other.
+## The glass slopes so much that symbols on it would look squashed. They stand on an upright
+## plane behind its middle, in metres from the pilot's design eye.
+const SPOT := Vector3(0, -.0326, -.6722)
+const RAKE := 0.0
+const LINES := Rect2(0, 616, 600, 43) # The first of six, one below the other.
 const LINE_STEP := 56
-const ENGINE := Rect2(904, 0, 460, 364)
-const CAUTIONS := Rect2(904, 372, 256, 460)
-const COUNTERS := Rect2(1168, 372, 290, 115)
-const HEIGHT := Rect2(1168, 495, 240, 81)
-const BARO := Rect2(1168, 584, 170, 63)
+const ENGINE := Rect2(904, 0, 460, 412)
+const WARNINGS := Rect2(904, 416, 256, 604)
+const COUNTERS := Rect2(1168, 420, 290, 116)
+const HEIGHT := Rect2(1168, 544, 240, 60)
+const BARO := Rect2(1168, 612, 170, 58)
 const CAPTIONS := ["PROGRAM", "MINIMUM", "CHAFF", "FLARE", "EMER BST\nON", "BST SYS\nMAL", "NUCLEAR", "FUEL\nLOW", "L GEN", "R GEN",
 	"ENGINE", "FLT\nCONTR", "HYD", "AV BIT", "DSP FLO\nLO", "OXYGEN", "SPARE", "SPARE", "SPARE", "SPARE"]
-const LED := Color("ff4326")
 const PALE := Color("f1f4ee")
+const COPPER := Color("ff7a58") # The lines whose window is red.
+const RED_LINES := [1, 2, 3]
 const PIXELS := 10.0 # Of the heading scale, for each degree.
 const FEW := 5 # Flares or chaff that are left when their light comes on.
 const LIMIT := 9.0 # Load that the jet allows, in g.
@@ -27,24 +32,39 @@ var steer := Vector3(196, 150, 18) # Block of the target or the steerpoint: left
 var bow := Vector2(40, 176) # Hub and radius of the bank scale.
 var quiet := Color("5b6362") # Captions of the caution lights at rest.
 var rim := Vector2(330, 190) # Beyond this the steerpoint is off the glass.
+var board := WARNINGS # The caution lights.
+
+
+## As project() of glass_faces.gd, for this glass.
+static func through(way: Vector3, eye := Vector3.ZERO) -> Vector2:
+	var up := Vector3(0, cos(RAKE), sin(RAKE))
+	var normal := Vector3(0, -sin(RAKE), cos(RAKE))
+	var fall := way.dot(normal)
+	if fall > -.05:
+		return Vector2.INF
+	var spot := eye + way * ((SPOT - eye).dot(normal) / fall) - SPOT
+	return Vector2(spot.x, -spot.dot(up)) * SCALE
+
+
+func _on_glass(way: Vector3) -> Vector2:
+	return through(way, see.eye)
 
 
 func _draw() -> void:
 	ink = Color("b8ebd9") if panel.night else Color("eaeadf")
 	draw_set_transform(Vector2.ZERO)
 	for i in 6:
-		draw_rect(line_of(i), Color("120504"))
-	for face: Rect2 in [ENGINE, COUNTERS]:
-		draw_rect(face, Color("07090a"))
-	_drum(HEIGHT, "%05d" % (panel.altitude_ft / 10 * 10), 62)
+		draw_rect(line_of(i), Color("1a0b0c") if i in RED_LINES else Color("0b0c0d"))
+	draw_rect(ENGINE, Color("07090a"))
+	_drum(HEIGHT, "%05d" % (panel.altitude_ft / 10 * 10), 50)
 	_drum(BARO, "2992", 42)
+	_fuel()
 	_cautions(panel.powered)
 	if not panel.powered:
 		return
 	_combiner()
 	_upfront()
 	_engines()
-	_fuel()
 
 
 static func line_of(i: int) -> Rect2:
@@ -60,8 +80,8 @@ func _combiner() -> void:
 	var path := _on_glass(see.path)
 	if path == Vector2.INF:
 		path = nose
-	path = path.clamp(Vector2(-250, -170), Vector2(250, 180))
-	_ladder(Vector2(170, 172))
+	path = path.clamp(Vector2(-250, -190), Vector2(250, 200))
+	_ladder(Vector2(170, 190))
 	_marker(path)
 	_pen.flush(self, GREEN, 1, 2.9)
 	_pen.path([nose + Vector2(-40, 0), nose + Vector2(-16, 0), nose + Vector2(-8, 12), nose, nose + Vector2(8, 12), nose + Vector2(16, 0), nose + Vector2(40, 0)])
@@ -237,9 +257,9 @@ func _upfront() -> void:
 	var rows := upfront()
 	for i in rows.size():
 		draw_set_transform(line_of(i).position)
-		_symbols(16, LINES.size.y * .5, rows[i][0], 32, 0)
-		_symbols(LINES.size.x - 16, LINES.size.y * .5, rows[i][1], 32, 1)
-		_pen.flush(self, LED, 1, 4.6)
+		_symbols(10, LINES.size.y * .5, rows[i][0], 27, 0)
+		_symbols(LINES.size.x - 10, LINES.size.y * .5, rows[i][1], 27, 1)
+		_pen.flush(self, COPPER if i in RED_LINES else PALE, 1, 3.4)
 
 
 # --- Engine monitor and fuel -----------------------------------------------------------
@@ -248,13 +268,13 @@ func _engines() -> void:
 	draw_set_transform(ENGINE.position)
 	var jet: Systems = see.systems
 	var tone := Color("ffe08a") if panel.night else PALE
-	_symbols(230, 36, "ENGINE", 23)
-	_symbols(82, 36, "L", 23)
-	_symbols(378, 36, "R", 23)
-	var rows := [["RPM %", jet.core, 1, 84.0, 99.0], ["TEMP C", jet.egt, 10, 130.0, 1075.0], ["FF PPH", jet.supply, 100, 176.0, INF], ["OIL PSI", jet.pressure, 5, 328.0, INF]]
+	_symbols(230, 38, "ENGINE", 23)
+	_symbols(82, 38, "L", 23)
+	_symbols(378, 38, "R", 23)
+	var rows := [["RPM %", jet.core, 1, 92.0, 99.0], ["TEMP C", jet.egt, 10, 144.0, 1075.0], ["FF PPH", jet.supply, 100, 196.0, INF], ["OIL PSI", jet.pressure, 5, 372.0, INF]]
 	for row in rows:
 		_symbols(230, row[3], row[0], 19)
-	_symbols(230, 262, "NOZ POS", 19)
+	_symbols(230, 296, "NOZ POS", 19)
 	_pen.flush(self, tone, 1, 2.8)
 	for side in 2:
 		for row in rows:
@@ -263,27 +283,30 @@ func _engines() -> void:
 			_symbols(130 if side == 0 else 426, row[3], str(roundi(value / row[2]) * int(row[2])), 28, 1)
 			_pen.flush(self, RED if bad else tone, 1, 3.6)
 		# The nozzle is a needle on a short arc.
-		var hub := Vector2(72 if side == 0 else 352, 284)
-		draw_arc(hub, 56, -PI / 2, 0, 24, Color(tone, .8), 3, true)
+		var hub := Vector2(72 if side == 0 else 352, 318)
+		draw_arc(hub, 60, -PI / 2, 0, 24, Color(tone, .8), 3, true)
 		for mark in 3:
 			var way := Vector2.UP.rotated(mark * PI / 4)
-			_pen.line(hub + way * 56, hub + way * 66)
-			_symbols((hub + way * 80).x, (hub + way * 80).y, ["0", "50", "100"][mark], 11)
+			_pen.line(hub + way * 60, hub + way * 70)
+			_symbols((hub + way * 84).x, (hub + way * 84).y, ["0", "50", "100"][mark], 11)
 		var hand := Vector2.UP.rotated(clampf(jet.nozzles[side] / 100, 0, 1) * PI / 2)
-		_pen.line(hub, hub + hand * 52)
+		_pen.line(hub, hub + hand * 56)
 		_pen.flush(self, tone, 1, 3)
 
 
+# Three counters: total, and what each engine's own tank holds.
 func _fuel() -> void:
 	var jet: Systems = see.systems
 	var feed := jet.feed()
+	var tone := GOLD if panel.powered and jet.lit("BINGO") else PALE
 	draw_set_transform(COUNTERS.position)
-	_symbols(145, 45, "%05d" % (roundi(jet.fuel / 100) * 100), 25)
-	_symbols(66, 97, "%04d" % (roundi(feed[0] / 10) * 10), 23)
-	_symbols(224, 97, "%04d" % (roundi(feed[1] / 10) * 10), 23)
-	_pen.flush(self, GOLD if jet.lit("BINGO") else PALE, 1, 4)
-	for word in [[66, "LEFT"], [145, "TOTAL LBS"], [224, "RIGHT"]]:
-		_text(word[0], 72, word[1], 15, ink)
+	draw_rect(Rect2(Vector2.ZERO, COUNTERS.size), Color("0a0b0c"))
+	_text(145, 58, "TOTAL LBS", 17, PALE)
+	_text(65, 108, "LEFT", 14, PALE)
+	_text(225, 108, "RIGHT", 14, PALE)
+	_drum(Rect2(COUNTERS.position + Vector2(62, 6), Vector2(166, 40)), "%05d" % (roundi(jet.fuel / 100) * 100), 32, Color("131517"), tone)
+	for side in 2:
+		_drum(Rect2(COUNTERS.position + Vector2(8 + side * 160, 68), Vector2(114, 32)), "%04d" % (roundi(feed[side] / 10) * 10), 26, Color("131517"), tone)
 
 
 # --- Caution lights --------------------------------------------------------------------
@@ -301,9 +324,9 @@ func alight(caption: String) -> bool:
 
 
 func _cautions(power: bool) -> void:
-	draw_set_transform(CAUTIONS.position)
-	draw_rect(Rect2(Vector2.ZERO, CAUTIONS.size), Color("0a0c0d"))
-	var cell := CAUTIONS.size / Vector2(2, 10)
+	draw_set_transform(board.position)
+	draw_rect(Rect2(Vector2.ZERO, board.size), Color("0a0c0d"))
+	var cell := board.size / Vector2(2, 10)
 	for i in CAPTIONS.size():
 		var box := Rect2(Vector2(i % 2, i / 2) * cell, cell).grow(-3)
 		var on := power and alight(CAPTIONS[i].replace("\n", " "))

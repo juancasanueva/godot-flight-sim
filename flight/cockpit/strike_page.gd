@@ -7,6 +7,7 @@ const SHORT := ["A/A", "TSD", "HSI", "ARMT", "TPOD"]
 ## Pages of the menu beside the left, right and upper keys; -1 for a key without one.
 const SIDES := [[ADI, ARMT, HSI, TF, TSD], [AIR, GROUND, TEWS, TPOD]]
 const UPPER := [BIT, -1, ENGINES, HUD, -1]
+const GAP := 512.0 / 6.4 # Pixels between the keys.
 
 var advises := false # This one spells out the cautions.
 
