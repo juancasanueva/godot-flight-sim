@@ -13,17 +13,20 @@ if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
 
 sys.path.insert(0, str(Path(__file__).parent))
+import tray_kit
 from tray_kit import *
 
-for coat,rgb in [(shell,'2a7567'),(rail,'2a2d2f'),(rim,'3f6f66'),(plate,'2f7d6e'),(ivory,'d8d6c8'),(grip,'1d1f21'),(red,'b4241c'),(nickel,'b9b6ac'),(safety,'e3b02c')]:
+tray_kit.PRINTED = True
+
+for coat,rgb in [(shell,'34755f'),(rail,'35383a'),(rim,'46705f'),(plate,'387b65'),(ivory,'d8d6c8'),(grip,'2c2e30'),(rubber,'232527'),(red,'b4241c'),(nickel,'b9b6ac'),(safety,'e3b02c')]:
     recolor(coat,rgb)
-dark = paint('Black enamel', '191b1c', .06, .5)
+dark = paint('Black enamel', '2c2e2f', .06, .5)
 floor = paint('Floor', '3d4240', .06, .75)
 edge = paint('Machined edges', 'b3bbb5', .2, .5)
 orange = paint('Orange keys', 'd8641c', .05, .5)
 blue = paint('Blue guards', '4d86a8', .05, .5)
 brown = paint('Brown guards', '7a4a2c', .05, .5)
-wall = paint('Cockpit enamel', '2c7869', .1, .6)
+wall = paint('Cockpit enamel', '34755f', .1, .6)
 shroud = paint('Shroud', '08090a', .02, .95, .02)
 clear = paint('Clear lid', 'a9b4b2', .0, .2)
 strap = paint('Leather', '3b332c', .0, .85)
@@ -58,12 +61,9 @@ def bolt(x, y, z, r=2.8):
 
 
 def slab(x, y, w, h, r=5, mat=plate):
-    """Enamel plate with a worn edge and a screw in each corner."""
+    """Enamel plate with a screw in each corner."""
     box(x,y,2.6,w,h,4,mat,r)
     a, b = w/2, h/2
-    path = [(-a+r,-b),(a-r,-b),(a,-b+r),(a,b-r),(a-r,b),(-a+r,b),(-a,b-r),(-a,-b+r)]
-    for p,q in zip(path,path[1:]+path[:1]):
-        stroke(x+p[0],y+p[1],x+q[0],y+q[1],2.8,.5,edge if mat != dark else rim)
     if w > 40 and h > 24:
         for u in (-1,1):
             for v in (-1,1):
@@ -248,8 +248,9 @@ with upright(1,-60,-508,.2):
 # Red handle that throws off the canopy.
 with upright(1,372,-424,.5,462):
     words(-4,19,'АВАРИЙНЫЙ СБРОС ФОНАРЯ',3)
-    for u in (-34,34):
-        box(u,0,14,10,20,16,safety,2)
+    for u in (-34,34): # Yellow and black, as everything that throws something off.
+        for i in range(4):
+            box(u,-7.5+i*5,14,10,5,16,dark if i%2 else safety,.6)
     rod((-40,0,16),(40,0,16),8,red,20)
     box(0,0,25,58,13,4,red,3)
     text(0,2.6,25.4,'АВАРИЙНЫЙ',4)
@@ -321,7 +322,7 @@ with deck():
     for i in range(24):
         x, y = 288+i%8*25, -64-i//8*36
         disk(x,y,5,5.6,3,rubber,14)
-        disk(x,y,9,4,4,ink if i%5 else safety,14)
+        disk(x,y,9,4,4,ivory if i%5 else safety,14)
     slab(376,-320,214,240)
 
 # --- Left deck ------------------------------------------------------------------------------------------
@@ -375,7 +376,7 @@ with deck():
     # Oxygen, with its three guards.
     slab(-376,8,214,112)
     words(-376,56,'КИСЛОРОД',4)
-    for i,(mat,t) in enumerate(((blue,'100%'),(ink,'ВЕНТИЛ'),(brown,'АВАР'))):
+    for i,(mat,t) in enumerate(((blue,'100%'),(ivory,'ВЕНТИЛ'),(brown,'АВАР'))):
         cover(-456+i*34,24,mat,18,34)
         words(-456+i*34,-2,t,2.8)
     disk(-316,12,10,24,10,rim,30)
@@ -486,7 +487,7 @@ def stick():
                 loft([oval(0,0,z,a,b,34,.66) for z,a,b in ((-16,46,40),(0,47,41),(8,43,37))],grip)
                 # Orange button in its pale collar, green button, ringed hat with a yellow tip.
                 disk(-25,10,13,12.6,7,rubber,26)
-                disk(-25,10,15,11,4,ink,26)
+                disk(-25,10,15,11,4,ivory,26)
                 loft([oval(-25,10,z,q,q,24) for z,q in ((14,7.6),(20,7.6),(22.4,5))],orange)
                 disk(28,20,13,11,7,rubber,26)
                 loft([oval(28,20,z,q,q,24) for z,q in ((12,8),(18,8),(21,5))],paint('Green button','2f8f7a',.05,.35))
@@ -499,7 +500,7 @@ def stick():
                 for i in range(6):
                     disk(-20,-20,14.4+i*1.3,14.6-i*2,1.4,rail if i%2 else grip,30)
                 box(22,-16,13,22,30,8,rubber,4)
-                loft([oval(22,-13,z,q,q,22) for z,q in ((12,7.4),(20,7.4),(23,5))],ink)
+                loft([oval(22,-13,z,q,q,22) for z,q in ((12,7.4),(20,7.4),(23,5))],ivory)
                 text(22,-27,13.4,'СБРОС',3.6)
                 text(-4,35,8.4,'ТРИММЕР',3)
                 text(-25,27,8.4,'ОТКЛ РЕЖ',2.6)
@@ -516,4 +517,4 @@ for p,q in zip(curve,curve[1:]):
         rod(a,b,12,rubber,16)
         rod(b,c,10,rim,16)
 
-build('Fulcrum side consoles', str(Path(__file__).with_suffix('.glb')), 'Fulcrum')
+build('Fulcrum side consoles', str(Path(__file__).with_suffix('.glb')), 'Fulcrum', lit=True)

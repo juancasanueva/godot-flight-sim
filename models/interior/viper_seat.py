@@ -52,10 +52,10 @@ pad = paint('Headrest', '484f56', .02, .75)
 dark = paint('Floor', '211f1d' if WARTHOG else '191b1d' if STRIKE or EAGLE or TOMCAT or FLANKER else '1d2027', .04, .93)
 black = paint('Black enamel', '13151a')
 yellow = paint('Rescue red', 'b5182a', .06, .42) if FLANKER else paint('Rescue yellow', 'ffb91e', .12, .38)
-green = paint('Oxygen green', '679237', .27, .39)
+green = paint('Oxygen green', '34452b' if FULCRUM else '679237', .27, .39)
 brass = paint('Valve', 'c5a779', .55, .28)
 white = paint('Rescue stencil', 'fff8df', .01)
-well = paint('Cockpit enamel', '848d95' if STRIKE else '34383c' if EAGLE else '2a7567' if FULCRUM else '456f80' if FLANKER else '6f7e91', .10, .68) if HORNET or STRIKE or EAGLE or FLANKER else dark
+well = paint('Cockpit enamel', '848d95' if STRIKE else '34383c' if EAGLE else '34755f' if FULCRUM else '456f80' if FLANKER else '6f7e91', .10, .68) if HORNET or STRIKE or EAGLE or FLANKER else dark
 steel = paint('Brushed steel', '8f979f', .5, .42) if HORNET else slate
 
 
@@ -440,6 +440,12 @@ for poly in mesh.polygons:
         poly.flip()
 mesh.update()
 bake(mesh, 'seat', STATION.capitalize())
+if FULCRUM:
+    from light_map import unwrap
+    obj.select_set(False)
+    unwrap(mesh)
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
 target = Path(__file__).with_name(STATION+'_seat.glb')
 result = bpy.ops.export_scene.gltf(filepath=str(target),
     export_format='GLB', use_selection=True, export_yup=True)

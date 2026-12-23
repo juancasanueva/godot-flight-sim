@@ -15,23 +15,27 @@ if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
 
 sys.path.insert(0, str(Path(__file__).parent))
+import front_kit
 from front_kit import *
 
-for coat,rgb in [(frame,'2a7567'),(rim,'3a3f40'),(panel,'25282a'),(hood,'232526'),(key,'b9bab2'),(black,'0e1011'),(boot,'151718'),(alloy,'b9b7ac'),(yellow,'e8b02c'),(caution,'b3261d')]:
+front_kit.PRINTED = True
+
+for coat,rgb in [(frame,'34755f'),(rim,'46494a'),(panel,'333536'),(hood,'2f3132'),(key,'b9bab2'),(black,'282a2b'),(boot,'26282a'),(face,'1f2122'),(alloy,'b9b7ac'),(yellow,'e8b02c'),(caution,'b3261d')]:
     recolor(coat,rgb)
-shell = paint('Cockpit enamel', '2a7567', .11, .08, .6)
+shell = paint('Cockpit enamel', '34755f', .11, .08, .6)
 grey = paint('Phosphate', '8b918e', .11, .3, .45)
 pale = paint('Knobs', 'd8d6c8', .16, .1, .5)
 shroud = paint('Shroud', '08090a', .02, .0, .95)
 guard = paint('Guards', 'b4241c', .16, .1, .5)
 orange = paint('Orange guard', 'd8641c', .16, .1, .5)
 worn = paint('Machined edges', 'a5aaa3', .10, .4, .45)
-primer = paint('Primer', 'b7a23a', .10, .1, .6)
+engraved = paint('Engraving', '93a79b', .10, .0, .6)
+pad = paint('Padding', '2d2e2f', .05, .0, .62)
+clear = paint('Gauge glass', '9fb0b0', .0, .0, .1)
 hide = paint('Leather', '4a4038', .05, .0, .85)
 lace = paint('Lacing', '8c7d66', .05, .0, .85)
 blue = paint('Safe band', '3f7fa6', .2, .0, .6)
-wall = paint('Inner wall', '256658', .08, .05, .7)
-tint = paint('Green glass', '3f9a54', .25, .0, .3)
+wall = paint('Inner wall', '2c6450', .08, .05, .7)
 GREEN, AMBER, RED = '3fae5e', 'ee9a2a', 'e0402c'
 PANEL, HINGE, LEAN = 670, 113, radians(9.6)
 
@@ -67,9 +71,9 @@ def nearer(k):
 
 def cross(x, y, z, r=2.8):
     """Pale slotted screw."""
-    disc(x,y,z-.4,r*1.25,boot)
-    rod((x,y,z-1.6),(x,y,z),r*.84,grey,12,r)
-    box(x,y,z-1.75,r*1.5,r*.28,.25,boot,angle=x*7+y*13)
+    disc(x,y,z-.3,r*1.18,boot)
+    rod((x,y,z-1.9),(x,y,z),r*.86,alloy,16,r*1.04)
+    box(x,y,z-2,r*1.5,r*.26,.2,boot,angle=x*7+y*13)
 
 
 def edges(x, y, z, a, b, r=2.4):
@@ -78,14 +82,12 @@ def edges(x, y, z, a, b, r=2.4):
             cross(x+i,y+j,z,r)
 
 
-def sheet(points, z, deep=10, color=frame, edge=worn):
-    """Panel with a bright cut edge."""
+def sheet(points, z, deep=10, color=frame):
+    """Flat panel of any outline."""
     plate(points,z,deep,color)
-    for (x,y),(a,b) in zip(points,points[1:]+points[:1]):
-        rod((x,y,z),(a,b,z),.45,edge,4)
 
 
-def border(points, z, color=ivory, w=1.1, closed=True):
+def border(points, z, color=engraved, w=1.1, closed=True):
     for (x,y),(a,b) in zip(points,points[1:]+points[:1] if closed else points[1:]):
         line(x,y,a,b,z,color,w)
 
@@ -138,20 +140,40 @@ def table(points):
     return turn
 
 
+def lathe(x, y, path, color, n=64):
+    """Ring turned about an axis that points at the pilot, from (radius, depth) pairs."""
+    loft([[(x+r*cos(i*tau/n),y+r*sin(i*tau/n),z) for i in range(n)] for r,z in path],color,True,False)
+
+
 def gauge(x, y, r, z=PANEL, screws=True):
-    """Black bezel, polished lip and dished face."""
+    """Round instrument: a turned bezel, the face at its bottom and a glass over the needles."""
     if screws:
         edges(x,y,z,r*.88+2,r*.88+2)
-    rod((x,y,z-5),(x,y,z+4),r+3.2,boot,56,r+4.4)
-    ring(x,y,z-6.6,r+3.2,2.8,rim,5)
-    disc(x,y,z-5.2,r+.8,face,2)
+    lathe(x,y,[(r+.7,z-5),(r+1,z-12.4),(r+1.8,z-13.4),(r+3.2,z-13.2),(r+4.3,z-11.6),(r+4.6,z+3)],boot)
+    disc(x,y,z-5.2,r+.9,face,2)
+    disc(x,y,z-12.2,r+1.1,clear,.2)
     return z-5.8
+
+
+def bezel(x, y, z, w, h, wide=3, tall=5, color=boot):
+    """Raised frame around a window."""
+    for a,b,c,d in ((x,y-h/2-wide/2,w+2*wide,wide),(x,y+h/2+wide/2,w+2*wide,wide),(x-w/2-wide/2,y,wide,h),(x+w/2+wide/2,y,wide,h)):
+        box(a,b,z-tall,c,d,tall+1,color,bevel=.7)
 
 
 def words(x, y, z, r, f, pairs, size, color=white):
     for value,word in pairs:
         u,v = way(f(value))
         label(x+u*r,y+v*r,z,word,size,color)
+
+
+def cushion(x, y, z, w, h, deep, corner, r, color=pad, n=9):
+    """Padded block with a round edge of radius `r` toward the pilot."""
+    def section(d, t):
+        a, b, c = w/2-t, h/2-t, max(corner-t,4)
+        return [(x+u*(a-c)+c*cos(k),y+v*(b-c)+c*sin(k),d) for u,v,first in ((1,1,0),(-1,1,1),(-1,-1,2),(1,-1,3))
+            for k in [(first+i/n)*tau/4 for i in range(n+1)]]
+    loft([section(z+r*(1-sin(a)),r*(1-cos(a))) for a in [tau/4*(1-i/8) for i in range(9)]]+[section(z+deep,0)],color,True)
 
 
 def octagon(x, y, z, w, h, cut, deep=14, color=panel):
@@ -181,8 +203,6 @@ with leaned(HINGE,PANEL,LEAN):
     border([(-110,316),(-13,316),(-13,392),(-108,392)],Z-.4,closed=False,w=1.6)
     for x,y in [(-228,330),(-228,410),(-228,470),(-232,545),(-105,400),(-104,520),(-16,404),(-18,470),(-16,545),(100,318),(180,320),(100,400),(172,470),(176,545),(240,322),(240,470),(326,320),(330,450),(330,545),(240,545),(-310,502),(-240,500)]:
         cross(x,y,Z)
-    for x,y,w,h in [(-317,470,7,2),(-231,338,2,12),(330,498,2,14),(172,398,10,2),(-108,546,18,1.6)]:
-        box(x,y,Z-.25,w,h,.4,primer,.8)
 
     # Airspeed: a turn for each thousand kilometres an hour.
     x, y, r = -284, 362, 39
@@ -213,7 +233,7 @@ with leaned(HINGE,PANEL,LEAN):
     x, y = -165, 354
     box(x,y+4,Z-4,104,94,12,panel,12,bevel=1.6)
     rod((x,y,Z-10),(x,y,Z-3),46.5,boot,60,48)
-    ring(x,y,Z-11.6,46.5,3.4,rim,4)
+    lathe(x,y,[(43.2,Z-8),(43.6,Z-16.4),(44.6,Z-17.4),(47,Z-17),(48.6,Z-14.6),(49,Z-3)],boot)
     disc(x,y,Z-9.6,43.4,face,2)
     screen('ATTITUDE',x,y,Z-10.2,86,86,crt)
     disc(x-40,y+44,Z-7,5,boot,3)
@@ -230,6 +250,7 @@ with leaned(HINGE,PANEL,LEAN):
     octagon(x,y,Z,114,112,14,16)
     box(x,y-1,Z-7.4,106,104,3,shroud,12)
     screen('COURSE',x,y-1,Z-8,102,100,crt)
+    bezel(x,y-1,Z-7,102,100,2.4,6)
     edges(x,y,Z-6,51,50,2.4)
     ribbed(x+42,y+46,Z-6,6,13)
     label(x-43,y+43,Z-7.8,'ТЕСТ',2.6,white)
@@ -348,6 +369,7 @@ with leaned(HINGE,PANEL,LEAN):
     octagon(x,y,Z,47,133,9,16)
     box(x+5,y-4,Z-7.4,32,108,3,shroud,3)
     screen('FUEL',x+5,y-4,Z-8,29.6,105,crt)
+    bezel(x+5,y-4,Z-7,29.6,105,1.8,5)
     label(x-16.4,y-44,Z-6,'ТАК\n\nОПТ',2.8,white)
     bat(x-16.4,y-44,Z-6,1,long=9)
     label(x-16.4,y-28,Z-6,'БАКИ',2.8,white)
@@ -378,6 +400,7 @@ with leaned(HINGE,PANEL,LEAN):
     x, y = 286, 507
     octagon(x,y,Z,78,92,9,16)
     screen('THREAT',x,y-6,Z-6.4,70,72,crt)
+    bezel(x,y-6,Z-6,70,72,1.8,4)
     edges(x,y,Z-6,34,41,2)
     bat(x-4,y+38,Z-6,1,long=12)
     ribbed(x+18,y+38,Z-6,4.6,12)
@@ -387,9 +410,11 @@ with leaned(HINGE,PANEL,LEAN):
     for x,y,w,h,name,top,low in [(58,502,56,50,'OXYGEN','Нкаб   О₂   ∆Р','ЗАПАС  %  ПОДАЧА'),(119,502,58,50,'PRESSURE','ГИДРОСИСТ  ГАЗ','ОБЩ БУСТ  ОСН АВ')]:
         tiled(x,y,Z,w,h,0,((y-h/2+4,top),(y+h/2-4,low)))
         screen(name,x,y,Z-7.4,w-9,h-17,crt)
+        bezel(x,y,Z-6.6,w-9,h-17,1.8,5)
     x, y = 202, 502
     tiled(x,y,Z,50,50,0,((y-21,'КЛИН'),))
     screen('RAMPS',x,y+1,Z-7.4,38,34,crt)
+    bezel(x,y+1,Z-6.6,38,34,1.8,5)
     for s in (-1,1):
         rod((x+s*22,y+22,Z-18),(x+s*22,y+22,Z-4),4.4,boot,14,5.4)
     box(165,502,Z-2,20,52,4,frame,2)
@@ -401,6 +426,7 @@ with leaned(HINGE,PANEL,LEAN):
     octagon(x,y,Z,68,62,17,16)
     box(x,y,Z-7.4,58,52,3,shroud,13)
     screen('GEAR',x,y,Z-8,54,46,crt)
+    bezel(x,y,Z-7.4,54,46,1.8,4.6)
     edges(x,y,Z,31,27,2.4)
 
     # Course setting.
@@ -452,8 +478,8 @@ with leaned(HINGE,PANEL,LEAN):
     # Weapon panel.
     P = U-3
     pts = [spot(*p,U) for p in [(503,853),(503,790),(522,778),(672,722),(700,738),(706,752),(706,842),(697,851)]]
-    sheet(pts,P,4,panel,rim)
-    border([(x*.985-4.6,y*.985+4.1) for x,y in pts],P-.3,ivory,.9)
+    sheet(pts,P,4,panel)
+    border([(x*.985-4.6,y*.985+4.1) for x,y in pts],P-.3,engraved,.9)
     at = lambda u,v: spot(u,v,U)
     def tag(u, v, word, size=4.2, color=white):
         label(*at(u,v),P,word,size,color)
@@ -491,7 +517,7 @@ with leaned(HINGE,PANEL,LEAN):
 
     # Flare programme, below the angle of attack.
     x, y = -199, 290
-    sheet([(x-37,y-22),(x+40,y-22),(x+40,y+14),(x-37,y+14)],P,4,panel,rim)
+    sheet([(x-37,y-22),(x+40,y-22),(x+40,y+14),(x-37,y+14)],P,4,panel)
     label(x-26,y-17,P,'МЦ',4,white)
     label(x+4,y-17,P,'ПРОГР  С-1',4,white)
     label(x-22,y-7,P,'МЦУ\nВМШ',3.8,white)
@@ -568,9 +594,9 @@ with leaned(HINGE,PANEL,LEAN):
 
     # --- Head-up display: projector, its panel and the boxes at its sides ---------------------------
     G = 560
-    box(0,168,G,152,67,150,hood,16,bevel=7)
+    cushion(0,167,G,156,72,150,30,22)
     for s in (-1,1):
-        disc(s*56,172,G-.6,2.6,shroud,2)
+        disc(s*56,170,G-.3,2.8,shroud,2)
     G = 585
     box(0,243,G,166,74,90,panel,3,bevel=2)
     box(0,243,G-2,152,62,4,panel,2,bevel=1)
@@ -626,8 +652,8 @@ with leaned(HINGE,PANEL,LEAN):
         for u,v in [(-436,340),(-336,334),(-336,404),(-434,430),(-340,470),(-432,550),(-336,556),(-408,680),(-330,680)]:
             cross(u,v,L,3.4)
         # Gear handle.
-        sheet([(x-14,460),(x+38,460),(x+38,566),(x-14,566)],L-2,3,panel,rim)
-        border([(x-12,462),(x+36,462),(x+36,564),(x-12,564)],L-2.4,ivory,.9)
+        sheet([(x-14,460),(x+38,460),(x+38,566),(x-14,566)],L-2,3,panel)
+        border([(x-12,462),(x+36,462),(x+36,564),(x-12,564)],L-2.4,engraved,.9)
         label(x+8,468,L-2,'УБРАНЫ',5.4,white)
         label(x+8,559,L-2,'ВЫПУЩЕНЫ',5.2,white)
         label(x+29,512,L-2,'Ш\nА\nС\nС\nИ',5.4,white)
@@ -665,7 +691,7 @@ with leaned(HINGE,PANEL,LEAN):
     T, X, NEARER = 600, 338, .86
     with nearer(NEARER), turned(X,T,radians(26)):
         pts = [(X-3,226),(X+14,213),(X+66,213),(X+80,226),(X+82,466),(X+116,470),(X+116,566),(X-5,566),(X-9,380)]
-        sheet(pts,T,14,panel,rim)
+        sheet(pts,T,14,panel)
         WIDE, HIGH = 34, 23.4
         def pane(x, y):
             for a,b,c,d in ((x,y-9.7,34,3.4),(x,y+9.7,34,3.4),(x-15.8,y,2.6,21),(x+15.8,y,2.6,21)):
@@ -693,7 +719,7 @@ with leaned(HINGE,PANEL,LEAN):
                 ids = (start,start+1,start+2,start+3)
                 face_ids(ids[::-1] if flip_ else ids,color)
             rod((p[0],p[1],a),(q[0],q[1],b),2.2,hood,8)
-        plate([(X-14,214),(X+12,196),(X+74,196),(X+100,220),(X+100,460),(X+120,470),(X+120,570),(X-10,570)],T+14,5,wall)
+        plate([(X-14,214),(X+12,196),(X+74,196),(X+100,220),(X+100,460),(X+120,470),(X+120,570),(X-10,570)],T+14,5,hood)
 
     # Wall behind the column on the left.
     plate([(-474,300),(-300,300),(-300,720),(-440,720)],PANEL+20,5,wall)
@@ -712,7 +738,7 @@ with leaned(HINGE,PANEL,LEAN):
     x, y, r = 44, 580, 24
     d = gauge(x,y,r,Z-6)
     for a,b,color in ((0,45,red),(45,75,blue),(75,95,red),(180,250,red),(250,275,blue),(275,300,red),(300,325,blue)):
-        arc(x,y,d-1.4,r+3,3,a,b,color)
+        arc(x,y,d-7.9,r+3.3,1.6,a,b,color)
     brake = lambda v: 4+v*9.6
     other = lambda v: 184+v*9.6
     for f in (brake,other):
@@ -794,9 +820,10 @@ for s in (-1,1):
     # Arm that leans out from the post to the end of the arch, and its green glass brace to the bow.
     rod((s*110,26,deep(26)-30),(s*131,-104,deep(-104)-4),7.6,hood,14,8.6)
     rod((s*104,16,deep(16)+16),(s*121,-96,deep(-96)+52),5.4,boot,12,6)
-    p, q = ray(1000+s*142,440,716), ray(1000+s*182,318,640)
-    plate_ = [(Vector(p)+Vector(v)) for v in ((-5,0,0),(5,0,0))]+[(Vector(q)+Vector(v)) for v in ((6,0,0),(-6,0,0))]
-    loft([[tuple(v+Vector((0,0,d))) for v in plate_][::1] for d in (0,3)],tint)
+    p, q = Vector(ray(1000+s*142,440,716)), Vector(ray(1000+s*182,318,640))
+    rod(p,q,4.2,shell,16)
+    for a,b in ((p,q),(q,p)):
+        rod(a,a+(b-a)*.14,6,shell,16,5.2)
     foot = ray(1000+s*133,462,714)
     box(foot[0],foot[1],foot[2]-3,20,24,14,hood,2,bevel=1)
     cross(foot[0],foot[1]-5,foot[2]-3,2.6)
@@ -857,4 +884,4 @@ plate([(-90,690),(90,690),(90,1040),(-90,1040)],690,10,shell)
 for x in (-34,34):
     rod((x,700,684),(x,980,676),8,boot,16)
 
-build('Fulcrum instruments','models/interior/fulcrum_front.glb','Fulcrum',(-.512,-.70))
+build('Fulcrum instruments','models/interior/fulcrum_front.glb','Fulcrum',(-.512,-.70),lit=True)

@@ -171,7 +171,7 @@ func check_steady() -> void:
 		var parts := 0
 		var lost := 0
 		for part: GeometryInstance3D in pit.find_children("*", "GeometryInstance3D", true, false):
-			if not part.is_visible_in_tree():
+			if not part.is_visible_in_tree() or part.get_viewport() != pit.get_viewport():
 				continue
 			parts += 1
 			var told = part.get_instance_shader_parameter("pilot_eye")

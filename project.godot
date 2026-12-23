@@ -21,3 +21,30 @@ anti_aliasing/quality/use_taa=true
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 textures/default_filters/anisotropic_filtering_level=3
+
+[shader_globals]
+
+pit_sun={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+pit_sun_light={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+pit_lamps={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+pit_eye={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+pit_shade={
+"type": "mat4",
+"value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+}
+pit_frame={
+"type": "mat3",
+"value": Basis(1, 0, 0, 0, 1, 0, 0, 0, 1)
+}

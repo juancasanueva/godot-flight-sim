@@ -193,7 +193,8 @@ func fly(game: Node, dt: float) -> void:
 		dashboard.fly(game, dt, switches.spool, brightness)
 		dashboard.operate(switches.states(), switches.illumination, switches.pending(), dt)
 	lights.rotation.x = -.68 if night and brightness > 0 else .68
-	optics.sync(game.camera, dt, night, brightness, switches.goggles)
+	var lamps := 0.0 if dashboard is Station and not dashboard.lamplight else brightness
+	optics.sync(game.camera, dt, night, lamps, switches.goggles)
 
 func select_aircraft(aircraft: String) -> void:
 	if dashboard:

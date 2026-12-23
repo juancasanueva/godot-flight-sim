@@ -15,25 +15,26 @@ if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
 
 sys.path.insert(0, str(Path(__file__).parent))
+import front_kit
 from canopy_kit import *
 
-for coat,rgb in [(frame,'27695d'),(rim,'2a5d53'),(panel,'2a2d2e'),(hood,'1d1f20'),(boot,'17181a'),(alloy,'b9b7ac'),(yellow,'b9a83e')]:
+front_kit.PRINTED = True
+
+for coat,rgb in [(frame,'34755f'),(rim,'376554'),(panel,'343637'),(hood,'2c2e2f'),(boot,'242628'),(black,'282a2b'),(face,'1f2122'),(alloy,'b9b7ac'),(yellow,'b9a83e')]:
     recolor(coat,rgb)
-casting = paint('Bow enamel', '27695d', .10, .10, .5) # Too smooth for the baked grain.
-dull = paint('Channel enamel', '21574c', .09, .10, .55)
-groove = paint('Groove', '1c443c', .06, .05, .7)
-reveal = paint('Anodized sill', '347f71', .10, .12, .55)
-wall = paint('Cockpit enamel', '2c7869', .10, .08, .6)
+casting = paint('Bow enamel', '34755f', .10, .10, .5)
+dull = paint('Channel enamel', '2d6652', .09, .10, .55)
+groove = paint('Groove', '254f41', .06, .05, .7)
+reveal = paint('Anodized sill', '3a7d67', .10, .12, .55)
+wall = paint('Cockpit enamel', '34755f', .10, .08, .6)
 worn = paint('Machined edges', 'c3cac2', .12, .4, .4)
-sealant = paint('Sealant', '633630', .10, .0, .7)
-faded = paint('Faded sealant', '7a4a41', .10, .0, .7)
-stain = paint('Primer', 'b7a23a', .08, .05, .7)
+sealant = paint('Sealant', '7d4a45', .10, .0, .7)
+faded = paint('Faded sealant', '935b54', .10, .0, .7)
 steel = paint('Nickel', 'a9aca6', .10, .55, .35)
 shroud = paint('Shroud', '08090a', .02, .0, .95)
 pale = paint('Knobs', 'cdd0c6', .16, .1, .45)
-pad = paint('Padding', '2b2c2f', .05, .0, .9)
-seal = paint('Rubber', '1b1c1e', .08, .05, .7)
-tint = paint('Tinted plate', '4f7d5c', .12, .0, .3)
+pad = paint('Padding', '2f3032', .05, .0, .8)
+seal = paint('Rubber', '242628', .08, .05, .7)
 case_ = paint('Map case', '9d987f', .08, .05, .7)
 silver = paint('Mirror', '20282c', .1, .0, .2)
 
@@ -70,24 +71,14 @@ def slotted(p, out, r=5):
     rod(p-w*r*.72+out*2.3,p+w*r*.72+out*2.3,r*.13,boot,5)
 
 
-def chip(points, grow, color=stain):
-    """Flat patch of worn paint."""
-    start = len(verts)
-    middle = sum(points,Vector())/len(points)
-    verts.extend(tuple(p-middle.normalized()*grow) for p in points)
-    tile(list(range(start,len(verts))),color,False)
-
-
-def scuff(s, law, degrees, k, long, wide, color=stain):
-    """Ragged streak along the bow, a share `k` of the way from one edge to the next."""
-    low, high = law
-    points = []
-    for i in range(12):
-        a = i*tau/12
-        d = degrees+long*cos(a)*(1+.25*sin(i*2.3+degrees))
-        r = at(low,d)*(1-k)+at(high,d)*k+wide*sin(a)*(1+.4*cos(i*1.7+degrees))
-        points.append(on_bow(s,d,r))
-    chip(points,1.6,color)
+def raised(s, a0, a1, near_, far_, lift, color):
+    """Block that stands on the bow between two angles, with its corners off."""
+    steps_ = [a0+(a1-a0)*i/6 for i in range(7)]
+    ring_ = [(a,near_(a)) for a in steps_]+[(a,far_(a)-(.006 if a in (steps_[0],steps_[-1]) else 0)) for a in steps_[::-1]]
+    rows = [[on_bow(s,a,r+k*(.003 if i < 7 else -.003),h) for i,(a,r) in enumerate(ring_)] for h,k in ((-14,0),(lift-1.5,0),(lift,1))]
+    for p,q in zip(rows,rows[1:]):
+        skin([p+p[:1],q+q[:1]],color,False)
+    tile([verts.append(tuple(v)) or len(verts)-1 for v in rows[-1]],color,False)
 
 
 def print_on(p, across, out, word, size, color=white):
@@ -104,51 +95,47 @@ def print_on(p, across, out, word, size, color=white):
 for s in (-1,1):
     glass, step, pink, rim_ = (flip(s,edge(law,rail)) for law,rail in
         ((GLASS,(396,256)),(GROOVE,(410,236)),(PINK,(424,220)),(RIM,(432,214))))
-    # From the windscreen out: a dark return, a rounded lip and the inner band.
-    lip = blend(glass,step,.10)
+    # From the windscreen out: a dark return, a lip that stands proud, the sunk web, a rib and
+    # a step down to the outer band, which turns towards the sealant.
     skin([behind(glass,90),behind(glass,20)],shroud,False)
     skin([behind(glass,20),deeper(glass,4)],casting)
-    skin([deeper(glass,4),deeper(lip,-2.4),deeper(blend(glass,step,.3),-4),deeper(blend(glass,step,.72),-2.6),deeper(blend(glass,step,.93),1)],casting)
-    for run in (slice(bow.steps-10),slice(bow.steps+bow.turn,None)): # Hands do not reach the corner between.
-        tube(deeper(glass,3)[run],1.1,worn,6)
-    # The step, then the outer band, which turns towards the sealant.
-    skin([deeper(blend(glass,step,.93),1),deeper(step,6)],dull)
-    skin([deeper(step,6),deeper(blend(step,pink,.14),6.4),deeper(blend(step,pink,.22),.6)],groove)
-    skin([deeper(blend(step,pink,.22),.6),deeper(blend(step,pink,.5),-2.6),deeper(blend(step,pink,.82),-1.4),deeper(pink,1.6)],casting)
-    tube(deeper(blend(step,pink,.22),.2),.7,worn,5)
+    inner = [(.0,4),(.02,-3),(.05,-6),(.11,-7),(.15,-6),(.17,-2),(.19,7),(.24,9),(.74,9),(.79,7),(.81,-1),(.83,-5),(.88,-6.4),(.93,-5),(.96,0)]
+    skin([deeper(blend(glass,step,k),d) for k,d in inner],casting)
+    skin([deeper(blend(glass,step,.96),0),deeper(step,20)],dull)
+    skin([deeper(step,20),deeper(blend(step,pink,.10),21),deeper(blend(step,pink,.16),17)],groove)
+    skin([deeper(blend(step,pink,.16),17),deeper(blend(step,pink,.2),10),deeper(blend(step,pink,.28),8),deeper(blend(step,pink,.6),5),deeper(blend(step,pink,.88),2.6),deeper(pink,4)],casting)
     # Sealant, brighter where hands rub it, a black line and the bright edge of the frame.
-    skin([deeper(pink,1.6),deeper(blend(pink,rim_,.3),.2)],faded)
-    skin([deeper(blend(pink,rim_,.3),.2),deeper(blend(pink,rim_,.86),1)],sealant)
+    skin([deeper(pink,4),deeper(blend(pink,rim_,.06),.6),deeper(blend(pink,rim_,.3),-.6)],faded)
+    skin([deeper(blend(pink,rim_,.3),-.6),deeper(blend(pink,rim_,.7),-.4),deeper(blend(pink,rim_,.86),1)],sealant)
     skin([deeper(blend(pink,rim_,.86),1),deeper(rim_,2)],seal)
-    tube(deeper(rim_,2),.9,worn,6)
     skin([deeper(rim_,2),behind(blend(pink,rim_,1.15),12),behind(blend(pink,rim_,1.2),70)],seal)
 
-    # Paint worn down to the primer where the pilot climbs in and out.
-    for law,a,k,long,wide,color in ((GLASS,GROOVE),24,.35,3.6,.006,stain),((GLASS,GROOVE),31,.7,1.2,.004,worn),((GLASS,GROOVE),82,.5,3,.009,stain),((GROOVE,PINK),50,.6,2.4,.005,worn),((GLASS,GROOVE),97,.7,2,.010,worn),((GROOVE,PINK),88,.4,3.4,.006,worn),((GLASS,GROOVE),66,.25,1.6,.006,stain):
-        scuff(s,law,a+(3 if s > 0 else 0),k,long,wide,color)
     for a in (8,33,45,70,92):
-        slotted(on_bow(s,a,at(GLASS,a)*.45+at(GROOVE,a)*.55,2),-on_bow(s,a,.6),4)
+        slotted(on_bow(s,a,at(GLASS,a)*.52+at(GROOVE,a)*.48,-8.6),-on_bow(s,a,.6),4)
 
     # --- Mirror down the side of the bow, unfolded ---------------------------------------------
-    framed_mirror('RIGHT' if s > 0 else 'LEFT',segment(s,42,84),22,boot,pale,silver)
+    framed_mirror('RIGHT' if s > 0 else 'LEFT',segment(s,42,84),30,boot,casting,silver,4.4)
+    # Its two hinges, on lugs that reach over the step.
+    for a in (52,74):
+        raised(s,a-2.6,a+2.6,lambda d: at(GROOVE,d)-.012,lambda d: at(GROOVE,d)*.35+at(PINK,d)*.65,13,casting)
+        slotted(on_bow(s,a,at(GROOVE,a)*.6+at(PINK,a)*.4,13),-on_bow(s,a,.6),3.4)
+        rod(on_bow(s,a-2.2,at(GROOVE,a)-.012,17),on_bow(s,a+2.2,at(GROOVE,a)-.012,17),4.6,casting,16)
 
-    # --- Bracket of the head-up display: a clear tinted plate bolted to the crown -------------
-    corner = [(.196,-.246),(.224,-.236),(.200,-.180),(.176,-.180)]
-    top = [place(s*x,y,8) for x,y in corner]
-    loft([[p+Vector((0,0,d)) for p in (top if s > 0 else top[::-1])] for d in (0,3)],tint)
-    for x,y in ((.180,-.212),(.196,-.214),(.179,-.198),(.194,-.199)):
-        p = place(s*x,y,9)
-        dome(p,-p,4.6,panel,.8,14)
-        dome(p-p.normalized()*3,-p,2,rim,.7,10)
+    # --- Bracket of the head-up display, bolted to the crown -----------------------------------
+    corner = [(.190,-.236),(.228,-.222),(.214,-.186),(.198,-.150),(.180,-.150),(.174,-.190)]
+    outline = [place(s*x,y,14) for x,y in corner]
+    out = -(sum(outline,Vector())/6).normalized()
+    rows = [[p-out*20 for p in outline],[p+out*2 for p in outline],[p.lerp(sum(outline,Vector())/6,.07)+out*3.4 for p in outline]]
+    for p,q in zip(rows,rows[1:]):
+        skin([p+p[:1],q+q[:1]],casting,False)
+    tile([verts.append(tuple(v)) or len(verts)-1 for v in rows[-1]],casting,False)
+    for x,y in ((.197,-.220),(.213,-.214),(.188,-.194),(.204,-.188)):
+        slotted(place(s*x,y,17),out,3.2)
+    rod(place(s*.176,-.166,16),place(s*.202,-.166,16),5.4,casting,16)
 
     # --- Grab plates at the foot of the windscreen ---------------------------------------
     for a0,a1,near_,far_,lift,color in ((97.4,108,-.006,.052,9,casting),(95.6,107,-.008,.026,20,reveal)):
-        steps_ = [a0+(a1-a0)*i/6 for i in range(7)]
-        ring_ = [(a,at(GLASS,a)+near_) for a in steps_]+[(a,at(GLASS,a)+far_-(.006 if a in (steps_[0],steps_[-1]) else 0)) for a in steps_[::-1]]
-        rows = [[on_bow(s,a,r,h) for a,r in ring_] for h in (-4,lift-1.5,lift)]
-        for p,q in zip(rows,rows[1:]):
-            skin([p+p[:1],q+q[:1]],color,False)
-        tile([verts.append(tuple(v)) or len(verts)-1 for v in rows[-1]],color,False)
+        raised(s,a0,a1,lambda a: at(GLASS,a)+near_,lambda a: at(GLASS,a)+far_,lift+7,color)
 
     # --- Windscreen frame, from the foot of the bow, past the ends of the dash --------------------
     stations = (430,480,530,590,660,740,840)
@@ -160,7 +147,6 @@ for s in (-1,1):
     skin(band[:2],seal,False)
     skin(band[1:],casting)
     skin([rows[1],*under],wall,False)
-    tube(rows[0],1.2,worn,8)
     for p,way_ in spaced(blend(*rows,.5)[1:],46,30):
         dome(p-p.normalized()*1.5,-p,3.4,reveal,.45,10)
 
@@ -184,23 +170,20 @@ for s in (-1,1):
         n_ = Vector((-(y1-y0),(x1-x0),0)).normalized()
         return Vector((s*(x0+(x1-x0)*t+n_.x*lift),y0+(y1-y0)*t+n_.y*lift,z)), Vector((s*n_.x,n_.y,0))
     # Smooth padded box along the sill, with rounded ends and its two holes.
+    def on_box(u, z, k=1):
+        p, n_ = on_wall(.5+1.75*u,z)
+        return p+n_*(25*k*(1-abs(2*u-1)**4)**.5-3)
     rows = []
     for i in range(25):
         t = i/24
-        z = 344-t*700
         k = min(1,(1-(1-min(1,min(t,1-t)*14))**2)**.5+.02)
-        ring_ = []
-        for j in range(13):
-            u = j/12
-            p, n_ = on_wall(.5+1.75*u,z)
-            h = 25*k*(1-abs(2*u-1)**4)**.5
-            ring_.append(p+n_*(h-3))
-        rows.append(ring_)
+        rows.append([on_box(j/12,344-t*700,k) for j in range(13)])
     skin(rows,casting)
     tube([row[2]+Vector((0,0,0)) for row in rows[1:-1]],.7,reveal,5)
     for z in (296,226,20,-60):
-        p, n_ = on_wall(.95,z)
-        rod(p+n_*18,p+n_*20.8,3.6,shroud,16)
+        p, n_ = on_box(3.5/12,z), on_wall(1,z)[1]
+        n_ = (on_box(4/12,z)-on_box(3/12,z)).cross(Vector((0,0,1))).normalized()*(1 if s*n_.x < 0 else -1)
+        rod(p-n_*2,p+n_*.8,3.6,shroud,16)
     # Rows of rivets and large screws below it.
     for z in range(-430,440,58):
         for k,shift in ((2.55,0),(3.25,26)):
@@ -210,15 +193,6 @@ for s in (-1,1):
     for k,z in ((2.35,380),(2.9,180),(2.9,-40),(2.4,60),(2.4,-240)):
         p, n_ = on_wall(k,z)
         slotted(p,n_,8)
-    for k,z,long,wide in ((2.3,330,34,3),(2.8,240,46,3.4),(3.4,300,60,4),(2.2,90,26,3),(3.3,60,40,3)):
-        points = []
-        for i in range(12):
-            a = i*tau/12
-            p, n_ = on_wall(k+wide*.018*sin(a)*(1+.5*cos(i*1.9)),z+long*cos(a)*(1+.3*sin(i*2.7)))
-            points.append(p+n_*.6)
-        start = len(verts)
-        verts.extend(tuple(p) for p in points)
-        tile(list(range(start,len(verts))),stain,False)
     # Dark padded strip, and the hinge plate at its front.
     rows = []
     for i in range(9):
@@ -253,7 +227,11 @@ for s in (-1,1):
             slotted(p+facing*34,facing,5)
 
 # --- Mirror across the crown ------------------------------------------------------------------
-framed_mirror('CROWN',segment(1,-28,28),22,boot,pale,silver)
+framed_mirror('CROWN',segment(1,-28,28),30,boot,casting,silver,4.4)
+for a in (-14,14):
+    s = 1 if a > 0 else -1
+    raised(s,abs(a)-2.6,abs(a)+2.6,lambda d: at(GROOVE,d)-.012,lambda d: at(GROOVE,d)*.35+at(PINK,d)*.65,13,casting)
+    slotted(on_bow(s,14,at(GROOVE,14)*.6+at(PINK,14)*.4,13),-on_bow(s,14,.6),3.4)
 
 # --- Magnetic compass, hanging from the right of the bow ----------------------------------------
 c = place(.252,-.028,8)
@@ -283,4 +261,4 @@ with turned(c.x,c.z,-atan2(c.x,c.z)):
     # Arm up to the bow.
     plate([(x-13,y-24),(x+13,y-24),(x+2,y-88),(x-26,y-88)],z-6,16,hood)
 
-build('Fulcrum canopy','models/interior/fulcrum_canopy.glb','Fulcrum_canopy',station='seat')
+build('Fulcrum canopy','models/interior/fulcrum_canopy.glb','Fulcrum_canopy',station='seat',lit=True)

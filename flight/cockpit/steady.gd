@@ -21,6 +21,8 @@ func _ready() -> void:
 func fit() -> void:
 	_parts.clear()
 	for part: GeometryInstance3D in _pit.find_children("*", "GeometryInstance3D", true, false):
+		if part.get_viewport() != _pit.get_viewport(): # Of a picture with its own camera.
+			continue
 		_parts.append(part)
 		for material in _materials(part):
 			ask(material)

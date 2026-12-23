@@ -366,6 +366,39 @@ The MiG-29 follows the Su-35 with `fulcrum.gd`, `fulcrum_systems.gd`, `fulcrum_f
 are printed by `fulcrum_front.py`; `fulcrum.gd` turns the needles by the same angles.
 `front_kit.py` and `tray_kit.py` are the drawing kits of the Blender scripts.
 
+### Light of the MiG-29
+
+The MiG-29 does not take the engine's ambient light. `cockpit_light.py` renders in Blender how
+much light of the sky reaches every point of the cockpit from five sides, what the surfaces pass
+on to each other, and what the lamps under the hood give at night. In flight, `craft.gd`:
+
+- measures the sky of the game on those five sides with a tiny viewport (`daylight.gdshader`),
+  so the cockpit follows the hour, the weather and the attitude of the jet;
+- draws `fulcrum_shade.glb` from the sun (`shade.gdshader`) for soft shadows of the frame, the
+  mirrors and the hood;
+- gives each paint its relief, gloss, smudges and worn edges: see `FINISHES`.
+
+`crafted.gdshaderinc` puts these together for the paints (`crafted.gdshader`), the words
+(`crafted_print.gdshader`), the dials and screens (`crafted_dial.gdshader`) and their glass
+(`crafted_glass.gdshader`). Words are not polygons but cards that show a printed sheet
+(`lettering.py`), so they stay readable from the seat. Both viewports rest outside the cockpit.
+
+The sheets belong to the shape of the models. After a change to `fulcrum_*.py`, `lettering.py`
+or `light_map.py`, run the light again:
+
+```sh
+# About a minute per part, coarse:
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/cockpit_light.py -- fulcrum 10@1024
+# The final sheets, about six minutes per part. Add front, sides, canopy or seat for one of them:
+blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/cockpit_light.py -- fulcrum 40
+godot --headless --import
+godot --headless -s tests/fulcrum_light.gd
+```
+
+`surface_maps.py` writes `relief.webp` and `wear.webp` from [public domain scans](../../models/README.md#surfaces-of-the-mig-29-cockpit).
+To give another cockpit this light, build its models with `lit=True`, bake it, and dress it as
+`fulcrum.gd` does.
+
 Positions far from the center of the map are only accurate to about 2 mm, which would
 make the panel shake and flicker. `steady.gd` tells every part of the cockpit where the
 eye is, and `steady.gdshaderinc` draws the part from there. New spatial shaders for the
@@ -408,7 +441,10 @@ godot --headless -s tests/strike_cockpit.gd
 godot --headless -s tests/tomcat_cockpit.gd
 godot --headless -s tests/flanker_cockpit.gd
 godot --headless -s tests/fulcrum_cockpit.gd
+godot --headless -s tests/fulcrum_light.gd
 ```
+
+The MiG-29 also needs [its light](#light-of-the-mig-29) again.
 
 For rendered checks, set `BAY_CAPTURE` to an existing output directory and run
 `godot -s tests/viper.gd` with a graphics device. No scan or Downloads folder is needed.

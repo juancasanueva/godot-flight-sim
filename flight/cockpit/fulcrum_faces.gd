@@ -486,7 +486,7 @@ func _light(at: Vector2, size_: Vector2, words: String, color: Color, on: bool, 
 	if on and urgent and not testing and fposmod(see.now, .5) > .36:
 		on = false
 	draw_rect(Rect2(Vector2.ZERO, size_), Color("0c0e0f"))
-	draw_rect(Rect2(6, 6, size_.x - 12, size_.y - 12), color if on else Color("4b454a").darkened(.5 if panel.night else 0.0))
+	draw_rect(Rect2(6, 6, size_.x - 12, size_.y - 12), color if on else Color("3b3d3b"))
 	if on:
 		draw_rect(Rect2(12, 12, size_.x - 24, size_.y - 24), color.lightened(.18))
 	var lines := words.split("|")
@@ -494,4 +494,4 @@ func _light(at: Vector2, size_: Vector2, words: String, color: Color, on: bool, 
 		var px := 24
 		while panel.face.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size_.x - 20:
 			px -= 1
-		_text(size_.x * .5, size_.y * .5 + (i - (lines.size() - 1) * .5) * 29, lines[i], px, Color("160806") if on else Color("1b181b"))
+		_text(size_.x * .5, size_.y * .5 + (i - (lines.size() - 1) * .5) * 29, lines[i], px, Color("160806") if on else Color("0b0d0c"))
