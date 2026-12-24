@@ -9,9 +9,8 @@ const NICKEL := Color("768695")
 const STEEL := Color("b4c2c9")
 const INK := Color("ececd6")
 const AMBER := Color("ffac36")
-const RED := Color("db4826")
 
-enum Type { ROTARY, KEYS, GUARDS }
+enum Type { ROTARY, KEYS }
 # Finish, luminous enamel, sight height, shoulder station, shoulder drop, controls.
 const STATIONS := {
 	"Strike": ["595743", "ffb95a", 61, 212, 111, Type.ROTARY],
@@ -20,7 +19,6 @@ const STATIONS := {
 	"Felon": ["38616b", "8ae6d5", 57, 293, 137, Type.KEYS],
 	"Lightning": ["3f5366", "87e1fa", 34, 222, 138, Type.KEYS],
 	"Widow": ["494b5a", "ffcd8b", 50, 369, 143, Type.ROTARY],
-	"Kurnass": ["525658", "ffab47", 74, 284, 137, Type.GUARDS],
 	"Typhoon": ["374351", "86e2cf", 51, 330, 142, Type.KEYS],
 	"Mirage": ["394753", "8fffc1", 63, 326, 146, Type.ROTARY],
 	"Gripen": ["354a4b", "8fffc8", 56, 312, 151, Type.KEYS],
@@ -47,7 +45,7 @@ func _init(id: String) -> void:
 	_sight(Aircraft.LABELS[id].to_upper(), station[2])
 	for s in [-1, 1]:
 		_shoulder(s, station[3], station[4], station[5])
-		_console(s, station[5])
+		_console(s)
 
 func build() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
@@ -140,12 +138,6 @@ func _shoulder(s: int, station: int, drop: int, kind: Type) -> void:
 			_label("VHF" if s < 0 else "UHF", 0, 6, 7, 11, INK)
 			for i in 4:
 				_box(-12+i*8, -9, 7, 5, 5, 2, enamel if i < 2 else finish)
-		Type.GUARDS:
-			_label("FUEL" if s < 0 else "HYD", -34, 7, 7, 12, INK)
-			_box(-34, -9, 10, 39, 13, 8, RED)
-			_box(-34, -6, 14, 31, 2, 2, AMBER)
-			for x in [0, 22, 44]:
-				_toggle(x, -6, 6, x == 22)
 		Type.KEYS:
 			_label("COM" if s < 0 else "NAV", -39, 4, 7, 11, INK)
 			_box(-39, -9, 7, 26, 3, 2, enamel)
@@ -155,7 +147,7 @@ func _shoulder(s: int, station: int, drop: int, kind: Type) -> void:
 				_box(x, 8, 14, 15, 2, 2, enamel if i == 0 else NICKEL)
 				_label(str(i+1), x, -5, 14, 13, INK)
 
-func _console(s: int, kind: Type) -> void:
+func _console(s: int) -> void:
 	var legends := ["AUDIO", "TRIM", "FUEL"] if s < 0 else ["RADIO", "IFF", "AIR"]
 	for i in 3:
 		panel = Transform3D(Basis(Vector3.RIGHT, -PI*.5), Vector3(430*s, -379, -485+i*169))
@@ -168,7 +160,7 @@ func _console(s: int, kind: Type) -> void:
 		_dial(0, 18, 5, (i-.8)*s)
 		for k in [-1, 1]:
 			_toggle(k*14, -33, 5, k == s)
-			_box(k*28, -32, 12, 3, 41, 16, NICKEL if kind != Type.GUARDS else AMBER)
+			_box(k*28, -32, 12, 3, 41, 16, NICKEL)
 
 func _bolt(x: float, y: float, z: float) -> void:
 	_disc(x, y, z, 5, 2, SEAL)
