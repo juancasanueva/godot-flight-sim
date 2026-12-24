@@ -73,7 +73,7 @@ func test() -> void:
 	await shot("raptor-flight")
 	key(KEY_H)
 	key(KEY_I)
-	check(game.panel.dashboard.name == "Raptor" and game.panel.panel.digital, "F-22 digital cockpit")
+	check(game.panel.dashboard.name == "Raptor" and not game.panel.panel.digital, "F-22 cockpit of its own")
 	await shot("raptor-cockpit")
 	key(KEY_I)
 	check_transitions(choices)
