@@ -309,3 +309,85 @@ def bulb(name, rgb, dim=.15, bright=.5):
     args['Base Color'].default_value = [c*dim for c in colour]+[1]
     args['Emission Color'].default_value = [c*bright for c in colour]+[1]
     return mat
+
+
+def sign(x, y, z, w, h, word, size, name, rgb, whole=False):
+    """Dark window whose words light up; `whole` lights the window behind dark words."""
+    box(x,y,z-1.6,w+2,h+2,5,boot,1,bevel=.6)
+    if whole:
+        box(x,y,z-2.2,w,h,2,bulb(name,rgb,.02,.35),.6)
+        label(x,y,z-2.3,word,size,named('Shroud'))
+    else:
+        box(x,y,z-2.2,w,h,2,named('Shroud'),.6)
+        label(x,y,z-2.2,word,size,bulb(name,rgb))
+
+
+def blank(x, y, z, w, h):
+    box(x,y,z-1.6,w+2,h+2,5,boot,1,bevel=.6)
+    box(x,y,z-2.2,w,h,2,named('Shroud'),.6)
+
+
+def square_key(x, y, z, a=10.5, deep=6):
+    """Lilac key of the displays in its dark well."""
+    box(x,y,z-.8,a+2.6,a+2.6,4,named('Shroud'),1.4,bevel=.4)
+    box(x,y,z-deep,a,a,deep,key,1,bevel=.8)
+
+
+def banded(x, y, z0, z1, r, n, twist, color):
+    """Slanted stripes around a cylinder that points at the pilot."""
+    for i in range(n):
+        a = i*tau/n
+        rows = []
+        for j in range(5):
+            t = j/4
+            for b in (a+twist*t,a+twist*t+tau/n*.42):
+                rows.append((x+(r+.6)*cos(b),y+(r+.6)*sin(b),z0+(z1-z0)*t))
+        start = len(verts)
+        verts.extend(rows)
+        for j in range(4):
+            q = start+2*j
+            face_ids((q,q+1,q+3,q+2),color,True)
+
+
+def leaf(x, y, z, a, b, thick, color, word, ink, upright=True, stripes_=False):
+    """Pointed handle on a stem, seen from its flat side."""
+    outline = []
+    for i in range(20):
+        t = i/20*tau
+        k = abs(sin(t))**.72*(1 if sin(t) > 0 else -1)
+        outline.append((b*cos(t),a*k*.92))
+    pts = [(x+(v if upright else u),y+(u if upright else v)) for u,v in outline]
+    if sum(p[0]*q[1]-p[1]*q[0] for p,q in zip(pts,pts[1:]+pts[:1])) < 0:
+        pts = pts[::-1]
+    shrink = lambda k: [(x+(p-x)*k,y+(q-y)*k) for p,q in pts]
+    loft([[(*p,z-d) for p in shrink(k)] for k,d in ((.74,thick),(.93,thick*.8),(1,thick*.45),(.9,0))],color,True)
+    if stripes_:
+        n = max(3,round(b/4.6))
+        for i in range(n):
+            t = -1+2*(i+.5)/n
+            if abs(t) < .16:
+                continue
+            w = a*.92*(1-t*t)**.36*.80
+            c = t*b
+            q = [(c-1.9,w),(c+1.9,w),(c+3.9-1.9,-w),(c-1.9-1.9,-w)]
+            plate([(x+(v if upright else u),y+(u if upright else v)) for u,v in q],z-thick-.35,.6,boot)
+    if upright:
+        tall(x,y,z-thick-.3,word,a*.62,a*.86,ink)
+    else:
+        label(x,y,z-thick-.3,word,a*.8,ink)
+
+
+def pipe(points, r, color, n=10):
+    """Bent tube through its points."""
+    for p,q in zip(points,points[1:]):
+        rod(p,q,r,color,n)
+    for x,y,z in points[1:-1]:
+        for k in (0,1):
+            rod((x-r*.7,y,z),(x+r*.7,y,z),r*.96,color,n)
+
+
+def breaker(x, y, z, word):
+    rod((x,y,z-4),(x,y,z),5,boot,6,5.2)
+    rod((x,y,z-13),(x,y,z-4),3.5,boot,18)
+    lathe(x,y,[(2.6,z-13.4),(3.6,z-13.2),(3.9,z-11.6),(3.6,z-10.6)],named('Phosphate'),20)
+    label(x,y,z-13.2,word,3.6,white)
