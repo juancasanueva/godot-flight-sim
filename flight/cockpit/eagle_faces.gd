@@ -13,9 +13,9 @@ const EARTH := Color("4a4433")
 
 
 func _init() -> void:
-	words_end = -132
-	gauge = 190
-	steer = Vector3(118, 146, 15)
+	words_end = -140
+	gauge = 178
+	steer = Vector3(104, 146, 15)
 	bow = Vector2(84, 116)
 	rim = Vector2(235, 190)
 	quiet = Color("2f3435")
@@ -52,20 +52,20 @@ func _combiner() -> void:
 	if path == Vector2.INF:
 		path = nose
 	path = path.clamp(Vector2(-170, -170), Vector2(170, 180))
-	_ladder(Vector2(110, 172))
+	_ladder(Vector2(110, 172), 84)
 	_marker(path)
 	_pen.flush(self, GREEN, 1, 2.9)
 	_pen.path([nose + Vector2(-40, 0), nose + Vector2(-16, 0), nose + Vector2(-8, 12), nose, nose + Vector2(8, 12), nose + Vector2(16, 0), nose + Vector2(40, 0)])
 	_headings()
-	for item in [[-250.0, 84.0, str(panel.speed_kt)], [152.0, 98.0, str(panel.altitude_ft)]]:
+	for item in [[-234.0, 82.0, str(panel.speed_kt)], [138.0, 96.0, str(panel.altitude_ft)]]:
 		_pen.box(Rect2(item[0], -138, item[1], 36))
 		_symbols(item[0] + item[1] - 9, -120, item[2], 23, 1)
-	_alpha_sign(Vector2(-238, -78))
-	_symbols(-166, -78, "%.1f" % jet.units(), 18, 1)
+	_alpha_sign(Vector2(-224, -78))
+	_symbols(-154, -78, "%.1f" % jet.units(), 18, 1)
 	if panel.clearance_ft < 5000:
-		_symbols(250, -78, "R %d" % panel.clearance_ft, 18, 1)
+		_symbols(232, -78, "R %d" % panel.clearance_ft, 18, 1)
 	if see.gear:
-		_symbols(-166, -50, "VV %d" % (roundi(panel.climb * 19.685) * 10), 15, 1)
+		_symbols(-154, -50, "VV %d" % (roundi(panel.climb * 19.685) * 10), 15, 1)
 	_symbols(words_end, 118, "M %.2f" % jet.mach, 18, 1)
 	_symbols(words_end, 146, "%.1fG" % jet.load, 18, 1)
 	_weapon()

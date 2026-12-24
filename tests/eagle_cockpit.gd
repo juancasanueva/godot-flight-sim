@@ -29,7 +29,7 @@ func test() -> void:
 	for part in ["LargeDisplay", "Engines", "Standby", "Keypad", "CombinerHUD"]:
 		check(dash.get_node(part).is_visible_in_tree()
 			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
-	check(not pit.optics.mirrors_enabled, "A bow without mirrors")
+	check_closed(dash)
 	check_formats(dash.displays)
 	check_touch(dash)
 	check_pages(dash)
@@ -38,6 +38,7 @@ func test() -> void:
 	check_lamps(dash)
 	check_levers(dash)
 	check_start(pit)
+	check_mirrors(pit)
 	print("F-15EX cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 
@@ -173,12 +174,20 @@ func check_strip(dash: Node3D) -> void:
 
 
 func check_lamps(dash: Node3D) -> void:
-	for title in ["FIRE L", "FIRE R", "AMAD FIRE", "NOSE", "LEFT", "RIGHT", "GEAR UNSAFE", "A/A", "A/G", "NAV", "AI", "SAM", "LOW ALT", "CAN UNLKD"]:
+	for title in ["FIRE L", "FIRE R", "AMAD FIRE", "NOSE", "LEFT", "RIGHT", "GEAR UNSAFE", "A/A", "A/G", "NAV", "AI", "SAM", "LOW ALT", "CAN UNLKD", "SHOOT"]:
 		check(dash.lamps.has(title), "Lamp in the model: " + title)
 	dash.picture.warning = 2
 	check(dash._lit("SAM"), "A missile lights the warning panel")
 	dash.picture.warning = 0
 	check(["A/A", "A/G", "NAV"].filter(func(title) -> bool: return dash._lit(title)).size() == 1, "One master mode at a time")
+	check(dash.lamps["SHOOT"].size() == 2, "An attack light on either side of the bow")
+	check(not dash._lit("SHOOT"), "Dark without a target")
+	# The mark for east stands left of the north mark, and has to come round to the pilot.
+	game.plane.yaw = -PI / 2
+	for i in 80:
+		game.move_camera(.05)
+	var card: Basis = dash._rest["COMPASS"].basis.inverse() * dash.moving["COMPASS"].transform.basis
+	check((card * Vector3.LEFT).is_equal_approx(Vector3.BACK), "The compass card shows east when flying east")
 
 
 func check_levers(dash: Node3D) -> void:
@@ -209,3 +218,11 @@ func check_start(pit: Node3D) -> void:
 		for i in 90:
 			game.move_camera(.05)
 	check(not bank.cold and pit.panel.powered, "Ready to go")
+
+
+func check_mirrors(pit: Node3D) -> void:
+	for title in ["Left", "Right", "Crown"]:
+		var holder: Node3D = pit.optics.get_node(title)
+		var glass_: MeshInstance3D = holder if title == "Crown" else holder.get_node("Glass")
+		check(glass_.is_visible_in_tree() and glass_.mesh is ArrayMesh and glass_.mesh.get_faces().size() > 6, "Mirror cut by the model: " + title)
+		check(is_zero_approx(glass_.material_override.get_shader_parameter("cut")), "Its frame is in the model")

@@ -623,7 +623,8 @@ def stick():
 
 
 # --- Rails of the seat with their levers, and the yellow handles ------------------------------------------------------------------
-def seat_rails():
+def seat_rails(bars=0):
+    """Rails beside the seat; the handles carry black bars on their yellow."""
     for s in (-1,1):
         box(s*259,90,-752,36,700,70,rail,3)
         box(s*252,90,-750.6,3,690,2,steel)
@@ -663,6 +664,11 @@ def seat_rails():
                 m = lambda k,x: Vector((x,a.y+(b.y-a.y)*k,a.z+(b.z-a.z)*k))
                 rows.append([m(0,-9),m(0,9),m(.16,11),m(.9,11),m(1,9),m(1,-9),m(.9,-11),m(.16,-11)])
             loft(rows,safety)
+            for i in range(bars):
+                # Black bars on the slant, across the band that the pilot looks at.
+                k = 9+round(i*(len(a_)-22)/max(1,bars-1))
+                t = (a_[k+1]-a_[k-1]).normalized()
+                plank([a_[k]+Vector((x,-t.z*.35,t.y*.35))+t*(x*.55+w) for x,w in ((-9,-3.4),(9,-3.4),(9,3.4),(-9,3.4))],caps)
             chipped([p+Vector((-s*10.6,0,.4)) for p in a_],91+s,.7,1)
             chipped([p+Vector((s*10.6,0,.4)) for p in a_],93+s,.5,1)
             # Black web with the words, seen from the seat, and bars at its ends.

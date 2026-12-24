@@ -1,13 +1,14 @@
 """F-15E seat with its straps and the oxygen bottle beside it, the floor, the footwells and the
-pedals.
+pedals. `-- eagle` builds those of the F-15EX, dark all over and with a stuffed olive cushion.
 
 Run from repo root in Blender. Dimensions are those of tray_kit.py.
 """
-from math import cos, sin, tau, radians
+from math import atan2, cos, sin, tau, radians
 from pathlib import Path
 from random import Random
 import sys
 import bpy
+from mathutils import geometry, noise
 
 if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
@@ -39,6 +40,13 @@ brass = paint('Brass', 'a87a32', .6, .35)
 tag = paint('Lamp glass', '3a6b48', .0, .5)
 yellow = paint('Yellow tags', 'c8a21c', .0, .6)
 primer = paint('Primer', '3a5a52', .03, .75)
+EAGLE = sys.argv[-1] == 'eagle'
+if EAGLE:
+    for coat,rgb in [(shell,'4e5055'),(rail,'2f3135'),(rim,'67686c'),(rubber,'27282b'),(hem,'26250f'),(back,'45432a'),(piping,'2f2e1c'),
+            (webbing,'3c4230'),(thread,'23261b'),(casting,'3a3b3f'),(ground,'5c5f66'),(wall,'43464b'),(sheet_,'42454c'),(tag,'2f5c3a'),(yellow,'a8871b'),(primer,'73757b')]:
+        recolor(coat,rgb)
+    cushion = paint('Satin nylon', '34331a', .0, .5)
+    HEM = 13 # Width of the cushion's hem.
 
 FLOOR, BACK = -1100, -520
 
@@ -118,19 +126,86 @@ hem_ = [Vector((x,y,-800)) for x,y in pan(-3)]
 tube(hem_+hem_[:1],4.4,shell,10)
 loft([[(x,y,z) for x,y in pan(-3)] for z in (-838,-800)],shell,False)
 heights = [(5,-800,hem),(1.5,-797,hem),(.6,-786,cushion),(0,-776,cushion),(1.4,-766,cushion),(4,-760,cushion),(8,-756.4,cushion),(14,-754,cushion),(24,-752.8,cushion),(40,-753,cushion),(62,-755,cushion)]
-last = None
-for inset,z,coat in heights:
+def stuffed():
+    """Nylon cushion filled to a dome: a stitched hem, and folds that run out from the corners of the notch."""
+    edge = [Vector(p) for p in pan(1)]
+    n = len(edge)
+    def off(p):
+        """How far inside the outline a point is; below zero outside."""
+        near = 1e9
+        for a,b in zip(edge,edge[1:]+edge[:1]):
+            t = max(0,min(1,(p-a).dot(b-a)/(b-a).length_squared))
+            near = min(near,(p-a.lerp(b,t)).length)
+        return near if inside(p) else -near
+    def inside(p):
+        hit = False
+        for a,b in zip(edge,edge[1:]+edge[:1]):
+            if (a.y > p.y) != (b.y > p.y) and p.x < a.x+(p.y-a.y)/(b.y-a.y)*(b.x-a.x):
+                hit = not hit
+        return hit
+    points, depths = list(edge), [0]*n
+    step = 6
+    for j in range(-21,78):
+        for i in range(-39,40):
+            p = Vector((i*step+(step/2 if j%2 else 0),j*step))
+            d = off(p)
+            if d > 2.6:
+                points.append(p); depths.append(d)
+    flat_ = geometry.delaunay_2d_cdt(points,[(i,(i+1)%n) for i in range(n)],[],1,1e-4)
+    # Where the cloth is held: corners of the notch, of the lobes and of the back.
+    held = [(-97,350,9,3.4,230,3),(97,350,9,3.4,230,8),(-222,452,6,2.8,170,14),(222,452,6,2.8,170,21),(-226,-120,7,3,240,27),(226,-120,7,3,240,33)]
+    def ridged(v, seed):
+        """Folds with a narrow crest and wide valleys, -1 to 1."""
+        w = noise.noise(Vector((v,seed*7.3,0)))
+        return (1-min(1,abs(w)*3.2))**1.3-.4
+    def height(p, d):
+        if d < HEM: # Flat band outside the seam.
+            return -786+2.2*sin(d/HEM*3.14159)
+        k = min(1,(d-HEM)/62)
+        rise = 46*(1-(1-k)**2.1)
+        fold = 0
+        for x,y,deep,often,reach,seed in held:
+            v = p-Vector((x,y))
+            r = v.length
+            a = atan2(v.y,v.x)
+            fold += deep*ridged(a*often+r*.0035,seed)*(r/(r+26))*max(0,1-r/reach/1.5)**1.4
+        slack = noise.noise(Vector((p.x*.011,p.y*.014,5)))*7+noise.noise(Vector((p.x*.026,p.y*.021,11)))*3
+        # The seam gathers the cloth into short puckers.
+        gather = noise.noise(Vector((p.x*.075,p.y*.075,2)))*3.4*max(0,1-(d-HEM)/34)
+        return -787.4+rise+(fold*1.5+slack)*min(1,(d-HEM)/26)+gather*min(1,(d-HEM)/7)
     first = len(vertices)
-    ring_ = pan(inset)
-    vertices.extend(Vector((x,y,z+(0 if inset < 8 else 4*sin(x/61)**2*max(0,min(1,(y+80)/260))-7*max(0,1-abs(abs(x)-104)/70)*max(0,1-abs(y-150)/190)))) for x,y in ring_)
-    ids = list(range(first,first+len(ring_)))
-    if last:
-        for i in range(len(ids)):
-            face((last[i-1],last[i],ids[i],ids[i-1]),coat,True)
-    last = ids
-face(last,cushion,True)
-line_ = [Vector((x,y,-772)) for x,y in pan(-.8)]
-tube(line_+line_[:1],1.7,hem,8)
+    lookup = [src[0] for src in flat_[3]]
+    vertices.extend(Vector((p.x,p.y,height(p,depths[k]))) for p,k in zip(flat_[0],lookup))
+    for ids in flat_[2]:
+        face([first+i for i in ids],cushion,True)
+    # Its side, down to the pan, with a piped edge and the stitches of the seam.
+    loft([[(p.x+(p.x-0)*k,p.y,z) for p in edge] for z,k in ((-802,-.004),(-794,.004),(-786,0))],cushion)
+    tube([Vector((p.x,p.y,-786)) for p in edge+edge[:1]],2.2,cushion,8)
+    seam = [Vector((x,y,0)) for x,y in pan(1+HEM)]
+    seam.append(seam[0])
+    for a,b in zip(seam,seam[1:]):
+        long = (b-a).length
+        for i in range(int(long/6.4)):
+            p, q = a.lerp(b,(i*6.4+1)/long), a.lerp(b,(i*6.4+5)/long)
+            tube([Vector((p.x,p.y,-786.6)),Vector((q.x,q.y,-786.6))],.55,hem,5)
+
+
+if EAGLE:
+    stuffed()
+else:
+    last = None
+    for inset,z,coat in heights:
+        first = len(vertices)
+        ring_ = pan(inset)
+        vertices.extend(Vector((x,y,z+(0 if inset < 8 else 4*sin(x/61)**2*max(0,min(1,(y+80)/260))-7*max(0,1-abs(abs(x)-104)/70)*max(0,1-abs(y-150)/190)))) for x,y in ring_)
+        ids = list(range(first,first+len(ring_)))
+        if last:
+            for i in range(len(ids)):
+                face((last[i-1],last[i],ids[i],ids[i-1]),coat,True)
+        last = ids
+    face(last,cushion,True)
+    line_ = [Vector((x,y,-772)) for x,y in pan(-.8)]
+    tube(line_+line_[:1],1.7,hem,8)
 
 
 # --- Back, head box and rails ------------------------------------------------------------------------------------------
@@ -265,4 +340,5 @@ for s in (-1,1):
     run = arc([(s*91,lean(-430)+34,-428),(s*95,lean(-520)+30,-520),(s*102,lean(-640)+34,-640),(s*108,lean(-716)+44,-722),(s*110,4,-744)])
     ribbon([(p,(1,0,0)) for p in run],44,webbing)
 
-build('Strike seat', str(Path(__file__).with_suffix('.glb')), 'Strike', lit=True)
+name = 'Eagle' if EAGLE else 'Strike'
+build(name+' seat', str(Path(__file__).with_name(name.lower()+'_seat.glb')), name, lit=True)

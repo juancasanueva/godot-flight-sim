@@ -1,48 +1,84 @@
 extends "res://flight/cockpit/f15.gd"
 ## F-15EX pilot station: one large touch display below a narrow head-up display and its
-## keypad, with an engine display and a standby display at its sides. A plain round bow.
+## keypad, with an engine display and a standby display at its sides. Around the arch of the
+## windscreen the canopy's bow carries three mirrors, two lights and the compass.
 const LOOK_DOWN := .15
-const READING := Vector2(33, -.44) # Lens and pitch of the view that leans in.
-const MONITORS := Vector2(.12, -.341) # Its halves, for the reflection in the canopy.
-const MIRRORS := Vector3.ZERO # It has none.
-const LARGE := Vector2(.483, .254) # Metres.
+const READING := Vector2(33, -.52) # Lens and pitch of the view that leans in.
+const MONITORS := Vector2(.12, -.35) # Its halves, for the reflection in the canopy.
+const MIRRORS := Vector3(.3462, -.0553, -.4591) # The panes of the model say the rest.
+const LARGE := Vector2(.483, .254) # Glass of the large display, metres.
 const EagleFaces := preload("res://flight/cockpit/eagle_faces.gd")
 const Large := preload("res://flight/cockpit/eagle_displays.gd")
 const EagleSystems := preload("res://flight/cockpit/eagle_systems.gd")
 const EaglePage := preload("res://flight/cockpit/eagle_page.gd")
+const CAPS := ["SHOOT", "LOW ALT", "CAN UNLKD"] # Lights that burn all over, not just their letters.
+## What each paint of the models is made of, as in craft.gd.
+const MADE := {
+	"paint": ["Cast magnesium", "Cockpit enamel", "Inner wall", "Side panels", "Phosphate", "Vermilion", "Rescue", "Cadmium", "Maroon", "Khaki",
+		"Olive drab", "Orange band", "Guards", "Oxygen green", "Pane edge", "Pink frame", "Primer", "Worn enamel", "Yellow tags", "Unit frame"],
+	"casting": ["Anodized sill", "Seat castings", "Floor"],
+	"black": ["Powder coat", "Glare shield", "Parkerized", "Bakelite", "Console", "Compass case"],
+	"moulded": ["Instrument rubber", "Rubber", "Molded resin", "Tan grips", "Shroud", "Legend caps", "Switch boots"],
+	"hide": ["Padding", "Head pads"],
+	"cloth": ["Satin nylon", "Cushion seam", "Seat cover", "Cover seams", "Blue webbing", "Trim", "Bristles", "Braided sleeve", "Dark strands"],
+	"metal": ["Brushed steel", "Nickel", "Machined edges", "Canopy nuts", "Brass", "Mirror backing", "Bronze rim"],
+	"plain": ["Stencil", "Scale", "Stencils", "Instrument dial", "Engraving", "Knobs", "Opal", "White keys", "Channel card", "Lamp glass", "Arc green", "Gunmetal"],
+}
 
 
 func _init(aircraft: String, panel: Control) -> void:
-	super(aircraft, panel, EagleFaces.new(), Large.new(Picture.new(EagleSystems.new())))
+	super(aircraft, panel, EagleFaces.new(), Large.new(Picture.new(EagleSystems.new())), "eagle")
 	monitors = ["LargeDisplay"]
 	engines = 2
+	sharp = true
 	placards = ["BATTERY", "DISPLAYS", "JET FUEL STARTER", "BRAKE HOLD", "RADAR", "MAP RANGE", "STORM FLOOD", "NIGHT VISION"]
 	levers = {"BATT": 0, "START": 2, "BRAKE": 3}
 	urgent = ["FIRE L", "FIRE R", "AMAD FIRE", "SAM", "LOW ALT"]
-	rocker = Vector3(.0356, -.1802, -.657) # The DATA key.
+	rocker = Vector3(.0326, -.1532, -.6677) # The DATA key.
 	rocker_reach = 8
+	paints = MADE
+	floodlight = Color(2.0, 2.2, 2.2)
+	edge_light = Color("d9ffe6")
+	tubes = ["Screen LARGE", "Screen KEYPAD", "Screen ENGINES", "Screen STANDBY"]
+	bulbs = ["Screen CAUTION"]
+	combiner = Color(.12, .17, .17, .08)
 	_mount(preload("res://models/interior/eagle_front.glb"), "Panel")
 	_mount(preload("res://models/interior/eagle_sides.glb"), "Consoles")
 	_mount(preload("res://models/interior/eagle_seat.glb"), "Seat")
 	_mount(preload("res://models/interior/eagle_canopy.glb"), "Canopy")
-	for coating in coatings:
-		coating.set_shader_parameter("brow", Vector3(.115, .11, .6))
-		coating.set_shader_parameter("keypad", 0.0)
-		coating.set_shader_parameter("ambient", Vector3(.44, .46, .50))
+	Craft.even_light(moving["COMPASS"])
+	for title in ["LEFT", "RIGHT", "CROWN"]:
+		panes[title] = moving["Pane " + title]
+		moving.erase("Pane " + title)
+	_dim()
 
 	var atlas := _sheet(Vector2i(1536, 1024))
 	for screen: EaglePage in displays.screens:
 		screen.mirror = atlas.get_texture()
 		screen.mirror_region = EagleFaces.FRAME
-	_face("LargeDisplay", Vector3(0, -.341, -.7363), LARGE, displays, Rect2(Vector2.ZERO, displays.size))
-	_face("Keypad", Vector3(.014, -.112, -.6602), Vector2(.104, .00867), atlas, EagleFaces.LINE)
-	_face("Engines", Vector3(.316, -.388, -.7322), Vector2(.062, .176), atlas, EagleFaces.MONITOR)
-	_face("Standby", Vector3(-.318, -.447, -.7322), Vector2(.053, .053), atlas, EagleFaces.STANDBY)
-	_window("Cautions", "Screen CAUTION", Vector2(.058, .104), atlas, EagleFaces.CAUTIONS)
+	_window("LargeDisplay", "Screen LARGE", LARGE, displays, Rect2(Vector2.ZERO, displays.size)) \
+		.material_override.set_shader_parameter("smears", .25) # So wide a glass would hide its text in the morning sun.
+	for item in [["Keypad", "KEYPAD", EagleFaces.LINE], ["Engines", "ENGINES", EagleFaces.MONITOR], ["Standby", "STANDBY", EagleFaces.STANDBY],
+			["Cautions", "CAUTION", EagleFaces.CAUTIONS]]:
+		_window(item[0], "Screen " + item[1], _glass(item[1]), atlas, item[2])
 	var hud := _face("CombinerHUD", EagleFaces.GLASS, EagleFaces.FRAME.size / EagleFaces.SCALE, atlas, EagleFaces.FRAME)
 	hud.rotation.x = EagleFaces.LEAN
 	hud.material_override.shader = preload("res://flight/cockpit/viper_hud.gdshader")
 	hud.material_override.render_priority = 2
+
+
+# Captions stay dark until they burn.
+func _dim() -> void:
+	for title: String in lamps:
+		for bulb: StandardMaterial3D in lamps[title]:
+			bulb.metallic_specular = 0 # Or the sun lights them, even in the shade.
+			bulb.emission = Color.from_hsv(bulb.albedo_color.h, bulb.albedo_color.s, .25 if title == "SHOOT" else .5)
+			if title == "GEAR UNSAFE": # The wheel of the gear handle.
+				bulb.emission = Color(.24, .012, .004)
+			else:
+				bulb.albedo_color = bulb.albedo_color.darkened(.8)
+	caution.emission = Color.from_hsv(caution.albedo_color.h, caution.albedo_color.s, .5)
+	caution.albedo_color = caution.albedo_color.darkened(.8)
 
 
 # Place on the glass of the large display, in its own pixels. The glass is so wide that only
@@ -99,10 +135,21 @@ func _fragile() -> Array:
 	return monitors + ["Engines", "Standby"]
 
 
+func _lit(title: String) -> bool:
+	if title == "SHOOT": # Steady once the target is locked.
+		return picture.target != null and (not picture.shoot or fposmod(picture.now, .5) < .34)
+	return super(title)
+
+
 func _lights(power: bool, illumination: float) -> void:
 	(faces as EagleFaces).testing = power and displays.screens[0].awake < LAMP_TEST
 	super(power, illumination)
+	for title: String in CAPS:
+		for bulb: StandardMaterial3D in lamps[title]:
+			if bulb.emission_energy_multiplier < 1:
+				bulb.emission_energy_multiplier = .02
 
 
 func _dials(_power: bool) -> void:
 	_cabin()
+	_turn("COMPASS", -picture.heading)
