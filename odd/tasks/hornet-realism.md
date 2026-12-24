@@ -18,12 +18,12 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 ## Tasks
 
 - [x] T1 (S1, S3, S4) Look for references and measure them. Route: inline.
-- [x] T2 (S1-S4) Front: hood, panel, displays, touchscreen, head-up display, standby dials, quarter panels, pedestal. Route: inline.
-- [x] T3 (S1-S4, S7) Canopy: windscreen arch, bow, mirrors, lights, compass, sills, handles. Route: inline.
-- [x] T4 (S1-S4) Sides: consoles, throttles, stick, walls; seat. Route: inline.
-- [x] T5 (S1, S5, S6) Station: materials, live faces, mirrors, lamps. Route: inline.
-- [ ] T6 (S5) Bake the light. Route: inline.
-- [ ] T7 (S1-S8) Checks by eye at several hours, frame time, tests, documents, whole suite. Route: inline.
+- [x] T2 (S1-S4) Front: hood, panel, displays, touchscreen, head-up display, standby dials, quarter panels, pedestal. Route: inline. Commit: 4ba9202.
+- [x] T3 (S1-S4, S7) Canopy: windscreen arch, bow, mirrors, lights, compass, sills, handles. Route: inline. Commit: 4ba9202.
+- [x] T4 (S1-S4) Sides: consoles, throttles, stick, walls; seat. Route: inline. Commit: 4ba9202.
+- [x] T5 (S1, S5, S6) Station: materials, live faces, mirrors, lamps. Route: inline. Commit: 4ba9202.
+- [x] T6 (S5) Bake the light. Route: inline. Commit: 4ba9202.
+- [x] T7 (S1-S8) Checks by eye at several hours, frame time, tests, documents, whole suite. Route: inline. Commits: 4ba9202, aae68b9.
 
 ## Log
 
@@ -34,3 +34,7 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - **L5** (2026-12-24) First pictures in the game: panels too dark in the shade, specks in the waffle cloth, white knobs, and the lens of STROBE green while off. Panels made lighter; the cloth is `Satin nylon`, which the light map keeps in one piece, and its weave ends before the cushion curls over; knobs greyer; plain lenses burn from a darker green.
 - **L6** (2026-12-24) RED/GREEN: `hornet_cockpit` with the new `check_closed` failed in 1 of 24489 directions; the ray met the seam between two triangles of the wall of the desk exactly (a nudge of 0.2 mm hits it). The seam moved 3 mm; passes.
 - **L7** (2026-12-24) Clean-up: `viper_seat.py` without the old Hornet seat (the other three seats byte-identical); `optics.gd`, `station.gd` and `interior.gd` without the bent glass, `MIRRORS`, `mirror` and `crown`, which only the old Hornet needed. The seven cockpit tests that look at mirrors pass.
+- **L8** (2026-12-24) Final light, 40 samples at 2048 pixels, all four parts; the scripts still build the same bytes after tidying. Looked at 9, 11, 16.5, 17.3 and 22 h, ahead, up, down, to both sides and back, in a dogfight with a lock and during the start-up: no gaps, no engine errors. Frame time (two rounds): F-15EX 18.2 ms, F/A-18F 17.0 ms.
+- **L9** (2026-12-24) Commits: 4a10d44 (shared), 4ba9202 (cockpit), aae68b9 (clean-up). Native assessment of 10a4d41..aae68b9: `medium`, `review_due` false (`under_budget`), so no review was started.
+- **L10** (2026-12-24) Whole suite on aae68b9: 267 of 267 tests passed in 9 min 46 s. Risk: item 3 (the mirror code of `optics.gd` and the Blender kits serve other jets).
+- **L11** (2026-12-24) Checks for that risk: a headless probe through 18 aircraft in three orders gives the same visible mirrors at 4ba9202 and aae68b9 (483 lines, identical); one independent read-only verifier confirmed the mirrors, the removed names, the other three seats and the shared Blender code, with six cockpit tests passing. No defect. Next: the user tries it in the game; push and merge on request.
