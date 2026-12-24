@@ -128,6 +128,7 @@ func check_day(dash: Node3D) -> void:
 	check(words.get_shader_parameter("glow") > .3, "Letters burn at night")
 	dash.fly(game, .016, 0, 0)
 	check(words.get_shader_parameter("glow") < .01, "Letters go out with the lamps")
+	game.panel.fly(game, .016)
 	check(not game.panel.optics.lamps.any(func(lamp) -> bool: return lamp.visible), "Its lamps are baked")
 	dash.suspend()
 	check(dash.craft._probe.render_target_update_mode == SubViewport.UPDATE_DISABLED
