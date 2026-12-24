@@ -340,3 +340,53 @@ def hindframe():
     for i in range(3,48,3):
         x, y = pts[i]
         dome(Vector((x*.945,(y-80)*.945+80,AFT-13)),-Vector((x,y-80,0)),4,bolt_,.5,10)
+
+
+# --- Below the windscreen: walls between the bow and the hood ---------------------------------------------
+def rise(z):
+    """Lower edge of the windscreen's side."""
+    return 384+(z-475)*.122
+
+
+def flanks():
+    """Walls between the bow and the hood, below the windscreen."""
+    for s in (-1,1):
+        P = lambda x,y,z: Vector((s*x,y,z))
+        zs = [412]+[440+i*20 for i in range(16)]
+        inside = Vector((-s,-.2,-.3))
+        # Its rear edge follows the slanting bow.
+        skin([[P(428,y,406-(y-400)*.24-10),P(428,y,442)] for y in (390,430,470,510,552)],wall,False,inside)
+        # Rail of the glass, a strip of old sealant and the wall.
+        tube([P(431,rise(z)+3,z) for z in zs],4.4,seal,10)
+        skin([[P(430,rise(z)+4,z) for z in zs],[P(428,rise(z)+15,z) for z in zs]],wall,False,inside)
+        fine = [452+i*5 for i in range(45)]
+        rows = []
+        for a,b in [(13,0),(14.6,2.6),(18,3.2),(21.6,2.4),(23,0)]:
+            rows.append([P(428-b*(.7+.45*sin(z*.31)+.3*sin(z*.83+a)),rise(z)+a+1.6*sin(z*.17)*(a > 14),z) for z in fine])
+        skin(rows,putty,True,inside)
+        skin([[P(428,rise(z)+12,z) for z in zs],[P(428,rise(z)+80,z) for z in zs],[P(430,rise(z)+170,z) for z in zs]],wall,False,inside)
+        # The glass ends in the nose: its frame and the deck ahead of the hood.
+        far = [P(431,rise(700)+3,700),P(420,430,780),P(380,440,880),P(300,440,980),P(150,436,1060),P(0,434,1080)]
+        tube(far,6,seal,10)
+        skin([far,[p+Vector((0,160,-10)) for p in far]],wall,False)
+        # Shoe that covers the foot of the bow and the seam between the wall and the sill.
+        solid([[(s*x,y,z) for x,y in [(434,470),(426,472),(423,476),(421,488),(418,492),(414,493.4),(412.4,495),(412.4,504),(434,504)]] for z in (366,543)],cast)
+
+
+def jettison(egg):
+    """Handle that throws the canopy off: a striped egg on its dark arm."""
+    long = Vector((-.22,.28,-1)).normalized()
+    u = long.orthogonal().normalized()
+    v = long.cross(u)
+    n, m = 36, 40
+    first = len(verts) # The rings share their points, which keeps the shell smooth.
+    for j in range(m+1):
+        r = 16.4*sin(j*pi/m)**.8
+        verts.extend(tuple(egg+long*(-24*cos(j*pi/m))+(u*cos(i*tau/n)+v*sin(i*tau/n))*max(r,.05)) for i in range(n))
+    for j in range(m):
+        for i in range(n):
+            ids = [first+j*n+i,first+j*n+(i+1)%n,first+(j+1)*n+(i+1)%n,first+(j+1)*n+i]
+            tile(ids,boot if j//2%5 == 3 else yellow,True,sum((Vector(verts[k]) for k in ids),Vector())/4-egg)
+    box(egg.x-11,egg.y+38,egg.z-2,20,66,24,boot,3,bevel=2)
+    box(egg.x+21,egg.y-4,egg.z+14,9,14,2,white,1)
+    rod((egg.x+9,egg.y,egg.z+12),(egg.x+21,egg.y-2,egg.z+15),1.6,steel,8)
