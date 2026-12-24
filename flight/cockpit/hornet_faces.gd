@@ -159,9 +159,8 @@ func _touchscreen() -> void:
 	draw_set_transform(TOUCH.position)
 	var nav := panel.avionics
 	# The scratchpad shows where the jet is going.
-	draw_rect(Rect2(4, 4, 3 * COLUMN - 8, ROW - 8), Color("0d1c18"))
 	_pen.box(Rect2(4, 4, 3 * COLUMN - 8, ROW - 8))
-	_pen.flush(self, LIT, 1, 2.6)
+	_pen.flush(self, LIT, 1, 2.8)
 	if nav.guidance and not nav.route.is_empty():
 		var line := nav.route[0] - Vector2(see.position.x, see.position.z)
 		_symbols(16, 28, nav.guidance.get_slice(" ", 0), 25, 0)
@@ -170,13 +169,12 @@ func _touchscreen() -> void:
 	else:
 		_symbols(16, 28, "HDG %03d'" % panel.heading, 25, 0)
 		_symbols(16, 60, "%02d:%02d" % [int(see.hour), int(see.hour * 60) % 60], 23, 0)
-	_pen.flush(self, PALE, 1, 3.4)
 	var keys := ["1", "2 N", "3", "4 W", "5", "6 E", "7", "8 S", "9", "CLR", "0", "ENT"]
 	for i in keys.size():
-		var cell := Rect2(Vector2(i % 3 * COLUMN, (i / 3 + 1) * ROW), Vector2(COLUMN, ROW)).grow(-3)
-		draw_rect(cell, Color("152029"))
-		_symbols(cell.get_center().x, cell.get_center().y, keys[i], 30 if keys[i].length() == 1 else 24)
-	_pen.flush(self, PALE, 1, 3.2)
+		var cell := Rect2(Vector2(i % 3 * COLUMN, (i / 3 + 1) * ROW), Vector2(COLUMN, ROW)).grow(-4)
+		_pen.box(cell)
+		_symbols(cell.get_center().x, cell.get_center().y, keys[i], 32 if keys[i].length() == 1 else 25)
+	_pen.flush(self, LIT, 1, 3.2)
 	var launch := see.warning > 1
 	var options := [
 		["D/L", "ILS", nav.radar], ["A/P", "BALT", false], ["TCN", "112X", true], ["IFF", "M4 C", true], ["DDI", "HSEL", false],
@@ -184,19 +182,17 @@ func _touchscreen() -> void:
 		["EW", "LAUNCH" if launch else ("LOCK" if see.warning else "CLEAR"), true],
 		["FLR", str(see.flares) if see.flares >= 0 else "120", true], ["2", "119.50", true]]
 	for i in options.size():
-		var cell := Rect2(Vector2((3 + i / 5) * COLUMN, i % 5 * ROW), Vector2(COLUMN, ROW)).grow(-3)
+		var cell := Rect2(Vector2((3 + i / 5) * COLUMN, i % 5 * ROW), Vector2(COLUMN, ROW)).grow(-4)
 		var alarm: bool = options[i][0] == "EW" and see.warning > 0
-		draw_rect(cell, Color("5a1812") if alarm else Color("10232b"))
-		if i % 5 in [0, 4] and i > 4:
-			draw_rect(Rect2(cell.position, Vector2(cell.size.x, cell.size.y * .4)), Color("1f4a58"))
-		if options[i][2]:
-			draw_rect(Rect2(cell.end - Vector2(14, 14), Vector2(12, 12)), RED if alarm else LIT)
-		_symbols(cell.get_center().x, cell.position.y + 22, options[i][0], 21)
-		_pen.flush(self, Color("7fdcff"), 1, 3)
-		_symbols(cell.get_center().x, cell.position.y + 53, options[i][1], 17)
-		_pen.flush(self, PALE, 1, 2.7)
-	for x in range(1, 5):
-		_line(Vector2(x * COLUMN, ROW if x < 3 else 0.0), Vector2(x * COLUMN, TOUCH.size.y), Color(LIT, .3), 2)
+		var glow := RED if alarm else LIT
+		if alarm:
+			draw_rect(cell, Color("3d100b"))
+		if options[i][2]: # A lit corner tells what works.
+			draw_rect(Rect2(cell.position + Vector2(4, 4), Vector2(11, 11)), glow)
+		_pen.box(cell)
+		_symbols(cell.get_center().x + 5, cell.position.y + 23, options[i][0], 23)
+		_symbols(cell.get_center().x, cell.position.y + 53, options[i][1], 18)
+		_pen.flush(self, glow, 1, 3)
 
 
 # --- Engine and fuel display -----------------------------------------------------------

@@ -1,57 +1,84 @@
-extends "res://flight/cockpit/station.gd"
+extends "res://flight/cockpit/crafted_station.gd"
 ## F/A-18F pilot station: three displays with keys all around, a touchscreen under the
 ## head-up display, and an engine display instead of gauges.
 const LOOK_DOWN := .10
 const READING := Vector2(36, -.42) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(.187, -.273) # Middle of the right display.
-const MIRRORS := Vector3(.389, -.052, -.5610) # Of the right one, down the side of the bow.
+const MIRRORS := Vector3(.389, -.052, -.5610) # The panes of the model say the rest.
 const HornetFaces := preload("res://flight/cockpit/hornet_faces.gd")
 const HornetPage := preload("res://flight/cockpit/hornet_page.gd")
 const Systems := preload("res://flight/cockpit/hornet_systems.gd")
 const CENTRE := 2 # The third display, low in the middle.
+## What each paint of the models is made of, as in craft.gd.
+const MADE := {
+	"paint": ["Cockpit enamel", "Inner wall", "Side panels", "Phosphate", "Vermilion", "Rescue", "Cadmium", "Olive drab", "Orange band", "Guards",
+		"Oxygen green", "Pane edge", "Primer", "Worn enamel", "Yellow tags", "Unit frame"],
+	"casting": ["Anodized sill", "Seat castings", "Floor"],
+	"black": ["Powder coat", "Glare shield", "Parkerized", "Bakelite", "Console"],
+	"moulded": ["Instrument rubber", "Rubber", "Molded resin", "Shroud", "Legend caps", "Switch boots"],
+	"hide": ["Head pads"],
+	"cloth": ["Satin nylon", "Cushion seam", "Seat cover", "Cover seams", "Blue webbing", "Trim", "Bristles", "Braided sleeve"],
+	"metal": ["Brushed steel", "Nickel", "Machined edges", "Brass", "Mirror backing", "Bronze rim"],
+	"plain": ["Stencil", "Stencils", "Instrument dial", "Engraving", "Knobs", "Opal", "White keys", "Lamp glass", "Gunmetal"],
+}
 
 var hook := 0.0 # Travel, 1 when down.
 
 
 func _init(aircraft: String, panel: Control) -> void:
 	super(aircraft, panel, HornetFaces.new(), Displays.new(Picture.new(Systems.new()), HornetPage,
-		[HornetPage.STORES, HornetPage.RDR, HornetPage.HSI]))
+		[HornetPage.STORES, HornetPage.RDR, HornetPage.HSI]), "hornet")
 	monitors = ["LeftDisplay", "RightDisplay", "CentreDisplay"]
 	engines = 2
 	edge = .127
-	mirror = Vector2(.060, .192)
-	crown = Vector3(0, .230, -.5980)
+	sharp = true
 	placards = ["BATTERY", "DISPLAYS", "ENGINE CRANK", "PARKING BRAKE", "RADAR", "MAP SCALE", "FLOOD LIGHT", "NIGHT VISION"]
 	levers = {"BATT": 0, "START": 2, "BRAKE": 3}
 	urgent = ["FIRE L", "FIRE R", "MISSILE", "SHOOT"]
 	rocker = Vector3(-.024, -.395, -.722)
+	paints = MADE
+	floodlight = Color(2.0, 2.2, 2.2)
+	edge_light = Color("d9ffe6")
+	tubes = ["Screen LEFT", "Screen RIGHT", "Screen CENTRE", "Screen TOUCH", "Screen ENGINES", "Screen THREATS"]
+	bulbs = ["Screen CAUTION"]
+	combiner = Color(.12, .17, .17, .08)
 	_mount(preload("res://models/interior/hornet_front.glb"), "Panel")
 	_mount(preload("res://models/interior/hornet_sides.glb"), "Consoles")
 	_mount(preload("res://models/interior/hornet_seat.glb"), "Seat")
 	_mount(preload("res://models/interior/hornet_canopy.glb"), "Canopy")
-	for coating in coatings:
-		coating.set_shader_parameter("brow", Vector3(.115, .11, .6))
-		coating.set_shader_parameter("keypad", 0.0)
-		coating.set_shader_parameter("ambient", Vector3(.46, .47, .50))
+	Craft.even_light(moving["COMPASS"])
+	for title in ["LEFT", "RIGHT", "CROWN"]:
+		panes[title] = moving["Pane " + title]
+		moving.erase("Pane " + title)
+	_dim()
 
 	for side in 3:
-		var at := Vector3(MONITORS.x * (side * 2 - 1), MONITORS.y, -.7285)
-		if side == CENTRE:
-			at = Vector3(0, -.483, -.7305)
-		_face(monitors[side], at, Vector2.ONE * _edge(side), displays, Rect2(512 * side, 0, 512, 512))
+		_window(monitors[side], "Screen " + ["LEFT", "RIGHT", "CENTRE"][side], Vector2.ONE * _edge(side), displays, Rect2(512 * side, 0, 512, 512))
 	var atlas := _sheet(Vector2i(1536, 1024))
-	_face("Touchscreen", Vector3(.009, -.220, -.7305), Vector2(.134, .104), atlas, HornetFaces.TOUCH)
-	_face("Engines", Vector3(-.187, -.460, -.7325), Vector2(.115, .089), atlas, HornetFaces.ENGINE)
-	_face("Threats", Vector3(.252, -.442, -.7350), Vector2.ONE * .062, atlas, HornetFaces.SCOPE_FACE, true)
-	_face("Height", Vector3(.208, -.513, -.7355), Vector2(.024, .009), atlas, HornetFaces.HEIGHT)
-	_face("Baro", Vector3(.208, -.531, -.7355), Vector2(.017, .006), atlas, HornetFaces.BARO)
-	_window("Cautions", "Screen CAUTION", Vector2(.074, .052), atlas, HornetFaces.CAUTIONS)
-	_ball("Standby", Vector3(.159, -.442, -.7345), .058, true)
-	_print_digits()
+	for item in [["Touchscreen", "TOUCH", HornetFaces.TOUCH], ["Engines", "ENGINES", HornetFaces.ENGINE], ["Threats", "THREATS", HornetFaces.SCOPE_FACE],
+			["Height", "HEIGHT", HornetFaces.HEIGHT], ["Baro", "BARO", HornetFaces.BARO], ["Cautions", "CAUTION", HornetFaces.CAUTIONS]]:
+		_window(item[0], "Screen " + item[1], _glass(item[1]), atlas, item[2])
+	_gyro("Standby", "STANDBY", true)
 	var hud := _face("CombinerHUD", HornetFaces.GLASS, HornetFaces.COMBINER.size / HornetFaces.SCALE, atlas, HornetFaces.COMBINER)
 	hud.rotation.x = HornetFaces.LEAN
 	hud.material_override.shader = preload("res://flight/cockpit/viper_hud.gdshader")
 	hud.material_override.render_priority = 2
+
+
+# Captions stay dark until they burn.
+func _dim() -> void:
+	for title: String in lamps:
+		for bulb: StandardMaterial3D in lamps[title]:
+			bulb.metallic_specular = 0 # Or the sun lights them, even in the shade.
+			bulb.emission = Color.from_hsv(bulb.albedo_color.h, bulb.albedo_color.s, .5)
+			if title == "GEAR UNSAFE": # The wheel of the gear handle.
+				bulb.emission = Color(.24, .012, .004)
+				continue
+			if title in ["STROBE", "APU READY"]: # Plain lenses, larger than a caption.
+				bulb.emission = Color(.008, .11, .02)
+			bulb.albedo_color = bulb.albedo_color.darkened(.8)
+	caution.emission = Color.from_hsv(caution.albedo_color.h, caution.albedo_color.s, .5)
+	caution.albedo_color = caution.albedo_color.darkened(.8)
 
 
 func _edge(side: int) -> float:
@@ -123,6 +150,7 @@ func _lit(title: String) -> bool:
 		"MISSILE": return threat > 1
 		"AI": return picture.contacts.any(func(contact) -> bool: return contact.hunting)
 		"READY": return jet.burning
+		"APU READY": return jet.apu > 90
 		"A/A": return picture.nav.armed and picture.weapon != "" and not picture.weapon.begins_with("AGM")
 		"A/G": return picture.nav.armed and picture.weapon.begins_with("AGM")
 		"NOSE", "LEFT", "RIGHT": return wheels >= 1
@@ -167,6 +195,8 @@ func _dials(power: bool) -> void:
 	_point("ALTITUDE", fposmod(panel.altitude_ft, 1000) * .36)
 	_point("CLIMB", climb_angle(panel.climb * .19685))
 	_point("BRAKE PRESSURE", -120 + 3 * 60)
+	# The battery alone holds 24 volts; the generators bring 28.
+	_point("VOLTS", -118 + (0.0 if not power else (12.0 if maxf(jet.core[0], jet.core[1]) > jet.GENERATOR else 8.0)) * 236 / 14)
 	for i in 2:
 		_point("HYD " + "LR"[i], 215 + jet.hydraulic[i] * .058)
 	# The cabin holds the pressure of 8000 feet from there up to 23000.

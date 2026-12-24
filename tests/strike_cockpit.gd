@@ -290,7 +290,5 @@ func check_mirrors(pit: Node3D) -> void:
 				check(part == glass or not part.visible, "No housing besides that of the bow")
 	var glass: MeshInstance3D = pit.optics.get_node("Left/Glass")
 	var crown: MeshInstance3D = pit.optics.get_node("Crown")
-	pit.select_aircraft("Hornet")
-	check(is_equal_approx(glass.mesh.get_aabb().size.y, pit.dashboard.mirror.y) or absf(glass.mesh.get_aabb().size.y - pit.dashboard.mirror.y) < .02, "The Hornet gets its own back")
 	pit.select_aircraft("Kurnass")
 	check(not crown.visible and (glass.mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS), "The shared mirrors come back whole")

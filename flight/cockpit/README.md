@@ -22,7 +22,9 @@ stays sharp at speed too.
 
 The F/A-18F has the front seat of a Super Hornet: three displays, a touchscreen under the
 head-up display, twin throttles, and a round canopy bow that leans forward and carries
-three bent mirrors, one down each side and one at the top.
+three bent mirrors, one down each side and one at the top. Look down for the consoles with their
+rows of switches, the striped handles of the seat and the worn floor. The panel stays sharp at
+speed here as well.
 
 The F-15E has the front seat of a Strike Eagle: an up-front controller with six lines of
 text and its keypad under a wide head-up display, a green display on each side, a color
@@ -342,7 +344,7 @@ with less than three seconds of clearance at the current descent rate.
 
 Both F-16 variants use four GLBs aligned to the pilot's eye, `viper_front.glb`,
 `viper_sides.glb`, `viper_canopy.glb` and `viper_seat.glb`, and
-[light baked in Blender](#baked-light-mig-29-f-16-a-10-f-15e-and-f-14a).
+[light baked in Blender](#baked-light).
 `models/interior/viper_finish.py` bakes the paint, edge wear, fabric and
 harness textures into the meshes of every cockpit during export. Keep the GLB import
 settings with the models: Godot reads the embedded maps directly. No external texture pack
@@ -368,12 +370,12 @@ lighting. The A-10 adds `warthog.gd`, `warthog_systems.gd` with its two engines,
 pages of `warthog_pages/`. Its gauges print their scales in `warthog_front.py`; the tables
 `KNOTS` to `APU_HEAT` in `warthog.gd` give the same angles, so change both together. `PANE` and
 `RAKE` in `warthog_faces.gd` say where the glass of `warthog_front.py` stands. The seat is the
-work of `warthog_seat.py`; the F-15E has `strike_seat.py` and
-the F-14A `tomcat_seat.py`. The other jets take theirs from `viper_seat.py`.
+work of `warthog_seat.py`; the F-15s have `strike_seat.py`, the F-14A `tomcat_seat.py` and the
+F/A-18F `hornet_seat.py`. The other jets take theirs from `viper_seat.py`.
 The F/A-18F follows the same plan with `hornet.gd`, `hornet_systems.gd`, `hornet_faces.gd`,
 `hornet_page.gd`, `hornet_pages/` and `hornet_front.py`. `glass_faces.gd` holds the head-up
-symbols that stay on the world in the A-10, the F-14A, the F/A-18F, the F-15E, the MiG-29 and the Su-35. The frames of its mirrors belong to
-`hornet_canopy.py` and their glass to `optics.gd`: they share radii, slope and lean.
+symbols that stay on the world in the A-10, the F-14A, the F/A-18F, the F-15E, the MiG-29 and the
+Su-35. Its consoles borrow the switches, knobs and stick of `f15_desks.py`.
 The F-15E does the same with `strike.gd`, `strike_systems.gd`, `strike_faces.gd`,
 `strike_page.gd` and `strike_pages/`. There, `sector.gd` samples the terrain ahead for the
 ground radar and `fan.gdshader` spreads it into the picture. `f15.gd` and `f15_page.gd` hold what it
@@ -403,9 +405,9 @@ The MiG-29 follows the Su-35 with `fulcrum.gd`, `fulcrum_systems.gd`, `fulcrum_f
 are printed by `fulcrum_front.py`; `fulcrum.gd` turns the needles by the same angles.
 `front_kit.py` and `tray_kit.py` are the drawing kits of the Blender scripts.
 
-### Baked light: MiG-29, F-16, A-10, F-15E, F-15EX and F-14A
+### Baked light
 
-These six cockpits do not take the engine's ambient light. `cockpit_light.py` renders in Blender how
+The cockpits of the MiG-29, F-16, A-10, F-15E, F-15EX, F-14A and F/A-18F do not take the engine's ambient light. `cockpit_light.py` renders in Blender how
 much light of the sky reaches every point of the cockpit from five sides, what the surfaces pass
 on to each other, and what the lamps under the hood give at night. In flight, `craft.gd`:
 
@@ -418,17 +420,17 @@ on to each other, and what the lamps under the hood give at night. In flight, `c
 A part that turns all the way round, such as a compass card, would take its shadows along;
 `even_light()` of `craft.gd` gives all of it the light of its near side.
 
-`crafted_station.gd` is the station that the six share: it dresses the parts, prints the words
+`crafted_station.gd` is the station that they share: it dresses the parts, prints the words
 and puts pictures and horizon balls into the windows of the models.
 
 `crafted.gdshaderinc` puts these together for the paints (`crafted.gdshader`), the words
 (`crafted_print.gdshader`), the dials and screens (`crafted_dial.gdshader`), the horizon balls
-of the F-16, the A-10, the F-15E and the F-14A (`crafted_ball.gdshader`) and their glass (`crafted_glass.gdshader`). Words are not polygons but cards that show a printed sheet
+of the F-16, the A-10, the F-15E, the F-14A and the F/A-18F (`crafted_ball.gdshader`) and their glass (`crafted_glass.gdshader`). Words are not polygons but cards that show a printed sheet
 (`lettering.py`), so they stay readable from the seat. Both viewports rest outside the cockpit.
 
-The sheets belong to the shape of the models. After a change to `fulcrum_*.py`, `viper_*.py`, `warthog_*.py`, `strike_*.py`, `eagle_*.py`, `f15_*.py`, `tomcat_*.py`,
+The sheets belong to the shape of the models. After a change to `fulcrum_*.py`, `viper_*.py`, `warthog_*.py`, `strike_*.py`, `eagle_*.py`, `f15_*.py`, `tomcat_*.py`, `hornet_*.py`,
 `front_craft.py`, `lettering.py` or `light_map.py`, run the light again, or dark blotches
-appear. A change of color alone needs no new light. For the others, write `viper`, `warthog`, `strike`, `eagle` or `tomcat` for `fulcrum`:
+appear. A change of color alone needs no new light. For the others, write `viper`, `warthog`, `strike`, `eagle`, `tomcat` or `hornet` for `fulcrum`:
 
 ```sh
 # About a minute per part, coarse:
@@ -442,6 +444,7 @@ godot --headless -s tests/warthog_light.gd
 godot --headless -s tests/strike_light.gd
 godot --headless -s tests/eagle_light.gd
 godot --headless -s tests/tomcat_light.gd
+godot --headless -s tests/hornet_light.gd
 ```
 
 `RIMS`, `FLOODS` and `TURNED` in `cockpit_light.py` hold what differs between the jets: the
@@ -450,9 +453,9 @@ modelled. `FAINT` holds back the lamps where they would make a pale floor shine.
 `tray_craft.py` those of the consoles.
 `fleece_map.py` draws the sheepskin of the F-16 seat.
 
-`surface_maps.py` writes `relief.webp` and `wear.webp` from [public domain scans](../../models/README.md#surfaces-of-the-mig-29-f-16-a-10-f-15e-f-15ex-and-f-14a-cockpits).
+`surface_maps.py` writes `relief.webp` and `wear.webp` from [public domain scans](../../models/README.md#surfaces-of-the-baked-cockpits).
 To give another cockpit this light, build its models with `lit=True`, bake it, and extend
-`crafted_station.gd` as `fulcrum.gd`, `viper.gd`, `warthog.gd`, `strike.gd`, `eagle.gd` and `tomcat.gd` do.
+`crafted_station.gd` as `fulcrum.gd`, `viper.gd`, `warthog.gd`, `strike.gd`, `eagle.gd`, `tomcat.gd` and `hornet.gd` do.
 
 Positions far from the center of the map are only accurate to about 2 mm, which would
 make the panel shake and flicker. `steady.gd` tells every part of the cockpit where the
@@ -470,7 +473,7 @@ done
 for part in front sides canopy seat; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/warthog_$part.py"
 done
-for part in front sides canopy; do
+for part in front sides canopy seat; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/hornet_$part.py"
 done
 for part in front sides canopy seat; do
@@ -489,7 +492,7 @@ done
 for part in front sides canopy; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/fulcrum_$part.py"
 done
-for jet in hornet flanker fulcrum; do
+for jet in flanker fulcrum; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/viper_seat.py -- $jet
 done
 godot --headless --import
@@ -507,9 +510,10 @@ godot --headless -s tests/warthog_light.gd
 godot --headless -s tests/strike_light.gd
 godot --headless -s tests/eagle_light.gd
 godot --headless -s tests/tomcat_light.gd
+godot --headless -s tests/hornet_light.gd
 ```
 
-The MiG-29, the F-16, the A-10, the F-15E and the F-14A also need [their light](#baked-light-mig-29-f-16-a-10-f-15e-and-f-14a) again.
+All of them but the Su-35 also need [their light](#baked-light) again.
 
 For rendered checks, set `BAY_CAPTURE` to an existing output directory and run
 `godot -s tests/viper.gd` with a graphics device. No scan or Downloads folder is needed.

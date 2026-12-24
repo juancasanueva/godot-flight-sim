@@ -31,6 +31,7 @@ func test() -> void:
 		check(dash.get_node(part).is_visible_in_tree()
 			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
 	check(dash.displays.size == Vector2i(1536, 512) and dash.displays.screens.size() == 3, "Three pictures side by side")
+	check_closed(dash)
 	check_dials(dash)
 	check_pages(dash)
 	check_lamps(dash)
@@ -38,8 +39,6 @@ func test() -> void:
 	check_stores()
 	check_checklist(dash)
 	check_start(pit)
-	check_finishes(dash)
-	check_night(pit)
 	check_mirrors(pit)
 	print("F/A-18F cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
@@ -132,6 +131,10 @@ func check_lamps(dash: Node3D) -> void:
 	jet.faults["R GEN"] = 0.0
 	check(dash.faces.alight("R GEN") and not dash.faces.alight("L GEN"), "One caption lights")
 	jet.faults.clear()
+	jet.apu = 100
+	check(dash.lamps.has("APU READY") and dash._lit("APU READY"), "The light of the starter's turbine")
+	jet.apu = 0
+	check(not dash._lit("APU READY"), "goes out with it")
 	# Every lamp of the model has a name that the cockpit knows, or stays dark on purpose.
 	for title in ["LOCK", "SHOOT", "NOSE", "LEFT", "RIGHT", "HALF", "FULL", "FLAPS", "GEAR UNSAFE", "HOOK", "LAUNCH", "A/A", "A/G", "MISSILE", "GO", "NO GO"]:
 		check(dash.lamps.has(title), "Lamp in the model: " + title)
@@ -217,45 +220,14 @@ func check_start(pit: Node3D) -> void:
 	check(not bank.cold and pit.panel.powered, "Ready to go")
 
 
-# The paints that station.gd replaces with its own shader keep the texture of the model.
-func check_finishes(dash: Node3D) -> void:
-	var coated := 0
-	var part: MeshInstance3D = dash.get_node("Panel")
-	for i in part.mesh.get_surface_count():
-		var coating := part.get_active_material(i) as ShaderMaterial
-		var source := part.mesh.surface_get_material(i) as StandardMaterial3D
-		if coating in dash.coatings:
-			coated += 1
-			check(source.albedo_texture != null and coating.get_shader_parameter("finish_map") == source.albedo_texture,
-				"Live map: " + source.resource_name)
-	check(coated > 0, "Coated paints on the panel")
-
-
-# Cockpits without baked light are lit by the lamps of optics.gd.
-func check_night(pit: Node3D) -> void:
-	var lamp: OmniLight3D = pit.optics.lamps[0]
-	var day: float = game.weather.night_amount
-	game.weather.night_amount = 1.0
-	game.move_camera(0)
-	check(lamp.visible and lamp.light_energy > 0, "Lamps light the cockpit at night")
-	game.weather.night_amount = 0.0
-	game.move_camera(0)
-	check(not lamp.visible, "Lamps off by day")
-	game.weather.night_amount = day
-	game.move_camera(0)
-
-
 func check_mirrors(pit: Node3D) -> void:
-	var left: Node3D = pit.optics.get_node("Left")
-	var glass: MeshInstance3D = left.get_node("Glass")
-	var bent := glass.mesh.get_aabb().size
-	check(left.visible and absf(bent.y - pit.dashboard.mirror.y) < .02 and bent.x > pit.dashboard.mirror.x + .01, "Tall mirrors bend with the bow")
-	check(left.get_children().all(func(part: Node3D) -> bool: return part.visible == (part == glass)), "Their frames come with the model")
-	var crown: MeshInstance3D = pit.optics.get_node("Crown")
-	check(crown.is_visible_in_tree() and crown.position.y > .19 and is_zero_approx(crown.position.x)
-		and crown.material_override.get_shader_parameter("aft") == glass.material_override.get_shader_parameter("aft"), "A wide mirror at the top of the bow shows the same rear view")
-	check(crown.mesh.get_aabb().size.x > .19 and crown.mesh.get_aabb().size.y > pit.optics.CROWN.y + .005, "So does the one at the top")
+	for title in ["Left", "Right", "Crown"]:
+		var holder: Node3D = pit.optics.get_node(title)
+		var glass: MeshInstance3D = holder if title == "Crown" else holder.get_node("Glass")
+		check(glass.is_visible_in_tree() and glass.mesh is ArrayMesh and glass.mesh.get_faces().size() > 6, "Mirror cut by the model: " + title)
+		check(is_zero_approx(glass.material_override.get_shader_parameter("cut")), "Its frame is in the model")
 	pit.select_aircraft("Kurnass")
-	check(not crown.visible, "Only the Hornet has the mirror at the crown")
-	check((glass.mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS) and pit.optics.get_node("Right").position.is_equal_approx(pit.optics.PLACE)
+	var left: Node3D = pit.optics.get_node("Left")
+	check(not pit.optics.get_node("Crown").visible, "No mirror at the crown of the F-4")
+	check((left.get_node("Glass").mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS) and pit.optics.get_node("Right").position.is_equal_approx(pit.optics.PLACE)
 		and left.get_children().all(func(part: Node3D) -> bool: return part.visible), "The shared mirrors come back whole")

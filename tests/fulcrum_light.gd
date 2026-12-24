@@ -134,7 +134,7 @@ func check_day(dash: Node3D) -> void:
 
 
 func check_others(_dash: Node3D) -> void:
-	for aircraft in ["Hornet", "Flanker"]:
+	for aircraft in ["Flanker"]:
 		game.panel.select_aircraft(aircraft)
 		var other = game.panel.dashboard
 		check(other.lamplight, aircraft + " keeps its lamps")
