@@ -3,6 +3,7 @@ milled knobs, castings, plates with openings. Used with front_kit.py by the scri
 
 A paint that front_kit.py does not have is looked up by its name, so the script has to mix it first.
 """
+from contextlib import contextmanager
 from math import cos, sin, tau, atan2, hypot
 
 from front_kit import *
@@ -391,3 +392,100 @@ def breaker(x, y, z, word):
     rod((x,y,z-13),(x,y,z-4),3.5,boot,18)
     lathe(x,y,[(2.6,z-13.4),(3.6,z-13.2),(3.9,z-11.6),(3.6,z-10.6)],named('Phosphate'),20)
     label(x,y,z-13.2,word,3.6,white)
+
+
+def unit(points, z, color=panel, depth=16, holds=(), r=2.5):
+    """Case of any outline with the screws that hold it."""
+    casting(points,z,depth,color,1.1)
+    for x,y in holds:
+        phillips(x,y,z,r,screw)
+
+
+def plain(x0, y0, x1, y1, corner=3):
+    return ringed((x0+x1)/2,(y0+y1)/2,x1-x0,y1-y0,corner,3)
+
+
+def dome(x, y, z, r=3.6):
+    """Black round head on a sheet."""
+    disc(x,y,z-.5,r*1.3,boot,1)
+    lathe(x,y,[(.05,z-3),(r*.5,z-2.8),(r*.86,z-2),(r,z)],screw,16)
+
+
+def arrowed(x, y, z, r, long, angle, name=None, color=None):
+    """Grey fluted knob with a bright pointer along its top."""
+    disc(x,y,z-1.2,r+1.8,boot,3)
+    first = len(faces)
+    color = named('Knobs') if color is None else color
+    rows = []
+    n = 11
+    for d,k,deep in [(long,.80,.02),(long-1.2,.93,.06),(long*.5,1,.12),(3,1.02,.12),(2.6,1.16,0),(0,1.18,0)]:
+        rows.append([(x+r*k*(1-deep*(.5-.5*cos(n*a)))*cos(a),y+r*k*(1-deep*(.5-.5*cos(n*a)))*sin(a),z-d) for a in [i*tau/(4*n) for i in range(4*n)]])
+    loft(rows,color,True)
+    u, v = way(angle)
+    a, b = -v, u
+    top = z-long
+    bar = [(x+a*p+u*q,y+b*p+v*q) for p,q in [(-r*.30,-r*.62),(r*.30,-r*.62),(r*.34,r*.62),(0,r*1.04),(-r*.34,r*.62)]]
+    solid([[(*p,top-3) for p in bar],[(*p,top+2) for p in bar]],color)
+    line(x-u*r*.2,y-v*r*.2,x+u*r*.86,y+v*r*.86,top-3.4,named('Shroud'),1.5)
+    line(x-u*r*.1,y-v*r*.1,x+u*r*.84,y+v*r*.84,top-3.6,white,.7)
+    if name:
+        moving.append(('Switch '+name,dial_frame(x,y,z-long*.5),first,len(faces)))
+
+
+def milk(x, y, z, r, long):
+    """Pale round knob with fine flutes."""
+    disc(x,y,z-1.2,r+1.6,boot,3)
+    n = 30
+    rows = []
+    for d,k,deep in [(long,.86,0),(long-1,.97,.02),(long*.6,1,.05),(1,1,.05),(0,1,0)]:
+        rows.append([(x+r*k*(1-(deep if i%2 else 0))*cos(i*tau/(2*n)),y+r*k*(1-(deep if i%2 else 0))*sin(i*tau/(2*n)),z-d) for i in range(2*n)])
+    loft(rows,named('Knobs'))
+
+
+def block_tip(x, y, z, way_=1):
+    """Toggle with a square grey end."""
+    disc(x,y,z-1,8,boot)
+    ring(x,y,z-5,6.8,2.4,alloy,5,24)
+    disc(x,y,z-3,4.4,named('Shroud'))
+    d = -7*way_
+    rod((x,y+d*.8,z-22),(x,y,z-3),2.6,alloy,14,2.2)
+    box(x,y+d*1.3,z-36,9,9,15,named('Knobs'),1.4,bevel=1)
+
+
+def slanted(x0, y0, x1, y1, z, colors, step=9, lean=.8):
+    """Diagonal bars over a plate, in turn of the given colours."""
+    box((x0+x1)/2,(y0+y1)/2,z,x1-x0,y1-y0,1,colors[0])
+    h = y1-y0
+    u, i = x0-h*lean-step, 0
+    while u < x1:
+        i += 1
+        color = colors[i%len(colors)]
+        poly = [(u,y1),(u+step,y1),(u+step+h*lean,y0),(u+h*lean,y0)]
+        u += step
+        if color == colors[0]:
+            continue
+        for s,edge in ((1,x0),(-1,x1)):
+            out = []
+            for p,q in zip(poly,poly[1:]+poly[:1]):
+                a, b = s*(p[0]-edge), s*(q[0]-edge)
+                if a >= 0:
+                    out.append(p)
+                if (a < 0) != (b < 0):
+                    k = a/(a-b)
+                    out.append((p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k))
+            poly = out
+            if not poly:
+                break
+        if len(poly) > 2 and abs(sum(a*d-b*c for (a,b),(c,d) in zip(poly,poly[1:]+poly[:1]))) > 1:
+            plate(poly,z-.2,.3,color)
+
+
+@contextmanager
+def rolled(x, y, angle):
+    """Turn what the block draws about an axis that points at the pilot."""
+    first = len(verts)
+    yield
+    c, s = cos(angle), sin(angle)
+    for i in range(first,len(verts)):
+        a,b,d = verts[i]
+        verts[i] = (x+(a-x)*c-(b-y)*s,y+(a-x)*s+(b-y)*c,d)
