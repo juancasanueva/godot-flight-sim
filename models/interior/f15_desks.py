@@ -90,8 +90,9 @@ def paddle(x, y, lean=1, side=0, long=27):
         loft([oval(0,0,h,q,q,20) for h,q in ((-1,2.6),(long*.42,2.8),(long*.46,3.6),(long*.5,3.6),(long*.72,4.4),(long*.9,4.9),(long*.97,4),(long,2))],nickel)
 
 
-def pointer(x, y, angle=0, r=11.4, live=None, marks=(), size=2.6):
+def pointer(x, y, angle=0, r=11.4, live=None, marks=(), size=2.6, coat=None):
     """Grey skirt with a raised wedge; its end is black with a white arrow."""
+    coat = ivory if coat is None else coat
     for degrees,word in marks:
         a = radians(degrees)
         mark(x+sin(a)*(r+2),y+cos(a)*(r+2),x+sin(a)*(r+4.6),y+cos(a)*(r+4.6),.6)
@@ -99,10 +100,10 @@ def pointer(x, y, angle=0, r=11.4, live=None, marks=(), size=2.6):
             say(x+sin(a)*(r+6.6+len(word)*1.1),y+cos(a)*(r+7.4),word,size)
     disk(x,y,3.8,r+1,1,caps,36)
     def body():
-        loft([oval(0,0,d,q,q,40) for d,q in ((0,r),(4.6,r),(6.4,r*.93),(7.2,r*.8))],ivory)
+        loft([oval(0,0,d,q,q,40) for d,q in ((0,r),(4.6,r),(6.4,r*.93),(7.2,r*.8))],coat)
         a, b = r*.36, r*.5
         base = [(-a,-r*.98),(a,-r*.98),(b,r*.2),(b*.96,r*1.04),(-b*.96,r*1.04),(-b,r*.2)]
-        loft([[(u*k,v*q,d) for u,v in base] for d,k,q in ((5,1.08,1),(15.4,.96,.985),(16.4,.8,.93))],ivory,False)
+        loft([[(u*k,v*q,d) for u,v in base] for d,k,q in ((5,1.08,1),(15.4,.96,.985),(16.4,.8,.93))],coat,False)
         box(0,r*.66,16.8,r*.84,r*.62,.8,caps)
         stroke(0,r*.42,0,r*.72,17,1.1,ink); stroke(-r*.2,r*.6,0,r*.84,17,1,ink); stroke(r*.2,r*.6,0,r*.84,17,1,ink)
     if live:
