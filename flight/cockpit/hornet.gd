@@ -4,7 +4,6 @@ extends "res://flight/cockpit/crafted_station.gd"
 const LOOK_DOWN := .10
 const READING := Vector2(36, -.42) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(.187, -.273) # Middle of the right display.
-const MIRRORS := Vector3(.389, -.052, -.5610) # The panes of the model say the rest.
 const HornetFaces := preload("res://flight/cockpit/hornet_faces.gd")
 const HornetPage := preload("res://flight/cockpit/hornet_page.gd")
 const Systems := preload("res://flight/cockpit/hornet_systems.gd")

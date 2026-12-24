@@ -4,7 +4,6 @@ extends "res://flight/cockpit/f15.gd"
 const LOOK_DOWN := .2 # The panel is deep, and the horizon stands high on the glass.
 const READING := Vector2(40, -.55) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(.212, -.352) # Middle of the right display.
-const MIRRORS := Vector3(.3462, -.0553, -.4591) # The panes of the model say the rest.
 const StrikeFaces := preload("res://flight/cockpit/strike_faces.gd")
 const StrikePage := preload("res://flight/cockpit/strike_page.gd")
 const CENTRE := 2 # The colour display, low in the middle.

@@ -13,14 +13,13 @@ if not bpy.app.background or bpy.data.filepath:
 sys.path.insert(0, str(Path(__file__).parent))
 from viper_finish import bake
 
-# `-- hornet` builds the F/A-18 seat: a round striped loop, steel pedals and a pale footwell.
 # `-- flanker` builds the Su-35S seat: twin red loops, an olive cushion and a blue footwell.
 # `-- fulcrum` builds the MiG-29 seat: the same one in brown leather and grey.
 STATION = sys.argv[-1] if '--' in sys.argv else 'viper'
-HORNET, FLANKER, FULCRUM = [STATION == name for name in ('hornet','flanker','fulcrum')]
+FLANKER, FULCRUM = [STATION == name for name in ('flanker','fulcrum')]
 FLANKER = FLANKER or FULCRUM # The same seat, but for its colours.
 VIPER = STATION == 'viper'
-assert STATION in ('viper','hornet','flanker','fulcrum')
+assert STATION in ('viper','flanker','fulcrum')
 
 # Model in millimetres. Keep all components in one mesh, split only by finish.
 vertices, faces, surfaces, palette = [], [], [], []
@@ -38,22 +37,21 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
     return len(palette) - 1
 
 
-leather = paint('Sage cushion', '6a6d4d' if HORNET else '4a3b2c' if FULCRUM else '4c5230' if FLANKER else '2e2f31' if VIPER else '798379', .02, .93)
-piping = paint('Rolled cushion edge', '7b7e5c' if HORNET else '5a4937' if FULCRUM else '5b6239' if FLANKER else '3f4042' if VIPER else 'a6afa2', .02, .81)
-seam = paint('Cushion crease', '3c3e2c' if HORNET else '2a2119' if FULCRUM else '2b2f1b' if FLANKER else '1b1c1e' if VIPER else '484c45', .02, .84)
-webbing = paint('Harness webbing', '555a48' if HORNET else '3f4a36' if FLANKER else '6f7257' if VIPER else '607c82', .04, .89)
-alloy = paint('Seat castings', '4a4e51' if FLANKER else '5d6163' if VIPER else '9499a7', .33)
+leather = paint('Sage cushion', '4a3b2c' if FULCRUM else '4c5230' if FLANKER else '2e2f31', .02, .93)
+piping = paint('Rolled cushion edge', '5a4937' if FULCRUM else '5b6239' if FLANKER else '3f4042', .02, .81)
+seam = paint('Cushion crease', '2a2119' if FULCRUM else '2b2f1b' if FLANKER else '1b1c1e', .02, .84)
+webbing = paint('Harness webbing', '3f4a36' if FLANKER else '6f7257', .04, .89)
+alloy = paint('Seat castings', '4a4e51' if FLANKER else '5d6163', .33)
 rim = paint('Machined edges', 'b9bfcc', .48, .34)
-slate = paint('Seat frame', '3a3f46' if HORNET else '34383b' if FLANKER else '3c4043' if VIPER else '616876', .31)
+slate = paint('Seat frame', '34383b' if FLANKER else '3c4043', .31)
 pad = paint('Headrest', '323436' if VIPER else '484f56', .02, .75)
-dark = paint('Floor', '191b1d' if FLANKER else '34383b' if VIPER else '1d2027', .04, .93)
+dark = paint('Floor', '191b1d' if FLANKER else '34383b', .04, .93)
 black = paint('Black enamel', '13151a')
-yellow = paint('Rescue red', 'b5182a', .06, .42) if FLANKER else paint('Rescue yellow', 'dd9a22' if VIPER else 'ffb91e', .12, .38)
+yellow = paint('Rescue red', 'b5182a', .06, .42) if FLANKER else paint('Rescue yellow', 'dd9a22', .12, .38)
 green = paint('Oxygen green', '34452b' if FULCRUM else '414d33' if VIPER else '679237', .27, .39)
 brass = paint('Valve', 'c5a779', .55, .28)
 white = paint('Rescue stencil', 'fff8df', .01)
-well = paint('Cockpit enamel', '34755f' if FULCRUM else '456f80' if FLANKER else '6f7e91', .10, .68) if HORNET or FLANKER else dark
-steel = paint('Brushed steel', '8f979f', .5, .42) if HORNET else slate
+well = paint('Cockpit enamel', '34755f' if FULCRUM else '456f80', .10, .68) if FLANKER else dark
 
 
 def face(indices, color, smooth=False):
@@ -266,31 +264,6 @@ def centre_loop():
     bpy.data.objects.remove(label,do_unlink=True)
 
 
-def round_loop():
-    """Thick striped loop on two ribbed stalks at the front of the cushion."""
-    base, top, lean = -690, -596, .20
-    box(0,296,-700,92,74,40,slate,8)
-    plate(rect(0,0,30,24,11),lambda x,y,d:(x,292+y,-679+d),5,rim,[rect(0,0,17,12,5)])
-    last, count = None, 72
-    for i in range(count+1):
-        a = .42+i/count*(tau-.84)
-        out = Vector((-sin(a),0,-cos(a)))
-        middle = Vector((0,300+(top-base)*lean,top))+Vector((out.x*39,out.z*39*lean,out.z*39))
-        path = ring(middle+(out*cos(b*tau/14)+Vector((0,1,0))*sin(b*tau/14))*10.5 for b in range(14))
-        if last:
-            bridge(last,path,(yellow,black)[i//6%2],True)
-        else:
-            face(path,black)
-        last = path
-    face(last,black)
-    for s in (-1,1):
-        a, b = Vector((s*20,296,base+4)), Vector((s*16.5,300+(top-36-base)*lean,top-36))
-        rod(a,b,8,black,16)
-        for i in range(9):
-            p = a+(b-a)*(i+.5)/9
-            rod(p-(b-a)/60,p+(b-a)/60,9.6,black,16)
-
-
 def twin_loops():
     """Two red loops side by side between the legs, each with its white legend."""
     box(0,300,-694,150,62,44,slate,8)
@@ -328,7 +301,7 @@ def twin_loops():
     bpy.data.objects.remove(label,do_unlink=True)
 
 
-twin_loops() if FLANKER else round_loop() if HORNET else centre_loop()
+twin_loops() if FLANKER else centre_loop()
 
 # Side guards and the two different safety handles.
 for s in (-1,1):
@@ -339,7 +312,7 @@ for s in (-1,1):
            rounded([(185,-633),(185,-561),(195,-561),(243,-633)],7)])
     for y in (-83,66,184,294):
         rod((s*202,y,-670),(s*208,y,-670),6,rim,6)
-if STATION in ('viper','hornet'):
+if VIPER:
     plate(rect(14,-612,131,65,11),lambda y,z,d:(206+d,y,z),18,yellow,
           [rect(y,-612,49,44,6) for y in (-16,44)])
     for y in range(-32,57,21):
@@ -375,28 +348,20 @@ span = 1160 if VIPER else 1020
 box(0,252,-922,span,1450,24,dark,0)
 box(0,972,-625,span,24,578,dark,0)
 box(0,865,-350,1020,212,24,dark,0)
-box(0,825,-845,141,136,127,well if HORNET or FLANKER else slate)
+box(0,825,-845,141,136,127,well if FLANKER else slate)
 for s in (-1,1):
     low = 50 if FLANKER else 0 # Below the sill of its canopy frame.
     if not VIPER: # Its canopy sills bring the walls.
         box(s*502,244,-623-low/2,20,1440,580-low,well,0)
     x = s*140
     if not FLANKER: # Its floor comes with the consoles.
-        box(x,641,-907,145,419,7,well if HORNET else slate)
+        box(x,641,-907,145,419,7,slate)
         box(x,641,-902,123,397,5,dark)
     rod((s*47,834,-812),(s*205,834,-812),13,slate,24)
     rod((s*204,834,-812),(s*209,834,-812),8,rim,6)
     box(x,847,-829,104,61,9,alloy)
     for u in (-1,1):
         rod((x+u*44,834,-812),(x+u*44,917,-886),8,slate)
-    if HORNET:
-        # Plain steel pedals with three round holes across the top and a turned edge.
-        holes = [rounded([(u+15*cos(k*tau/8),38+15*sin(k*tau/8)) for k in range(8)],8) for u in (-40,0,40)]
-        plate(rect(0,0,132,150,10),lambda u,v,d:(x+u,860+.37*v+d,-742+v),9,steel,holes)
-        for v in (-52,-36,-20):
-            rod((x-54,860+.37*v-7,-742+v),(x+54,860+.37*v-7,-742+v),3,rim,8)
-        rod((x-62,834,-810),(x+62,834,-810),11,alloy,24)
-        continue
     holes = [rect(u,v,w,h,4) for u in (-30,30) for v,w,h in [(57,49,28),(14,49,33)]]
     holes.extend(rect(s*u,-36,25,30,4) for u in (11,43))
     plate(rect(0,0,127,157,14),lambda u,v,d:(x+u,860+.37*v+d,-742+v),19,slate,holes)

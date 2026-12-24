@@ -7,11 +7,6 @@ const REFRESH := 1.0 / 15.0
 const PLACE := Vector3(.343, .218, -.552) # Of the right mirror.
 const TILT := Vector3(.14, -.24, -.095)
 const GLASS := Vector2(.146, .073)
-const CROWN := Vector2(.206, .046)
-# Bent mirrors follow the bow: radius of the tall pair and of the crown, its slope and its lean.
-const BEND := Vector2(.250, .480)
-const SLOPE := .135
-const LEAN := -.13
 
 var rear := SubViewport.new()
 var lens := Camera3D.new()
@@ -44,9 +39,6 @@ func _ready() -> void:
 
 	var crown := _pane(self, 0)
 	crown.name = "Crown"
-	crown.rotation.x = LEAN
-	crown.material_override.set_shader_parameter("shape", Vector2(CROWN.x / CROWN.y, 1))
-	crown.material_override.set_shader_parameter("span", Vector2(-.155, .8))
 
 	# Process the 3D image below the HUD; the HUD and menus keep their own colors.
 	var intensifier := ShaderMaterial.new()
@@ -59,42 +51,28 @@ func _ready() -> void:
 	goggles.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	suspend()
 
-## `strip` is the glass of a tall mirror whose frame belongs to the cockpit; without it the
-## mirrors come with their own housings. `top` is the place of a third one at the crown.
-## `panes` holds glass of any shape cut by the model itself, LEFT, RIGHT and CROWN, which then
-## takes the place of all these.
-func fit(interior: Node3D, mirrors := true, place := PLACE, strip := Vector2.ZERO, top := Vector3.ZERO,
-		panes := {}) -> void:
-	$Crown.position = top
-	$Crown.mesh = _bent(CROWN, BEND.y, 0)
-	$Crown.rotation.x = LEAN
-	$Crown.visible = mirrors and top != Vector3.ZERO
-	$Crown.material_override.set_shader_parameter("shape", Vector2(CROWN.x / CROWN.y, 1))
-	$Crown.material_override.set_shader_parameter("cut", 1.0)
+## `panes` holds glass of any shape cut by the model itself, LEFT, RIGHT and CROWN, whose frames
+## belong to the cockpit; without it a pair comes with its own housings.
+func fit(interior: Node3D, mirrors := true, panes := {}) -> void:
+	$Crown.hide()
 	for side in [-1, 1]:
 		var housing: Node3D = $Left if side < 0 else $Right
-		var tall := strip != Vector2.ZERO
-		housing.position = place * Vector3(side, 1, 1)
-		housing.rotation = Vector3(LEAN, 0, SLOPE * side) if tall else TILT * Vector3(1, side, side)
+		housing.position = PLACE * Vector3(side, 1, 1)
+		housing.rotation = TILT * Vector3(1, side, side)
 		for part: MeshInstance3D in housing.get_children():
-			part.visible = part.name == "Glass" or not tall
+			part.show()
 		var glass: MeshInstance3D = housing.get_node("Glass")
 		glass.position.z = .008
-		var dimensions := strip if tall else GLASS
-		if tall:
-			glass.mesh = _bent(dimensions, BEND.x, side)
-		else:
-			var flat := QuadMesh.new()
-			flat.size = dimensions
-			glass.mesh = flat
+		var flat := QuadMesh.new()
+		flat.size = GLASS
+		glass.mesh = flat
 		var silver := glass.material_override as ShaderMaterial
-		silver.set_shader_parameter("shape", Vector2(2 * dimensions.x / dimensions.y, 2) if tall else Vector2(2, 1))
-		silver.set_shader_parameter("span", Vector2(-.24, .46) if tall else Vector2(-.26, .95))
+		silver.set_shader_parameter("shape", Vector2(2, 1))
+		silver.set_shader_parameter("span", Vector2(-.26, .95))
 		silver.set_shader_parameter("cut", 1.0)
-	if not panes.is_empty():
-		for title: String in panes:
-			_cut(panes[title], $Crown if title == "CROWN" else ($Left if title == "LEFT" else $Right))
-		panes.clear()
+	for title: String in panes:
+		_cut(panes[title], $Crown if title == "CROWN" else ($Left if title == "LEFT" else $Right))
+	panes.clear()
 	mirrors_enabled = mirrors
 	$Left.visible = mirrors
 	$Right.visible = mirrors
@@ -160,26 +138,6 @@ func _pane(parent: Node3D, side: int) -> MeshInstance3D:
 	silver.set_shader_parameter("aft", rear.get_texture())
 	silver.set_shader_parameter("side", float(side))
 	return _part(parent, QuadMesh.new(), silver)
-
-## Glass that curves along the bow: a tall one on `side`, or a wide one at the crown (0).
-func _bent(size: Vector2, radius: float, side: int) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	tool.set_normal(Vector3.BACK)
-	var turn := (size.y if side else size.x) / radius
-	for step in 17:
-		var along := step / 16.0
-		var out := Vector2.UP.rotated((along - .5) * turn) * Vector2(1, -1)
-		for edge: float in [0.0, 1.0]:
-			var reach := radius + (.5 - edge) * (size.x if side else size.y)
-			var at := out * reach - Vector2(0, radius)
-			# The crown runs left to right; a side one is the same arc on its flank.
-			tool.set_uv(Vector2(along, edge))
-			if side:
-				tool.set_uv(Vector2(.5 + (.5 - edge) * side, along))
-				at = Vector2(at.y * side, -at.x)
-			tool.add_vertex(Vector3(at.x, at.y, 0))
-	return tool.commit()
 
 # The model has the outline of the glass and its frame; the picture is laid over it.
 func _cut(pane: MeshInstance3D, holder: Node3D) -> void:

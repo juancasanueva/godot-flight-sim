@@ -28,9 +28,7 @@ var sharp := false # The speed blur of the lens leaves the panel alone.
 var urgent := [] # Lamps that flash.
 var rocker := Vector3.ZERO # Control of the map range.
 var rocker_reach := 30.0 # How near a click has to come to it, in pixels of a 720p screen.
-var mirror := Vector2.ZERO # Glass of the mirrors, when the model has their frames.
-var crown := Vector3.ZERO # Middle of the mirror at the top of the bow, if there is one.
-var panes := {} # Free-shaped glass of the model: LEFT, RIGHT and CROWN, instead of the above.
+var panes := {} # Glass of the mirrors, cut by the model: LEFT, RIGHT and CROWN, if it has any.
 var wheels := 1.0 # Travel of the landing gear, 0 up and locked.
 var caution: StandardMaterial3D
 var indicators: StandardMaterial3D

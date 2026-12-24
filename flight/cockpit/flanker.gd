@@ -4,7 +4,6 @@ extends "res://flight/cockpit/station.gd"
 const LOOK_DOWN := .12 # Shows the mirror on the crown and the whole of the displays.
 const READING := Vector2(49, -.47) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(.167, -.328)
-const MIRRORS := Vector3(.35, .05, -.44) # The panes of the model say the rest.
 const Systems := preload("res://flight/cockpit/flanker_systems.gd")
 const FlankerFaces := preload("res://flight/cockpit/flanker_faces.gd")
 const Wide := preload("res://flight/cockpit/flanker_displays.gd")

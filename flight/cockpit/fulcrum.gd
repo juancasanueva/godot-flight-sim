@@ -5,7 +5,6 @@ extends "res://flight/cockpit/crafted_station.gd"
 const LOOK_DOWN := .15 # Shows the mirror on the crown and the upper row of dials.
 const READING := Vector2(50, -.47) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(0, -.42)
-const MIRRORS := Vector3(.35, .05, -.44) # The panes of the model say the rest.
 const Systems := preload("res://flight/cockpit/fulcrum_systems.gd")
 const FulcrumFaces := preload("res://flight/cockpit/fulcrum_faces.gd")
 const Tubes := preload("res://flight/cockpit/fulcrum_displays.gd")

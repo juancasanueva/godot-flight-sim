@@ -4,7 +4,6 @@ extends "res://flight/cockpit/crafted_station.gd"
 const LOOK_DOWN := .19 # Shows the panel down to the airspeed dial.
 const READING := Vector2(38, -.53) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(.243, -.409) # Middle of the right display.
-const MIRRORS := Vector3.ZERO # The one-piece canopy has none.
 const FalconFaces := preload("res://flight/cockpit/falcon_faces.gd")
 ## What each paint of the models is made of, as in craft.gd.
 const MADE := {

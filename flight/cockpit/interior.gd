@@ -224,8 +224,7 @@ func select_aircraft(aircraft: String) -> void:
 	if standard.visible:
 		optics.fit(self)
 	else:
-		optics.fit(self, dashboard.MIRRORS != Vector3.ZERO, dashboard.MIRRORS, dashboard.mirror, dashboard.crown,
-			dashboard.panes)
+		optics.fit(self, not dashboard.panes.is_empty(), dashboard.panes)
 	steady.fit()
 	if dashboard is Station:
 		dashboard.spare_materials().map(steady.ask)

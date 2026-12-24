@@ -5,7 +5,6 @@ extends "res://flight/cockpit/f15.gd"
 const LOOK_DOWN := .15
 const READING := Vector2(33, -.52) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(.12, -.35) # Its halves, for the reflection in the canopy.
-const MIRRORS := Vector3(.3462, -.0553, -.4591) # The panes of the model say the rest.
 const LARGE := Vector2(.483, .254) # Glass of the large display, metres.
 const EagleFaces := preload("res://flight/cockpit/eagle_faces.gd")
 const Large := preload("res://flight/cockpit/eagle_displays.gd")

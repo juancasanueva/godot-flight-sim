@@ -4,7 +4,6 @@ extends "res://flight/cockpit/crafted_station.gd"
 const LOOK_DOWN := .21
 const READING := Vector2(41, -.50) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(0, -.428)
-const MIRRORS := Vector3(.418, -.115, -.400) # The panes of the model say the rest.
 const Systems := preload("res://flight/cockpit/tomcat_systems.gd")
 const TomcatFaces := preload("res://flight/cockpit/tomcat_faces.gd")
 const TomcatPage := preload("res://flight/cockpit/tomcat_page.gd")

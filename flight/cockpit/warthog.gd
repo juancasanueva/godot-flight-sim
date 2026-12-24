@@ -4,7 +4,6 @@ extends "res://flight/cockpit/crafted_station.gd"
 const LOOK_DOWN := .09 # Shows all of the mirror at the crown, and the panel down to the engine gauges.
 const READING := Vector2(37, -.42) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(.237, -.272) # Middle of the right display.
-const MIRRORS := Vector3(.24, .113, -.54) # The panes of the model say the rest.
 const WarthogFaces := preload("res://flight/cockpit/warthog_faces.gd")
 const WarthogPage := preload("res://flight/cockpit/warthog_page.gd")
 const Systems := preload("res://flight/cockpit/warthog_systems.gd")
