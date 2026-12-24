@@ -29,8 +29,9 @@ const Eagle := preload("res://flight/cockpit/eagle.gd")
 const Tomcat := preload("res://flight/cockpit/tomcat.gd")
 const Flanker := preload("res://flight/cockpit/flanker.gd")
 const Fulcrum := preload("res://flight/cockpit/fulcrum.gd")
+const Kurnass := preload("res://flight/cockpit/kurnass.gd")
 const STATIONS := {"Falcon": Viper, "Barak": Viper, "Warthog": Warthog, "Hornet": Hornet, "Strike": Strike, "Eagle": Eagle,
-	"Tomcat": Tomcat, "Flanker": Flanker, "Fulcrum": Fulcrum}
+	"Tomcat": Tomcat, "Flanker": Flanker, "Fulcrum": Fulcrum, "Kurnass": Kurnass}
 var dashboard: Node3D
 var standard := Node3D.new()
 var optics := preload("res://flight/cockpit/optics.gd").new()
