@@ -6,6 +6,8 @@ const Station := preload("res://flight/cockpit/flanker.gd")
 const Tactical := preload("res://flight/cockpit/flanker_pages/tactical.gd")
 const Plant := preload("res://flight/cockpit/flanker_pages/plant.gd")
 const Wide := Station.Wide
+## Millimetres: the engine's test of a ray takes triangles smaller than a grain of rice for lines.
+const LARGE := Transform3D(Vector3(1000, 0, 0), Vector3(0, 1000, 0), Vector3(0, 0, 1000), Vector3.ZERO)
 
 
 func test() -> void:
@@ -30,6 +32,8 @@ func test() -> void:
 	for part in ["LeftDisplay", "RightDisplay", "Entry", "Standby", "CombinerHUD"]:
 		check(dash.get_node(part).is_visible_in_tree()
 			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
+	check_closed(dash)
+	check_slots(dash)
 	check_readings(dash)
 	check_modes(dash)
 	check_keys(dash)
@@ -241,7 +245,7 @@ func walls(model: Node3D) -> PackedVector3Array:
 		while parent:
 			pose = parent.transform * pose
 			parent = parent.get_parent() as Node3D
-		found.append_array(pose * mesh.mesh.get_faces())
+		found.append_array(LARGE * pose * mesh.mesh.get_faces())
 	model.free()
 	return found
 
@@ -273,6 +277,19 @@ func check_frame() -> void:
 				if Geometry2D.is_point_in_polygon(spot_, PackedVector2Array(edge)) and not closed(panel, Station.on_panel(spot_.x, spot_.y, 630).origin):
 					open.append(spot_)
 		check(open.is_empty(), "The panel is closed inside its hood: %d open spots, %s" % [open.size(), open.slice(0, 6)])
+
+
+# Beside the displays, from a head that has moved to the other side.
+func check_slots(dash: Node3D) -> void:
+	for side in [-1, 1]:
+		var eye := Vector3(.05 * side, .03, -.02)
+		var shell := TriangleMesh.new()
+		shell.create_from_faces(LARGE * drawn_from(dash, eye).get_faces())
+		var open := 0
+		for x in range(290, 350, 2):
+			for down in range(256, 440, 8):
+				open += int(shell.intersect_ray(LARGE * eye, (Vector3(x * .001 * side, down * -.001, -.64) - eye).normalized()).is_empty())
+		check(open == 0, "No slot beside the display on side %d: %d open spots" % [side, open])
 
 
 func check_mirrors(pit: Node3D) -> void:

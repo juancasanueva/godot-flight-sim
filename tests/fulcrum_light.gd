@@ -2,6 +2,7 @@ extends "res://tests/lighting.gd"
 ## The baked light of a cockpit, here the MiG-29's: its sheets, the paint of every surface, windows and
 ## words, the shadows of the sun, the look at the sky, and nothing of it in other cockpits.
 const Craft := preload("res://flight/cockpit/craft.gd")
+const Station := preload("res://flight/cockpit/station.gd")
 const SHADERS := [Craft.Crafted, Craft.Print, Craft.Glass, Craft.Dial, preload("res://flight/cockpit/crafted_ball.gdshader")]
 ## What differs from one jet to the next; viper_light.gd has its own.
 var jet := "Fulcrum"
@@ -133,13 +134,15 @@ func check_day(dash: Node3D) -> void:
 		and dash.craft._shade.render_target_update_mode == SubViewport.UPDATE_DISABLED, "No work outside the cockpit")
 
 
+# The cockpits without a model of their own keep the lamps of optics.gd.
 func check_others(_dash: Node3D) -> void:
-	for aircraft in ["Flanker"]:
-		game.panel.select_aircraft(aircraft)
-		var other = game.panel.dashboard
-		check(other.lamplight, aircraft + " keeps its lamps")
-		check(other.get("craft") == null, aircraft + " has no baked light")
-		for part: MeshInstance3D in other.find_children("*", "MeshInstance3D", true, false):
-			for i in part.mesh.get_surface_count():
-				var paint := part.get_active_material(i) as ShaderMaterial
-				check(paint == null or paint.shader not in SHADERS, "%s is not painted by hand" % aircraft)
+	game.panel.select_aircraft("Kurnass")
+	var other = game.panel.dashboard
+	check(not other is Station, "The Kurnass has the common cockpit")
+	game.weather.set_hour(23)
+	game.panel.fly(game, .016)
+	check(game.panel.optics.lamps.all(func(lamp) -> bool: return lamp.visible), "Its lamps light it")
+	for part: MeshInstance3D in other.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			var paint := part.get_active_material(i) as ShaderMaterial
+			check(paint == null or paint.shader not in SHADERS, "Its parts have no baked light")
