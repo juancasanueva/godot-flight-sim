@@ -18,7 +18,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 		match aircraft:
 			"Strike": _strike(s)
 			"Flagon": _flagon(s)
-			"Raptor": _raptor(s)
 			"Felon": _felon(s)
 			"Lightning": _lightning(s)
 			"Widow": _widow(s)
@@ -66,21 +65,6 @@ func _flagon(s: int) -> void:
 	for i in 4:
 		_box(s*(.299+i*.039), -.2, -.60, .027, .011, .012, Color("fab75f") if i == 0 else SEAL)
 		_knob(s*(.146+i*.045), -.367, .012, STEEL)
-
-func _raptor(s: int) -> void:
-	# Raised inboard displays with smaller side repeaters under stepped brows.
-	_box(s*.271, -.292, -.638, .34, .232, .06, BODY)
-	_box(s*.202, -.251, -.611, .187, .208, .03, SEAL)
-	_box(s*.202, -.144, -.62, .197, .014, .088, BODY)
-	_face(s, true, .202, -.25, .162)
-	_box(s*.368, -.291, -.61, .14, .16, .025, SEAL)
-	_box(s*.368, -.208, -.616, .145, .013, .071, BODY)
-	_face(s, false, .368, -.29, .129)
-	for i in 6:
-		var x := s*(.132+i*.028)
-		for y in [-.159, -.344]:
-			_box(x, y, -.592, .017, .011, .012, STEEL)
-		_box(s*(.313+i*.021), -.186, -.604, .015, .007, .01, Color("7de2cd") if i < 2 else SEAL)
 
 func _felon(s: int) -> void:
 	# Two wide glass panels flank the horizon under blue-gray glare shields.

@@ -15,7 +15,6 @@ enum Type { ROTARY, KEYS }
 const STATIONS := {
 	"Strike": ["595743", "ffb95a", 61, 212, 111, Type.ROTARY],
 	"Flagon": ["3a7e75", "ffc049", 88, 229, 140, Type.ROTARY],
-	"Raptor": ["303d4a", "97ffe8", 43, 376, 146, Type.KEYS],
 	"Felon": ["38616b", "8ae6d5", 57, 293, 137, Type.KEYS],
 	"Lightning": ["3f5366", "87e1fa", 34, 222, 138, Type.KEYS],
 	"Widow": ["494b5a", "ffcd8b", 50, 369, 143, Type.ROTARY],
