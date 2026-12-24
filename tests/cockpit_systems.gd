@@ -221,7 +221,7 @@ func check_takeoff_roll() -> void:
 
 # Jets without switches of their own keep the rail.
 func check_rail() -> void:
-	game.panel.select_aircraft("Kurnass")
+	game.panel.select_aircraft("Mirage")
 	game.panel.switches.enter(game, true)
 	var bank = game.panel.switches
 	bank.camera = game.camera

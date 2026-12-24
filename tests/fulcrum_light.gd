@@ -137,9 +137,9 @@ func check_day(dash: Node3D) -> void:
 
 # The cockpits without a model of their own keep the lamps of optics.gd.
 func check_others(_dash: Node3D) -> void:
-	game.panel.select_aircraft("Kurnass")
+	game.panel.select_aircraft("Mirage")
 	var other = game.panel.dashboard
-	check(not other is Station, "The Kurnass has the common cockpit")
+	check(not other is Station, "The Mirage has the common cockpit")
 	game.weather.set_hour(23)
 	game.panel.fly(game, .016)
 	check(game.panel.optics.lamps.all(func(lamp) -> bool: return lamp.visible), "Its lamps light it")
