@@ -9,7 +9,8 @@ uniform float gain = 1.0;
 uniform float printed = 1.0; // 0 for a tube.
 uniform float bulbs = 0.0; // 1 when its bright colours are lamps.
 uniform float phosphor = 0.0; // 1 for a tube that only glows green,
-uniform vec3 phosphor_tint = vec3(0.30, 1.0, 0.42); // and that green.
+uniform vec3 phosphor_tint = vec3(0.30, 1.0, 0.42); // and that green,
+uniform vec3 phosphor_rest = vec3(0.004, 0.012, 0.016); // over the colour of its dark glass.
 uniform float storm = 0.0; // Picture break-up after a hit, 0 to 1.
 uniform bool lens = false; // Round instrument.
 uniform float glow = 0.0; // Its own lamps,
@@ -52,7 +53,7 @@ void fragment() {
 	baked_light(UV2, n, n, reflect(-(transpose(to_view) * VIEW), n), ambient, reflected, open);
 
 	vec3 tube = face * gain;
-	tube = mix(tube, phosphor_tint * dot(tube, vec3(0.46, 0.62, 0.30)) + vec3(0.004, 0.012, 0.016), phosphor);
+	tube = mix(tube, phosphor_tint * dot(tube, vec3(0.46, 0.62, 0.30)) + phosphor_rest, phosphor);
 	if (storm > 0.0) {
 		tube = mix(tube, vec3(0.5, 0.62, 0.58) * hash(floor(UV * 160.0) + beat), 0.45 * storm);
 		tube *= 1.0 - 0.75 * storm * step(0.82, hash(vec2(beat, 3.0)));
