@@ -14,6 +14,7 @@ uniform float storm = 0.0; // Picture break-up after a hit, 0 to 1.
 uniform bool lens = false; // Round instrument.
 uniform float glow = 0.0; // Its own lamps,
 uniform vec3 glow_tint : source_color = vec3(1.0); // and their colour.
+uniform float smears = 1.0; // Finger marks that spread the sun over the glass.
 uniform sampler2D wear : filter_linear_mipmap_anisotropic, repeat_enable;
 // Where its light lies on the baked sheet: the middle, and the way to its right and upper edge.
 uniform vec2 sheet_middle;
@@ -67,7 +68,7 @@ void fragment() {
 	ALBEDO = mix(vec3(0.012), paper * 0.8, printed * (1.0 - lamp));
 	EMISSION = shown + ambient * haze;
 	METALLIC = 0.0;
-	ROUGHNESS = clamp(0.16 + 0.5 * marks.r * marks.r, 0.1, 0.8);
+	ROUGHNESS = clamp(0.16 + 0.5 * smears * marks.r * marks.r, 0.1, 0.8);
 	SPECULAR = 0.5;
 	IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
 	RADIANCE = vec4(reflected, 1.0);
