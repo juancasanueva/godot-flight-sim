@@ -1,5 +1,5 @@
 extends "res://flight/cockpit/station.gd"
-## A station whose models carry baked light, as those of the MiG-29, the F-16 and the A-10.
+## A station whose models carry baked light, as those of every modelled cockpit.
 ## craft.gd dresses its parts and words; its windows and gyros take the light of the place
 ## where the model has them.
 const Craft := preload("res://flight/cockpit/craft.gd")
@@ -23,7 +23,6 @@ var _lettered := -1.0
 
 func _init(aircraft: String, panel: Control, instruments: Faces, screens: Displays, model: String) -> void:
 	super(aircraft, panel, instruments, screens)
-	lamplight = false
 	craft = Craft.new(model)
 	add_child(craft)
 
@@ -49,8 +48,6 @@ func _dress(part: MeshInstance3D, station: String) -> void:
 				part.set_surface_override_material(i, made)
 				if title in LETTERS:
 					_glow_with(made)
-	coatings.clear()
-	legends.clear()
 
 
 # Words of the model: lamps shine through some, and light from behind shows the others at night.
@@ -99,7 +96,7 @@ func _gyro(id: String, title: String, standby: bool) -> ShaderMaterial:
 	face.transform = window.transform * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, .0003, 0))
 	var ball: ShaderMaterial = face.material_override
 	craft.light_window(ball, "front", window.mesh, true, false)
-	ball.shader = preload("res://flight/cockpit/crafted_ball.gdshader")
+	ball.shader = Ball # light_window() gave it that of a flat dial.
 	_glow_with(ball)
 	window.free()
 	return ball

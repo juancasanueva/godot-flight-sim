@@ -1,12 +1,12 @@
 extends Node3D
-## A modelled cockpit with live displays and instruments: the part that viper.gd,
-## warthog.gd and hornet.gd share. Authoring origin is the eye, not the aircraft pivot.
+## A modelled cockpit with live displays and instruments; crafted_station.gd gives it its light.
+## Authoring origin is the eye, not the aircraft pivot.
 const Faces := preload("res://flight/cockpit/viper_faces.gd")
 const Displays := preload("res://flight/cockpit/viper_displays.gd")
 const Picture := preload("res://flight/cockpit/viper_picture.gd")
 const Page := preload("res://flight/cockpit/viper_page.gd")
 const Glass := preload("res://flight/cockpit/viper_glass.gdshader")
-const Ball := preload("res://flight/cockpit/viper_ball.gdshader")
+const Ball := preload("res://flight/cockpit/crafted_ball.gdshader")
 const RANGE_KEY := 99 # Answer of touch() for a key that changes the range of the map.
 const LAMP_TEST := 1.6 # Seconds that every lamp stays lit after power up.
 
@@ -23,7 +23,6 @@ var placards := ["MAIN POWER", "AVIONICS", "ENGINE START", "PARKING BRAKE", "RAD
 var levers := {} # Start-up lever and its place in switches.gd.
 var knobs := {"FLOOD": "Switch FLOOD", "NVG": "Switch NVG"}
 var meaning := {} # Lamps whose name differs from the fault that lights them.
-var lamplight := true # Lit by the lamps of optics.gd at night; a model with baked light has its own.
 var sharp := false # The speed blur of the lens leaves the panel alone.
 var urgent := [] # Lamps that flash.
 var rocker := Vector3.ZERO # Control of the map range.
@@ -32,12 +31,10 @@ var panes := {} # Glass of the mirrors, cut by the model: LEFT, RIGHT and CROWN,
 var wheels := 1.0 # Travel of the landing gear, 0 up and locked.
 var caution: StandardMaterial3D
 var indicators: StandardMaterial3D
-var coatings: Array[ShaderMaterial] = []
 var lamps := {} # Materials by lamp name.
 var moving := {} # Needles, stick and throttle by name.
 var glasses: Array[ShaderMaterial] = []
 var balls: Array[ShaderMaterial] = []
-var legends: Array[StandardMaterial3D] = []
 var _rest := {} # Transform of each moving part in the model.
 var _indexer: Array[StandardMaterial3D] = [null, null, null] # Fast, on speed, slow.
 var _gear: Array[StandardMaterial3D] = []
@@ -120,17 +117,6 @@ func _dress(part: MeshInstance3D, station: String) -> void:
 				_indexer[0] = _copy(part, i)
 			"Gear locked":
 				_gear.append(_copy(part, i))
-			"Stencil", "Scale", "Stencils":
-				legends.append(_copy(part, i))
-			"Cast magnesium", "Powder coat", "Instrument rubber", "Bakelite", "Opal", "Glare shield", "Instrument dial" when station == "Panel":
-				var coating := ShaderMaterial.new()
-				coating.shader = preload("res://flight/cockpit/viper_finish.gdshader")
-				coating.set_shader_parameter("tint", source.albedo_color)
-				coating.set_shader_parameter("finish_map", source.albedo_texture)
-				coating.set_shader_parameter("roughness", source.roughness)
-				coating.set_shader_parameter("metallic", source.metallic)
-				coatings.append(coating)
-				part.set_surface_override_material(i, coating)
 			_ when title.begins_with("Lamp "):
 				var bulb := title.trim_prefix("Lamp ")
 				if not lamps.has(bulb):
@@ -412,22 +398,12 @@ func _lights(power: bool, illumination: float) -> void:
 		var down := power and picture.gear
 		bulb.emission_energy_multiplier = 1.0 if down else .03
 		bulb.albedo_color = Color("72ffa0") if down else Color("122a1c")
-	var glow := 1.0
-	if faces.panel.night:
-		glow = .25 + 1.6 * illumination
-	for legend in legends:
-		legend.emission_energy_multiplier = glow
 	var night: bool = faces.panel.night
 	for glass in glasses:
 		glass.set_shader_parameter("daylight", 0.0 if night else 1.0)
-	for i in balls.size():
-		balls[i].set_shader_parameter("daylight", 0.0 if night else 1.0)
-		balls[i].set_shader_parameter("brightness", .35 + .4 * illumination if night else 1.0)
 
 
 func refresh(local_sun: Vector3) -> void:
-	for coating in coatings:
-		coating.set_shader_parameter("sun_local", local_sun)
 	for glass in glasses:
 		glass.set_shader_parameter("sun_local", local_sun)
 	faces.queue_redraw()

@@ -1,4 +1,4 @@
-"""Blender 5.3: generate the Falcon seat, aft wall and rudder bay in pilot space."""
+"""Blender 5.3: generate the seat, aft wall and rudder bay of the F-16 and the MiG-29 in pilot space."""
 from pathlib import Path
 from math import cos, sin, tau
 
@@ -11,15 +11,13 @@ if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a new background Blender process.")
 
 sys.path.insert(0, str(Path(__file__).parent))
+from light_map import unwrap
 from viper_finish import bake
 
-# `-- flanker` builds the Su-35S seat: twin red loops, an olive cushion and a blue footwell.
-# `-- fulcrum` builds the MiG-29 seat: the same one in brown leather and grey.
+# `-- fulcrum` builds the MiG-29 seat: twin red loops, brown leather and grey.
 STATION = sys.argv[-1] if '--' in sys.argv else 'viper'
-FLANKER, FULCRUM = [STATION == name for name in ('flanker','fulcrum')]
-FLANKER = FLANKER or FULCRUM # The same seat, but for its colours.
-VIPER = STATION == 'viper'
-assert STATION in ('viper','flanker','fulcrum')
+assert STATION in ('viper','fulcrum')
+FULCRUM = STATION == 'fulcrum'
 
 # Model in millimetres. Keep all components in one mesh, split only by finish.
 vertices, faces, surfaces, palette = [], [], [], []
@@ -37,21 +35,21 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
     return len(palette) - 1
 
 
-leather = paint('Sage cushion', '4a3b2c' if FULCRUM else '4c5230' if FLANKER else '2e2f31', .02, .93)
-piping = paint('Rolled cushion edge', '5a4937' if FULCRUM else '5b6239' if FLANKER else '3f4042', .02, .81)
-seam = paint('Cushion crease', '2a2119' if FULCRUM else '2b2f1b' if FLANKER else '1b1c1e', .02, .84)
-webbing = paint('Harness webbing', '3f4a36' if FLANKER else '6f7257', .04, .89)
-alloy = paint('Seat castings', '4a4e51' if FLANKER else '5d6163', .33)
+leather = paint('Sage cushion', '4a3b2c' if FULCRUM else '2e2f31', .02, .93)
+piping = paint('Rolled cushion edge', '5a4937' if FULCRUM else '3f4042', .02, .81)
+seam = paint('Cushion crease', '2a2119' if FULCRUM else '1b1c1e', .02, .84)
+webbing = paint('Harness webbing', '3f4a36' if FULCRUM else '6f7257', .04, .89)
+alloy = paint('Seat castings', '4a4e51' if FULCRUM else '5d6163', .33)
 rim = paint('Machined edges', 'b9bfcc', .48, .34)
-slate = paint('Seat frame', '34383b' if FLANKER else '3c4043', .31)
-pad = paint('Headrest', '323436' if VIPER else '484f56', .02, .75)
-dark = paint('Floor', '191b1d' if FLANKER else '34383b', .04, .93)
+slate = paint('Seat frame', '34383b' if FULCRUM else '3c4043', .31)
+pad = paint('Headrest', '484f56' if FULCRUM else '323436', .02, .75)
+dark = paint('Floor', '191b1d' if FULCRUM else '34383b', .04, .93)
 black = paint('Black enamel', '13151a')
-yellow = paint('Rescue red', 'b5182a', .06, .42) if FLANKER else paint('Rescue yellow', 'dd9a22', .12, .38)
-green = paint('Oxygen green', '34452b' if FULCRUM else '414d33' if VIPER else '679237', .27, .39)
+yellow = paint('Rescue red', 'b5182a', .06, .42) if FULCRUM else paint('Rescue yellow', 'dd9a22', .12, .38)
+green = paint('Oxygen green', '34452b' if FULCRUM else '414d33', .27, .39)
 brass = paint('Valve', 'c5a779', .55, .28)
 white = paint('Rescue stencil', 'fff8df', .01)
-well = paint('Cockpit enamel', '34755f' if FULCRUM else '456f80', .10, .68) if FLANKER else dark
+well = paint('Cockpit enamel', '34755f', .10, .68) if FULCRUM else dark
 
 
 def face(indices, color, smooth=False):
@@ -301,7 +299,7 @@ def twin_loops():
     bpy.data.objects.remove(label,do_unlink=True)
 
 
-twin_loops() if FLANKER else centre_loop()
+twin_loops() if FULCRUM else centre_loop()
 
 # Side guards and the two different safety handles.
 for s in (-1,1):
@@ -312,7 +310,7 @@ for s in (-1,1):
            rounded([(185,-633),(185,-561),(195,-561),(243,-633)],7)])
     for y in (-83,66,184,294):
         rod((s*202,y,-670),(s*208,y,-670),6,rim,6)
-if VIPER:
+if not FULCRUM:
     plate(rect(14,-612,131,65,11),lambda y,z,d:(206+d,y,z),18,yellow,
           [rect(y,-612,49,44,6) for y in (-16,44)])
     for y in range(-32,57,21):
@@ -344,17 +342,16 @@ for s in (-1,1):
             rod((x+u*95,-378,-321+v*67),(x+u*95,-368,-321+v*67),3,rim,6)
 
 # Footwell. Perforations are open all the way through the sloping pedals.
-span = 1160 if VIPER else 1020
+span = 1020 if FULCRUM else 1160
 box(0,252,-922,span,1450,24,dark,0)
 box(0,972,-625,span,24,578,dark,0)
 box(0,865,-350,1020,212,24,dark,0)
-box(0,825,-845,141,136,127,well if FLANKER else slate)
+box(0,825,-845,141,136,127,well if FULCRUM else slate)
 for s in (-1,1):
-    low = 50 if FLANKER else 0 # Below the sill of its canopy frame.
-    if not VIPER: # Its canopy sills bring the walls.
-        box(s*502,244,-623-low/2,20,1440,580-low,well,0)
+    if FULCRUM: # Its canopy sills bring the walls.
+        box(s*502,244,-648,20,1440,530,well,0) # Below the sill of its canopy frame.
     x = s*140
-    if not FLANKER: # Its floor comes with the consoles.
+    if not FULCRUM: # Its floor comes with the consoles.
         box(x,641,-907,145,419,7,slate)
         box(x,641,-902,123,397,5,dark)
     rod((s*47,834,-812),(s*205,834,-812),13,slate,24)
@@ -386,16 +383,14 @@ bpy.ops.mesh.normals_make_consistent(inside=False)
 bpy.ops.object.mode_set(mode='OBJECT')
 # Unlike the solid castings the flat stencil has no intrinsic outside.
 for poly in mesh.polygons:
-    if poly.material_index == white and (poly.normal.y > 0 if FLANKER else poly.normal.z < 0):
+    if poly.material_index == white and (poly.normal.y > 0 if FULCRUM else poly.normal.z < 0):
         poly.flip()
 mesh.update()
 bake(mesh, 'seat', STATION.capitalize())
-if FULCRUM or VIPER:
-    from light_map import unwrap
-    obj.select_set(False)
-    unwrap(mesh)
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
+obj.select_set(False)
+unwrap(mesh)
+obj.select_set(True)
+bpy.context.view_layer.objects.active = obj
 target = Path(__file__).with_name(STATION+'_seat.glb')
 result = bpy.ops.export_scene.gltf(filepath=str(target),
     export_format='GLB', use_selection=True, export_yup=True)
