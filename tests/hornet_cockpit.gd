@@ -32,6 +32,7 @@ func test() -> void:
 			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
 	check(dash.displays.size == Vector2i(1536, 512) and dash.displays.screens.size() == 3, "Three pictures side by side")
 	check_closed(dash)
+	check_corners(dash)
 	check_dials(dash)
 	check_pages(dash)
 	check_lamps(dash)
@@ -42,6 +43,14 @@ func test() -> void:
 	check_mirrors(pit)
 	print("F/A-18F cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+
+# The outer frame of the canopy does not stop short of the bow: it curls up into its edge.
+func check_corners(dash: Node3D) -> void:
+	var shell := drawn_from(dash, Vector3.ZERO)
+	for spot: Vector3 in [Vector3(.480, -.310, -.532), Vector3(.465, -.290, -.550), Vector3(.456, -.270, -.568), Vector3(.448, -.250, -.580), Vector3(.440, -.230, -.582)]:
+		for side in [-1, 1]:
+			check(not shell.intersect_ray(Vector3.ZERO, (spot * Vector3(side, 1, 1)).normalized()).is_empty(), "The corner of the canopy frame is closed at %s" % [spot * Vector3(side, 1, 1)])
 
 
 # Degrees clockwise of a needle from where the model has it.

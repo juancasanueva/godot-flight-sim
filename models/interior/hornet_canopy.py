@@ -310,6 +310,35 @@ def fittings():
 
 
 # --- Sills ---------------------------------------------------------------------------------------------------
+# Sections, from the middle of the sill outwards and down.
+EDGE = [(12,-8),(27,-13),(33,-12.4),(37,-9)] # Its first line stays under the face of the bow.
+DECK = [(37,-9),(40,4),(56,5)]
+GASKET = [(56,5),(58,-6),(64,-10),(74,-10),(80,-6),(82,5)]
+LIP = [(82,5),(96,5),(98,-20),(104,-24)]
+FLANK = [(104,-24),(108,60)]
+TIP = 112 # Height where the outer frame has run into the bow.
+
+
+def corner(s):
+    """The outer frame of the canopy curls up with the bow and tapers into its edge."""
+    ways = [w for w in WAYS[2:len(half)] if w[0].y >= TIP]
+    gone = [0]
+    for (p,_,_),(q,_,_) in zip(ways,ways[1:]):
+        gone.append(gone[-1]+(q-p).length)
+    p, u, n = ways[0]
+    def along(a, b):
+        d = on_rail(LANDING)+Vector((a,b,0))-p
+        off, deep, on = d.dot(u), d.dot(n), d.dot(u.cross(n))
+        line = []
+        for (q,v,m),l in zip(ways,gone):
+            k = ease(l/gone[-1])
+            c = q+v*(off+(min(off,31)-off)*k)+m*(deep+(12-deep*.8)*k)+v.cross(m)*on*(1-k)
+            line.append(Vector((s*c.x,c.y,c.z)))
+        return line
+    for line,coat in ((EDGE,band),(DECK,arch_),(GASKET,seal),(LIP,band),(FLANK,seal)):
+        skin([along(a,b) for a,b in line],coat,line != FLANK)
+
+
 def sills():
     front = LANDING+22
     zs = [front-12*i for i in range(3)]+[front-36-(front-36-AFT)*i/22 for i in range(1,23)]
@@ -338,10 +367,10 @@ def sills():
         skin([run(-43,54),run(-43,78),run(-41,81)],bare,True,side)
         skin([run(-41,81),run(-34,83),run(6,83.6)],bare,True,side-up)
         # Lower deck out to the seal of the canopy.
-        skin([run(37,-9),run(40,4),run(56,5)],arch_,True,side+up)
-        skin([run(56,5),run(58,-6),run(64,-10),run(74,-10),run(80,-6),run(82,5)],seal,True,up+side)
-        skin([run(82,5),run(96,5),run(98,-20),run(104,-24)],band,True,up+side)
-        skin([run(104,-24),run(108,60)],seal,False,-side)
+        aft = [LANDING]+zs[3:]
+        for line,coat,away in ((DECK,arch_,side+up),(GASKET,seal,side+up),(LIP,band,side+up),(FLANK,seal,-side)):
+            skin([run(a,b,aft) for a,b in line],coat,line != FLANK,away)
+        corner(s)
         # Front end, below the foot of the bow.
         skin([[Vector((s*(on_rail(front).x+a),on_rail(front).y+b,front)) for a in (-38,104)] for b in (2,60,140)],arch_,False,Vector((0,0,1)))
         for i in range(16):
@@ -357,8 +386,9 @@ def sills():
                 button(Vector((s*(p.x-38),p.y+43,z+d)),2.8,1.3,steel,side,12)
             button(Vector((s*(p.x-43),p.y+66,z+20)),2.6,1.2,bare,side,12)
             q = Vector((s*(p.x+8),p.y-13,z+10))
-            button(q,4.6,1.2,steel,up,16)
-            box(q.x,q.y-1.3,q.z,6,.3,.9,shroud,angle=0)
+            if i: # The bow lies where the first one would be.
+                button(q,4.6,1.2,steel,up,16)
+                box(q.x,q.y-1.3,q.z,6,.3,.9,shroud,angle=0)
 
 
 def nose():
