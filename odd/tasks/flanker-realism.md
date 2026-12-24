@@ -25,7 +25,7 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - [x] T5 (S1, S6, S7) Station: materials, live faces, mirrors, lamps. Route: inline. Commit: de24d70.
 - [x] T6 (S6) Bake the light. Route: inline. Commit: de24d70.
 - [x] T7 (S7) Remove what only the old Su-35 cockpit used from the shared code. Route: inline. Commit: ab02e36.
-- [ ] T8 (S1-S9) Checks by eye at several hours, frame time, tests, documents, whole suite. Route: inline.
+- [x] T8 (S1-S9) Checks by eye at several hours, frame time, tests, documents, whole suite. Route: inline. Commit: 89bf128.
 
 ## Log
 
@@ -42,3 +42,4 @@ Tests: `python3 -u tests/run.py --memory 7 <names>`; whole suite under a 7 GB me
 - **L11** RED in `flanker_light`: "Screen SMALL receives skylight: 0.007". The three console displays had the clear glass that the bake leaves out. They have an opaque dark face now and the consoles were baked again.
 - **L12** Checks: `flanker_cockpit`, `flanker_light` and the cockpit and light tests of the seven other baked jets pass. Median frame at 1920x1080: 15.1 ms, and 15.3 ms in the F/A-18F.
 - **L13** Independent check of the shared code (item 3): no regression. 49,546 values of materials, places and lights in ten other cockpits, over 23 changes of aircraft, equal those of f55a09e. It found that "Its lamps are baked" in `fulcrum_light` could not fail, because the lamps never ran at night in that test; now they do, seen RED with the lamps forced on.
+- **L14** Whole suite: 268 of 268 tests pass (11 min 18 s, 7 GB). Pictures checked at 11, 17 and 22 h. Native review: medium, not due.
