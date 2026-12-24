@@ -16,9 +16,9 @@ Branch `feat/raptor-cockpit` from main 505e279. Delivery `ask-on-risk`, forecast
 - [x] T1 (S4) References and measures of the pictures. Route: inline.
 - [x] T2 (S2, S3) Models: front, canopy rails, sides, seat. Route: front and canopy inline, sides and seat delegated (L4).
 - [x] T3 (S1) Station, systems, faces, display pages; registered in `interior.gd`. Route: inline.
-- [ ] T4 (S2, S3) Baked light, tuning against the pictures, final bake. Route: inline.
-- [ ] T5 (S1, S5) Tests, and the tests that use the F-22 as sample of the common cockpit. Route: inline.
-- [ ] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline.
+- [x] T4 (S2, S3) Baked light, tuning against the pictures, final bake. Route: inline. Commit: 64148f1.
+- [x] T5 (S1, S5) Tests, and the tests that use the F-22 as sample of the common cockpit. Route: inline. Commit: 28b5aa6.
+- [x] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline. Commit: d5528cc, 4068d35.
 
 ## Log
 
@@ -30,3 +30,8 @@ Branch `feat/raptor-cockpit` from main 505e279. Delivery `ask-on-risk`, forecast
 - L6: Hole maps from three head positions found one real gap: a slit of about 1 mm between the top of the right wall and the backing of its round holes. RED `check_ledge` in `tests/raptor_cockpit.gd` against the old model, GREEN after `raptor_sides.py` widened the cap of the wall.
 - L7: Shared change (`interior.gd`, `dashboard.gd`, `trim_kit.gd`): a signature of names, bounds, transforms, vertex counts, mirrors and dials of all 18 aircraft is the same before and after, except for the F-22.
 - L8: Tests that used the F-22 as a sample of the common digital cockpit (`aircraft_live`, `cockpit_kit`, `raptor`) now expect its own.
+- L9: Final bake of the four parts in place. Frame time at 1080p: F-22 13.8 to 13.9 ms, F-4E 13.9 ms, F-15E 15.3 ms.
+- L10: Commits 64148f1 (models and light), 4dc95b6 (displays and lights), 28b5aa6 (station and tests), 9b96dd9 (common dashboard), d5528cc (docs). Native assessment of 505e279..04f9fe3: medium, `under_budget`, no review due.
+- L11: Whole suite at 04f9fe3: 272 of 272 tests passed in 13 min 48 s within 7 GB.
+- L12: Independent verifier (risk item 3): S1 and S5 pass; the other 17 aircraft are the same as at 505e279, and nothing is left behind when the player switches aircraft. Its small findings are fixed in 4068d35: scale of the camera picture (RED in `tests/raptor_cockpit.gd`), sixth message over the steering line, two sentences of the README. Left as they are, because other aircraft share the code: a page key pressed while a missile borrows the display restores the page before it; the camera page of the F-4E draws its box at .7 of the picture.
+- L13: The attitude page of the F-15E got an optional scale for the F-22. Old and new code draw the same pixels at the default scale in four attitudes. Eight tests of both aircraft passed after the change.
