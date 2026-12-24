@@ -2,7 +2,7 @@
 around them, the walls and sills, the column of panels at the left wall, the throttles in their
 brushes, the centre stick, the canopy's lock and the handles of the seat.
 
-Used by strike_sides.py and eagle_sides.py. Dimensions are those of tray_kit.py.
+Used by strike_sides.py and eagle_sides.py; hornet_sides.py borrows the fittings. Dimensions are those of tray_kit.py.
 """
 from contextlib import contextmanager
 from math import atan, cos, sin, tau, radians, sqrt
@@ -563,6 +563,45 @@ def throttles():
 
 
 # --- Centre stick ----------------------------------------------------------------------------------------------------------------
+def stick_head():
+    """Grip with its trigger, hats and buttons; its foot is the middle of the frame."""
+    # Grip: a flared foot for the hand, a waist, and a head wider on the left.
+    neck = [(0,0,0,29,30),(5,0,0,31,33),(11,0,-1,30,33),(20,0,-3,25,29),(33,-1,-2,21,26),(52,-1,1,19.4,25),(72,-1,4,19.4,24.4),(90,-1,7,20.4,25),(106,-2,10,23,26),(118,-4,13,29,27),(127,-6,15,34,27)]
+    loft([oval(x,y,z,p,q,48,.76) for z,x,y,p,q in neck],grip)
+    for i in range(4):
+        rod((-12,24+i*1.6,34+i*17),(12,24+i*1.6,34+i*17),4.2,grip,14)
+    with local(0,35,116,.2,'X'):
+        loft([oval(0,0,z,p,q,20,.8) for z,p,q in ((-16,5,4),(-8,6,6.4),(6,6,7),(15,5.4,4.4))],red)
+    with local(-28,18,22,.5,'Z'):
+        box(0,0,6,18,8,5,red,2)
+    rod((0,27,8),(0,50,2),4,steel,14)
+    with local(-6,-4,140,radians(58),'X'):
+        outline_ = [(p.x,p.y) for p in bent([Vector((*p,0)) for p in [(-52,-4),(-46,16),(-20,26),(22,28),(44,18),(50,-4),(40,-24),(10,-30),(-30,-26),(-48,-18),(-52,-4)]],15,5)[:0:-1]]
+        loft([[(u*k,v*k,z) for u,v in outline_] for z,k in ((-30,.52),(-20,.80),(-10,.95),(-2,1),(3,1),(6,.96),(7.4,.88))],grip)
+        loft([[(u*.84,v*.80,z) for u,v in outline_] for z in (6.4,7.8)],caps,False)
+        # Weapon release on the left.
+        turned(-32,-2,[(10,7.6),(10,10),(8.4,11)],steel,30)
+        loft([oval(-32,-2,z,r,r,30) for z,r in ((7,7.8),(12.6,7.8),(14,6.8),(14.6,4))],red)
+        # Castle switch.
+        turned(-4,-4,[(13,7.6),(13,9.4),(11,10)],rim,32)
+        for i in range(4):
+            with local(-4,-4,0,i*tau/4):
+                loft([[(u*k+7.4,v*k,z) for u,v in [(-5,-3.6),(5,-5),(5,5),(-5,3.6)]] for z,k in ((9,1),(19,1),(20.4,.8))],nickel,False)
+        loft([oval(-4,-4,z,r,r,24) for z,r in ((9,5),(24,5),(26,3.6))],nickel)
+        # Trim hat: rings that step up to a small dome.
+        turned(27,0,[(17.6,7.6),(17.4,9.4),(15.6,10.4)],caps,40)
+        for i,r in enumerate((14.8,13.2,11.4,9.4,7.2,4.8,2.6)):
+            loft([oval(27,0,z,q,q,40) for z,q in ((9+i*1.6,r),(10.3+i*1.6,r),(10.9+i*1.6,r-.6))],nickel)
+        for u,v,word in ((27,20,'NOSE DN'),(27,-20,'NOSE UP')):
+            say(u,v,word,2.2,8)
+    # Thumb lever on the left side.
+    with local(-20,2,92), local(0,0,0,-1.1,'Y'):
+        loft([oval(0,0,z,r,r,28) for z,r in ((-4,11),(8,10),(10,8))],grip)
+        for i in range(7):
+            with local(0,-9+i*3,0):
+                box(0,0,20+(i%2)*1.2,15,3,12,nickel)
+
+
 def stick():
     # Bracket in the notch of the seat pan: a flat shoe with two webs.
     loft([[(u,y,z) for u,y in [(-88,362),(88,362),(98,446),(-98,446)]] for z in (-836,-826)],shell,False)
@@ -585,41 +624,7 @@ def stick():
             turned(0,2,[(30,40),(30,47),(27,49)],nickel,40)
             turned(0,2,[(31,49),(31.6,52),(31,58),(27,59)],steel,40)
         with local(0,444,-642), local(0,0,0,-.20,'X'), local(0,0,0,.05):
-            # Grip: a flared foot for the hand, a waist, and a head wider on the left.
-            neck = [(0,0,0,29,30),(5,0,0,31,33),(11,0,-1,30,33),(20,0,-3,25,29),(33,-1,-2,21,26),(52,-1,1,19.4,25),(72,-1,4,19.4,24.4),(90,-1,7,20.4,25),(106,-2,10,23,26),(118,-4,13,29,27),(127,-6,15,34,27)]
-            loft([oval(x,y,z,p,q,48,.76) for z,x,y,p,q in neck],grip)
-            for i in range(4):
-                rod((-12,24+i*1.6,34+i*17),(12,24+i*1.6,34+i*17),4.2,grip,14)
-            with local(0,35,116,.2,'X'):
-                loft([oval(0,0,z,p,q,20,.8) for z,p,q in ((-16,5,4),(-8,6,6.4),(6,6,7),(15,5.4,4.4))],red)
-            with local(-28,18,22,.5,'Z'):
-                box(0,0,6,18,8,5,red,2)
-            rod((0,27,8),(0,50,2),4,steel,14)
-            with local(-6,-4,140,radians(58),'X'):
-                outline_ = [(p.x,p.y) for p in bent([Vector((*p,0)) for p in [(-52,-4),(-46,16),(-20,26),(22,28),(44,18),(50,-4),(40,-24),(10,-30),(-30,-26),(-48,-18),(-52,-4)]],15,5)[:0:-1]]
-                loft([[(u*k,v*k,z) for u,v in outline_] for z,k in ((-30,.52),(-20,.80),(-10,.95),(-2,1),(3,1),(6,.96),(7.4,.88))],grip)
-                loft([[(u*.84,v*.80,z) for u,v in outline_] for z in (6.4,7.8)],caps,False)
-                # Weapon release on the left.
-                turned(-32,-2,[(10,7.6),(10,10),(8.4,11)],steel,30)
-                loft([oval(-32,-2,z,r,r,30) for z,r in ((7,7.8),(12.6,7.8),(14,6.8),(14.6,4))],red)
-                # Castle switch.
-                turned(-4,-4,[(13,7.6),(13,9.4),(11,10)],rim,32)
-                for i in range(4):
-                    with local(-4,-4,0,i*tau/4):
-                        loft([[(u*k+7.4,v*k,z) for u,v in [(-5,-3.6),(5,-5),(5,5),(-5,3.6)]] for z,k in ((9,1),(19,1),(20.4,.8))],nickel,False)
-                loft([oval(-4,-4,z,r,r,24) for z,r in ((9,5),(24,5),(26,3.6))],nickel)
-                # Trim hat: rings that step up to a small dome.
-                turned(27,0,[(17.6,7.6),(17.4,9.4),(15.6,10.4)],caps,40)
-                for i,r in enumerate((14.8,13.2,11.4,9.4,7.2,4.8,2.6)):
-                    loft([oval(27,0,z,q,q,40) for z,q in ((9+i*1.6,r),(10.3+i*1.6,r),(10.9+i*1.6,r-.6))],nickel)
-                for u,v,word in ((27,20,'NOSE DN'),(27,-20,'NOSE UP')):
-                    say(u,v,word,2.2,8)
-            # Thumb lever on the left side.
-            with local(-20,2,92), local(0,0,0,-1.1,'Y'):
-                loft([oval(0,0,z,r,r,28) for z,r in ((-4,11),(8,10),(10,8))],grip)
-                for i in range(7):
-                    with local(0,-9+i*3,0):
-                        box(0,0,20+(i%2)*1.2,15,3,12,nickel)
+            stick_head()
 
 
 # --- Rails of the seat with their levers, and the yellow handles ------------------------------------------------------------------
