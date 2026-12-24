@@ -5,10 +5,9 @@ Used by strike_canopy.py and eagle_canopy.py. Coordinates are those of front_kit
 measured in the frame of the panel (see strike_front.py), so the scripts tip it to the axes of the
 aircraft; the rails are drawn in those axes.
 """
-from contextlib import contextmanager
 from math import atan2, cos, sin, tau, radians, pi, hypot
 
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 from canopy_kit import *
 from front_craft import bulb, lathe, solid
@@ -39,43 +38,12 @@ AMBER, GREEN = 'f0a020', '3fae5e'
 TILT = radians(13.4)
 
 
-def button(p, r, tall, color, out, n=20):
-    """Smooth round head."""
-    u = out.orthogonal().normalized()
-    v = out.cross(u)
-    solid([[p+out*h+(u*cos(i*tau/n)+v*sin(i*tau/n))*r*k for i in range(n)] for h,k in
-        [(0,1),(tall*.4,1)]+[(tall*(.4+.6*sin(a)),cos(a)) for a in [radians(q) for q in (18,38,58,78)]]],color,True)
-
-
 def stud(p, out, r=6, tall=7, first=0):
     """Hexagon nut with the round end of its bolt."""
     out = out.normalized()
     rod(tuple(p),tuple(p+out*.8),r*1.45,boot,20)
     rod(tuple(p+out*.6),tuple(p+out*tall),r*1.12,bolt_,6,r)
     button(p+out*(tall-.4),r*.62,r*1.15,steel,out)
-
-
-@contextmanager
-def seated(p, right, forward):
-    """What the block draws around its own origin is set at `p`: x runs along `right`, z along
-    `forward`."""
-    first, parts = len(verts), len(moving)
-    yield
-    f = Vector(forward).normalized()
-    r = Vector(right)
-    r = (r-f*r.dot(f)).normalized()
-    d = f.cross(r) # Down: the kit's axes are right, down and forward.
-    p = Vector(p)
-    for i in range(first,len(verts)):
-        a,b,c = verts[i]
-        verts[i] = tuple(p+r*a+d*b+f*c)
-    # The same turn in the axes of the file, which are right, forward and up.
-    bl = lambda v: Vector((v[0],v[2],-v[1]))
-    turn = Matrix((bl(r),bl(f),-bl(d))).transposed().to_4x4()
-    turn.translation = bl(p)*.001
-    for i in range(parts,len(moving)):
-        name, pivot, start, end = moving[i]
-        moving[i] = (name, turn @ pivot, start, end)
 
 
 # --- The bow ------------------------------------------------------------------------------------------
@@ -161,16 +129,6 @@ def mirror(title, outline, s, z):
             tile([start,start+1,start+2,start+3],(cast,cast,cast,worn,seal,seal)[j],True,[o,o+TOWARD*.6,o+TOWARD*2,TOWARD,TOWARD*2-o,TOWARD*.6-o][j])
     glass_ = row(-.3,z+2.4)
     looking_glass(title,glass_,sum(glass_,Vector())/n,TOWARD,silver)
-
-
-def smooth(pts, n=5):
-    """Curve through the points."""
-    out = []
-    for i in range(len(pts)-1):
-        p0,p1,p2,p3 = (pts[max(0,min(len(pts)-1,k))] for k in (i-1,i,i+1,i+2))
-        for t in (j/n for j in range(n)):
-            out.append(.5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3))
-    return out+[pts[-1]]
 
 
 def compass(p, roll=2.4):

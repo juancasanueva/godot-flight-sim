@@ -2,11 +2,13 @@
 
 Coordinates are those of front_kit.py: right, down and forward in mm from the pilot's eyes.
 """
+from contextlib import contextmanager
 from math import cos, sin, tau, radians
 
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from front_kit import *
+from front_craft import solid
 
 
 def tile(ids, color, smooth, away=None):
@@ -154,3 +156,44 @@ def framed_mirror(title, outline, near, rubber, enamel, silver, thick=2.7):
     skin([case(1.6,1),case(1,8),case(-7,13)],rubber,True,None)
     tile([verts.append(tuple(v)) or len(verts)-1 for v in case(-7,13)[:-1]],enamel,False,-n_)
     looking_glass(title,ring_,middle,n_,silver)
+
+
+def button(p, r, tall, color, out, n=20):
+    """Smooth round head."""
+    u = out.orthogonal().normalized()
+    v = out.cross(u)
+    solid([[p+out*h+(u*cos(i*tau/n)+v*sin(i*tau/n))*r*k for i in range(n)] for h,k in
+        [(0,1),(tall*.4,1)]+[(tall*(.4+.6*sin(a)),cos(a)) for a in [radians(q) for q in (18,38,58,78)]]],color,True)
+
+
+@contextmanager
+def seated(p, right, forward):
+    """What the block draws around its own origin is set at `p`: x runs along `right`, z along
+    `forward`."""
+    first, parts = len(verts), len(moving)
+    yield
+    f = Vector(forward).normalized()
+    r = Vector(right)
+    r = (r-f*r.dot(f)).normalized()
+    d = f.cross(r) # Down: the kit's axes are right, down and forward.
+    p = Vector(p)
+    for i in range(first,len(verts)):
+        a,b,c = verts[i]
+        verts[i] = tuple(p+r*a+d*b+f*c)
+    # The same turn in the axes of the file, which are right, forward and up.
+    bl = lambda v: Vector((v[0],v[2],-v[1]))
+    turn = Matrix((bl(r),bl(f),-bl(d))).transposed().to_4x4()
+    turn.translation = bl(p)*.001
+    for i in range(parts,len(moving)):
+        name, pivot, start, end = moving[i]
+        moving[i] = (name, turn @ pivot, start, end)
+
+
+def smooth(pts, n=5):
+    """Curve through the points."""
+    out = []
+    for i in range(len(pts)-1):
+        p0,p1,p2,p3 = (pts[max(0,min(len(pts)-1,k))] for k in (i-1,i,i+1,i+2))
+        for t in (j/n for j in range(n)):
+            out.append(.5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3))
+    return out+[pts[-1]]
