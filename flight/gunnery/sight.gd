@@ -45,25 +45,28 @@ func record(gun: Rounds, dt: float, pose: Transform3D, speed: Vector3) -> void:
 	shot.velocity = speed - pose.basis.z * Rounds.MUZZLE_SPEED
 	samples.append(shot)
 
+## Where the round fired `age` seconds before `now` is. There has to be a sample.
+func place(now: float, age: float) -> Vector3:
+	var fired := now - age
+	var index := samples.size() - 1
+	while index > 0 and samples[index].time > fired:
+		index -= 1
+	var shot := samples[index]
+	if fired < shot.time:
+		# Fill the first fraction of a sortie with straight flight.
+		return shot.point(shot.time + age) - initial_speed * (shot.time - fired)
+	if index + 1 < samples.size():
+		var next := samples[index + 1]
+		return shot.point(now).lerp(next.point(now), inverse_lerp(shot.time, next.time, fired))
+	return shot.point(now)
+
 func _project(camera: Camera3D, now: float) -> void:
 	path.clear()
 	aim = bore
 	if samples.is_empty():
 		return
-	var index := samples.size() - 1
 	for i in range(-HALF_PATH, HALF_PATH + 1):
-		var age := PIPPER_AGE + i * STEP
-		var fired := now - age
-		while index > 0 and samples[index].time > fired:
-			index -= 1
-		var shot := samples[index]
-		var point := shot.point(now)
-		if fired < shot.time:
-			# Fill the first fraction of a sortie with straight flight.
-			point = shot.point(shot.time + age) - initial_speed * (shot.time - fired)
-		elif index + 1 < samples.size():
-			var next := samples[index + 1]
-			point = point.lerp(next.point(now), inverse_lerp(shot.time, next.time, fired))
+		var point := place(now, PIPPER_AGE + i * STEP)
 		if camera.is_position_behind(point):
 			if i == 0:
 				aim = Vector2(-100,-100)
