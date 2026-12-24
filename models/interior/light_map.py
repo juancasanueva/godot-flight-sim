@@ -17,6 +17,7 @@ UNSEEN = .22 # Share of the detail for what no eye sees.
 SIDE, GAP = 2048, 4 # Pixels of the sheet, and between charts.
 REACH = .16 # Metres from the middle of a chart to its last polygon; long bent ones waste the sheet.
 SPREAD, CREASE = .57, .68 # Cosines of the turn from the middle of a chart, and between neighbours.
+DRAPED = {'Satin nylon'} # Folded cloth stays in one chart: a seam across a fold shows as a tear.
 
 
 def pieces(mesh):
@@ -62,6 +63,7 @@ def charts(mesh, usable):
             for key in poly.edge_keys:
                 edges.setdefault(key, []).append(poly.index)
     order = sorted((p.index for p in mesh.polygons if usable[p.index]), key=lambda i: -mesh.polygons[i].area)
+    draped = [mesh.materials[p.material_index].name.split('.')[0] in DRAPED for p in mesh.polygons]
     taken = set()
     for seed in order:
         if seed in taken:
@@ -69,14 +71,15 @@ def charts(mesh, usable):
         taken.add(seed)
         chart, wave = [seed], [seed]
         total = mesh.polygons[seed].normal*mesh.polygons[seed].area
+        reach, spread, crease = (.7,.12,.0) if draped[seed] else (REACH,SPREAD,CREASE)
         while wave:
             ahead = []
             for i in wave:
                 for key in mesh.polygons[i].edge_keys:
                     for j in edges[key]:
                         other = mesh.polygons[j]
-                        if j not in taken and (other.center-mesh.polygons[seed].center).length < REACH and other.normal.dot(total.normalized()) > SPREAD \
-                                and other.normal.dot(mesh.polygons[i].normal) > CREASE:
+                        if j not in taken and (other.center-mesh.polygons[seed].center).length < reach and other.normal.dot(total.normalized()) > spread \
+                                and other.normal.dot(mesh.polygons[i].normal) > crease and draped[j] == draped[seed]:
                             taken.add(j)
                             chart.append(j)
                             ahead.append(j)
@@ -135,7 +138,8 @@ def unwrap(mesh):
     points = [v.co.copy() for v in mesh.vertices]
     large = [p.index for p in mesh.polygons if not tiny[p.index]]
     tree = BVHTree.FromPolygons(points, [list(mesh.polygons[i].vertices) for i in large])
-    visible = seen(mesh, tree) & ~tiny
+    draped = np.array([names[p.material_index] in DRAPED for p in mesh.polygons])
+    visible = (seen(mesh, tree) | draped) & ~tiny
     hidden = ~visible & ~tiny
 
     mesh.uv_layers.new(name=LAYER)
