@@ -14,14 +14,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 from viper_finish import bake
 
 # `-- hornet` builds the F/A-18 seat: a round striped loop, steel pedals and a pale footwell.
-# `-- eagle` builds the F-15EX seat: handles beside the thighs, an olive cushion and a dark footwell.
 # `-- flanker` builds the Su-35S seat: twin red loops, an olive cushion and a blue footwell.
 # `-- fulcrum` builds the MiG-29 seat: the same one in brown leather and grey.
 STATION = sys.argv[-1] if '--' in sys.argv else 'viper'
-HORNET, EAGLE, FLANKER, FULCRUM = [STATION == name for name in ('hornet','eagle','flanker','fulcrum')]
+HORNET, FLANKER, FULCRUM = [STATION == name for name in ('hornet','flanker','fulcrum')]
 FLANKER = FLANKER or FULCRUM # The same seat, but for its colours.
 VIPER = STATION == 'viper'
-assert STATION in ('viper','hornet','eagle','flanker','fulcrum')
+assert STATION in ('viper','hornet','flanker','fulcrum')
 
 # Model in millimetres. Keep all components in one mesh, split only by finish.
 vertices, faces, surfaces, palette = [], [], [], []
@@ -39,21 +38,21 @@ def paint(name, hex_rgb, metal=.16, rough=.53):
     return len(palette) - 1
 
 
-leather = paint('Sage cushion', '6a6d4d' if HORNET else '625b26' if EAGLE else '4a3b2c' if FULCRUM else '4c5230' if FLANKER else '2e2f31' if VIPER else '798379', .02, .93)
-piping = paint('Rolled cushion edge', '7b7e5c' if HORNET else '736b34' if EAGLE else '5a4937' if FULCRUM else '5b6239' if FLANKER else '3f4042' if VIPER else 'a6afa2', .02, .81)
-seam = paint('Cushion crease', '3c3e2c' if HORNET else '37331a' if EAGLE else '2a2119' if FULCRUM else '2b2f1b' if FLANKER else '1b1c1e' if VIPER else '484c45', .02, .84)
-webbing = paint('Harness webbing', '555a48' if HORNET else '3f4a36' if EAGLE or FLANKER else '6f7257' if VIPER else '607c82', .04, .89)
-alloy = paint('Seat castings', '4a4e51' if EAGLE or FLANKER else '5d6163' if VIPER else '9499a7', .33)
+leather = paint('Sage cushion', '6a6d4d' if HORNET else '4a3b2c' if FULCRUM else '4c5230' if FLANKER else '2e2f31' if VIPER else '798379', .02, .93)
+piping = paint('Rolled cushion edge', '7b7e5c' if HORNET else '5a4937' if FULCRUM else '5b6239' if FLANKER else '3f4042' if VIPER else 'a6afa2', .02, .81)
+seam = paint('Cushion crease', '3c3e2c' if HORNET else '2a2119' if FULCRUM else '2b2f1b' if FLANKER else '1b1c1e' if VIPER else '484c45', .02, .84)
+webbing = paint('Harness webbing', '555a48' if HORNET else '3f4a36' if FLANKER else '6f7257' if VIPER else '607c82', .04, .89)
+alloy = paint('Seat castings', '4a4e51' if FLANKER else '5d6163' if VIPER else '9499a7', .33)
 rim = paint('Machined edges', 'b9bfcc', .48, .34)
-slate = paint('Seat frame', '3a3f46' if HORNET else '34383b' if EAGLE or FLANKER else '3c4043' if VIPER else '616876', .31)
+slate = paint('Seat frame', '3a3f46' if HORNET else '34383b' if FLANKER else '3c4043' if VIPER else '616876', .31)
 pad = paint('Headrest', '323436' if VIPER else '484f56', .02, .75)
-dark = paint('Floor', '191b1d' if EAGLE or FLANKER else '34383b' if VIPER else '1d2027', .04, .93)
+dark = paint('Floor', '191b1d' if FLANKER else '34383b' if VIPER else '1d2027', .04, .93)
 black = paint('Black enamel', '13151a')
 yellow = paint('Rescue red', 'b5182a', .06, .42) if FLANKER else paint('Rescue yellow', 'dd9a22' if VIPER else 'ffb91e', .12, .38)
 green = paint('Oxygen green', '34452b' if FULCRUM else '414d33' if VIPER else '679237', .27, .39)
 brass = paint('Valve', 'c5a779', .55, .28)
 white = paint('Rescue stencil', 'fff8df', .01)
-well = paint('Cockpit enamel', '34383c' if EAGLE else '34755f' if FULCRUM else '456f80' if FLANKER else '6f7e91', .10, .68) if HORNET or EAGLE or FLANKER else dark
+well = paint('Cockpit enamel', '34755f' if FULCRUM else '456f80' if FLANKER else '6f7e91', .10, .68) if HORNET or FLANKER else dark
 steel = paint('Brushed steel', '8f979f', .5, .42) if HORNET else slate
 
 
@@ -238,18 +237,6 @@ for a,b,r,mat in [(-420,-382,26,alloy),(-488,-467,9,green),(-505,-486,7,brass)]:
 casting(-172,21,-401,23,48,37,alloy)
 rod((-196,rail(-505)+6,-505),(-196,rail(-505)+44,-505),12,brass,24)
 
-def side_handles():
-    """Striped ejection handles on both edges of the seat pan."""
-    for s in (-1,1):
-        outer = rounded([(150,-650),(168,-520),(204,-488),(262,-488),(300,-522),(318,-650)],22)
-        inner = rounded([(176,-640),(190,-532),(212,-512),(256,-512),(278,-534),(292,-640)],16)
-        plate(outer,lambda y,z,d:(s*196+d,y,z),17,yellow,[inner])
-        for x in (-9.2,9.2):
-            for y,z in [(163,-590),(172,-540),(206,-499),(236,-500),(266,-499),(296,-545),(305,-600)]:
-                plate([(y-6,z-7),(y+1,z-7),(y+8,z+7),(y+1,z+7)],lambda u,v,d:(s*196+x+d,u,v),.5,black)
-        box(s*196,234,-655,34,190,40,slate)
-
-
 def centre_loop():
     # Flat stock eject loop, its central web and painted pull legend.
     box(0,268,-687,44,69,57,slate,6)
@@ -341,7 +328,7 @@ def twin_loops():
     bpy.data.objects.remove(label,do_unlink=True)
 
 
-twin_loops() if FLANKER else side_handles() if EAGLE else round_loop() if HORNET else centre_loop()
+twin_loops() if FLANKER else round_loop() if HORNET else centre_loop()
 
 # Side guards and the two different safety handles.
 for s in (-1,1):
@@ -388,14 +375,14 @@ span = 1160 if VIPER else 1020
 box(0,252,-922,span,1450,24,dark,0)
 box(0,972,-625,span,24,578,dark,0)
 box(0,865,-350,1020,212,24,dark,0)
-box(0,825,-845,141,136,127,well if HORNET or EAGLE or FLANKER else slate)
+box(0,825,-845,141,136,127,well if HORNET or FLANKER else slate)
 for s in (-1,1):
-    low = 50 if EAGLE or FLANKER else 0 # Below the sill of its canopy frame.
+    low = 50 if FLANKER else 0 # Below the sill of its canopy frame.
     if not VIPER: # Its canopy sills bring the walls.
         box(s*502,244,-623-low/2,20,1440,580-low,well,0)
     x = s*140
     if not FLANKER: # Its floor comes with the consoles.
-        box(x,641,-907,145,419,7,well if HORNET or EAGLE else slate)
+        box(x,641,-907,145,419,7,well if HORNET else slate)
         box(x,641,-902,123,397,5,dark)
     rod((s*47,834,-812),(s*205,834,-812),13,slate,24)
     rod((s*204,834,-812),(s*209,834,-812),8,rim,6)

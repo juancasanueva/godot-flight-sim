@@ -1,7 +1,7 @@
 extends "res://flight/cockpit/station.gd"
 ## A station whose models carry baked light, as those of the MiG-29, the F-16 and the A-10.
 ## craft.gd dresses its parts and words; its windows and gyros take the light of the place
-## where the model has them. Without a `model` name it is a plain station.
+## where the model has them.
 const Craft := preload("res://flight/cockpit/craft.gd")
 const SHEETS := {"Panel": "front", "Consoles": "sides", "Seat": "seat", "Canopy": "canopy"}
 const LETTERS := ["Stencil", "Scale", "Stencils"]
@@ -23,8 +23,6 @@ var _lettered := -1.0
 
 func _init(aircraft: String, panel: Control, instruments: Faces, screens: Displays, model: String) -> void:
 	super(aircraft, panel, instruments, screens)
-	if model == "":
-		return
 	lamplight = false
 	craft = Craft.new(model)
 	add_child(craft)
@@ -32,8 +30,6 @@ func _init(aircraft: String, panel: Control, instruments: Faces, screens: Displa
 
 func _dress(part: MeshInstance3D, station: String) -> void:
 	super(part, station)
-	if not craft:
-		return
 	var sheet: String = SHEETS[station]
 	for i in part.mesh.get_surface_count():
 		var source := part.mesh.surface_get_material(i) as StandardMaterial3D
@@ -85,8 +81,6 @@ func _glass(title: String) -> Vector2:
 
 
 func _window(id: String, part: String, dimensions: Vector2, atlas: SubViewport, region: Rect2) -> MeshInstance3D:
-	if not craft:
-		return super(id, part, dimensions, atlas, region)
 	var shape: Mesh = moving[part].mesh
 	var face := super(id, part, dimensions, atlas, region)
 	var printed := part not in tubes
@@ -119,14 +113,11 @@ func _glow_with(made: ShaderMaterial) -> void:
 
 func suspend() -> void:
 	super()
-	if craft:
-		craft.suspend()
+	craft.suspend()
 
 
 func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
 	super(game, dt, spool, illumination)
-	if not craft:
-		return
 	var pit: Node3D = get_parent()
 	var night: float = game.weather.night_amount
 	craft.fly(pit.global_transform, pit.eye, game.weather, floodlight * (illumination * night * .34), dt)

@@ -1,6 +1,6 @@
 extends "res://flight/cockpit/crafted_station.gd"
 ## What the pilot stations of the F-15E and the F-15EX share: gear, flaps, hook, starter
-## handle, master arm and most of the lamps. Only the F-15E has models with baked light.
+## handle, master arm and most of the lamps.
 const Systems := preload("res://flight/cockpit/strike_systems.gd")
 const FLAPS := 30.0 # Degrees when down.
 const PULL := .018 # Metres that the starter handle comes out.
@@ -8,7 +8,7 @@ const PULL := .018 # Metres that the starter handle comes out.
 var _drawn := 0.0 # How far the starter handle is out.
 
 
-func _init(aircraft: String, panel: Control, instruments: Faces, screens: Displays, model := "") -> void:
+func _init(aircraft: String, panel: Control, instruments: Faces, screens: Displays, model: String) -> void:
 	super(aircraft, panel, instruments, screens, model)
 
 
