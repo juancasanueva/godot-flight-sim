@@ -140,8 +140,8 @@ func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
 	jet.brake = game.plane.throttle < .2 and game.plane.speed > 90 # As pose() of trim.gd opens it.
 	jet.parked = game.panel.switches.cold
 	jet.stick = _stick
-	_aim(game)
 	super(game, dt, spool, illumination)
+	_aim(game) # With the weapon that is selected now.
 	_pull("Handle HOOK", .4 if jet.hook else 0.0, dt)
 	_pull("Handle FLAPS", .3 if down else -.3, dt)
 
