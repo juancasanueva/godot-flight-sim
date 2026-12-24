@@ -596,7 +596,7 @@ def stick():
                 box(0,0,6,18,8,5,red,2)
             rod((0,27,8),(0,50,2),4,steel,14)
             with local(-6,-4,140,radians(58),'X'):
-                outline_ = [(p.x,p.y) for p in bent([Vector((*p,0)) for p in [(-52,-4),(-46,16),(-20,26),(22,28),(44,18),(50,-4),(40,-24),(10,-30),(-30,-26),(-48,-18),(-52,-4)]],15,5)[1:]]
+                outline_ = [(p.x,p.y) for p in bent([Vector((*p,0)) for p in [(-52,-4),(-46,16),(-20,26),(22,28),(44,18),(50,-4),(40,-24),(10,-30),(-30,-26),(-48,-18),(-52,-4)]],15,5)[:0:-1]]
                 loft([[(u*k,v*k,z) for u,v in outline_] for z,k in ((-30,.52),(-20,.80),(-10,.95),(-2,1),(3,1),(6,.96),(7.4,.88))],grip)
                 loft([[(u*.84,v*.80,z) for u,v in outline_] for z in (6.4,7.8)],caps,False)
                 # Weapon release on the left.
@@ -661,7 +661,7 @@ def seat_rails():
             rows = []
             for a,b in zip(a_,b_):
                 m = lambda k,x: Vector((x,a.y+(b.y-a.y)*k,a.z+(b.z-a.z)*k))
-                rows.append([m(0,-9),m(0,9),m(.16,11),m(.9,11),m(1,9),m(1,-9),m(.9,-11),m(.16,-11)][::-1])
+                rows.append([m(0,-9),m(0,9),m(.16,11),m(.9,11),m(1,9),m(1,-9),m(.9,-11),m(.16,-11)])
             loft(rows,safety)
             chipped([p+Vector((-s*10.6,0,.4)) for p in a_],91+s,.7,1)
             chipped([p+Vector((s*10.6,0,.4)) for p in a_],93+s,.5,1)

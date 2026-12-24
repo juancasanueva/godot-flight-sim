@@ -100,7 +100,7 @@ for s in (-1,1):
         profile.append((-r*cos(a),r*sin(a)))
     profile += [(38,40),(38,-36)]
     rows = [[(x+u,1004+y*k,-846+z*k) for y,z in profile] for u,k in ((-60,.93),(-58,1),(58,1),(60,.93))]
-    loft(rows,casting,False)
+    loft(rows[::-1],casting,False)
     for u in (-66,66):
         loft([[(x+u+d,1004+a,-846+b) for a,b in rounded([(-34,-40),(10,-62),(44,-30),(40,38),(4,50),(-30,30)],14)] for d in (-3,3)],casting,False)
         tube([(x+u,1014,-880),(x+u,1030,-980),(x+u,1024,-1050)],8,casting,12)

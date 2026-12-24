@@ -105,7 +105,7 @@ def structure():
     for x,y in [(-236,484),(-196,483.6),(-150,484),(150,484),(200,483.6),(246,484),(-277,560),(277,566)]:
         rivet(x,y,SHEET,2.2,screw)
     # Hoses beside the left pedal.
-    lathe_y = lambda x, z, path, color, n=20: loft([[(x+r*cos(i*tau/n),y,z+r*sin(i*tau/n)) for i in range(n)] for r,y in path],color,True)
+    lathe_y = lambda x, z, path, color, n=20: loft([[(x+r*sin(i*tau/n),y,z+r*cos(i*tau/n)) for i in range(n)] for r,y in path],color,True)
     lathe_y(-229,862,[(13,540),(15,544),(15,556),(12,560),(12,574),(17,578),(17,588),(12,592)],olive)
     for k,(x,z) in enumerate([(-236,858),(-226,870),(-217,858)]):
         pts = [(x,588,z),(x-3+k*3,640,z+6),(x-10+k*9,720,z+2),(x-6+k*13,860,z-20)]

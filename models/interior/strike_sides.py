@@ -134,7 +134,7 @@ with desk(1):
     # Anchor plate.
     slab([(301,133),(437,133),(437,212),(301,212)],casting,5.4,5)
     outline = [(-36,3),(-33,9),(33,9),(36,3)]
-    loft([[(369+u*(1 if k == 0 else 1),y,5.4+(z-3)) for u,z in outline][::(-1 if False else 1)] for k,y in enumerate((214,131))],casting,False)
+    loft([[(369+u*(1 if k == 0 else 1),y,5.4+(z-3)) for u,z in outline] for k,y in enumerate((131,214))],casting,False)
     disk(369,172,11.8,9,.6,shroud,30)
     for x in (315,424):
         for y in (148,198):
