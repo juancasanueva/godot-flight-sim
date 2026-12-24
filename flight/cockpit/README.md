@@ -444,7 +444,7 @@ are printed by `fulcrum_front.py`; `fulcrum.gd` turns the needles by the same an
 The F-4E follows with `kurnass.gd`, `kurnass_systems.gd`, `kurnass_faces.gd`, `kurnass_page.gd`,
 `kurnass_pages/` and the scripts `kurnass_*.py`. Its two scopes share `fulcrum_displays.gd`, which
 takes any pair of pages. `PLATE` and `TIP` in `kurnass_faces.gd` say where the glass of the
-gunsight stands, and `_aim()` in `kurnass.gd` computes the same lead as `sight.gd`.
+gunsight stands, and `_aim()` in `kurnass.gd` follows the same rounds as `sight.gd`.
 `front_kit.py` and `tray_kit.py` are the drawing kits of the Blender scripts.
 
 ### Baked light

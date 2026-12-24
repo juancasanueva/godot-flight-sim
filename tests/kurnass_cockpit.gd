@@ -109,19 +109,24 @@ func check_sight(dash: Node3D) -> void:
 	check(absf(at.x) + 45 * Faces.MIL < room.x and absf(at.y) + 45 * Faces.MIL < room.y, "The ring fits on the glass: %s" % at)
 
 
+# One step of a steady turn.
+func turn_on(plane: RefCounted, cannon: Node) -> void:
+	plane.speed = 220.0
+	plane.yaw -= .15 / 60
+	plane.pitch = .1
+	plane.position += plane.attitude() * Vector3.FORWARD * 220 / 60.0
+	var pose := Transform3D(plane.attitude(), plane.position)
+	game.jet.transform = pose
+	cannon.advance(1 / 60.0, pose, pose.basis * Vector3.FORWARD * 220)
+
+
 # In a steady turn the dot lies where the ring outside the cockpit lies.
 func check_gun(dash: Node3D) -> void:
 	var cannon = game.cannon
 	cannon.mode = cannon.Weapon.GUN
 	var plane = game.plane
 	for i in 120:
-		plane.speed = 220.0
-		plane.yaw -= .15 / 60
-		plane.pitch = .1
-		plane.position += plane.attitude() * Vector3.FORWARD * 220 / 60.0
-		var pose := Transform3D(plane.attitude(), plane.position)
-		game.jet.transform = pose
-		cannon.advance(1 / 60.0, pose, pose.basis * Vector3.FORWARD * 220)
+		turn_on(plane, cannon)
 		game.move_camera(1 / 60.0)
 	cannon.sight._project(game.camera, cannon.rounds.elapsed)
 	check(dash.picture.weapon == "GUN" and Faces.mode(dash.picture) == "A/A", "The gun is selected")
@@ -129,7 +134,17 @@ func check_gun(dash: Node3D) -> void:
 	var glass: Node3D = dash.get_node("CombinerHUD")
 	var dot: Vector2 = game.camera.unproject_position(glass.global_transform * Vector3(at.x, -at.y, 0))
 	check(dash.faces.lead.angle_to(Vector3.FORWARD) > .02, "The dot lags behind the nose: %s" % dash.faces.lead)
-	check(dot.distance_to(cannon.sight.aim) < 14, "Both sights agree: %s and %s" % [dot, cannon.sight.aim])
+	check(dot.distance_to(cannon.sight.aim) < 2, "Both sights agree: %s and %s" % [dot, cannon.sight.aim])
+	# The aircraft moves 60 times a second, however often the screen does.
+	var before: Vector3 = dash.faces.lead
+	var jump := 0.0
+	for i in 72:
+		if i * 60 / 144 != (i - 1) * 60 / 144:
+			turn_on(plane, cannon)
+		game.move_camera(1 / 144.0)
+		jump = maxf(jump, before.angle_to(dash.faces.lead))
+		before = dash.faces.lead
+	check(jump < .0015, "The dot stays still in a steady turn at 144 frames a second: %.4f" % jump)
 	cannon.mode = cannon.Weapon.SAFE
 	plane.pitch = 0
 	for i in 40:

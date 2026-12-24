@@ -10,7 +10,6 @@ const Scope := preload("res://flight/cockpit/kurnass_page.gd")
 const Receiver := preload("res://flight/cockpit/kurnass_pages/receiver.gd")
 const Tubes := preload("res://flight/cockpit/fulcrum_displays.gd") # Two of different kinds.
 const Sight := preload("res://flight/gunnery/sight.gd")
-const Rounds := preload("res://flight/gunnery/rounds.gd")
 enum { SCOPE, WARNING }
 
 # --- Printed scales: the reading, and degrees clockwise from the top -------------------------
@@ -41,9 +40,6 @@ const MADE := {
 		"White keys", "Channel card", "Lamp glass", "Phosphor", "Arc green", "Glass edge", "Print on lights"],
 }
 const ON_THE_SIDES := ["GEAR STATE", "SURFACES", "CAUTION", "UHF SET", "TACAN SET", "NAV SET"]
-
-var _before := Basis.IDENTITY # Attitude of the last frame,
-var _rate := Vector3.ZERO # and how fast it changes: radians per second about each axis.
 
 
 func _init(aircraft: String, panel: Control) -> void:
@@ -144,29 +140,23 @@ func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
 	jet.brake = game.plane.throttle < .2 and game.plane.speed > 90 # As pose() of trim.gd opens it.
 	jet.parked = game.panel.switches.cold
 	jet.stick = _stick
-	_aim(game.plane, dt)
+	_aim(game)
 	super(game, dt, spool, illumination)
 	_pull("Handle HOOK", .4 if jet.hook else 0.0, dt)
 	_pull("Handle FLAPS", .3 if down else -.3, dt)
 
 
-# The sight computes its lead: the dot lies where the bullets of half a second ago are now, as
-# the ring of sight.gd does.
-func _aim(plane: RefCounted, dt: float) -> void:
-	var now: Basis = plane.attitude()
-	if dt > 0:
-		var turned := (_before.transposed() * now).get_rotation_quaternion()
-		# get_axis() has no unit length for so small a turn; twice the vector part is the turn itself.
-		var rate := Vector3(turned.x, turned.y, turned.z) * signf(turned.w) * 2 / dt
-		_rate = _rate.lerp(rate.limit_length(2), 1 - exp(-dt * 8))
-	_before = now
+# The sight computes its lead: the dot lies where the bullets of half a second ago are now, seen
+# from the seat. The rounds are those of sight.gd, sampled as the aircraft moves and not as the
+# screen is drawn.
+func _aim(game: Node) -> void:
+	var plane: RefCounted = game.plane
+	var sight: Sight = game.cannon.sight
 	var lead := Vector3.FORWARD
 	if KurnassFaces.mode(picture) == "A/A" and picture.weapon == "GUN":
-		const AGE := Sight.PIPPER_AGE
-		var turn := _rate.length()
-		var fired := Basis(_rate / turn, -turn * AGE) * Vector3.FORWARD if turn > 1e-4 else Vector3.FORWARD
-		var pull := _rate.cross(Vector3.FORWARD * plane.speed) + now.transposed() * (Vector3.UP * 9.81)
-		lead = (fired * Rounds.MUZZLE_SPEED * AGE - pull * AGE * AGE * .5).normalized()
+		if not sight.samples.is_empty():
+			var bullets: Vector3 = sight.place(game.cannon.rounds.elapsed, Sight.PIPPER_AGE)
+			lead = (plane.attitude().transposed() * (bullets - plane.position)).normalized()
 	elif KurnassFaces.depression(picture):
 		lead = lead.rotated(Vector3.RIGHT, -KurnassFaces.depression(picture) * .001)
 	(faces as KurnassFaces).lead = lead
