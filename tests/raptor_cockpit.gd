@@ -127,6 +127,9 @@ func check_keys(dash: Node3D) -> void:
 		screens[0].page = page
 		game.move_camera(0)
 		check(screens[0]._video.visible == (page == Page.VIDEO) and screens[0]._chart.visible == (page == Page.CHART), "Layers of " + Page.NAMES[page])
+		if page == Page.VIDEO:
+			var film: Rect2 = screens[0]._video.get_rect()
+			check(film.get_center().is_equal_approx(Vector2.ONE * 256) and is_equal_approx(film.size.x, 512 * Page.FILM), "The picture has the scale of the box drawn over it: %s" % film)
 	key(KEY_J)
 	screens[0].page = Page.POWER
 	screens[1].page = Page.FUEL

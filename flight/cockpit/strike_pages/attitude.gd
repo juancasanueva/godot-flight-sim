@@ -7,10 +7,13 @@ const SKY := Color("1a3f9c")
 const EARTH := Color("b98f3c")
 
 
-## On a green tube the ground is lit and the sky stays dark.
-static func show(on: Control, pen: Stroke, see: Picture, mono: bool) -> void:
+## On a green tube the ground is lit and the sky stays dark. A part below 1 leaves room for legends
+## around the page.
+static func show(on: Control, pen: Stroke, see: Picture, mono: bool, part := 1.0) -> void:
+	var frame := Transform2D(0, Vector2.ONE * part, 0, Vector2.ONE * SIZE * .5 * (1 - part))
+	on.draw_set_transform_matrix(frame)
 	on.draw_circle(MIDDLE, RADIUS, Color(GREEN, .05) if mono else SKY, true, -1, true)
-	on.draw_set_transform(MIDDLE, see.panel.bank)
+	on.draw_set_transform_matrix(frame * Transform2D(see.panel.bank, MIDDLE))
 	var level := rad_to_deg(see.panel.pitch) * DEGREE
 	var cut := asin(clampf(level / RADIUS, -.999, .999))
 	var ground := PackedVector2Array()
@@ -31,7 +34,7 @@ static func show(on: Control, pen: Stroke, see: Picture, mono: bool) -> void:
 			for side in [-1, 1]:
 				pen.text(Vector2(side * 44, y + 7), str(absi(i * 5)), 14, .5 - side * .5)
 		pen.flush(on, tone, 1, 2.8)
-	on.draw_set_transform(MIDDLE)
+	on.draw_set_transform_matrix(frame * Transform2D(0, MIDDLE))
 	pen.arc(Vector2.ZERO, RADIUS, 0, TAU, 72)
 	for at in [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]:
 		var way := Vector2.DOWN.rotated(deg_to_rad(at))
@@ -42,7 +45,7 @@ static func show(on: Control, pen: Stroke, see: Picture, mono: bool) -> void:
 	var wings: PackedVector2Array = [Vector2(-64, 0), Vector2(-28, 0), Vector2(-14, 20), Vector2.ZERO, Vector2(14, 20), Vector2(28, 0), Vector2(64, 0)]
 	on.draw_polyline(wings, BACK, 12, true)
 	on.draw_polyline(wings, WHITE, 5, true)
-	on.draw_set_transform(Vector2.ZERO)
+	on.draw_set_transform_matrix(frame)
 	_heading(on, pen, see)
 	for item in [["C", 40, str(see.panel.speed_kt)], ["B", 404, str(see.panel.altitude_ft)]]:
 		pen.box(Rect2(item[1], 64, 92, 32))
@@ -61,6 +64,7 @@ static func show(on: Control, pen: Stroke, see: Picture, mono: bool) -> void:
 	on.draw_circle(Vector2(256 + clampf(-see.slip * 80, -40, 40), 443), 8, GREEN, true, -1, true)
 	if see.panel.sink_warning and fposmod(see.now, .5) < .34:
 		tab(on, Vector2(256, 320), "PULL UP", 34, RED)
+	on.draw_set_transform(Vector2.ZERO)
 
 
 static func _heading(on: Control, pen: Stroke, see: Picture) -> void:

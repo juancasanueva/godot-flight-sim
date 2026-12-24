@@ -13,7 +13,7 @@ enum { SIT, ATK, DEF, STORES, POWER, FUEL, CONTROLS, CHART, VIDEO, ADI, MENU }
 const NAMES := ["SIT", "ATK", "DEF", "SMS", "ENG", "FUEL", "FCS", "MAP", "VID", "ADI", "MENU"]
 const RANGED := [SIT, ATK, CHART]
 const RANGE_KEY := 99 # As in station.gd.
-const FILM := .84 # Size of the camera picture, in sides of the glass.
+const FILM := .84 # Size of the camera picture and the attitude page, in sides of the glass.
 ## Pages behind the keys above and below the glass.
 const ABOVE := [MENU, POWER, FUEL, STORES, CONTROLS]
 const BELOW := [SIT, ATK, DEF, CHART, VIDEO]
@@ -44,6 +44,9 @@ func enlarge() -> void:
 
 func refresh() -> void:
 	super()
+	# The picture and the box around the target share one scale.
+	_video.size = Vector2.ONE * FILM * Look.SIZE
+	_video.position = Vector2.ONE * (1 - FILM) * .5 * Look.SIZE
 	alarm_tab = Vector2(256, 430) if page in [SIT, CHART] else Vector2(256, 62)
 
 
@@ -66,7 +69,7 @@ func _body(pen: Look.Stroke) -> void:
 			_ink.draw_set_transform(Vector2(1, 1) * (1 - FILM) * .5 * Look.SIZE, 0, Vector2(FILM, FILM))
 			Camera.draw(_ink, pen, see, pod)
 			_ink.draw_set_transform(Vector2.ZERO)
-		ADI: Attitude.show(_ink, pen, see, false)
+		ADI: Attitude.show(_ink, pen, see, false, FILM)
 		MENU: _menu(pen)
 
 

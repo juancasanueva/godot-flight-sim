@@ -260,13 +260,14 @@ func _crew() -> void:
 		var right := ["IFF 1200", "DL " + ("ON" if nav.radar else "OFF"), "%02d:%02d:%02d" % [int(see.hour), int(see.hour * 60) % 60, int(see.hour * 3600) % 60],
 			"ILS " + ("ON" if see.gear else "OFF"), "FL %03d" % (panel.altitude_ft / 100)]
 		for i in 5:
-			_symbols(20, 92 + i * 43, left[i], 23, 0)
+			if i < 4 or trouble.size() < 6: # The sixth message needs the end of the steering line.
+				_symbols(20, 92 + i * 43, left[i], 23, 0)
 			if trouble.is_empty() and (i < 4 or not steered):
 				_symbols(480, 92 + i * 43, right[i], 23, 1)
 		_pen.flush(self, LETTERS, 1, 3.6)
 	else:
 		trouble = RaptorSystems.WORDS.values()
-	# Messages take the right half; the test of the lamps shows them all.
+	# Messages take the right half; the test of the lamps shows the first twelve kinds.
 	for i in mini(trouble.size(), 12 if testing else 6):
 		var level: int = trouble[i][1]
 		_symbols(20 + i / 6 * 240 if testing else 262, 92 + i % 6 * 36, trouble[i][0], 22, 0)

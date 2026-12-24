@@ -314,7 +314,7 @@ click on the glass turns to the next one.
 
 | Page | Shows |
 | --- | --- |
-| SIT | Situation: everyone around the jet, the route, the runways and the reach of each threat |
+| SIT | Situation: everyone around the jet, the route, the runways and the reach of whoever hunts it |
 | ATK | Attack: bearing and range ahead, with the reach of the selected missile |
 | DEF | Defense: who sees the jet, incoming missiles, chaff and flares |
 | SMS | Weapon bays, gun, countermeasures and thrust |
@@ -327,8 +327,8 @@ click on the glass turns to the next one.
 | MENU | All pages, beside the keys at the sides |
 
 The main display has five keys below: RNG, SIT, MENU, ATK and DEF. The others have RNG as the
-upper right key on SIT, ATK and MAP. The small display at the left lists navigation data and, in
-yellow or red, whatever is wrong with the jet; the one at the right is the standby horizon with the
+upper right key on SIT, ATK and MAP. The small display at the left lists navigation data and
+whatever is wrong with the jet, in red, yellow or green by urgency; the one at the right is the standby horizon with the
 fuel. The keypad shows the target while a weapon is ready, and the landing aid with the gear down.
 
 The gunsight glows red: a dot, a broken ring 25 mils and a whole ring 45 mils away from it, tabs
