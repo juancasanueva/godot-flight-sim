@@ -35,7 +35,7 @@ LOBES = {'up': (0,0,1), 'left': (-1,0,0), 'right': (1,0,0), 'front': (0,1,0), 'r
 # For each jet: the top of its dark skin, which is the height of its sills, and its floodlights:
 # right, forward, up, what each points at, and its power. Every light has a twin on the left,
 # which may point at a place of its own.
-RIMS = {'fulcrum': -.262, 'viper': -.42, 'warthog': -.365, 'strike': -.47, 'tomcat': -.42, 'eagle': -.47, 'hornet': -.35, 'flanker': -.262, 'kurnass': -.355, 'raptor': -.25, 'typhoon': -.30}
+RIMS = {'fulcrum': -.262, 'viper': -.42, 'warthog': -.365, 'strike': -.47, 'tomcat': -.42, 'eagle': -.47, 'hornet': -.35, 'flanker': -.262, 'kurnass': -.355, 'raptor': -.25, 'typhoon': -.30, 'gripen': -.30}
 FLOODS = {
     'fulcrum': [((.17,.60,-.115),(.12,.70,-.42),1.,(-.10,.70,-.42)),((.40,.20,-.24),(.36,.02,-.5),.8),((.40,-.15,-.24),(.36,-.2,-.5),.6)],
     'viper': [((.27,.59,-.15),(.20,.74,-.40),1.),((.10,.64,-.36),(.0,.72,-.60),.35),((.43,.33,-.41),(.42,.40,-.66),.8),((.45,-.02,-.42),(.40,.02,-.70),.8)],
@@ -48,20 +48,22 @@ FLOODS = {
     'kurnass': [((.215,.585,-.115),(.16,.70,-.40),1.),((.12,.63,-.33),(.0,.70,-.56),.4),((.352,.46,-.375),(.30,.56,-.62),.8),((.365,.02,-.375),(.32,.04,-.64),.8)],
     'raptor': [((.262,.60,-.135),(.20,.72,-.40),1.),((.12,.59,-.33),(.0,.66,-.60),.4),((.43,.42,-.34),(.35,.48,-.61),.8),((.43,.02,-.34),(.35,.02,-.61),.8)],
     'typhoon': [((.235,.585,-.14),(.20,.72,-.40),1.),((.12,.565,-.31),(.0,.66,-.56),.4),((.405,.42,-.37),(.33,.50,-.62),.8),((.415,.02,-.385),(.35,.04,-.66),.8)],
+    'gripen': [((.215,.60,-.155),(.20,.68,-.38),1.),((.10,.57,-.262),(.0,.58,-.46),.4),((.42,.42,-.375),(.36,.50,-.62),.8),((.425,.02,-.38),(.37,.04,-.68),.8)],
 }
 # Handles that spend the flight away from where they are modelled, and how far they turn.
 TURNED = {'viper': {'Handle GEAR': -.34}, 'warthog': {'Handle GEAR': -.34}, 'strike': {'Handle GEAR': -.34}, 'tomcat': {'Handle GEAR': -.34}, 'eagle': {'Handle GEAR': -.34},
     'hornet': {'Handle GEAR': -.34, 'Handle HOOK': -.34}, 'flanker': {'Handle GEAR': -.34}, 'kurnass': {'Handle GEAR': -.34},
-    'raptor': {'Handle GEAR': -.34, 'Handle HOOK': -.34}, 'typhoon': {'Handle GEAR': -.34}}
+    'raptor': {'Handle GEAR': -.34, 'Handle HOOK': -.34}, 'typhoon': {'Handle GEAR': -.34}, 'gripen': {'Handle GEAR': -.34}}
 # The brightest place of a part under the lamps counts as 1. Little of their light falls on the
-# floor of the F-14, whose pale plates would shine: how far below 1 its brightest place stays.
-FAINT = {('tomcat','seat'): .25}
+# floor of the F-14 and the cushions of the Gripen, whose pale color would shine: how far below 1 its brightest place stays.
+FAINT = {('tomcat','seat'): .25, ('gripen','seat'): .5}
 # Thick pipes overhang the consoles of the Su-35 and its deep blue passes little light on, where
 # photographs still show the paint: how much its darkest places gain, and the light up to which they do.
 LIFT = {('flanker','front'): (4,.12), ('flanker','sides'): (6.5,.16), ('flanker','seat'): (6,.12), ('flanker','canopy'): (2.2,.12),
         ('kurnass','front'): (5.5,.15), ('kurnass','sides'): (5,.15), ('kurnass','seat'): (5,.13), ('kurnass','canopy'): (6.5,.16),
         ('raptor','front'): (4,.12), ('raptor','sides'): (4.5,.15), ('raptor','seat'): (4.5,.13), ('raptor','canopy'): (5,.15),
-        ('typhoon','front'): (4,.12), ('typhoon','sides'): (4.5,.15), ('typhoon','seat'): (4.5,.13), ('typhoon','canopy'): (5,.15)}
+        ('typhoon','front'): (4,.12), ('typhoon','sides'): (4.5,.15), ('typhoon','seat'): (4.5,.13), ('typhoon','canopy'): (5,.15),
+        ('gripen','front'): (5.5,.14), ('gripen','sides'): (6,.17), ('gripen','seat'): (5.5,.15), ('gripen','canopy'): (6.5,.17)}
 CLEAR = {'Combiner', 'Glass edge', 'Clear lid', 'Smoked glass'}
 ROUND = .0013 # Radius of the edges, metres.
 BASE = .44 # Mean of the paint textures that multiply a tint.
