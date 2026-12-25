@@ -22,6 +22,7 @@ func _ready() -> void:
 	super()
 	alarm_frame = Rect2(5, 5, area.x - 10, area.y - 10)
 	alarm_tab = Vector2(SCOPE.get_center().x, 70)
+	pod.part = area.y / area.x # The picture fills the width, the symbols the height.
 
 
 func _equipment() -> Array:

@@ -186,6 +186,23 @@ func check_tubes(dash: Node3D) -> void:
 	dash.displays._borrowed = Repeater.RADAR
 	dash.displays.turn(0, 1)
 	check(screens[0].page == Repeater.RADAR and dash.displays._borrowed == -1, "A click sends the seeker picture away")
+	# The picture is as wide as the tube, but its symbols fit the height.
+	screens[0].page = Repeater.SIGHT
+	game.move_camera(0)
+	var see = dash.picture
+	var pod = dash.displays.pod
+	var before = see.target
+	var foe = see.Contact.new()
+	for away in [900.0, 6000.0]:
+		foe.place = see.position + see.frame * Vector3(0, 0, -away)
+		see.target = foe
+		pod.follow(see, func(_x: float, _z: float) -> float: return 0.0)
+		var wide: float = 2 * pod.lens.position.distance_to(foe.place) * tan(deg_to_rad(pod.lens.fov) * .5)
+		var jet: float = pod.SPAN / wide * screens[0]._video.size.x
+		var box: float = pod.size_of_target() * screens[0].area.y
+		check(is_equal_approx(jet, box), "The box has the size of a target %d m away: %.1f and %.1f" % [away, box, jet])
+	see.target = before
+	pod.suspend()
 	screens[0].page = 0
 
 

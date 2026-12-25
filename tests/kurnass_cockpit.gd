@@ -38,6 +38,7 @@ func test() -> void:
 	check_gun(dash)
 	check_pages(dash)
 	check_radar(dash)
+	check_camera(dash)
 	check_receiver(dash)
 	check_lights(dash)
 	check_levers(dash)
@@ -196,6 +197,24 @@ func check_radar(dash: Node3D) -> void:
 	var ahead: Vector2 = Vector2(see.position.x, see.position.z) + Vector2.UP.rotated(see.heading) * see.nav.km * 500
 	check(Ground.place(ahead, see).distance_to(Ground.APEX + Vector2(0, -Ground.RADIUS * .5)) < 1, "The ground ahead stands above the jet")
 	check(Ground.place(Vector2(see.position.x, see.position.z) * 2 - ahead, see) == Vector2.INF, "And nothing from behind")
+
+
+# The tube has no corners, so the symbols use its middle; the picture has to fit them.
+func check_camera(dash: Node3D) -> void:
+	var see = dash.picture
+	var pod = dash.displays.pod
+	var before = see.target
+	var foe = see.Contact.new()
+	for away in [900.0, 6000.0]:
+		foe.place = see.position + see.frame * Vector3(0, 0, -away)
+		see.target = foe
+		pod.follow(see, func(_x: float, _z: float) -> float: return 0.0)
+		var wide: float = 2 * pod.lens.position.distance_to(foe.place) * tan(deg_to_rad(pod.lens.fov) * .5)
+		var jet: float = pod.SPAN / wide * dash.displays.screens[0]._video.size.x
+		var box: float = pod.size_of_target() * 512 * Page.TUBE
+		check(is_equal_approx(jet, box), "The box has the size of a target %d m away: %.1f and %.1f" % [away, box, jet])
+	see.target = before
+	pod.suspend()
 
 
 func check_receiver(dash: Node3D) -> void:

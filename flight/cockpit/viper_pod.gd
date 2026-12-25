@@ -16,6 +16,7 @@ var lens := Camera3D.new()
 var mode := IDLE
 var focus := Vector3.ZERO
 var bearing := 0.0 # From the nose, clockwise.
+var part := 1.0 # Share of the picture under the symbols; the lens opens for the rest.
 var _shot: RefCounted
 var _lost := -INF
 var _held := false # `focus` is a point on the ground that is still in front.
@@ -126,11 +127,11 @@ func _aim(eye: Vector3, at: Vector3, fov: float, see: Picture) -> void:
 	if way.length() < .5:
 		return
 	lens.look_at_from_position(eye, eye + way * 100, Vector3.UP if absf(way.y) < .985 else see.frame.y)
-	lens.fov = fov
+	lens.fov = rad_to_deg(2 * atan(tan(deg_to_rad(fov) * .5) / part))
 	lens.far = clampf(eye.distance_to(at) * 1.8, 4000, 24000)
 	bearing = wrapf(atan2(way.x, -way.z) - see.heading, -PI, PI)
 
 
-## Share of the picture that the target fills.
+## Share of the symbols' area that the target fills.
 func size_of_target() -> float:
-	return SPAN / (2 * maxf(lens.position.distance_to(focus), 1) * tan(deg_to_rad(lens.fov) * .5))
+	return SPAN / (2 * maxf(lens.position.distance_to(focus), 1) * tan(deg_to_rad(lens.fov) * .5) * part)

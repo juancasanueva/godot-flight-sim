@@ -6,6 +6,7 @@ const Ground := preload("res://flight/cockpit/kurnass_pages/ground.gd")
 const Sector := preload("res://flight/cockpit/strike_pages/sector.gd")
 enum { RADAR, MAP, TV }
 const NAMES := ["RADAR", "MAP", "TV"]
+const TUBE := .7 # Share of the round tube that a square page fills.
 
 var _sector := Sector.new()
 var _fan := ColorRect.new()
@@ -20,6 +21,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
+	pod.part = TUBE
 	_video.material.set_shader_parameter("level", .42) # Symbols have to stand out from one colour.
 	_fan.size = size
 	_fan.mouse_filter = MOUSE_FILTER_IGNORE
@@ -45,7 +47,7 @@ func _body(pen: Look.Stroke) -> void:
 		RADAR: Search.show(_ink, pen, see)
 		MAP: Ground.show(_ink, pen, see)
 		TV:
-			_ink.draw_set_transform(Vector2(77, 77), 0, Vector2.ONE * .7) # The tube has no corners.
+			_ink.draw_set_transform(Vector2.ONE * (1 - TUBE) * .5 * Look.SIZE, 0, Vector2.ONE * TUBE)
 			Camera.draw(_ink, pen, see, pod)
 			_ink.draw_set_transform(Vector2.ZERO)
 
