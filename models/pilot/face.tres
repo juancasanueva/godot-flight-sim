@@ -1,0 +1,19 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://models/pilot/pilot_head.webp" id="colour"]
+[ext_resource type="Texture2D" path="res://models/pilot/pilot_head_normal.webp" id="normal"]
+[ext_resource type="Texture2D" path="res://models/pilot/pilot_head_orm.webp" id="orm"]
+
+[resource]
+resource_name = "Face"
+albedo_texture = ExtResource("colour")
+roughness_texture = ExtResource("orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("normal")
+ao_enabled = true
+ao_light_affect = 0.25
+ao_texture = ExtResource("orm")
+backlight_enabled = true
+backlight = Color(0.04, 0.012, 0.008, 1)
+texture_filter = 5

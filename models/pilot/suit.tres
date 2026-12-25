@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://flight/director/crew_cloth.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://models/pilot/pilot_body.webp" id="colour"]
+[ext_resource type="Texture2D" path="res://models/pilot/pilot_body_normal.webp" id="normal"]
+[ext_resource type="Texture2D" path="res://models/pilot/pilot_body_orm.webp" id="orm"]
+[ext_resource type="Texture2D" path="res://models/hangar/crew/cloth.webp" id="cloth"]
+
+[resource]
+resource_name = "Suit"
+shader = ExtResource("shader")
+shader_parameter/albedo = ExtResource("colour")
+shader_parameter/normal = ExtResource("normal")
+shader_parameter/orm = ExtResource("orm")
+shader_parameter/cloth = ExtResource("cloth")
