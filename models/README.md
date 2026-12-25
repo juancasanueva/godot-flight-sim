@@ -214,6 +214,16 @@ game. No separate downloads are needed for **15 · SF Bay range**.
 All three files are unchanged from the supplied downloads. The game adds damage
 shading at runtime and uses the transformed meshes for hit detection.
 
+## Controllers
+
+The stick and the gamepad of **F2 → Joystick** are original models without
+brand names. The stick has the controls of a CH Fighterstick in their places.
+Parts that move are separate objects with their origin where they turn.
+
+```sh
+blender -b --factory-startup -P models/controls/build.py
+```
+
 ## Local Flanker
 
 Install the single-seat Su-35 from the project root using the original

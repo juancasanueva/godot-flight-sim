@@ -1,10 +1,34 @@
 # Input and sound
 
-Left stick or joystick axes 0/1 steer. Axis 2 controls yaw. Triggers or
+The most recently active controller wins. Center dead zone is 14%. Vibration
+requires a supported controller. **F2 → Joystick** shows the controller and
+changes what each button and axis does.
+
+**Gamepad:** The left stick steers and the right one yaws. Triggers or
 shoulder buttons adjust power. A starts/pauses, B retries, X changes camera,
-Y toggles cockpit, Start acts as Esc. The most recently active controller
-wins. Center dead zone is 14%. Raw joysticks may require an OS mapping
-for buttons or twist. Vibration requires a supported controller.
+Y toggles cockpit, Start acts as Esc.
+
+**CH Fighterstick:** The numbers are those of the maker's sheet.
+
+| Control | Function |
+| --- | --- |
+| 1 trigger, 2 red button, 3 side button | Fire, next weapon, next target |
+| 4 pinky button | Pause or resume |
+| 5–8 left hat ↑ → ↓ ← | Look at instruments, right display page, night vision, left display page |
+| 9–12 right hat ↑ → ↓ ← | Cockpit, side view, cycle view, flyby |
+| 13–16 side hat ↑ → ↓ ← | Flares, yaw right, chaff, yaw left |
+| POV hat | Look around |
+| Wheel | Throttle |
+
+The wheel takes over when it moves. **W** and **S** take the power back, and a
+new flight starts with its own. Against its stops the wheel pushes on or
+brakes, like a held key: forward launches from the catapult and back brakes on
+the runway.
+
+**Any other joystick:** Trigger, button 2 and the POV hat work as above, axis 3
+yaws and axis 4 is the throttle. Godot reports the POV hat with the numbers of
+buttons 12–15, so on a stick that has them all they do the same. The CH
+Fighterstick gets a mapping that separates them.
 
 **CH Combatstick:** In flight, press **button 2** (formerly restart) or **Z**
 to cycle through guns, short-range missiles, long-range missiles, Maverick

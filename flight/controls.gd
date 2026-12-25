@@ -88,7 +88,7 @@ const PAD := [
 	["Gamepad B", "Restart route"],
 	["X / Y", "Cycle camera / cockpit"],
 	["Back / D-pad", "Toggle map / select route"],
-	["CH 1 / 2 / 6 / 7", "Fire / arm / pause / panel • hat: look"],
+	["F2 → Joystick", "See and change every button"],
 ]
 
 var bold := FontVariation.new()

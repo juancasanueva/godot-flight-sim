@@ -456,7 +456,12 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
   The 2× option renders four times as many pixels and uses more GPU memory.
 - **Keyboard**: choose a shortcut, press Enter, then a letter, bracket or
   F3–F10. Assigning an occupied key swaps the shortcuts. Navigation, number
-  keys, F1, F2, F11 and gamepad buttons stay fixed. F1 shows live bindings.
+  keys, F1, F2 and F11 stay fixed. F1 shows live bindings.
+- **Joystick**: shows the stick or gamepad in use as a model that follows it.
+  Press a button on the stick to find it on the page. Click it, or press
+  **Enter**, and then press the key it should be or pick a function by name.
+  Below, choose what each axis does and reverse it if it runs backward. Every
+  controller keeps its own layout. **Reset stick** returns to the first one.
 
 ## Controls
 
@@ -597,13 +602,12 @@ The [USS Enterprise](models/README.md#carrier-and-deck-kit) stays on station.
 
 **Controller:** Left stick steers, right stick X adjusts yaw and triggers
 or shoulders adjust power. A starts or pauses, Back opens the map, the
-D-pad selects a route and A launches it. On a **CH Combatstick**, use
-**button 2** or **Z** to cycle weapons, the trigger to fire, the small
-hat to look around, **button 7** to lean in to the instruments and back (as **J**)
-and **button 6** to pause.
-Release the hat to recenter; in the cockpit the view stays until you press
-**J**. See [input and audio](flight/pilot/README.md)
-for joystick mapping, rumble and sound effects.
+D-pad selects a route and A launches it. On a joystick, the trigger fires,
+button 2 cycles weapons and the POV hat looks around. Release the hat to
+recenter; in the cockpit the view stays until you press **J**. **F2 →
+Joystick** shows every button and changes what it does. See
+[input and audio](flight/pilot/README.md) for the layouts of the CH
+Fighterstick and Combatstick, rumble and sound effects.
 
 **Photo mode:** Drag the right mouse button to orbit. The wheel or **+ / −**
 changes focal length (15–135 mm). Use **[ / ]** for time, **B** for weather
