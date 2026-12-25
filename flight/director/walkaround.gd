@@ -23,14 +23,12 @@ func enter(trim: Node3D) -> void:
 	point = Vector2(-6, cockpit - 5)
 	yaw = atan2(point.x, point.y - cockpit - 1.25)
 	pitch = .09
-	# Keep the aisle under high wings open. Protect the fuselage, wheels
-	# and the two fixed staff positions without colliders on the live jet.
+	# Keep the aisle under high wings open. Protect the fuselage and wheels
+	# without colliders on the live jet. The hangar adds its own crew and equipment.
 	var width := 1.15 if not trim.twin else 1.85
 	obstacles = [
 		Rect2(-.92, hull.position.z - .3, 1.84, hull.size.z + .6),
 		Rect2(-width, cockpit + 1.35, 2 * width, hull.end.z - cockpit - 1.35),
-		Rect2(-6.95, 3.35, 1.1, 1.1),
-		Rect2(4.45, -4.65, 1.1, 1.1),
 	]
 	for leg in trim.gear.get_children():
 		var wheel: Vector3 = leg.wheel.global_position

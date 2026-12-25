@@ -31,6 +31,7 @@ var idle := preload("res://flight/motion.gd").new()
 var film := TextureRect.new()
 var ui := Control.new()
 var face := FontVariation.new()
+var corner := GradientTexture2D.new()
 var view := 0
 var angles := Vector2.ZERO
 var zoom := 1.0
@@ -89,6 +90,7 @@ func _ready() -> void:
 	_display("Falcon")
 	camera.near = .055
 	camera.far = 105
+	camera.cull_mask &= ~stage.contact.GAUGES
 	film.texture = screen.get_texture()
 	film.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	for item in [film,ui]:
@@ -96,6 +98,15 @@ func _ready() -> void:
 		item.mouse_filter = MOUSE_FILTER_IGNORE
 		item.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	ui.draw.connect(_overlay)
+	corner.width = 128
+	corner.height = 128
+	corner.fill = GradientTexture2D.FILL_RADIAL
+	corner.fill_from = Vector2(1,0)
+	corner.fill_to = Vector2(0,0)
+	corner.gradient = Gradient.new()
+	corner.gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+	corner.gradient.offsets = PackedFloat32Array([0,.45,1])
+	corner.gradient.colors = PackedColorArray([Color(.01,.03,.06,.8),Color(.01,.03,.06,.62),Color(.01,.03,.06,0)])
 	resized.connect(_resize)
 	add_child(sound)
 	_resize()
@@ -131,8 +142,9 @@ func _display(airframe: String) -> void:
 	boarding.fit(effects.trim)
 	maintenance.fit(effects.trim)
 	turbines.fit(effects)
-	stage.place_shadows(gear.get_node("NoseGear/Wheel").global_position,
-		gear.get_node("StarboardGear/Wheel").global_position, 0.42 if effects.trim.airframe == "Hornet" else 0.0)
+	for group in [boarding, maintenance, turbines]:
+		stage.keep_moving(group)
+	stage.shade(screen.find_world_3d())
 	effects.set_livery(get_parent().fleet.paint_for(effects.trim.airframe,livery))
 	if airframe != effects.trim.airframe:
 		choices.erase(airframe)
@@ -307,8 +319,7 @@ func handle(event: InputEvent) -> void:
 					if view == loadout.VIEW:
 						_select(0)
 					walk.enter(effects.trim)
-					if stage.service.loader_bounds.has_area():
-						walk.obstacles.append(stage.service.loader_bounds)
+					walk.obstacles.append_array(stage.service.footprints())
 				return
 			KEY_O:
 				canopy_open = not canopy_open
@@ -371,7 +382,7 @@ func handle(event: InputEvent) -> void:
 
 func advance(dt: float) -> void:
 	elapsed += dt
-	stage.service.advance(dt)
+	stage.advance(dt)
 	service_amount = move_toward(service_amount, float(servicing), dt / CLEAR_TIME)
 	boarding.pose(service_amount)
 	maintenance.advance(dt, service_amount)
@@ -538,6 +549,11 @@ func _overlay() -> void:
 	var shade: Texture2D = get_parent().hud.fade
 	ui.draw_set_transform(Vector2(size.x,200),PI)
 	ui.draw_texture_rect(shade,Rect2(0,0,size.x,200),false,Color(1,1,1,.75))
+	# The walls are bright: both columns of text stand on a soft shade of their own.
+	ui.draw_set_transform(Vector2.ZERO)
+	ui.draw_texture_rect(corner,Rect2(size.x-560,0,560,440),false)
+	ui.draw_set_transform(Vector2(560,0),0,Vector2(-1,1))
+	ui.draw_texture_rect(corner,Rect2(0,0,560,300),false)
 	ui.draw_set_transform(Vector2.ZERO)
 	ui.draw_texture_rect(shade,Rect2(0,y-194,size.x,194),false)
 	if choices.size() > 1:
