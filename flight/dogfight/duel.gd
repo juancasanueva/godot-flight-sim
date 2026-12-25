@@ -27,7 +27,7 @@ const SHELL := 6.0 # Damage of one cannon round.
 const RAM := 13.0 # Two jets this close have collided.
 const TAIL := Vector3(0, .2, 6.5)
 const BAIL := .7 # Seconds before the pilot of a falling bandit gets out.
-const SEAT := Vector3(0, .9, -4) # Roughly the cockpit of the three enemy types.
+const SEAT := Vector3(0, .9, -4) # Roughly the cockpit, without the local models.
 const JOIN := [100.0, 70.0, 45.0] # Seconds until the second pair comes anyway.
 
 var arena := Arena.new()
@@ -127,6 +127,9 @@ func begin(game: Node, choice: int) -> void:
 		at.y = maxf(minf(at.y, Bandit.CEILING), arena.height_at(at) + 2 * Bandit.FLOOR)
 		bandit.enlist(level, Transform3D(start.basis.rotated(Vector3.UP, PI), at), draw + i)
 		bandit.mesh = jet
+		var pilot := Fighter.pilot(level.airframe)
+		if pilot:
+			bandit.add_child(pilot)
 		bandit.set_meta("contact_name", Fighter.Aircraft.LABELS[level.airframe])
 		if i < 2:
 			bandit._choose(Bandit.HUNT)
@@ -287,7 +290,8 @@ func _bail_out(bandit: Bandit, wind: Vector3) -> void:
 		return
 	var frame := bandit.pose(now)
 	var velocity := (bandit.pose(now + .02).origin - frame.origin) / .02
-	escapes[bandits.find(bandit)].launch(frame * Transform3D(Basis.IDENTITY, SEAT), velocity, now,
+	var pilot := bandit.get_node_or_null("Pilot") as Node3D
+	escapes[bandits.find(bandit)].launch(frame * Transform3D(Basis.IDENTITY, pilot.position if pilot else SEAT), velocity, now,
 		arena.height_at, arena.solid, wind)
 
 
@@ -336,6 +340,8 @@ func present(game: Node, t: float) -> void:
 	for i in bandits.size():
 		var bandit := bandits[i]
 		escapes[i].seek(t, night)
+		if bandit.has_node("Pilot"):
+			bandit.get_node("Pilot").visible = t < escapes[i].start
 		_flashes[i].present(bandit.rounds, t, bandit.pose(t), camera, false, night, live)
 		if not bandit.hits.is_empty():
 			_wake.trail(t, _bandit_tail.bind(bandit), _bandit_state.bind(bandit))

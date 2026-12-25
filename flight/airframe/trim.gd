@@ -29,7 +29,7 @@ const TAILS := {
 	"Raptor": [Vector4(0,10,0,0), Vector3(6.31,-.44,3.2)], # Rigid stabilators; canted rudders.
 }
 # How the crew sits: recline in degrees, then up and aft in metres from the exported seat, with
-# the back on the cushion and the helmet clear of the glass.
+# the back pressed into the cushion and the helmet clear of the headrest and the glass.
 const SEATS := {
 	"Falcon": Vector3(18, 0, -.27),
 	"Barak": Vector3(14, 0, .025),
@@ -39,13 +39,13 @@ const SEATS := {
 	"Tomcat": Vector3(9, -.055, -.090),
 	"Flanker": Vector3(18, 0, -.080),
 	"Fulcrum": Vector3(18, -.015, .045),
-	"Flagon": Vector3(8, 0, .068),
+	"Flagon": Vector3(5, 0, .035),
 	"Warthog": Vector3(16, 0, .120),
 	"Raptor": Vector3(20, 0, .038),
 	"Felon": Vector3(18, 0, .015),
 	"Lightning": Vector3(18, 0, .024),
 	"Widow": Vector3(14, 0, .070),
-	"Kurnass": Vector3(9, 0, .033),
+	"Kurnass": Vector3(6, -.03, .033),
 	"Gripen": Vector3(8, 0, -.080),
 	"Typhoon": Vector3(18, 0, .014),
 	"Mirage": Vector3(8, 0, -.095),
@@ -55,7 +55,7 @@ const REAR_SEATS := {
 	"Eagle": Vector3(9, 0, .080),
 	"Strike": Vector3(6, 0, .040),
 	"Tomcat": Vector3(12, -.045, -.040),
-	"Kurnass": Vector3(9, 0, .034),
+	"Kurnass": Vector3(6, -.03, .034),
 }
 const LEVEL := .92 # The share of the recline that the head takes back.
 
@@ -104,9 +104,14 @@ var squat := 0.0
 
 # Reuse the exported neck pivot, including in previously imported aircraft.
 func _fit_seat(body: MeshInstance3D, head: MeshInstance3D, crew: Node3D, seat: Vector3) -> void:
+	head.reparent(body)
+	settle(body, head, crew, seat)
+
+
+## Dress a body, with the head as its child, and lean it back in the seat.
+static func settle(body: MeshInstance3D, head: MeshInstance3D, crew: Node3D, seat: Vector3) -> void:
 	body.mesh = crew.get_node("FlightSuit").mesh
 	head.mesh = crew.get_node("FlightHelmet").mesh
-	head.reparent(body)
 	body.position += Vector3(0, seat.y, seat.z)
 	body.rotation.x = deg_to_rad(seat.x)
 	head.rotation.x = -LEVEL * body.rotation.x
@@ -114,7 +119,7 @@ func _fit_seat(body: MeshInstance3D, head: MeshInstance3D, crew: Node3D, seat: V
 
 
 # The hose of the mask stays plugged in at the chest.
-func _plug(head: MeshInstance3D) -> void:
+static func _plug(head: MeshInstance3D) -> void:
 	head.set_instance_shader_parameter("turn", Vector2(head.rotation.x, head.rotation.y))
 
 

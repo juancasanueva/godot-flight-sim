@@ -75,7 +75,9 @@ canopy view and **U** to show or hide the crew.
 `SEATS` and `REAR_SEATS` in [trim.gd](../flight/airframe/trim.gd) say how far each
 seat reclines and where the pilot rests in it. The hose of the mask stays plugged
 in at the chest while the head turns: `pilot_gear.gdshader` bends it by the
-second UV. `tests/aircrew.gd` checks both in every aircraft.
+second UV. Enemy fighters are one baked mesh each and get the same person in the
+same seat from [fighter.gd](../flight/missions/fighter.gd). `tests/aircrew.gd`
+checks all of this in every aircraft.
 
 To regenerate models, textures and `source/Aircrew.blend` from the project root:
 

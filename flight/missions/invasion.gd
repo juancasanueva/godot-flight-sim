@@ -128,6 +128,9 @@ func begin(game: Node) -> void:
 			match contact.kind:
 				Field.DRONE:
 					contact.mesh = jet
+					var pilot := Fighter.pilot("Flanker")
+					if pilot:
+						contact.add_child(pilot)
 					contact.armor = 2
 					contact.set_meta("contact_name", Aircraft.LABELS.Flanker)
 					contact.station += side * slot * 240

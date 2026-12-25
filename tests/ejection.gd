@@ -150,6 +150,9 @@ func _dogfight() -> void:
 	var duel = ops.duel
 	fly(1)
 	var bandit = duel.bandits[0]
+	var aboard = bandit.get_node_or_null("Pilot") # Only with the local model.
+	game._process(0)
+	check(not aboard or aboard.visible, "The enemy has a pilot")
 	for i in bandit.armor:
 		game.cannon.training.strike(0, game.cannon.rounds.elapsed)
 	fly(4)
@@ -157,6 +160,7 @@ func _dogfight() -> void:
 	check(escape.start > bandit.destroyed and escape.start < bandit.destroyed + 2, "The enemy pilot gets out")
 	game._process(0)
 	check(escape.visible and not duel.escapes[1].visible, "Only that one")
+	check(not aboard or not aboard.visible and duel.bandits[1].get_node("Pilot").visible, "And leaves an empty seat")
 	check(escape.pose(escape.start).origin.distance_to(bandit.pose(escape.start).origin) < 5, "From the cockpit")
 	duel.hull.hit(100, game.cannon.rounds.elapsed)
 	fly(1)

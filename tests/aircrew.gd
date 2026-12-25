@@ -1,6 +1,7 @@
 extends SceneTree
 ## The pilots: their materials, the hose that stays plugged in, and how they sit in every aircraft.
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
+const Fighter := preload("res://flight/missions/fighter.gd")
 const Escape := preload("res://flight/ejection/escape.gd")
 const LOOKS := {"FlightSuit": ["Suit", "Gear"], "FlightHelmet": ["Face", "Gear", "Visor"],
 	"Seated": ["Suit", "Gear", "Face", "Visor"], "Hanging": ["Suit", "Gear", "Face", "Visor"]}
@@ -22,7 +23,7 @@ func _run() -> void:
 	_materials()
 	_hose()
 	_soles()
-	for model in Aircraft.available():
+	for model: String in Aircraft.available() + (["Bundled"] as Array[String]):
 		_seats(model)
 	print("Aircrew: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
@@ -89,13 +90,45 @@ func _soles() -> void:
 	check(absf(_mesh("ejection", "Hanging").get_aabb().position.y + Escape.LEGS) < .05, "The soles reach the ground")
 
 
-# Nothing of the seat in front of the chest, nothing of the canopy in the helmet.
+# Metres from a point to the first surface in a direction.
+func _reach(solids: Array, from: Vector3, way: Vector3) -> float:
+	var best := INF
+	for solid in solids:
+		var stop: Dictionary = solid[0].intersect_ray(solid[1] * from, (solid[1].basis * way).normalized())
+		if stop:
+			best = minf(best, (solid[1].affine_inverse() * stop.position).distance_to(from))
+	return best
+
+
+# Enemy aircraft are one baked mesh each, with the same person in the same place.
+func _enemy(model: String, trim: Node) -> void:
+	var enemy := Fighter.pilot(model)
+	check(enemy != null and enemy.mesh == trim.pilot.mesh and enemy.get_node("Helmet").mesh == trim.helmet.mesh,
+		"The enemy %s has a pilot" % model)
+	if enemy:
+		check(enemy.transform.is_equal_approx(trim.pilot.transform) and enemy.get_node("Helmet").transform.is_equal_approx(trim.helmet.transform),
+			"In the seat of the %s" % model)
+		enemy.free()
+	var skin := Fighter.mesh(model)
+	for i in skin.get_surface_count() if ResourceLoader.exists(Aircraft.PATHS[model]) else 0:
+		var paint := skin.surface_get_material(i)
+		check(not paint is BaseMaterial3D or paint.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED,
+			"One can see the pilot of the %s" % model)
+
+
+# The back on the backrest, nothing of the seat in front of the chest, nothing of the jet in the helmet.
 func _seats(model: String) -> void:
-	var jet := Aircraft.create(model)
+	var jet: Node3D = Aircraft.create(model) if model != "Bundled" else load("res://models/jet.glb").instantiate()
 	root.add_child(jet)
+	var necks := {}
+	for part in ["Helmet", "RearHelmet"]:
+		if jet.has_node(part):
+			necks[part] = jet.get_node(part).global_position.y
 	var effects := preload("res://flight/effects.gd").new()
 	jet.add_child(effects)
 	var trim := effects.trim
+	if model in Fighter.PARTS:
+		_enemy(model, trim)
 	var plane := preload("res://flight/motion.gd").new()
 	plane.position.y = 900
 	for i in 20:
@@ -135,4 +168,36 @@ func _seats(model: String) -> void:
 			if stop:
 				room = minf(room, (solid[1].affine_inverse() * stop.position).distance_to(crown) + .10)
 		check(room > .255, "%s has room above the helmet: %.3f m" % [who, room])
+		check(absf(head.global_position.y - necks[head.name]) < .07, "%s looks out from the height of the exported seat" % who)
+		_backrest(who, body, own, solids, model != "Bundled")
+		_glass(who, head, solids)
 	jet.free()
+
+
+# Air between the back and the seat at five heights; a cushion gives way a little.
+func _backrest(who: String, body: MeshInstance3D, own: TriangleMesh, solids: Array, straight: bool) -> void:
+	var gaps := []
+	for y: float in [-.25, -.15, -.05, .05, .15]:
+		for x: float in [-.06, .06]:
+			var chest: Vector3 = body.global_transform * own.intersect_ray(Vector3(x, y, -.6), Vector3.BACK).position
+			var back: Vector3 = body.global_transform * own.intersect_ray(Vector3(x, y, .6), Vector3.FORWARD).position
+			gaps.append(_reach(solids, chest, body.global_basis.z.normalized()) - chest.distance_to(back))
+	var lean: float = (gaps[2] + gaps[3] - gaps[6] - gaps[7]) * .5
+	check(not straight or absf(lean) < .06, "%s leans like the backrest: %.3f m" % [who, lean])
+	gaps.sort()
+	check(gaps[5] > -.075 and gaps[4] < .08, "%s has the back on the backrest: %.3f m" % [who, gaps[5]])
+
+
+# Looking ahead and to both sides.
+func _glass(who: String, head: MeshInstance3D, solids: Array) -> void:
+	var skin := head.mesh.get_faces()
+	var rest := head.rotation
+	var deep := 0.0
+	for turn: float in [0, .6, -.6]:
+		head.rotation.y = rest.y + turn
+		var middle := head.global_transform * Vector3(0, .13, 0)
+		for i in range(0, skin.size(), 101):
+			var out := head.global_transform * skin[i] - middle
+			deep = maxf(deep, out.length() - _reach(solids, middle, out.normalized()))
+	head.rotation = rest
+	check(deep < .008, "%s touches nothing with the helmet: %.3f m" % [who, deep])
