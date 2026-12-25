@@ -28,6 +28,36 @@ const TAILS := {
 	"Felon": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and fins.
 	"Raptor": [Vector4(0,10,0,0), Vector3(6.31,-.44,3.2)], # Rigid stabilators; canted rudders.
 }
+# How the crew sits: recline in degrees, then up and aft in metres from the exported seat, with
+# the back on the cushion and the helmet clear of the glass.
+const SEATS := {
+	"Falcon": Vector3(18, 0, -.27),
+	"Barak": Vector3(14, 0, .025),
+	"Hornet": Vector3(8, -.02, -.215),
+	"Eagle": Vector3(9, 0, .070),
+	"Strike": Vector3(6, 0, .035),
+	"Tomcat": Vector3(9, -.055, -.090),
+	"Flanker": Vector3(18, 0, -.080),
+	"Fulcrum": Vector3(18, -.015, .045),
+	"Flagon": Vector3(8, 0, .068),
+	"Warthog": Vector3(16, 0, .120),
+	"Raptor": Vector3(20, 0, .038),
+	"Felon": Vector3(18, 0, .015),
+	"Lightning": Vector3(18, 0, .024),
+	"Widow": Vector3(14, 0, .070),
+	"Kurnass": Vector3(9, 0, .033),
+	"Gripen": Vector3(8, 0, -.080),
+	"Typhoon": Vector3(18, 0, .014),
+	"Mirage": Vector3(8, 0, -.095),
+}
+const REAR_SEATS := {
+	"Hornet": Vector3(12, 0, -.24),
+	"Eagle": Vector3(9, 0, .080),
+	"Strike": Vector3(6, 0, .040),
+	"Tomcat": Vector3(12, -.045, -.040),
+	"Kurnass": Vector3(9, 0, .034),
+}
+const LEVEL := .92 # The share of the recline that the head takes back.
 
 var controls := preload("res://flight/airframe/wing_panels.gd").new()
 var sweep := Sweep.new()
@@ -65,17 +95,27 @@ var trail_tip := Vector3(4.89, 0.045, 3.64)
 var tip_flashes: Array[MeshInstance3D] = []
 var rest_height: Dictionary[Node3D, float] = {}
 var sky: Node3D
-var pilot: Node3D
-var helmet: Node3D
+var pilot: MeshInstance3D
+var helmet: MeshInstance3D
+var recline := 0.0 # Of the pilot against the seat.
 var elapsed := 0.0
 var squat := 0.0
 
 
 # Reuse the exported neck pivot, including in previously imported aircraft.
-func _fit_seat(body: MeshInstance3D, head: MeshInstance3D, crew: Node3D) -> void:
+func _fit_seat(body: MeshInstance3D, head: MeshInstance3D, crew: Node3D, seat: Vector3) -> void:
 	body.mesh = crew.get_node("FlightSuit").mesh
 	head.mesh = crew.get_node("FlightHelmet").mesh
 	head.reparent(body)
+	body.position += Vector3(0, seat.y, seat.z)
+	body.rotation.x = deg_to_rad(seat.x)
+	head.rotation.x = -LEVEL * body.rotation.x
+	_plug(head)
+
+
+# The hose of the mask stays plugged in at the chest.
+func _plug(head: MeshInstance3D) -> void:
+	head.set_instance_shader_parameter("turn", Vector2(head.rotation.x, head.rotation.y))
 
 
 func _ready() -> void:
@@ -83,7 +123,6 @@ func _ready() -> void:
 	var crew := preload("res://models/aircrew.glb").instantiate()
 	pilot = jet.get_node("Pilot")
 	helmet = jet.get_node("Helmet")
-	_fit_seat(pilot, helmet, crew)
 	joints.shader = preload("res://flight/airframe/surfaces.gdshader")
 	glass.shader = preload("res://flight/airframe/bubble.gdshader")
 	for prefix in Aircraft.PATHS:
@@ -93,20 +132,11 @@ func _ready() -> void:
 	# Engine count, seats and fins are independent on the Su-15TM and F-35.
 	var two_seats := airframe in ["Hornet", "Eagle", "Strike", "Tomcat", "Kurnass"]
 	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Widow", "Typhoon"]
+	_fit_seat(pilot, helmet, crew, SEATS[airframe] if jet.has_node(airframe + "Body") else Vector3.ZERO)
+	recline = pilot.rotation.x
 	if two_seats:
 		var rear := jet.get_node("RearPilot")
-		_fit_seat(rear, jet.get_node("RearHelmet"), crew)
-		# Seat the longer suit against the cushions and clear the head boxes.
-		match airframe:
-			"Eagle":
-				pilot.position += Vector3(0, -.035, .064)
-				rear.position.z += .035
-			"Tomcat":
-				pilot.position.z -= .115
-				rear.position.z -= .045
-			"Hornet":
-				pilot.position.z -= .026
-				rear.position.z -= .026
+		_fit_seat(rear, jet.get_node("RearHelmet"), crew, REAR_SEATS[airframe])
 		rear.reparent(pilot)
 	crew.free()
 	closed_covers = jet.get_node_or_null(airframe + "Closed")
@@ -384,9 +414,10 @@ func animate(plane: RefCounted, dt: float) -> void:
 	var lean := clampf(plane.roll, -1.0, 1.0)
 	var follow := 1.0 - exp(-5.0 * dt)
 	pilot.rotation.z = lerpf(pilot.rotation.z, 0.076 * lean, follow)
-	pilot.rotation.x = 0.017 * sin(elapsed * 1.8)
+	pilot.rotation.x = recline + 0.017 * sin(elapsed * 1.8)
 	helmet.rotation.y = lerpf(helmet.rotation.y, 0.48 * lean + 0.12 * sin(elapsed * 1.1), follow)
-	helmet.rotation.x = -0.22 * plane.pitch + 0.045 * sin(elapsed * 2.2)
+	helmet.rotation.x = -LEVEL * recline - 0.22 * plane.pitch + 0.045 * sin(elapsed * 2.2)
+	_plug(helmet)
 
 	# Let the shell settle on the tires without changing the flight transform.
 
