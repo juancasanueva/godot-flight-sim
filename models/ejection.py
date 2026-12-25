@@ -1,10 +1,10 @@
 """Run from the project root: blender -b --factory-startup -P models/ejection.py
 
-The escape system: the flight suit of aircrew.glb given full legs, seated and
-hanging from its harness, an ACES II style seat and a 28-gore round parachute.
+The escape system: the pilot of models/aircrew.py on full legs, seated and hanging
+from the harness, an ACES II style seat and a 28-gore round parachute.
 Native axes: +Y forward, Z up. All four meshes share the pilot's chest as origin.
 """
-from math import cos, sin, pi, tau, radians, copysign
+from math import cos, sin, pi, tau, copysign
 import bpy
 import bmesh
 from mathutils import Vector
@@ -15,8 +15,10 @@ bpy.ops.wm.read_homefile(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
 scene = bpy.context.scene
 scene.unit_settings.system = 'METRIC'
-bpy.ops.import_scene.gltf(filepath="models/aircrew.glb")
-crew = {o.name: o for o in scene.objects if o.type == 'MESH'}
+with bpy.data.libraries.load("models/source/Aircrew.blend") as (_, crew):
+    crew.objects = ["Seated", "Hanging"]
+for pilot in crew.objects:
+    scene.collection.objects.link(pilot)
 
 
 def material(name, color, rough=.62, metal=0):
@@ -30,10 +32,6 @@ def material(name, color, rough=.62, metal=0):
     return m
 
 
-sage = bpy.data.materials["Sage Nomex"]
-olive = bpy.data.materials["Survival vest"]
-boot = material("Boot leather", "1b1a19", .58)
-sole = material("Boot sole", "0d0d0e", .9)
 frame = material("Seat frame", "3c4246", .5, .45)
 shellgrey = material("Seat shell", "4d5458", .62, .2)
 cushion = material("Seat cushion", "39402f", .92)
@@ -88,8 +86,8 @@ def tube(m, path, r, n=10):
     loft(m, rings)
 
 
-def emit(name, extra=()):
-    """Join what was drawn with copies of imported meshes: (object, vertex function)."""
+def emit(name):
+    """Turn what was drawn into an object."""
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
     palette = list(dict.fromkeys(m for m, smooth in slots))
@@ -103,95 +101,10 @@ def emit(name, extra=()):
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     bm.to_mesh(mesh)
     bm.free()
-    obj = bpy.data.objects.new(name, mesh)
-    scene.collection.objects.link(obj)
-    parts = [obj]
-    for source, bend in extra:
-        copy = source.copy()
-        copy.data = source.data.copy()
-        scene.collection.objects.link(copy)
-        bend(copy)
-        parts.append(copy)
-    if len(parts) > 1:
-        bpy.context.view_layer.update()
-        with bpy.context.temp_override(active_object=obj, object=obj, selected_objects=parts,
-                                       selected_editable_objects=parts):
-            bpy.ops.object.join()
+    scene.collection.objects.link(bpy.data.objects.new(name, mesh))
     verts.clear()
     faces.clear()
     slots.clear()
-
-
-HIP = Vector((0, .04, -.26))
-
-
-def swing(p, angle):
-    """Rotate a point about the hips: positive lowers the knees."""
-    d = p-HIP
-    return Vector((p.x, HIP.y+d.y*cos(angle)+d.z*sin(angle), HIP.z-d.y*sin(angle)+d.z*cos(angle)))
-
-
-def lower_legs(angle):
-    """Only the thighs move, found as connected islands in front of the pelvis."""
-    def bend(obj):
-        bm = bmesh.new()
-        bm.from_mesh(obj.data)
-        world = obj.matrix_world.copy()
-        back = world.inverted()
-        # The export splits vertices along hard edges; join them to find whole parts.
-        spots = {}
-        for v in bm.verts:
-            spots.setdefault(tuple(round(c, 4) for c in v.co), []).append(v)
-        seen = set()
-        for first in bm.verts:
-            if first in seen:
-                continue
-            island, queue = [], [first]
-            seen.add(first)
-            while queue:
-                v = queue.pop()
-                island.append(v)
-                near = [e.other_vert(v) for e in v.link_edges]
-                near += spots[tuple(round(c, 4) for c in v.co)]
-                for other in near:
-                    if other not in seen:
-                        seen.add(other)
-                        queue.append(other)
-            points = [world @ v.co for v in island]
-            if max(p.y for p in points) < .3 or max(p.z for p in points) > -.09:
-                continue
-            for v, p in zip(island, points):
-                t = min(1, max(0, (p.y-.0)/.17))
-                v.co = back @ swing(p, angle*t*t*(3-2*t))
-        bm.to_mesh(obj.data)
-        bm.free()
-    return bend
-
-
-def shins(angle, toe):
-    """Shin, laced boot and sole for each leg, from the cut end of the suit's knee."""
-    for s in sides:
-        top = swing(Vector((s*.155, .515, -.33)), angle)
-        end = swing(Vector((s*.156, .541, -.419)), angle)
-        down = (end-top).normalized()
-        ankle = end+down*.24
-        tube(sage, [top, end, end+down*.1, ankle], [.081, .075, .077, .058], 18)
-        tube(boot, [ankle-down*.07, ankle+down*.02, ankle+down*.09], [.063, .058, .062], 18)
-        ahead = (Y*cos(toe)-Z*sin(toe)).normalized()
-        up = X.cross(ahead).normalized()
-        heel = ankle+down*.09
-        rows = [(-.075, .036, .03, 0), (-.05, .044, .05, 0), (.02, .045, .058, 0),
-                (.1, .05, .044, -.008), (.17, .049, .034, -.016), (.212, .034, .022, -.024)]
-        loft(boot, [section(heel+ahead*a+up*c, X*w, up*h, .75, 18) for a, w, h, c in rows])
-        loft(sole, [section(heel+ahead*a-up*.052, X*w*1.06, up*.014, .4, 18) for a, w, h, c in rows])
-        for i in range(4):
-            p = heel+ahead*(.03+.022*i)+up*(.055-.006*i)
-            tube(webbing, [p-X*.026, p+X*.026], .0035, 6)
-
-
-def crewman(name, angle, toe):
-    shins(angle, toe)
-    emit(name, [(crew["FlightSuit"], lower_legs(angle)), (crew["FlightHelmet"], lambda o: None)])
 
 
 def seat():
@@ -274,15 +187,8 @@ def parachute():
     emit("Parachute")
 
 
-crewman("Seated", 0, 0)
-crewman("Hanging", radians(50), radians(38))
 seat()
 parachute()
-for obj in crew.values():
-    bpy.data.objects.remove(obj)
-for obj in list(scene.objects):
-    if obj.type != 'MESH':
-        bpy.data.objects.remove(obj)
 bpy.ops.wm.save_as_mainfile(filepath="models/source/Ejection.blend", compress=True, copy=True)
-bpy.ops.export_scene.gltf(filepath="models/ejection.glb", export_format="GLB", export_yup=True)
+bpy.ops.export_scene.gltf(filepath="models/ejection.glb", export_format="GLB", export_yup=True, export_tangents=True)
 print({o.name: (len(o.data.polygons), [round(v, 2) for v in o.dimensions]) for o in scene.objects})
