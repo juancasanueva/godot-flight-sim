@@ -100,6 +100,12 @@ func check_hats() -> void:
 	game.move_camera(1)
 	check(game.panel.reading, "Left hat up leans in to the instruments")
 	tap(4)
+	var radio: bool = game.audio.enabled
+	var night: bool = game.panel.optics.goggles.visible
+	tap(6)
+	check(game.panel.optics.goggles.visible != night and game.audio.enabled == radio, "Left hat down is Shift + N: night vision, not the radio")
+	tap(6)
+	check(game.panel.optics.goggles.visible == night, "And again to leave it")
 
 func check_lever() -> void:
 	game.start(0, game.FLYING)
@@ -316,6 +322,15 @@ func check_catalog() -> void:
 		for index in layout.buttons:
 			var does: int = layout.buttons[index]
 			check(does == Functions.NONE or Functions.title(does) != "", "%s button %d does something with a name" % [layout.title, index + 1])
+	# Godot numbers its outputs misc2 to misc5 from 21; the bits of a hat are up 1, right 2, down 4, left 8.
+	var parts: PackedStringArray = Layouts.mapping("0123", "A, stick", Layouts.FIGHTERSTICK).split(",")
+	check(parts[0] == "0123" and parts[1] == "A  stick", "The mapping is for this stick")
+	for index in 19:
+		check(parts[2 + index] == "%s:b%d" % [Layouts.OUTPUTS[index], index], "Button %d keeps its number" % [index + 1])
+	var bits := {"up": 1, "right": 2, "down": 4, "left": 8}
+	for way in bits:
+		check("misc%d:h0.%d" % [Layouts.POV[way] - 19, bits[way]] in parts, "The hat keeps apart: %s" % way)
+	check("leftx:a0" in parts and "lefty:a1" in parts and "rightx:a2" in parts, "And the axes stay")
 	for index in 16:
 		check(Layouts.FIGHTERSTICK.buttons.get(index, 0) != 0, "No dead button on the stick: %d" % [index + 1])
 
