@@ -295,7 +295,9 @@ def glass(v, objects, work, name):
 
 # -- measuring with Cycles --------------------------------------------------------------------
 
-def bake(name, work):
+def bake(name, work, reach=(.035, .7), edges=(.006, .0028), more=()):
+    """reach: how far corners are felt, near and far; edges: widths of worn and of rounded edges;
+    more: further attributes of the target to write down."""
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
@@ -342,14 +344,17 @@ def bake(name, work):
     # One sample is taken anywhere in a texel, so its place is averaged over a few.
     link(attribute('local'), glow.inputs['Color'])
     run('place', 4)
+    for key in more:
+        link(attribute(key), glow.inputs['Color'])
+        run(key, 4)
     geometry = new('ShaderNodeNewGeometry')
     link(geometry.outputs['Normal'], glow.inputs['Color'])
     run('facing', 1)
     near, far, edge, mix = new('ShaderNodeAmbientOcclusion'), new('ShaderNodeAmbientOcclusion'), new('ShaderNodeBevel'), new('ShaderNodeCombineXYZ')
-    near.inputs['Distance'].default_value, far.inputs['Distance'].default_value = .035, .7
+    near.inputs['Distance'].default_value, far.inputs['Distance'].default_value = reach
     near.samples = far.samples = 1
     edge.samples = 4
-    edge.inputs['Radius'].default_value = .006
+    edge.inputs['Radius'].default_value = edges[0]
     dot = new('ShaderNodeVectorMath')
     dot.operation = 'DOT_PRODUCT'
     link(edge.outputs[0], dot.inputs[0])
@@ -361,7 +366,7 @@ def bake(name, work):
     run('depth', 40)
     fine = new('ShaderNodeBevel')
     fine.samples = 4
-    fine.inputs['Radius'].default_value = .0028
+    fine.inputs['Radius'].default_value = edges[1]
     link(fine.outputs[0], body.inputs['Normal'])
     link(body.outputs[0], out.inputs['Surface'])
     scene.render.bake.normal_space = 'TANGENT'

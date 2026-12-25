@@ -24,7 +24,7 @@ if not bpy.app.background or bpy.data.filepath:
 ARGS = sys.argv[sys.argv.index('--')+1:]
 PEOPLE = Path(ARGS[0])/'Assets/Avatars/Professions'
 MOTION = Path(ARGS[0])/'Assets/Animations/all_animations_max_motextr_static'
-SCANS = Path(ARGS[1])
+SCANS = Path(ARGS[1]) if len(ARGS) > 1 else None # Only for the tools; models/pilot does without.
 OUT = Path(__file__).resolve().parent/'crew'
 SIZE = 2048
 
@@ -415,7 +415,10 @@ def dress(role, look, body, slots, skeleton, shade):
         region = np.zeros_like(seen)
         region[:int(.15*SIZE), int(.40*SIZE):int(.62*SIZE)] = True
         out[region] = np.minimum(out[region], .022)+.012
-    out = mix(out, out*np.array((.62, .50, .40), np.float32)*look['boots']*1.6, blur(boots.astype(np.float32), 1))
+    hide = out*np.array((.62, .50, .40), np.float32)*look['boots']*1.6
+    if 'polish' in look: # Black leather.
+        hide = out.mean(2, keepdims=True)*np.array(look['polish'], np.float32)
+    out = mix(out, hide, blur(boots.astype(np.float32), 1))
 
     # Grease where a mechanic wipes, kneels and sits.
     fine, blot = clouds(at, 60, 21), clouds(at, 17, 31)
@@ -446,10 +449,18 @@ def dress(role, look, body, slots, skeleton, shade):
     skin = blur(skin.astype(np.float32), 1) if 'vest' not in look else np.zeros_like(r)
     grime = step(.40, .62, fine)*look['grease']
     out = mix(out, out*np.array((.50, .46, .43), np.float32), skin*grime*.75)
-    gloves = blur(hands.astype(np.float32), 1) if 'vest' in look else np.zeros_like(r)
+    gloves = blur(hands.astype(np.float32), 1) if 'vest' in look or 'gloves' in look else np.zeros_like(r)
+    if 'gloves' in look:
+        # Bare hands of the scan become gloves: cloth on the dark back of the hand, leather on the pale palm.
+        back, palm = look['gloves']
+        leather = blur(step(.16, .24, light), 3)[..., None]
+        inside = np.median(light[hands & (leather[..., 0] > .8)])
+        ratio = np.where(leather > .5, np.clip(light/inside, .5, 1.3)[..., None], np.clip(light/np.median(light[hands & (leather[..., 0] < .2)]), .5, 1.25)[..., None])
+        out = mix(out, (np.array(back, np.float32)*(1-leather)+np.array(palm, np.float32)*leather)*ratio**.45, gloves)
+        skin = np.zeros_like(r)
     out = mix(out, out*np.array((.62, .60, .58), np.float32), gloves*step(.35, .6, fine))
     scuff = step(.60, .75, clouds(at, 90, 51))*boots*(y < 0)
-    out = mix(out, np.full_like(out, .22), scuff*.55)
+    out = mix(out, np.full_like(out, .22), scuff*(.15 if 'polish' in look else .55))
 
     rough = .84-.10*step(.3, 1.5, light/np.maximum(np.median(light[cloth > .6]), 1e-4))
     rough = rough+(.70-rough)*np.maximum(hivis, 0)
@@ -465,7 +476,10 @@ def dress(role, look, body, slots, skeleton, shade):
     ao = shade['body']
     orm = np.dstack((ao, half(rough.astype(np.float32)), half(weave.astype(np.float32))))
     write(f'{role}_body', encoded(out), 86)
-    write(f'{role}_body_normal', read(source/f'{prefix}_body_normal.tga'), 88)
+    relief = read(source/f'{prefix}_body_normal.tga')
+    if 'gloves' in look: # Nails and wrinkles do not show through.
+        relief = mix(relief, blur(relief, 5), .75*gloves)
+    write(f'{role}_body_normal', relief, 88)
     write(f'{role}_body_orm', orm, 88)
     return prefix, source
 

@@ -113,10 +113,10 @@ def pictures():
     }
 
 
-def draw(names, work, density=2400):
+def draw(names, work, density=2400, all_=None):
     """PNG files with density pixels per metre, a unit being a millimetre."""
     out = {}
-    all_ = pictures()
+    all_ = all_ or pictures()
     for name in names:
         wide, high, body = all_[name]
         path = work/f'art_{name}.png'
