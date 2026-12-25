@@ -454,6 +454,7 @@ def dress(role, look, body, slots, skeleton, shade):
         # Bare hands of the scan become gloves: cloth on the dark back of the hand, leather on the pale palm.
         back, palm = look['gloves']
         leather = blur(step(.16, .24, light), 3)[..., None]
+        assert (hands & (leather[..., 0] > .8)).any() and (hands & (leather[..., 0] < .2)).any(), 'back and palm look alike'
         inside = np.median(light[hands & (leather[..., 0] > .8)])
         ratio = np.where(leather > .5, np.clip(light/inside, .5, 1.3)[..., None], np.clip(light/np.median(light[hands & (leather[..., 0] < .2)]), .5, 1.25)[..., None])
         out = mix(out, (np.array(back, np.float32)*(1-leather)+np.array(palm, np.float32)*leather)*ratio**.45, gloves)
