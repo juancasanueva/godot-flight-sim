@@ -503,8 +503,8 @@ click **Close**, to return to the previous view.
 | I | Toggle the 3D cockpit; drag the right mouse button to look around |
 | Shift + I | Open cockpit switches in flight; click or press 5–8, then Esc to return |
 | Shift + N | Toggle night vision in the cockpit |
-| J | Cockpit: look forward again. In the F-4E, F-16, Barak II, A-10, F-14A, F/A-18F, F-15E, F-15EX, F-22, Typhoon, MiG-29 and Su-35 it also leans in to read the panel; press it again to lean back |
-| - / = | F-4E, F-16, Barak II, A-10, F-14A, F/A-18F, F-15E, F-15EX, F-22, Typhoon, MiG-29 and Su-35 cockpit: next page of the left / right display (upper / lower in the F-14A, radar scope / warning receiver in the F-4E); add Shift to go back |
+| J | Cockpit: look forward again. In the F-4E, F-16, Barak II, A-10, F-14A, F/A-18F, F-15E, F-15EX, F-22, Typhoon, Gripen, MiG-29 and Su-35 it also leans in to read the panel; press it again to lean back |
+| - / = | F-4E, F-16, Barak II, A-10, F-14A, F/A-18F, F-15E, F-15EX, F-22, Typhoon, Gripen, MiG-29 and Su-35 cockpit: next page of the left / right display (upper / lower in the F-14A, radar scope / warning receiver in the F-4E); add Shift to go back |
 | G / Shift+G | Toggle the automatic flyby reel / cut to the next shot |
 | Comma (,) | Call two AI wingmen and frame the group, or dismiss them |
 | Shift + Comma | Switch between delta, line abreast and open wedge |
