@@ -100,6 +100,7 @@ var clearance := 0.0
 
 func _ready() -> void:
 	Input.joy_connection_changed.connect(pad.connection)
+	Input.joy_connection_changed.connect(settings.device_changed)
 	pad.disconnected.connect(cannon.trigger.bind(false, cannon.Trigger.JOYSTICK))
 	for id in Input.get_connected_joypads():
 		pad.connection(id, true)
@@ -247,6 +248,7 @@ func _exit_tree() -> void:
 		cinema.end_movie(get_window())
 	cinema.cancel_capture()
 	Input.joy_connection_changed.disconnect(pad.connection)
+	Input.joy_connection_changed.disconnect(settings.device_changed)
 
 func prepare_overlay() -> void:
 	missions.board.hide()
@@ -373,6 +375,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var controller := event is InputEventJoypadMotion or event is InputEventJoypadButton
 	if controller:
 		var action := pad.accept(event)
+		if settings.page.visible:
+			settings.page.sense(event) # There its buttons are being set up.
+			return
 		if action == KEY_NONE:
 			if missions.id == missions.Board.DUEL and state == FLYING and not (cinema.photo or cinema.replay or missions.board.modal):
 				if pad.action == pad.Functions.FLARES:
