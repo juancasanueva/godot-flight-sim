@@ -20,9 +20,10 @@ pauses the live flight.
   Each aircraft remembers the paint saved in **F2**. Until you save one,
   it uses the current finish. Inspecting the same aircraft keeps the existing replay.
 - Drag with either mouse button to orbit. Scroll to zoom. As the camera
-  approaches a side gallery, its rails, columns and braces fade out of the way.
+  approaches a side wall, its gallery, benches and equipment fade out of the way.
 - **V** switches to a walk-around at eye level. **WASD** moves relative to
   your view, **Shift** speeds up your stride and dragging looks around.
+  You walk around the aircraft and the ground crew, not through them.
   **V** or **Esc** returns to orbit. Selecting another jet or a numbered
   view also ends the walk. **F** and **J** work while walking.
 - **G** withdraws the ladder, chocks and mechanic. Press again to bring them
@@ -132,6 +133,7 @@ pauses the live flight.
 - **U** shows or hides all pilots while parked. The setting follows aircraft
   changes. Each visit starts with empty seats.
 - **T** cycles Studio, Sunset and Blue hour, independently of flight weather.
+  Sunset lets the low sun in through the port windows. At Blue hour the lamps do the work.
 - **F** hides the interface for framing. Orbit, zoom, **1–4**, **O**, **U** and **T**
   still work. **J** saves the hangar viewport without labels as
   `user://Hangar-*.png` at its native resolution, even outside photo mode.

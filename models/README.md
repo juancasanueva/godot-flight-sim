@@ -89,19 +89,84 @@ blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/eject
 godot --headless --import
 ```
 
-## Hangar ground service
+## Hangar 07
 
-`service.glb` contains the ground crew, tow tractor, scissor lift and linked
-tool cabinets. Godot animates the named pivots in `flight/director/service.gd`.
-Keep the wheel and scissor pivots at their axle centres when editing.
-
-Open `source/Service.blend` to inspect the set. To regenerate **both** the
-Blender source and GLB from the project root (overwrites manual edits):
+Everything in `models/hangar/` is bundled. It is built from scans by scripts, so
+change the scripts instead of the GLBs. Run the commands from the project root,
+then `godot --headless --import`. Set a scratch folder outside the repository first:
 
 ```sh
-blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/service.py
-godot --headless --import
+WORK=~/hangar-work; mkdir -p "$WORK"
+B="blender -b --factory-startup --offline-mode --python-exit-code 1 -P"
 ```
+
+| Part | Files | Drawn by |
+|---|---|---|
+| Building, benches, equipment | `hall/` | `flight/director/stage.gd`, `flight/director/hall/` |
+| Ground crew | `crew/` | `flight/director/crew.gd` |
+| Tow tractor, scissor lift, ladder and chocks | `vehicles/` | `flight/director/service.gd`, `boarding.gd` |
+
+### Building and light
+
+```sh
+python3 -I models/hangar/sources.py "$WORK/scans"           # Poly Haven, about 170 MB
+$B models/hangar/hall.py -- "$WORK/scans" "$WORK/hall.blend"
+$B models/hangar/hall_sheets.py -- "$WORK/scans" "$WORK/layers.json"
+for part in lamps day sun door; do
+  $B models/hangar/hall_light.py -- "$WORK/hall.blend" bake $part ALL 64
+  $B models/hangar/hall_light.py -- "$WORK/hall.blend" view $part 128
+done
+$B models/hangar/hall_light.py -- "$WORK/hall.blend" pack
+```
+
+Light is baked in four parts: lamps, daylight, low sun and open doors. The game
+mixes them for each mood, so a new mood needs no new bake. After moving a piece,
+bake its object again (`bake lamps GalleryPort,Signs 64`), and `Floor` and `Shell`
+too if its shadow falls there. The scan sheets hold 6 × 6 pictures; more than 36
+need other slices in the import settings.
+
+The shade under the aircraft is not baked. `flight/director/contact.gd` measures
+each aircraft from below and from above when it is chosen, then follows the light
+of the lamps and the walls past it.
+
+### Ground crew
+
+```sh
+$B models/hangar/crew.py -- /path/to/Microsoft-Rocketbox /path/to/polyhaven-models
+```
+
+`crew.py` needs five avatars and five clips of Microsoft Rocketbox, and the Poly
+Haven models `ratchet_wrench`, `clipboard` and `flathead_screwdriver`. Its header
+describes the folders. Add a role (`marshaller`, `inspector`, `mechanic`, `driver`,
+`fitter`) or `kit` to build only that part.
+
+### Vehicles, ladder and chocks
+
+```sh
+export SCANS="$WORK/ambientcg" WORK
+for name in tractor lift boarding; do
+  $B models/hangar/vehicles.py -- $name mesh bake
+  $B models/hangar/vehicles.py -- $name look
+done
+```
+
+`SCANS` holds one folder for each ambientCG scan (1K JPG) that
+`vehicles_surface.py` lists. Run `look` in a process of its own, as shown: the
+steps together need several gigabytes. Keep the wheel, scissor and `Seat` pivots
+where they are, because `service.gd` turns them and seats the driver there.
+
+### Sources
+
+- Equipment, surfaces, hand tools and the airfield beyond the doors:
+  [Poly Haven](https://polyhaven.com), [CC0](https://polyhaven.com/license).
+  `sources.py` lists every asset.
+- People and their recorded movement: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox),
+  MIT licence, included as `hangar/crew/LICENSE-Rocketbox.txt`. The avatars are
+  Construction_Male_02, 03, 06, 08 and Construction_Female_01, with new cloth,
+  vests, ear defenders and tools.
+- Building, vehicles, ladder and chocks: original models. The wear of the vehicles
+  comes from [ambientCG](https://ambientcg.com) scans,
+  [CC0](https://docs.ambientcg.com/license/).
 
 ## Bundled range models
 
