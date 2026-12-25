@@ -65,24 +65,49 @@ godot --headless -s tests/harbor.gd
 
 ## Flight crew
 
-The aircraft exports supply seat and neck pivots. At runtime, the flight rig
-uses the suit and helmet meshes from `aircrew.glb` in every seat, including
-the bundled F-16. Existing local aircraft need no reimport. In the hangar,
-press **2** for the canopy view and **U** to show or hide the crew.
+One pilot sits in every seat of every aircraft: a scanned person in a flight suit,
+with G-suit, survival vest, harness, helmet, mirrored visor and oxygen mask
+modelled and laid on the body by script. The aircraft exports supply seat and
+neck pivots, and the flight rig puts the meshes of `aircrew.glb` there, so
+existing local aircraft need no reimport. In the hangar, press **2** for the
+canopy view and **U** to show or hide the crew.
 
-Open `source/Aircrew.blend` to edit the model. To regenerate both the Blender
-source and GLB from the project root (overwrites manual edits):
+`SEATS` and `REAR_SEATS` in [trim.gd](../flight/airframe/trim.gd) say how far each
+seat reclines and where the pilot rests in it. The hose of the mask stays plugged
+in at the chest while the head turns: `pilot_gear.gdshader` bends it by the
+second UV. `tests/aircrew.gd` checks both in every aircraft.
+
+To regenerate models, textures and `source/Aircrew.blend` from the project root:
 
 ```sh
-blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/aircrew.py
+WORK=/path/for/steps blender -b --factory-startup --offline-mode --python-exit-code 1 \
+  -P models/aircrew.py -- /path/to/Microsoft-Rocketbox /path/to/ambientcg
 godot --headless --import
+godot --headless -s tests/aircrew.gd
 ```
+
+Add `mesh`, `bake` or `look` for one step; `mesh` and `look` reuse the last bake.
+The modules in `models/pilot/`:
+
+| File | Holds |
+| --- | --- |
+| `figure.py` | poses in the seat and under the parachute |
+| `gear.py` | G-suit, vest, harness, badges and kneeboard |
+| `helmet.py` | shell, visor, mask and hose |
+| `kit.py` | straps, panels and hoses that follow the body |
+| `sheet.py`, `art.py` | baked and painted textures, badges |
+
+The body is Construction_Male_03 and the face Construction_Male_07 of
+[Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT
+licence, included as `hangar/crew/LICENSE-Rocketbox.txt`. Wear and grain come from
+the [ambientCG](https://ambientcg.com) scans of the hangar vehicles (CC0). Badges,
+names and all gear are original.
 
 ## Ejection
 
-`ejection.glb` holds the pilot with full legs, seated and hanging, the ejection
-seat and a 28-gore parachute. All four share the pilot's chest as origin, and
-the suit comes from `aircrew.glb`, so regenerate that one first:
+`ejection.glb` holds the pilot on full legs, seated and hanging, the ejection
+seat and a 28-gore parachute. All four share the pilot's chest as origin. The
+pilots come from `source/Aircrew.blend`, so run `aircrew.py` first:
 
 ```sh
 blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/ejection.py
@@ -805,7 +830,7 @@ deeper than the painted markings.
 The GLB opens in a neutral, gear-down pose. In flight, [trim.gd](../flight/airframe/trim.gd)
 groups the parts around their Blender origins:
 
-- The helmet turns relative to the pilot. Outer wings flex with their tabs
+- The helmet turns relative to the pilot, who reclines with the seat. Outer wings flex with their tabs
   and tip lights, retaining the hull's paint coordinates.
 - Each door opens before its leg extends. The tire spins independently as
   the strut shortens on pavement; only the visual shell settles.
