@@ -114,12 +114,13 @@ func _box(fill: Color, edge: Color) -> StyleBoxFlat:
 	return box
 
 func _style_search() -> void:
-	for state in ["normal", "focus"]:
+	for state in ["normal", "focus", "read_only"]: # The last one while a city loads.
 		var style := _box(Color("122539"), GOLD if state == "focus" else Color("435870"))
 		style.content_margin_left = 54
 		style.content_margin_right = 18
 		search.add_theme_stylebox_override(state, style)
 	search.add_theme_color_override("font_placeholder_color", MUTED)
+	search.add_theme_color_override("font_uneditable_color", MUTED)
 	search.add_theme_color_override("clear_button_color", MUTED)
 	search.draw.connect(func():
 		var tint := GOLD if search.has_focus() else MUTED

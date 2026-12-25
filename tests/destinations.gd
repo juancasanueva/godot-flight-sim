@@ -55,6 +55,11 @@ func test() -> void:
 			"Three cards show, the rest scroll")
 	var sf: Button = cities.get_child(0)
 	check(sf.text == "San Francisco" and sf.button_pressed, "SF is listed and selected")
+	# A locked field, as while a city loads, has a style of its own.
+	var locked: StyleBoxFlat = picker.search.get_theme_stylebox("read_only") as StyleBoxFlat
+	var open: StyleBoxFlat = picker.search.get_theme_stylebox("normal")
+	check(locked and locked.bg_color == open.bg_color and locked.border_color == open.border_color
+			and locked.content_margin_left == open.content_margin_left, "The search field keeps its look while a city loads")
 	for index in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP, 22, 21]: # The last two, a POV hat apart from the buttons.
 		var hat := InputEventJoypadButton.new()
 		hat.button_index = index as JoyButton
