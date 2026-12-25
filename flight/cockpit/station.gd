@@ -237,17 +237,22 @@ func operate(states: Array, illumination: float, pending: int, dt: float) -> voi
 ## neither display is there.
 func touch(camera: Camera3D, point: Vector2) -> Vector2i:
 	for side in monitors.size():
-		var face: Node3D = get_node(monitors[side])
-		var corner := func(x: float, y: float) -> Vector2:
-			return camera.unproject_position(face.global_transform * Vector3(x, y, 0))
-		var half := Vector2(_edge(side), _tall(side)) * .5
-		var a: Vector2 = corner.call(-half.x, half.y)
-		var across: Vector2 = corner.call(half.x, half.y) - a
-		var down: Vector2 = corner.call(-half.x, -half.y) - a
-		var place := Transform2D(across, down, a).affine_inverse() * point
+		var place := _place(camera, side, point)
 		if _reach().has_point(place):
 			return Vector2i(side, _answer(side, place))
 	return Vector2i(-1, 0)
+
+
+# Where a point of the screen lies on a display, in sides of its glass from the upper left corner.
+func _place(camera: Camera3D, side: int, point: Vector2) -> Vector2:
+	var face: Node3D = get_node(monitors[side])
+	var corner := func(x: float, y: float) -> Vector2:
+		return camera.unproject_position(face.global_transform * Vector3(x, y, 0))
+	var half := Vector2(_edge(side), _tall(side)) * .5
+	var a: Vector2 = corner.call(-half.x, half.y)
+	var across: Vector2 = corner.call(half.x, half.y) - a
+	var down: Vector2 = corner.call(-half.x, -half.y) - a
+	return Transform2D(across, down, a).affine_inverse() * point
 
 
 # The part of a display that takes clicks, in sides of its glass: the keys below belong to it.

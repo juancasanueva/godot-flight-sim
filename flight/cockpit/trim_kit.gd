@@ -18,7 +18,6 @@ const STATIONS := {
 	"Felon": ["38616b", "8ae6d5", 57, 293, 137, Type.KEYS],
 	"Lightning": ["3f5366", "87e1fa", 34, 222, 138, Type.KEYS],
 	"Widow": ["494b5a", "ffcd8b", 50, 369, 143, Type.ROTARY],
-	"Typhoon": ["374351", "86e2cf", 51, 330, 142, Type.KEYS],
 	"Mirage": ["394753", "8fffc1", 63, 326, 146, Type.ROTARY],
 	"Gripen": ["354a4b", "8fffc8", 56, 312, 151, Type.KEYS],
 }
