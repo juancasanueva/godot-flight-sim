@@ -128,6 +128,12 @@ func check_pages(dash: Node3D) -> void:
 		check(screens[side].page == Page.TAD, "A click on the glass turns the page")
 	key(KEY_MINUS)
 	check(screens[0].page == Page.DSMS, "- turns the left page")
+	# A missile has borrowed the right display.
+	screens[1].page = Page.POD
+	dash.displays._borrowed = Page.TAD
+	game.panel.switches.use(camera, camera.unproject_position(dash.get_node(dash.monitors[1]).global_transform * Vector3((Page.STAT - 2) * .0183, -.076, 0)))
+	check(screens[1].page == Page.STAT and dash.displays._borrowed == -1, "A button opens its page during the flight of a missile")
+	screens[1].page = Page.TAD
 
 
 func check_lamps(dash: Node3D) -> void:

@@ -11,7 +11,7 @@ var pod := Pod.new()
 var see: Picture
 var _tick := 0
 var _borrowed := -1 # Page of the right display while it shows a missile.
-var _refused: RefCounted # The missile whose picture the pilot dismissed.
+var _refused := [] # Missiles whose picture the pilot dismissed.
 
 
 func _init(picture: Picture, kind: GDScript = Page, first := [Page.FCR, Page.HSD]) -> void:
@@ -35,13 +35,27 @@ func _ready() -> void:
 		add_child(screen)
 
 
+## Turn the page by some steps, or open the page that a key names, from Page.DIRECT up. While the
+## right display shows a missile's view, steps only send that away.
 func turn(side: int, steps: int) -> void:
-	if side == RIGHT and _borrowed >= 0:
+	if steps == 0: # A key without a legend.
+		return
+	var wanted := steps - Page.DIRECT
+	var rode := side == RIGHT and _borrowed >= 0
+	if rode:
+		_restore()
+	if wanted >= 0:
+		screens[side].page = wanted
+	elif not rode:
+		screens[side].turn(steps)
+
+
+# The pilot takes back the display that shows a missile's view.
+func _restore() -> void:
+	if _borrowed >= 0:
 		screens[RIGHT].page = _borrowed
 		_borrowed = -1
-		_refused = see.shot
-		return
-	screens[side].turn(steps)
+		_refused.append(see.shot)
 
 
 func suspend() -> void:
@@ -66,7 +80,7 @@ func refresh(powered: bool, dt: float, ground: Callable) -> void:
 
 # A missile leaves: the right display shows its view and returns to its page after the hit.
 func _ride_along() -> void:
-	var riding := pod.riding(see) and (see.shot == null or see.shot != _refused)
+	var riding := pod.riding(see) and (see.shot == null or see.shot not in _refused)
 	if riding and _borrowed < 0 and see.shot and screens.all(func(screen: Page) -> bool: return screen.page != screen.pod_page):
 		_borrowed = screens[RIGHT].page
 		screens[RIGHT].page = screens[RIGHT].pod_page
@@ -74,4 +88,4 @@ func _ride_along() -> void:
 		screens[RIGHT].page = _borrowed
 		_borrowed = -1
 	if see.shot == null:
-		_refused = null
+		_refused.clear()

@@ -33,14 +33,14 @@ func answer(place: Vector2) -> int:
 		return LOWER[column]
 	if place.y < 0:
 		if page == MENU:
-			return UPPER[column] if UPPER[column] >= 0 else page
-		return RANGE_KEY if column == LAST and page in RANGED else page
+			return UPPER[column] if UPPER[column] >= 0 else BLANK
+		return RANGE_KEY if column == LAST and page in RANGED else BLANK
 	if place.x > 1 and row == LAST:
 		return MENU
 	if place.x >= 0 and place.x <= 1:
-		return posmod(page + 1, titles.size())
+		return NEXT
 	var side := 0 if place.x < 0 else 1
-	return SIDES[side][row] if page == MENU and row < SIDES[side].size() else page
+	return SIDES[side][row] if page == MENU and row < SIDES[side].size() else BLANK
 
 
 func _body(pen: Look.Stroke) -> void:

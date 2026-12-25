@@ -130,6 +130,20 @@ func check_keys(dash: Node3D) -> void:
 		if page == Page.VIDEO:
 			var film: Rect2 = screens[0]._video.get_rect()
 			check(film.get_center().is_equal_approx(Vector2.ONE * 256) and is_equal_approx(film.size.x, 512 * Page.FILM), "The picture has the scale of the box drawn over it: %s" % film)
+	# A missile has borrowed the right display.
+	for item in [[Vector2(.5 - 2 * screens[1].gap / 512, 1.09), Page.SIT, "A key opens its page during the flight of a missile"],
+			[Vector2(.5 + screens[1].gap / 512, 1.09), Page.CHART, "So does the one beside VID"],
+			[Vector2(.5 + 2 * screens[1].gap / 512, 1.09), Page.VIDEO, "VID keeps the camera after the hit"],
+			[Vector2(.5, .5), Page.FUEL, "A click on the glass sends the missile view away"]]:
+		screens[1].page = Page.VIDEO
+		dash.displays._borrowed = Page.FUEL
+		press(dash, 1, item[0])
+		check(screens[1].page == item[1] and dash.displays._borrowed == -1, item[2])
+	screens[1].page = Page.VIDEO
+	dash.displays._borrowed = Page.FUEL
+	press(dash, 1, Vector2(-.09, .5))
+	check(screens[1].page == Page.VIDEO and dash.displays._borrowed == Page.FUEL, "A key without a legend leaves it alone")
+	dash.displays._borrowed = -1
 	key(KEY_J)
 	screens[0].page = Page.POWER
 	screens[1].page = Page.FUEL

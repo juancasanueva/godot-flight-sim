@@ -59,17 +59,17 @@ func answer(at: Vector2) -> int:
 	var row := clampi(roundi((at.y - .5) * 6), -2, 2) + 2
 	if at.y > 1 - EDGE:
 		var under: int = UNDER[column] if page == MENU else LOWER[column]
-		return under if under >= 0 else page
+		return under if under >= 0 else BLANK
 	if at.y < EDGE:
 		if page == MENU:
-			return UPPER[column] if UPPER[column] >= 0 else page
-		return RANGE_KEY if column == LAST and (page in RANGED or page == SIT) else page
+			return UPPER[column] if UPPER[column] >= 0 else BLANK
+		return RANGE_KEY if column == LAST and (page in RANGED or page == SIT) else BLANK
 	if at.x > 1 - EDGE and row == LAST:
 		return MENU
 	if page == MENU and (at.x < EDGE or at.x > 1 - EDGE):
 		var side := int(at.x > .5)
-		return SIDES[side][row] if row < SIDES[side].size() else page
-	return posmod(page + 1, titles.size())
+		return SIDES[side][row] if row < SIDES[side].size() else BLANK
+	return NEXT
 
 
 ## True for the middle of the window, away from every legend.

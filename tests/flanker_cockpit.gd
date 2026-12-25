@@ -154,6 +154,10 @@ func check_missile(dash: Node3D) -> void:
 	screens[Wide.PLANT].page = screens[Wide.PLANT].pod_page
 	dash.displays.turn(Wide.PLANT, 1)
 	check(screens[Wide.PLANT].page == Plant.FUE, "A click sends the seeker picture away")
+	screens[Wide.PLANT].page = Plant.OLS
+	dash.displays._borrowed = Plant.FUE
+	game.panel.touch(game.camera, spot(dash, Wide.PLANT, screens[Wide.PLANT].spot(Plant.BOTTOM, 1)))
+	check(screens[Wide.PLANT].page == Plant.HYD and dash.displays._borrowed == -1, "A key opens its page during the flight of a missile")
 	screens[Wide.PLANT].page = Plant.LG
 
 

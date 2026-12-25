@@ -146,9 +146,9 @@ func operate(states: Array, illumination: float, pending: int, dt: float) -> voi
 	_flip("TGP", watching and states[1], dt)
 
 
-# The five buttons under the glass go straight to a page; the rest of it turns the page.
-func _steps(side: int, key: int, under: bool) -> int:
-	return key + 2 - displays.screens[side].page if under else 1
+# Each of the five buttons under the glass has its own page.
+func _named(_side: int, key: int) -> int:
+	return key + 2
 
 
 func _fragile() -> Array:

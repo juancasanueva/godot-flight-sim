@@ -169,6 +169,11 @@ func check_pages(dash: Node3D) -> void:
 	screens[2].page = Page.MENU
 	game.panel.switches.use(game.camera, bezel(dash, 2, 20.1, 78))
 	check(screens[2].page == Page.UPPER[3], "The key beside the range key")
+	# A missile has borrowed the right display.
+	screens[1].page = Page.TPOD
+	dash.displays._borrowed = Page.HSI
+	game.panel.touch(game.camera, bezel(dash, 1, -24, -88))
+	check(screens[1].page == Page.TSD and dash.displays._borrowed == -1, "A key opens its page during the flight of a missile")
 	key(KEY_J)
 	screens[0].page = Page.ADI
 	screens[1].page = Page.HSI

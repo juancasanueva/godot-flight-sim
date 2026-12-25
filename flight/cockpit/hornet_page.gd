@@ -31,9 +31,9 @@ func answer(place: Vector2) -> int:
 		return LOWER[clampi(roundi(at.x), -2, 2) + 2]
 	var side := 0 if place.x < .1 else (1 if place.x > .9 else -1)
 	if side < 0 or place.y < .06:
-		return page if place.y < .06 else posmod(page + 1, titles.size())
+		return BLANK if place.y < .06 else NEXT
 	var row := clampi(roundi(at.y), -2, 2) + 2
-	return SIDES[side][row] if page == MENU and row < SIDES[side].size() else page
+	return SIDES[side][row] if page == MENU and row < SIDES[side].size() else BLANK
 
 
 func _lay(chart: Control) -> void:

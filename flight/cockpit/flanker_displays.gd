@@ -26,7 +26,7 @@ func _init(picture: Picture) -> void:
 
 
 func turn(side: int, steps: int) -> void:
-	if steps >= FlankerPage.PRESS:
+	if steps >= FlankerPage.PRESS and steps < Page.DIRECT:
 		screens[side].press(steps - FlankerPage.PRESS)
 	else:
 		super(side, steps)

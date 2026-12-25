@@ -24,14 +24,14 @@ func turn(side: int, steps: int) -> void:
 	if side == REPEATER and _borrowed >= 0:
 		screens[REPEATER].page = _borrowed
 		_borrowed = -1
-		_refused = see.shot
+		_refused.append(see.shot)
 	else:
 		screens[side].turn(steps)
 
 
 # Only the repeater can show what the seeker of a missile sees.
 func _ride_along() -> void:
-	var riding := pod.riding(see) and (see.shot == null or see.shot != _refused)
+	var riding := pod.riding(see) and (see.shot == null or see.shot not in _refused)
 	var tube := screens[REPEATER]
 	if riding and _borrowed < 0 and see.shot and tube.page != tube.pod_page:
 		_borrowed = tube.page
@@ -40,4 +40,4 @@ func _ride_along() -> void:
 		tube.page = _borrowed
 		_borrowed = -1
 	if see.shot == null:
-		_refused = null
+		_refused.clear()

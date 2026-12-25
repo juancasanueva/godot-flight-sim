@@ -217,9 +217,9 @@ func check_displays(dash: Node3D) -> void:
 func check_missile_view(dash: Node3D) -> void:
 	var screens: Array = dash.displays.screens
 	var Page = screens[0].get_script()
-	var target: Field.Target = game.cannon.training.targets.filter(func(item: Field.Target) -> bool:
-		return item.kind in game.cannon.missile.kinds)[0]
-	game.cannon.missiles.launch(target, game.cannon.rounds.elapsed,
+	var targets: Array = game.cannon.training.targets.filter(func(item: Field.Target) -> bool:
+		return item.kind in game.cannon.missile.kinds)
+	game.cannon.missiles.launch(targets[0], game.cannon.rounds.elapsed,
 		game.jet.transform, game.cannon.missile)
 	var shots: Array = game.cannon.missiles.shots
 	if shots.is_empty():
@@ -228,9 +228,25 @@ func check_missile_view(dash: Node3D) -> void:
 		game.cannon.advance(.05, game.jet.transform, Vector3.ZERO)
 		game.move_camera(0)
 		check(screens[1].page == Page.TGP and dash.displays.pod.mode == dash.displays.pod.MISSILE, "Missile view")
+		var map: Node3D = dash.get_node(dash.monitors[1])
+		var right: Vector2 = game.camera.unproject_position(map.global_transform * Vector3(Page.Look.KEYS / 512 * dash.edge, -.6 * dash.edge, 0))
+		check(game.panel.touch(game.camera, right) and screens[1].page == Page.FCR, "The button beside TGP opens its page during the flight")
+		game.move_camera(0)
+		check(screens[1].page == Page.FCR, "And the missile view stays away")
+		screens[1].page = Page.HSD
+		dash.displays._refused.clear()
+		game.move_camera(0)
+		check(screens[1].page == Page.TGP, "Missile view again")
 		key(KEY_EQUAL)
 		game.move_camera(0)
 		check(screens[1].page == Page.HSD, "= dismisses the missile view")
+		game.cannon.missiles.launch(targets[1], game.cannon.rounds.elapsed, game.jet.transform, game.cannon.missile)
+		game.move_camera(0)
+		check(shots.size() == 2 and screens[1].page == Page.TGP, "The next missile shows its own view")
+		key(KEY_EQUAL)
+		shots.pop_back().model.queue_free()
+		game.move_camera(0)
+		check(screens[1].page == Page.HSD, "The first one stays dismissed when the second is gone")
 		for i in 400:
 			game.cannon.advance(.1, game.jet.transform, Vector3.ZERO)
 		game.move_camera(0)

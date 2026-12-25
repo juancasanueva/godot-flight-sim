@@ -90,14 +90,6 @@ func _tap(title: String) -> void:
 			screens[chosen].page = SHORTCUTS[title]
 
 
-# The pilot takes back the window that shows a missile's view.
-func _restore() -> void:
-	if _borrowed >= 0:
-		screens[RIGHT].page = _borrowed
-		_borrowed = -1
-		_refused = see.shot
-
-
 func refresh(powered: bool, dt: float, ground: Callable) -> void:
 	see.ground = ground
 	for i in screens.size():

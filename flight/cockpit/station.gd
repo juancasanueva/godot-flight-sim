@@ -233,7 +233,8 @@ func operate(states: Array, illumination: float, pending: int, dt: float) -> voi
 
 
 ## Display and pushbutton under a point of the screen: x is the side, y the steps to
-## turn the page, or RANGE_KEY. Vector2i(-1, 0) when neither display is there.
+## turn the page, Page.DIRECT plus the page of the key, or RANGE_KEY. Vector2i(-1, 0) when
+## neither display is there.
 func touch(camera: Camera3D, point: Vector2) -> Vector2i:
 	for side in monitors.size():
 		var face: Node3D = get_node(monitors[side])
@@ -263,15 +264,25 @@ func _tall(side: int) -> float:
 	return _edge(side)
 
 
-# The steps that a click turns the page, given its place on the glass.
+# What a click asks for, given its place on the glass.
 func _answer(side: int, place: Vector2) -> int:
 	var key := clampi(roundi((place.x - .5) * 512 / spacing), -2, 2)
-	return _steps(side, key, place.y > .88)
+	return _asked(_named(side, key) if place.y > .88 else Page.NEXT)
 
 
-# How far a click turns the page. `key` counts from the middle button.
-func _steps(_side: int, key: int, under: bool) -> int:
-	return key if under and key else 1
+# The page behind a button below the glass, which counts from the middle one.
+func _named(side: int, key: int) -> int:
+	var screen: Page = displays.screens[side]
+	return posmod(screen.page + key, screen.titles.size()) if key else Page.NEXT
+
+
+# As touch() puts the answer of a page.
+func _asked(page: int) -> int:
+	match page:
+		RANGE_KEY: return RANGE_KEY
+		Page.NEXT: return 1
+		Page.BLANK: return 0
+	return Page.DIRECT + page
 
 
 ## The edge of a display on the screen.

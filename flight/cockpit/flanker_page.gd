@@ -5,7 +5,7 @@ const Chart := preload("res://flight/cockpit/viper_pages/map.gd")
 const Scope := preload("res://flight/cockpit/viper_pages/radar.gd")
 const Optic := preload("res://flight/cockpit/flanker_pages/optic.gd")
 const RANGE_KEY := 99 # As in station.gd.
-const PRESS := 100 # Answers from here up are keys that do not turn the page.
+const PRESS := 100 # Answers from here to DIRECT are keys that do not turn the page.
 const REACH := 74.0 # Pixels beside an edge that belong to its keys.
 const YELLOW := Color("ffe14a")
 const GRAY := Color("9fb0aa")
@@ -40,7 +40,7 @@ func legends() -> Array:
 
 ## The answer that brings a page.
 func to(other: int) -> int:
-	return other - page
+	return DIRECT + other
 
 
 func spot(edge: int, i: int) -> Vector2:

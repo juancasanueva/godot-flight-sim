@@ -90,9 +90,7 @@ func _reach() -> Rect2:
 
 
 func _answer(side: int, place: Vector2) -> int:
-	var screen: RaptorPage = displays.screens[side]
-	var page := screen.answer(place)
-	return RANGE_KEY if page == RaptorPage.RANGE_KEY else page - screen.page
+	return _asked((displays.screens[side] as RaptorPage).answer(place))
 
 
 func _fragile() -> Array:

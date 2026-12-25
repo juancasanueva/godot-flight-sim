@@ -108,8 +108,7 @@ func touch(camera: Camera3D, point: Vector2) -> Vector2i:
 			return Vector2i(side, Large.SWAP)
 		if window.inside(share) and side != large.chosen:
 			return Vector2i(side, Large.PICK)
-		var page := window.answer(share)
-		return Vector2i(side, RANGE_KEY if page == RANGE_KEY else page - window.page)
+		return Vector2i(side, _asked(window.answer(share)))
 	return Vector2i(-1, 0)
 
 

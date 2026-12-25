@@ -112,6 +112,19 @@ func check_pages(dash: Node3D) -> void:
 		screens[side].page = Page.ADI
 		game.panel.touch(game.camera, bezel(dash, side, 0, 0))
 		check(screens[side].page == Page.ENGINES, "A click on the glass turns the page")
+	# A missile has borrowed the right display.
+	screens[1].page = Page.FLIR
+	dash.displays._borrowed = Page.RDR
+	game.panel.touch(game.camera, bezel(dash, 1, .074, 0))
+	check(screens[1].page == Page.FLIR and dash.displays._borrowed == Page.RDR, "A key without a legend keeps the missile view")
+	screens[1].page = Page.FLIR
+	dash.displays._borrowed = Page.RDR
+	game.panel.touch(game.camera, bezel(dash, 1, .020, -.074))
+	check(screens[1].page == Page.STORES and dash.displays._borrowed == -1, "A key opens its page during the flight of a missile")
+	screens[1].page = Page.FLIR
+	dash.displays._borrowed = Page.RDR
+	game.panel.touch(game.camera, bezel(dash, 1, 0, 0))
+	check(screens[1].page == Page.RDR, "A click on the glass sends the missile view away")
 	var reach: int = game.panel.switches.km
 	game.panel.switches.use(game.camera, bezel(dash, 2, -.024, .088))
 	check(game.panel.switches.km != reach, "The scale key changes the range of the map")

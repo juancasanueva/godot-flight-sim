@@ -97,8 +97,7 @@ func _reach() -> Rect2:
 
 
 func _answer(side: int, place: Vector2) -> int:
-	var screen: Page = displays.screens[side]
-	return (screen as HornetPage).answer(place) - screen.page
+	return _asked((displays.screens[side] as HornetPage).answer(place))
 
 
 func fly(game: Node, dt: float, spool: float, illumination: float) -> void:

@@ -101,6 +101,13 @@ func check_touch(dash: Node3D) -> void:
 			windows[0].page = Page.MENU
 			tap(dash, 0, Vector2(.5 + (i - 2) / 6.0, pair[1]))
 			check(windows[0].page == (pair[0][i] if pair[0][i] >= 0 else Page.MENU), "Row of the menu, legend %d" % i)
+	# A missile has borrowed the right window.
+	windows[1].page = Page.TPOD
+	large._borrowed = Page.FCS
+	tap(dash, 1, Vector2(.5 - 2 / 6.0, .97))
+	check(windows[1].page == Page.LOWER[0] and large._borrowed == -1, "A legend opens its page during the flight of a missile")
+	windows[1].page = Page.FCS
+	tap(dash, 0, Vector2(.5, .97))
 	windows[0].page = Page.TSD
 	var reach: int = game.panel.switches.km
 	game.panel.switches.use(game.camera, glass(dash, windows[0].position + Vector2(.5 + 2 / 6.0, .03) * windows[0].size * windows[0].scale))

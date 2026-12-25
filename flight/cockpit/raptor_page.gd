@@ -81,15 +81,15 @@ func answer(place: Vector2) -> int:
 	var row := clampi(roundi((at.y - drop) / gap), -2, 2) + 2
 	if place.y > 1:
 		var wanted: int = (GRAND if grand else BELOW)[column]
-		return page if wanted == RANGE_KEY and page not in RANGED else wanted
+		return BLANK if wanted == RANGE_KEY and page not in RANGED else wanted
 	if place.y < 0:
-		return page if grand else ABOVE[column]
+		return BLANK if grand else ABOVE[column]
 	if place.x >= 0 and place.x <= 1:
-		return posmod(page + 1, titles.size())
+		return NEXT
 	var side := 0 if place.x < 0 else 1
 	if page == MENU:
 		return SIDES[side][row]
-	return RANGE_KEY if side == 1 and row == 0 and not grand and page in RANGED else page
+	return RANGE_KEY if side == 1 and row == 0 and not grand and page in RANGED else BLANK
 
 
 func _tabs(_pen: Look.Stroke) -> void:

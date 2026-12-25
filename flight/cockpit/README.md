@@ -172,8 +172,9 @@ Both displays have the same six pages:
 | TGP | Targeting camera: the locked target, the next waypoint or a point on the ground |
 
 When you launch a missile the right display rides along until the hit, then returns
-to its page. Press **=** to dismiss that picture. A red frame around both
-displays means that an enemy has a lock; a flashing one, that a missile is coming.
+to its page. Press **=** to dismiss that picture, or the button of the page you want
+instead. A red frame around both displays means that an enemy has a lock; a flashing
+one, that a missile is coming.
 The displays run a self-test at power up and break up when the jet is hit.
 
 The green HUD lies on the world: its horizon and pitch bars match the real ones, and the
@@ -278,7 +279,7 @@ those of the lower one; a click on either does the same.
 | TID | Lower | Radar picture: contacts ahead by bearing and range, the lock and its closure rate |
 | ECM | Lower | Threats around the jet by bearing |
 
-When you launch a missile the upper display rides along until the hit. The head-up display
+When you launch a missile the lower display rides along until the hit. The head-up display
 adds scales for climb and radar altitude, and for closing rate and range with a lock. The
 flags of the air combat panel show the stations: white when loaded, checkered when
 selected and armed, black when empty. The round counter reads in tens.

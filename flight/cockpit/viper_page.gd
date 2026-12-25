@@ -13,6 +13,9 @@ const Picture := preload("res://flight/cockpit/viper_picture.gd")
 const TITLES := ["FCR", "HSD", "SMS", "ENG", "PFD", "TGP"]
 const TEST := 2.6 # Seconds of self-test after power up.
 enum { FCR, HSD, SMS, ENG, PFD, TGP }
+const NEXT := -1 # Stands for the page after this one, where a click has no key,
+const BLANK := -2 # and for a key without a legend.
+const DIRECT := 200 # Requests from here up name a page to open.
 
 var alarm_frame := Rect2(4, 4, 504, 458) # Around the page while a radar holds the jet.
 var alarm_tab := Vector2(256, 444) # The word for a missile in the air.
