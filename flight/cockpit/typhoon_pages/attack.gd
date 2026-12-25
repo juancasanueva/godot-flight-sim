@@ -2,6 +2,8 @@ extends "res://flight/cockpit/typhoon_pages/signs.gd"
 ## ATCK: bearing across and range upward on a blue net, with the target's figures at the foot.
 const Radar := preload("res://flight/cockpit/viper_pages/radar.gd")
 const AREA := Rect2(48, 66, 400, 366)
+const EDGE := 42.0 # The figures of the scale end here,
+const SMALL := 13.0 # and are this tall.
 
 
 static func show(on: Control, pen: Stroke, see: Picture) -> void:
@@ -22,6 +24,15 @@ static func show(on: Control, pen: Stroke, see: Picture) -> void:
 	_target(on, pen, see)
 
 
+## Kilometres beside the four lines. Figures too long for the edge of the glass are left out.
+static func scale_marks(km: int) -> Array[String]:
+	var marks: Array[String] = []
+	for i in range(1, 5):
+		var words := str(km * i / 4.0).trim_suffix(".0")
+		marks.append(words if words.length() < 4 else "")
+	return marks
+
+
 # The net leans with the bank of the jet, a little.
 static func _net(on: Control, pen: Stroke, see: Picture) -> void:
 	var lean := clampf(see.panel.bank, -1, 1) * 30 - 8
@@ -33,8 +44,9 @@ static func _net(on: Control, pen: Stroke, see: Picture) -> void:
 		var off := lerpf(-lean, lean, i / 4.0)
 		pen.line(Vector2(AREA.position.x + off, y), Vector2(AREA.end.x + off, y))
 	pen.flush(on, BLUE, 1, 2.8)
-	for i in range(1, 5):
-		pen.text(Vector2(AREA.position.x - 12, AREA.end.y - AREA.size.y * i / 4 + 7), str(see.nav.km * i / 4.0).trim_suffix(".0"), 15, 1)
+	var marks := scale_marks(see.nav.km)
+	for i in 4:
+		pen.text(Vector2(EDGE, AREA.end.y - AREA.size.y * (i + 1) / 4 + 6), marks[i], SMALL, 1)
 	pen.flush(on, WHITE, 1, 2.8)
 	# The horizon, and the scan of the radar on it.
 	var middle := AREA.get_center() + Vector2(0, clampf(see.panel.pitch * 200, -140, 140))

@@ -231,26 +231,31 @@ func _banks() -> void:
 
 # --- Below the glass --------------------------------------------------------------------
 
-# What the data link says: what the formation and the ground controller have for the pilot.
-func _data() -> void:
-	draw_set_transform(MESSAGES.position)
-	var friends := 0
-	var bandits := 0
-	for contact in see.contacts:
-		friends += int(contact.kind == Picture.ALLY)
-		bandits += int(contact.kind == Picture.HOSTILE)
-	_symbols(16, 30, "PEND FMT", 24, 0)
-	_symbols(514, 30, "TX/RX %02d" % friends if see.nav.radar else "NO TX/RX 00", 24, 1)
-	var lines: Array[String] = ["HDG %03d'  %d FT" % [panel.heading, panel.altitude_ft]]
+func _count(kind: int) -> int:
+	return see.contacts.reduce(func(sum: int, contact) -> int: return sum + int(contact.kind == kind), 0)
+
+
+## What the formation and the ground controller have for the pilot over the data link.
+func dispatches() -> Array[String]:
+	var lines: Array[String] = ["HDG %03d' %d FT" % [panel.heading, panel.altitude_ft]]
 	if see.nav.guidance and not see.nav.route.is_empty():
 		var way := Rose.steering(see, see.nav.route[0])
-		lines = ["STEER %s'  %s KM" % [way[0].get_slice("/", 0), way[0].get_slice("/", 1)], "TTG %s" % way[1]]
+		lines = ["STEER %s' %sKM" % [way[0].get_slice("/", 0), way[0].get_slice("/", 1)], "TTG %s" % way[1]]
+	var bandits := _count(Picture.HOSTILE)
 	if see.warning:
 		lines.append("DEFEND " + ["", "- TRACKED", "- MISSILE"][see.warning])
 	elif bandits:
 		lines.append("%d BANDIT%s IN AREA" % [bandits, "S" if bandits > 1 else ""])
-	elif friends:
+	elif _count(Picture.ALLY):
 		lines.append("FORMATION OK")
+	return lines
+
+
+func _data() -> void:
+	draw_set_transform(MESSAGES.position)
+	_symbols(16, 30, "PEND FMT", 24, 0)
+	_symbols(514, 30, "TX/RX %02d" % _count(Picture.ALLY) if see.nav.radar else "NO TX/RX 00", 24, 1)
+	var lines := dispatches()
 	for i in lines.size():
 		_symbols(40, 92 + i * 48, lines[i], 27, 0)
 	for side in 2:

@@ -357,7 +357,7 @@ in force stands between two lines, and dark keys do nothing. A click on the glas
 
 | Page | Shows |
 | --- | --- |
-| ACUE | Checks before the flight: engines, controls, fuel and what is still wrong |
+| ACUE | Checks before the flight: engines, radar, brake, controls and what is still wrong |
 | ATCK | Attack: bearing and range ahead, with the reach of the selected missile |
 | PA | Pilot awareness: everyone around the jet over the photo map; MAP/TAC at the left clears the map away |
 | DASS | Defense: who sees the jet, incoming missiles, chaff and flares |

@@ -141,7 +141,10 @@ func _place(camera: Camera3D, side: int, point: Vector2) -> Vector2:
 	var glass: Node3D = get_node(monitors[side])
 	var from := glass.to_local(camera.project_ray_origin(point))
 	var way := glass.to_local(camera.project_ray_origin(point) + camera.project_ray_normal(point)) - from
-	var at := from - way * (from.z / way.z)
+	var far := -from.z / way.z
+	if far < 0: # Behind the pilot who looks back.
+		return Vector2.INF
+	var at := from + way * far
 	return Vector2(.5 + at.x / edge, .5 - at.y / edge)
 
 
@@ -166,15 +169,17 @@ func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
 	_legends.refresh()
 
 
-# From one phase of the flight to the next: only the pages that the pilot has left alone.
+# From one phase of the flight to the next: only the pages that the pilot has left alone. The deck
+# of the carrier lies 72 feet above the water, so the speed tells whether the jet flies.
 func _change_pages() -> void:
 	var panel := faces.panel
 	var phase := _phase
-	if panel.clearance_ft > 60:
+	if panel.speed_kt < 90:
+		if panel.clearance_ft < (100 if wheels > 0 else 15):
+			phase = 0
+	elif panel.clearance_ft > 60:
 		phase = 1
-	elif panel.clearance_ft < 15 and panel.speed_kt < 90:
-		phase = 0
-	if phase == _phase:
+	if phase == _phase or displays._borrowed >= 0: # A missile gives the display back first.
 		return
 	for side in displays.screens.size():
 		if displays.screens[side].page == PHASES[_phase][side]:

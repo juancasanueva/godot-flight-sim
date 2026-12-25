@@ -6,7 +6,7 @@ func _init() -> void:
 	jet = "Typhoon"
 	station = load("res://flight/cockpit/typhoon.gd")
 	sheets = "typhoon"
-	mute = []
+	mute = ["canopy"]
 	windows = {"LeftDisplay": false, "RightDisplay": false, "CentreDisplay": false, "DataWindow": false, "StandbyDisplay": false,
 		"WarningPanel": false, "EntryWindow": false, "Tacan": false}
 	gyros = []

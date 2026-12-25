@@ -7,6 +7,8 @@ const Faces := preload("res://flight/cockpit/typhoon_faces.gd")
 const Station := preload("res://flight/cockpit/typhoon.gd")
 const Keys := preload("res://flight/cockpit/typhoon_keys.gd")
 const Waypoints := preload("res://flight/cockpit/typhoon_pages/waypoints.gd")
+const Attack := preload("res://flight/cockpit/typhoon_pages/attack.gd")
+const Stroke := preload("res://flight/cockpit/typhoon_pages/signs.gd").Stroke
 
 
 func test() -> void:
@@ -92,6 +94,29 @@ func check_phases(dash: Node3D) -> void:
 	screens[0].page = Page.FUEL
 	stand.call(8, 60)
 	check(pages(dash) == [Page.FUEL, Page.POWER, Page.CHART], "The page that the pilot chose stays: %s" % [pages(dash)])
+	# The deck of the carrier lies high above the water.
+	var wheels: float = dash.wheels
+	dash.wheels = 1.0
+	screens[0].page = Page.CUE
+	stand.call(72, 0)
+	check(pages(dash) == Station.PHASES[0], "They stay on the deck: %s" % [pages(dash)])
+	stand.call(400, 180)
+	stand.call(72, 0)
+	check(pages(dash) == Station.PHASES[0], "And come back after a landing there: %s" % [pages(dash)])
+	stand.call(400, 180)
+	dash.wheels = 0.0
+	stand.call(9000, 40)
+	check(pages(dash) == Station.PHASES[1], "A slow jet high up is still in the air")
+	# A restart while the right display shows the view of a missile.
+	dash.wheels = 1.0
+	screens[1].page = Page.VIDEO
+	dash.displays._borrowed = Page.STORES
+	stand.call(8, 0)
+	screens[1].page = dash.displays._borrowed
+	dash.displays._borrowed = -1
+	stand.call(8, 0)
+	check(pages(dash) == Station.PHASES[0], "The display that a missile had borrowed changes too: %s" % [pages(dash)])
+	dash.wheels = wheels
 	stand.call(before[0], before[1])
 	screens[0].page = Station.PHASES[dash._phase][0]
 
@@ -136,6 +161,14 @@ func check_keys(dash: Node3D) -> void:
 	check(one.page == Page.TACTICS, "The second key at the left turns the map into the picture of the situation")
 	press(dash, 0, place_of(0, 1))
 	check(one.page == Page.CHART, "And back")
+	# A display behind the pilot takes no clicks.
+	var glass: Node3D = dash.get_node(dash.monitors[0])
+	var ahead: Transform3D = game.camera.global_transform
+	var spot := on_display(dash, 0, Vector2(.5, .5))
+	game.camera.global_transform = Transform3D(ahead.basis.rotated(ahead.basis.y.normalized(), PI), ahead.origin)
+	check(dash._place(game.camera, 0, game.camera.unproject_position(glass.global_position)) == Vector2.INF, "No clicks behind the pilot")
+	game.camera.global_transform = ahead
+	check(dash._place(game.camera, 0, spot).distance_to(Vector2(.5, .5)) < .01, "And the middle of the glass ahead")
 	# Keys without a word do nothing, and the glass turns the page.
 	one.page = Page.FUEL
 	for i in 6:
@@ -305,6 +338,25 @@ func check_route(dash: Node3D) -> void:
 	see.nav.route = PackedVector2Array()
 	table = Waypoints.rows(see)
 	check(not table.is_empty() and table.all(func(row) -> bool: return row[1] == "REF" and row.size() == Waypoints.COLUMNS.size()), "Without a route, the places around the jet: %s" % [table.slice(0, 2)])
+	# The longest messages end before the star at the right edge, and the scale of the radar on the glass.
+	var faces: Faces = dash.faces
+	var steered: String = see.nav.guidance
+	var height: int = faces.panel.altitude_ft
+	see.nav.guidance = "SFO APPROACH"
+	var room := 514 - Stroke.width("*", 22) - 40
+	for away in [400, 9900, 13800, 199000]:
+		see.nav.route = PackedVector2Array([here + Vector2(-away, 40)])
+		for line in faces.dispatches():
+			check(Stroke.width(line, 27) < room, "The window has room for " + line)
+	see.nav.route = PackedVector2Array()
+	faces.panel.altitude_ft = 42000
+	for line in faces.dispatches():
+		check(Stroke.width(line, 27) < room, "The window has room for " + line)
+	for km in [5, 10, 20, 40]:
+		for words in Attack.scale_marks(km):
+			check(Attack.EDGE - Stroke.width(words, Attack.SMALL) > 3, "%s of %d km lies on the glass" % [words, km])
+	faces.panel.altitude_ft = height
+	see.nav.guidance = steered
 	see.nav.route = held
 
 
