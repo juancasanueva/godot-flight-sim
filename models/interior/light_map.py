@@ -17,7 +17,9 @@ UNSEEN = .22 # Share of the detail for what no eye sees.
 SIDE, GAP = 2048, 4 # Pixels of the sheet, and between charts.
 REACH = .16 # Metres from the middle of a chart to its last polygon; long bent ones waste the sheet.
 SPREAD, CREASE = .57, .68 # Cosines of the turn from the middle of a chart, and between neighbours.
-DRAPED = {'Satin nylon'} # Folded cloth stays in one chart: a seam across a fold shows as a tear.
+# Folded cloth stays in one chart: a seam across a fold shows as a tear. So do long
+# sills, which are seen or hidden polygon by polygon.
+DRAPED = {'Satin nylon', 'Rolled sill'}
 
 
 def pieces(mesh):
