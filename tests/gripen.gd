@@ -91,7 +91,7 @@ func test() -> void:
 	game.plane.throttle = 1.0
 	await shot("flight")
 	key(KEY_I)
-	check(game.panel.dashboard.name == "Gripen" and game.panel.panel.digital, "Gripen cockpit")
+	check(game.panel.dashboard.name == "Gripen" and not game.panel.panel.digital, "Gripen cockpit of its own")
 	await shot("cockpit")
 	DirAccess.remove_absolute(game.fleet.path)
 	print("Gripen flight: ", "FAILED" if failed else "OK")
