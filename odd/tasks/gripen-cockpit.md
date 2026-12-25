@@ -14,11 +14,11 @@ Branch `feat/gripen-cockpit` from main 5e1df2a. Delivery `ask-on-risk`, forecast
 ## Tasks
 
 - [x] T1 (S4) References and measures of the pictures. Route: inline.
-- [x] T2 (S2, S3) Models: front, canopy bow and sills, sides, seat. Route: front and canopy inline, sides and seat delegated (L4).
-- [x] T3 (S1) Station, systems, faces, display pages; registered in `interior.gd`. Route: inline.
-- [ ] T4 (S2, S3) Baked light, tuning against the pictures, final bake. Route: inline.
-- [ ] T5 (S1, S5) Tests, and the tests that use the Gripen as sample of the common cockpit. Route: inline.
-- [ ] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline.
+- [x] T2 (S2, S3) Models: front, canopy bow and sills, sides, seat. Route: front and canopy inline, sides and seat delegated (L4). Commit 95a1173.
+- [x] T3 (S1) Station, systems, faces, display pages; registered in `interior.gd`. Route: inline. Commit b6b43fa.
+- [x] T4 (S2, S3) Baked light, tuning against the pictures, final bake. Route: inline. Commits 7a15e01, 95a1173.
+- [x] T5 (S1, S5) Tests, and the tests that use the Gripen as sample of the common cockpit. Route: inline. Commit b6b43fa.
+- [x] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline. Commit e4911b7.
 
 ## Log
 
@@ -34,3 +34,4 @@ Branch `feat/gripen-cockpit` from main 5e1df2a. Delivery `ask-on-risk`, forecast
 - L10 The first final light still showed stepped patches on the head pads and dark dashes along the sills: `light_map.py` cut both into many charts. The pads are nylon now and the sills `Rolled sill`, both in `DRAPED`. The canopy, the sides and the seat were modelled and baked again. Rebuilt with the changed script, `typhoon_canopy.glb`, `typhoon_seat.glb` and `tomcat_seat.glb` stay the same byte for byte.
 - L11 Cushions and consoles were too blue and the cushions shone at night: new colors, and a row in `FAINT`.
 - L12 Checks: `gripen_cockpit` and `gripen_light` pass. The light test failed twice before: the keypad got too little skylight in the first coarse bake, and `Anodized sill` was missing from the paints. Median frame time at 1920x1080: Gripen 15.2 ms, Typhoon 16.5 ms, Raptor 14.1 ms.
+- L13 Whole suite: 280 of 280 tests pass in 13 min 53 s. Assessment of 5e1df2a..e4911b7 (committed): medium, review not due (`under_budget`).
