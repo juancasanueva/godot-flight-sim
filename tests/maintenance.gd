@@ -14,13 +14,55 @@ func _initialize() -> void:
 	_test.call_deferred()
 
 
+## Doors, struts and stores stay out of his head and back.
+func _room(station: Node3D, jet: Node3D, model: String) -> void:
+	var person: Node3D = station.person
+	var zone := AABB(station.worker.global_position + Vector3(-1.1, .2, -.4), Vector3(1.6, 1.3, .8))
+	var things: Array[MeshInstance3D] = []
+	var shapes: Array[TriangleMesh] = []
+	for mesh: MeshInstance3D in jet.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh and mesh.is_visible_in_tree() and (mesh.global_transform*mesh.get_aabb()).intersects(zone):
+			var shape := mesh.mesh.generate_triangle_mesh()
+			if shape:
+				things.append(mesh)
+				shapes.append(shape)
+	for i in 8:
+		station.advance(.6, 1)
+		var place: Transform3D = person.skeleton.global_transform
+		for bone in [["Head", Vector3(0, .09, .01), .10], ["Spine2", Vector3(0, .05, -.02), .09]]:
+			var pose: Transform3D = person.skeleton.get_bone_global_pose(person.bones[bone[0]])
+			var facing: Basis = pose.basis*person.rest[bone[0]].basis.inverse()
+			var middle: Vector3 = place*(pose.origin + facing*bone[1])
+			for way: Vector3 in [Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.BACK, Vector3.FORWARD, Vector3(0, 1, 1).normalized(), Vector3(0, 1, -1).normalized()]:
+				var end: Vector3 = middle + place.basis*(facing*way)*bone[2]
+				for k in things.size():
+					var inside := things[k].global_transform.affine_inverse()
+					check(shapes[k].intersect_segment(inside*middle, inside*end).is_empty(),
+						"%s: %s meets %s" % [model, things[k].name, bone[0]])
+
+
+## Both hands stay on the wrench during the strokes and the look at the socket.
+func _hold(station: Node3D, model: String) -> void:
+	var person: Node3D = station.person
+	var right := 0.0
+	var left := 0.0
+	var clear := INF
+	for i in 48:
+		station.advance(.1, 1)
+		right = maxf(right, person.to_global(person.at("R").origin).distance_to(station.grip.global_position))
+		left = maxf(left, person.at("L").origin.distance_to(person.wrench * person.BAR))
+		# The toes, the knees and the head stay on this side of the wheel.
+		for bone in ["L Toe0", "R Toe0", "L Calf", "R Calf", "Head"]:
+			clear = minf(clear, station.axle.z - person.skeleton.get_bone_global_pose(person.bones[bone]).origin.z)
+	check(right < .02, "%s: right hand %.3f m off the handle" % [model, right])
+	check(left < .03, "%s: left hand %.3f m off the bar" % [model, left])
+	check(clear > .10, "%s: only %.3f m between the mechanic and the wheel" % [model, clear])
+
+
 func _test() -> void:
-	var stage := preload("res://flight/director/stage.gd").new()
-	root.add_child(stage)
 	var station := preload("res://flight/director/maintenance.gd").new()
-	stage.add_child(station)
-	check(station.arm.get_aabb().position.y > -.72,
-		"The mechanic's hand holds a wrench instead of a signalling baton")
+	root.add_child(station)
+	var person: Node3D = station.person
 	var choices := Aircraft.available()
 	choices.append("Bundled")
 	for model in choices:
@@ -38,15 +80,19 @@ func _test() -> void:
 		station.fit(trim)
 		var start: Vector3 = station.worker.global_position
 		var grip: Vector3 = station.grip.global_position
-		var arm: Transform3D = station.arm.global_transform
-		check(station.arm.is_visible_in_tree() and station.lamp.is_visible_in_tree()
+		check(person.is_visible_in_tree() and station.lamp.is_visible_in_tree()
 			and is_equal_approx(start.y, -2.0) and start.x > hub.x,
 			model + ": mechanic working on the outboard side")
+		var hand: Vector3 = person.to_global(person.at("R").origin)
 		station.advance(.33, 1)
-		check(station.arm.global_transform != arm and grip.distance_to(station.grip.global_position) > .08,
+		check(hand.distance_to(person.to_global(person.at("R").origin)) > .08 and grip.distance_to(station.grip.global_position) > .08,
 			model + ": visible wrench stroke")
 		check(station.socket.global_position.distance_to(hub) < .02,
 			model + ": socket stays on the axle")
+		_hold(station, model)
+		_room(station, jet, model)
+		station.fit(trim)
+		station.advance(.33, 1)
 		station.advance(3.2, 1)
 		check(station.socket.global_position.x > hub.x + .08,
 			model + ": pulls the socket away to inspect the wheel")
