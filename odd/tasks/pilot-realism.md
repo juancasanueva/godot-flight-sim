@@ -15,7 +15,7 @@ Branch `feat/pilot-realism` from main ef08387. Delivery `ask-on-risk`, forecast 
 - [x] T1 (S1, S2) Seated person from a scan with flight suit, G-suit, gloves, harness, vest, name tag and patches. Route: inline. 5367e58, 8fb0ea9.
 - [x] T2 (S1, S2, S4) Helmet with mirrored visor, oxygen mask, hose and the face behind them. Route: inline. 8fb0ea9.
 - [x] T3 (S3) Fit in all 18 aircraft, ejection poses, frame time. Route: inline. d7b495f, 51c1c6f, c6ff04a.
-- [ ] T4 (S3) Tests, whole suite, docs, assessment. Route: inline.
+- [x] T4 (S3) Tests, whole suite, docs, assessment. Route: inline. 51c1c6f, a4282a9, c6ff04a, a1545d6, 96707fc.
 
 ## Log
 
@@ -28,4 +28,4 @@ Branch `feat/pilot-realism` from main ef08387. Delivery `ask-on-risk`, forecast 
 - L7 Cost on the Radeon 860M at 1600x900: 0.6 ms with the camera 3 m from the cockpit, within noise at 10 m (LOD: 55k and 26k triangles).
 - L8 Independent check of ef08387..a4282a9: no blockers, shared scripts unchanged by default. Four minor findings, fixed in c6ff04a: the Su-15 and F-4E helmets touched the headrest; enemy fighters had no visible pilot (`_append_textured` drops parts without a texture, and the Su-35 canopy was opaque); the seat test accepted misplaced pilots; a comment about the F-16 cushion.
 - L9 Native review of 5367e58 (reliability): approved and acknowledged, one informational note on the glove colours, fixed in a1545d6. 8fb0ea9, d7b495f, 51c1c6f and a4282a9..a1545d6: medium or passive, not due.
-- L10 Whole suite at a4282a9: 278 of 278.
+- L10 Whole suite: 278 of 278 at a4282a9 and again at a1545d6.
