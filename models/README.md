@@ -197,7 +197,8 @@ lights, adjusts HUD transparency and adds the bundled pilot. It writes
 The words on `interior/light/*_print.webp` are set in [Inter](https://rsms.me/inter/)
 ([SIL Open Font License 1.1](https://openfontlicense.org)), which comes with Blender.
 `interior/light/fleece.webp`, the sheepskin of the F-16 seat, is drawn by
-`interior/fleece_map.py`. The game needs none of the downloads.
+`interior/fleece_map.py`, and `interior/light/waffle.webp`, the cloth of the Typhoon seat, by
+`interior/waffle_map.py`. The game needs none of the downloads.
 
 ## Local YF-23 Black Widow II
 
