@@ -100,7 +100,9 @@ var clearance := 0.0
 
 func _ready() -> void:
 	Input.joy_connection_changed.connect(pad.connection)
-	pad.combatstick_disconnected.connect(cannon.trigger.bind(false, cannon.Trigger.JOYSTICK))
+	pad.disconnected.connect(cannon.trigger.bind(false, cannon.Trigger.JOYSTICK))
+	for id in Input.get_connected_joypads():
+		pad.connection(id, true)
 	add_child(audio)
 	if not regional_city:
 		weather.fair_air_density = BAY_FAIR_DENSITY
@@ -187,6 +189,7 @@ func start(index: int, mode := READY, mission := -1) -> void:
 	impact.clear()
 	ejection.clear()
 	mouse_aim.reset()
+	pad.release_lever()
 	cannon.reset(effects.trim.airframe, not regional_city and route == RANGE)
 	formation.clear(self)
 	cinema.reset()
@@ -327,7 +330,7 @@ func _switch_view(cold: bool) -> void:
 	move_camera(0)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pad.combatstick:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pad.layout.stick:
 		pad.buttons.clear()
 
 # The mouse has a pointer over a cockpit in flight, instead of steering.
@@ -371,17 +374,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if controller:
 		var action := pad.accept(event)
 		if action == KEY_NONE:
-			if missions.id == missions.Board.DUEL and state == FLYING and not (cinema.photo or cinema.replay or missions.board.modal) \
-					and event is InputEventJoypadButton and event.pressed:
-				if event.button_index == JOY_BUTTON_LEFT_STICK:
+			if missions.id == missions.Board.DUEL and state == FLYING and not (cinema.photo or cinema.replay or missions.board.modal):
+				if pad.action == pad.Functions.FLARES:
 					missions.duel.dispense(missions.duel.Decoys.FLARE)
-				elif event.button_index == JOY_BUTTON_RIGHT_STICK:
+				elif pad.action == pad.Functions.CHAFF:
 					missions.duel.dispense(missions.duel.Decoys.CHAFF)
 			return
 		if action == KEY_J and (cinema.photo or cinema.replay or settings.visible or (hangar and hangar.visible)):
 			return # There the key saves pictures; the stick only looks at the instruments.
 		var button := InputEventKey.new()
-		button.keycode = action
+		button.keycode = action & KEY_CODE_MASK
+		button.shift_pressed = action & KEY_MASK_SHIFT != 0
 		button.pressed = event.pressed
 		event = button
 	var cold_start: bool = event is InputEventKey and event.pressed and not event.echo and event.shift_pressed and event.keycode == KEY_6
@@ -476,8 +479,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and mouse_aim.accepts(self):
 		mouse_aim.move_pointer(self, event.relative)
 		return
-	# Raw button 0 shares gamepad A's index, but fires instead of pausing.
-	if event is InputEventKey and event.keycode == KEY_SPACE and (not controller or pad.combatstick) \
+	# The button that starts and pauses sends the same key as the trigger.
+	if event is InputEventKey and event.keycode == KEY_SPACE and (not controller or pad.action == KEY_SPACE) \
 			and state == FLYING and not cinema.photo and not cinema.replay:
 		if not event.echo:
 			cannon.trigger(event.pressed, cannon.Trigger.JOYSTICK if controller else cannon.Trigger.SPACE)
@@ -657,8 +660,15 @@ func _physics_process(dt: float) -> void:
 		held(KEY_DOWN) - held(KEY_UP), held(KEY_E) - held(KEY_Q))
 	var stick := plane.select_controls(keys, pad.stick(), settings.rate_based, settings.sensitivity)
 	var throttle := held(KEY_W)-held(KEY_S)
+	if throttle != 0 or deck.arresting:
+		pad.release_lever() # In the wire, so that where it stands is no order to leave.
 	if throttle == 0:
 		throttle = pad.power()
+	var power := pad.follow(plane.throttle, dt)
+	if power > plane.throttle: # As with W, to accelerate is to take over.
+		runway.assist = false
+		deck.assist = false
+	plane.throttle = power
 	if settings.mouse_controls and not panel.switches.active:
 		stick = mouse_aim.steer(self, stick, throttle)
 	if missions.id == missions.Board.DUEL:
@@ -699,7 +709,7 @@ func _physics_process(dt: float) -> void:
 	if state == FLYING:
 		book.advance(plane,runway,dt)
 		var handle := held(KEY_BACKSPACE) > 0 and KEY_BACKSPACE not in settings.keys
-		ejection.handle(self, handle or pad.sticks_pressed(), (p - previous) / dt, dt)
+		ejection.handle(self, handle or pad.sticks_pressed() or pad.holding(KEY_BACKSPACE) > 0, (p - previous) / dt, dt)
 	elif not formation.wingmen.jets.is_empty():
 		formation.clear(self)
 	missions.advance(dt)

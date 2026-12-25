@@ -77,6 +77,9 @@ func restore() -> void:
 	if not data is Dictionary:
 		get_parent().monitor.configure()
 		return
+	var pad = get_parent().pad
+	pad.chosen = pad.Layouts.unpack(data.get("sticks"))
+	pad.refresh()
 	var options = data.get("options")
 	values[DRAW_DISTANCE] = DEFAULTS[DRAW_DISTANCE]
 	if options is Array:
@@ -132,7 +135,7 @@ func save() -> bool:
 	var file := FileAccess.open(path,FileAccess.WRITE)
 	if not file:
 		return false
-	var ok := file.store_string(JSON.stringify({"options":values,"keys":bindings,"key_layout":2}))
+	var ok := file.store_string(JSON.stringify({"options":values,"keys":bindings,"key_layout":2,"sticks":get_parent().pad.chosen}))
 	file.close()
 	return ok
 

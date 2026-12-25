@@ -1,6 +1,7 @@
 extends Control
 
 const Title := preload("res://flight/title.gd")
+const Layouts := preload("res://flight/pilot/layouts.gd")
 # Coordinates are longitude, latitude in degrees. Each entry supplies both the
 # globe marker and the city card; only load the chosen flight scene on departure.
 const CITIES := [
@@ -232,10 +233,12 @@ func _input(event: InputEvent) -> void:
 		return
 	if search.is_editing() and event is InputEventKey and event.keycode == KEY_SPACE:
 		return # Space accepts everywhere else.
+	var hat: int = event.button_index if event is InputEventJoypadButton else -1
+	var down: bool = event.is_action("ui_down") or hat == Layouts.POV.down
 	if event.is_action("ui_accept"):
 		_depart()
-	elif event.is_action("ui_up") or event.is_action("ui_down"):
-		var step := 1 if event.is_action("ui_down") else -1
+	elif down or event.is_action("ui_up") or hat == Layouts.POV.up:
+		var step := 1 if down else -1
 		var found := _matches()
 		if found:
 			_select(found[wrapi(found.find(selected) + step, 0, found.size())])

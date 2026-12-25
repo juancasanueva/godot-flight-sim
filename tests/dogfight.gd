@@ -48,6 +48,7 @@ func _countermeasures(duel) -> void:
 	shifted(KEY_X)
 	check(duel.chaff == duel.STOCK - 1 and duel.flares == duel.STOCK - 1, "Shift+X releases chaff")
 	var button := InputEventJoypadButton.new()
+	button.device = 15
 	button.button_index = JOY_BUTTON_LEFT_STICK
 	button.pressed = true
 	fly(.5)

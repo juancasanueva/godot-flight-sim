@@ -55,6 +55,12 @@ func test() -> void:
 			"Three cards show, the rest scroll")
 	var sf: Button = cities.get_child(0)
 	check(sf.text == "San Francisco" and sf.button_pressed, "SF is listed and selected")
+	for index in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP, 22, 21]: # The last two, a POV hat apart from the buttons.
+		var hat := InputEventJoypadButton.new()
+		hat.button_index = index as JoyButton
+		hat.pressed = true
+		root.push_input(hat, true)
+		check(sf.button_pressed == (index in [JOY_BUTTON_DPAD_UP, 21]), "A hat steps through the cities: %d" % index)
 	var globe = picker.get_node("Globe")
 	var pin: Vector2 = globe.project(0)
 	check(Rect2(Vector2.ZERO, globe.size).has_point(pin), "Selected marker is visible")
