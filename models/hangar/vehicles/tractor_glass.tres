@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://models/hangar/vehicles/tractor_glass.webp" id="dirt"]
+
+[resource]
+resource_name = "Glass"
+transparency = 1
+cull_mode = 2
+albedo_texture = ExtResource("dirt")
+roughness = 0.06
+metallic_specular = 0.6
+texture_filter = 5

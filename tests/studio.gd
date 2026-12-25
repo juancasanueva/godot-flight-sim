@@ -33,18 +33,19 @@ func test() -> void:
 	key(KEY_F)
 	check(game.effects.trim.pilot.visible, "Inspection never hides the flight pilot")
 	var deck = room.stage.service
-	check(deck.arm is MeshInstance3D and deck.tug is MeshInstance3D and deck.platform is MeshInstance3D,
-		"Hangar animates the imported marshaller, tractor and basket meshes")
+	check(deck.tug is MeshInstance3D and deck.platform is MeshInstance3D, "Hangar animates the imported tractor and basket meshes")
 	check(deck.rollers.size() == 4 and deck.rollers[0] is MeshInstance3D, "Four independent tractor wheels")
 	var axle: Transform3D = deck.rollers[0].transform
 	var height: float = deck.platform.global_position.y
-	var arm: Transform3D = deck.arm.transform
+	var signals: Skeleton3D = deck.staff.marshaller.skeleton
+	var hand: int = deck.staff.marshaller.bones["R Hand"]
+	var arm := signals.get_bone_global_pose(hand)
 	var tug: Transform3D = deck.tug.transform
 	var energy: float = room.stage.key.light_energy
 	key(KEY_T)
 	room.advance(1.0)
 	check(room.stage.key.light_energy != energy, "Lighting changes on T")
-	check(deck.arm.transform != arm and deck.tug.transform != tug, "Crew and vehicle move")
+	check(signals.get_bone_global_pose(hand) != arm and deck.tug.transform != tug, "Crew and vehicle move")
 	check(deck.rollers[0].transform != axle and deck.platform.global_position.y != height,
 		"Tractor wheels turn and the lift travels")
 	check_lift(deck)

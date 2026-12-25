@@ -1,0 +1,13 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://models/hangar/vehicles/tractor.webp" id="colour"]
+[ext_resource type="Texture2D" path="res://models/hangar/vehicles/tractor_normal.webp" id="normal"]
+[ext_resource type="Texture2D" path="res://models/hangar/vehicles/tractor_orm.webp" id="orm"]
+
+[resource]
+resource_name = "Paint"
+albedo_texture = ExtResource("colour")
+orm_texture = ExtResource("orm")
+normal_enabled = true
+normal_texture = ExtResource("normal")
+texture_filter = 5
