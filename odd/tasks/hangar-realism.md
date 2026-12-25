@@ -32,3 +32,4 @@ Branch `feat/hangar-realism` from main caf324e. Delivery `ask-on-risk`, forecast
 - L10 Independent check of the shared code (service.py for its six importers, members removed from flight/director, removed files, controls of the hangar): pass, no blockers.
 - L11 Whole suite: 277 of 277 pass in 12 min 26 s. Risk: item 3 (`service.py` serves six other scripts), covered by L10.
 - L12 Review need by commit: 8c84d71 medium, 64185a6 high (calls two image converters), 7ef9be9 medium, 0650616 medium, 4d46933 passive. The whole branch is over the review budget, so only 64185a6 is offered for review.
+- L13 Review of 64185a6 approved and acknowledged. Suggestions left open, all in the build scripts: end ring of an unrounded tube is slightly tilted, no message when a scan is missing or a pane is wider than the glass sheet, a switched-off seam term, red mark of the small fuel dial of the tractor at full instead of empty.
