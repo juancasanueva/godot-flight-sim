@@ -18,7 +18,7 @@ Branch `feat/felon-cockpit` from main 014cd43. Delivery `ask-on-risk`, forecast 
 - [x] T3 (S1) Station, systems, faces, display pages; registered in `interior.gd`. Route: inline. Commit 2b17161.
 - [x] T4 (S2, S3) Baked light, tuning against the pictures, overlap check, final bake. Route: inline. Commits 5b72377, c2c354e.
 - [x] T5 (S1, S5) Tests, and the tests that use the Su-57 as sample of the common cockpit. Route: inline. Commit 2b17161.
-- [ ] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline.
+- [x] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline. Commit f4e3fea.
 
 ## Log
 
@@ -31,3 +31,4 @@ Branch `feat/felon-cockpit` from main 014cd43. Delivery `ask-on-risk`, forecast 
 - L7 Bake: the four parts at 40 samples and 2048 pixels, one after the other, 31 minutes, 3.7 GB at most. Nothing was packed again after it; the paint of the stick changed later and the geometry stayed the same to the byte.
 - L8 Found in the last pictures and fixed: the stick looked black where the picture has polished metal; at nine in the morning the sun hid the upper display, so both displays of the panel have a coat (`mirrored_sun` in `crafted_dial.gdshader`, 4 percent for every other window as before); CRITICAL burned on the runway because the jet is low there, now only with the wheels up (RED: "Low with the wheels down is a landing, not an alarm").
 - L9 Checks: `felon_cockpit`, `felon_light`, `felon`, `cockpit_kit`, `aircraft_live`, `fulcrum_light`, `flanker_cockpit`, `eagle_cockpit`, `lightning_cockpit` and `lightning_light` pass. The common dashboard of Flagon, Widow, Mirage and Strike is the same as before, vertex by vertex. Frame time at 1920x1080: Su-57 17.5 ms, F-35 16.8 ms, Su-35 17.4 ms. Overlap search: 194 places, all turned away from the pilot or of one paint on both sheets.
+- L10 Whole suite on the committed tree: 286 of 286 tests passed in 13 min 19 s. Assessment of 014cd43..f4e3fea: medium, review not due (`under_budget`). Risk: none; the shared shader keeps its old value for every other window, and the removed dashboard row had only the Su-57 as user.
