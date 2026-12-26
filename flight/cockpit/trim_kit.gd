@@ -10,14 +10,12 @@ const STEEL := Color("b4c2c9")
 const INK := Color("ececd6")
 const AMBER := Color("ffac36")
 
-enum Type { ROTARY, KEYS }
-# Finish, luminous enamel, sight height, shoulder station, shoulder drop, controls.
+# Finish, luminous enamel, sight height, shoulder station, shoulder drop.
 const STATIONS := {
-	"Strike": ["595743", "ffb95a", 61, 212, 111, Type.ROTARY],
-	"Flagon": ["3a7e75", "ffc049", 88, 229, 140, Type.ROTARY],
-	"Felon": ["38616b", "8ae6d5", 57, 293, 137, Type.KEYS],
-	"Widow": ["494b5a", "ffcd8b", 50, 369, 143, Type.ROTARY],
-	"Mirage": ["394753", "8fffc1", 63, 326, 146, Type.ROTARY],
+	"Strike": ["595743", "ffb95a", 61, 212, 111],
+	"Flagon": ["3a7e75", "ffc049", 88, 229, 140],
+	"Widow": ["494b5a", "ffcd8b", 50, 369, 143],
+	"Mirage": ["394753", "8fffc1", 63, 326, 146],
 }
 
 var finish: Color
@@ -40,7 +38,7 @@ func _init(id: String) -> void:
 	enamel = Color(station[1])
 	_sight(Aircraft.LABELS[id].to_upper(), station[2])
 	for s in [-1, 1]:
-		_shoulder(s, station[3], station[4], station[5])
+		_shoulder(s, station[3], station[4])
 		_console(s)
 
 func build() -> ArrayMesh:
@@ -115,7 +113,7 @@ func _sight(model: String, height: float) -> void:
 			_box(s*(53+j*6), 0, 9, 3, 16, 3, SEAL, -.22*s)
 		_box(s*66, 12, 9, 31, 2, 2, enamel)
 
-func _shoulder(s: int, station: int, drop: int, kind: Type) -> void:
+func _shoulder(s: int, station: int, drop: int) -> void:
 	panel = Transform3D(Basis.IDENTITY, Vector3(station*s, -drop, -598))
 	_box(0, -7, -40, 154, 68, 74, DARK)
 	if station >= 300:
@@ -127,21 +125,11 @@ func _shoulder(s: int, station: int, drop: int, kind: Type) -> void:
 	for k in [-1, 1]:
 		_bolt(k*69, 9, 4)
 		_bolt(k*69, -14, 4)
-	match kind:
-		Type.ROTARY:
-			_dial(-38, -4, 6, -.78)
-			_dial(38, -4, 6, .48)
-			_label("VHF" if s < 0 else "UHF", 0, 6, 7, 11, INK)
-			for i in 4:
-				_box(-12+i*8, -9, 7, 5, 5, 2, enamel if i < 2 else finish)
-		Type.KEYS:
-			_label("COM" if s < 0 else "NAV", -39, 4, 7, 11, INK)
-			_box(-39, -9, 7, 26, 3, 2, enamel)
-			for i in 3:
-				var x := i*25-6
-				_box(x, -3, 9, 21, 28, 8, finish)
-				_box(x, 8, 14, 15, 2, 2, enamel if i == 0 else NICKEL)
-				_label(str(i+1), x, -5, 14, 13, INK)
+	_dial(-38, -4, 6, -.78)
+	_dial(38, -4, 6, .48)
+	_label("VHF" if s < 0 else "UHF", 0, 6, 7, 11, INK)
+	for i in 4:
+		_box(-12+i*8, -9, 7, 5, 5, 2, enamel if i < 2 else finish)
 
 func _console(s: int) -> void:
 	var legends := ["AUDIO", "TRIM", "FUEL"] if s < 0 else ["RADIO", "IFF", "AIR"]

@@ -18,7 +18,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 		match aircraft:
 			"Strike": _strike(s)
 			"Flagon": _flagon(s)
-			"Felon": _felon(s)
 			"Widow": _widow(s)
 			"Mirage": _mirage(s)
 	if screens.get_surface_count():
@@ -62,21 +61,6 @@ func _flagon(s: int) -> void:
 	for i in 4:
 		_box(s*(.299+i*.039), -.2, -.60, .027, .011, .012, Color("fab75f") if i == 0 else SEAL)
 		_knob(s*(.146+i*.045), -.367, .012, STEEL)
-
-func _felon(s: int) -> void:
-	# Two wide glass panels flank the horizon under blue-gray glare shields.
-	var enamel := Color("36555d")
-	_box(s*.271, -.292, -.638, .34, .232, .06, enamel)
-	_box(s*.271, -.262, -.607, .334, .187, .024, SEAL)
-	_box(s*.271, -.165, -.624, .346, .015, .087, BODY)
-	_face(s, true, .19, -.261, .158)
-	_face(s, false, .352, -.261, .158)
-	for i in 7:
-		var x := s*(.164+i*.035)
-		_box(x, -.371, -.598, .029, .019, .016, SEAL)
-		_box(x, -.369, -.589, .015, .003, .003, Color("7de2cd") if i%3 == 0 else STEEL)
-	for x in [.13, .412]:
-		_knob(s*x, -.371, .014, STEEL)
 
 func _mirage(s: int) -> void:
 	# Round flight instruments flank the central panel; recessed scopes sit outboard.

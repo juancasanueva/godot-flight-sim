@@ -87,7 +87,7 @@ func test() -> void:
 	await shot("felon-flight")
 	key(KEY_H)
 	key(KEY_I)
-	check(game.panel.dashboard.name == "Felon" and game.panel.panel.digital, "Su-57 digital cockpit")
+	check(game.panel.dashboard.name == "Felon" and game.panel.dashboard.has_node("WideDisplay"), "Su-57 modelled cockpit")
 	await shot("felon-cockpit")
 	key(KEY_I)
 	var preview_lens := parked.get_node(LENS) as Node3D

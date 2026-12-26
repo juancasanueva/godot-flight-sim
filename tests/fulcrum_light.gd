@@ -59,7 +59,7 @@ func check_surfaces(dash: Node3D) -> void:
 			var paint := part.get_active_material(i)
 			var bulb := title.trim_prefix("Print ")
 			var plain: bool = bulb.begins_with("Lamp ") or bulb.begins_with("Aoa") or bulb in ["Combiner", "MasterCaution", "Gear locked",
-				"Glass edge", "Projector", "Phosphor", "Clear lid", "Smoked glass", "Mirror"]
+				"Glass edge", "Projector", "Phosphor", "MFD green", "Clear lid", "Smoked glass", "Mirror"]
 			check(plain or paint is ShaderMaterial and paint.shader in SHADERS, "No paint for %s on %s" % [title, part.name])
 			if paint is ShaderMaterial and paint.shader == Craft.Crafted:
 				made += 1
