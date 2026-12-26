@@ -105,6 +105,12 @@ func check_fuel(dash: Node3D) -> void:
 	jet.fuel = before
 	check(not jet._states()["FUEL LOW"], "Enough fuel")
 	jet.wheels = 1.0
+	jet.warn(true, false)
+	check(not jet._states()["CRITICAL"], "The jet that stands on its wheels has no angle of attack to complain about")
+	jet.wheels = 0.0
+	check(jet._states()["CRITICAL"], "Low with the wheels up")
+	jet.warn(false, false)
+	jet.wheels = 1.0
 	jet.speed = 0.0
 	jet.rpm = 70.0
 	check(jet.wedge() > 100, "The intakes are shut on the ground")

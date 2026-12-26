@@ -189,6 +189,21 @@ func check_lights(dash: Node3D) -> void:
 	check(jet._states()["FUEL LOW"] and jet._states()["BINGO"], "Little fuel left")
 	jet.fuel = held
 	check(not jet._states()["FUEL LOW"], "Enough fuel")
+	# Low over the ground, as on every runway, is an alarm only with the wheels up.
+	var down := jet.wheels
+	jet.warn(true, false)
+	jet.wheels = 1
+	check(not jet._states()["CRITICAL"], "Low with the wheels down is a landing, not an alarm")
+	jet.wheels = 0
+	check(jet._states()["CRITICAL"], "Low with the wheels up")
+	jet.warn(false, false)
+	check(not jet._states()["CRITICAL"], "High with the wheels up")
+	jet.wheels = 1
+	var angle := jet.alpha
+	jet.alpha = 30
+	check(jet._states()["CRITICAL"], "Too steep, wheels down or not")
+	jet.alpha = angle
+	jet.wheels = down
 	dash.displays.screens[Wide.TACTICAL].page = Tactical.OLS
 	check(dash._lit("LASER"), "The laser light goes with the optical sight")
 	dash.displays.screens[Wide.TACTICAL].page = Tactical.TO

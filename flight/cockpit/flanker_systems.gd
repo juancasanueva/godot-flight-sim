@@ -39,7 +39,7 @@ func _states() -> Dictionary:
 	var states := {
 		"FIRE L": false, "FIRE R": burning, "APU FIRE": false, "FIRE": burning,
 		"HYDRAULIC": hydraulic[0] < 2000 or hydraulic[1] < 2000, "FCS": condition <= .6,
-		"CONTROL LAW": condition <= .6, "STANDBY LAW": condition <= .3, "CRITICAL": alpha > STEEP or _low,
+		"CONTROL LAW": condition <= .6, "STANDBY LAW": condition <= .3, "CRITICAL": alpha > STEEP or _low and wheels == 0,
 		"MANUAL": _sink, "MANEUVER": load > LIMIT, "BINGO": fuel < bingo, "FUEL LOW": fuel < SHORT}
 	for i in 2:
 		states["LR"[i] + " GEN"] = core[i] < GENERATOR

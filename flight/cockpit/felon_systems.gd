@@ -30,10 +30,3 @@ func held() -> Array:
 ## The movable edges ahead of the wing, which lean down as the angle of attack grows.
 func vortex() -> float:
 	return -clampf(alpha * 1.4 + flaps * .3, 0, DROOP)
-
-
-## Low over the ground is an alarm only with the wheels up.
-func _states() -> Dictionary:
-	var states := super()
-	states["CRITICAL"] = alpha > STEEP or _low and wheels == 0
-	return states
