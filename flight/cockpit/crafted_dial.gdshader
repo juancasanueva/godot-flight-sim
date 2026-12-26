@@ -16,6 +16,7 @@ uniform bool lens = false; // Round instrument.
 uniform float glow = 0.0; // Its own lamps,
 uniform vec3 glow_tint : source_color = vec3(1.0); // and their colour.
 uniform float smears = 1.0; // Finger marks that spread the sun over the glass.
+uniform float mirrored_sun = 0.04; // Share of the sun that the glass throws back; a coat makes it less.
 uniform sampler2D wear : filter_linear_mipmap_anisotropic, repeat_enable;
 // Where its light lies on the baked sheet: the middle, and the way to its right and upper edge.
 uniform vec2 sheet_middle;
@@ -80,7 +81,7 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		vec3 diffuse;
 		vec3 shine;
-		sun_on(NORMAL, LIGHT, VIEW, ROUGHNESS, vec3(0.04), LIGHT_COLOR * ATTENUATION * open_sun, diffuse, shine);
+		sun_on(NORMAL, LIGHT, VIEW, ROUGHNESS, vec3(mirrored_sun), LIGHT_COLOR * ATTENUATION * open_sun, diffuse, shine);
 		DIFFUSE_LIGHT += diffuse;
 		SPECULAR_LIGHT += shine;
 	}
