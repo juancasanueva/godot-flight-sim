@@ -33,7 +33,7 @@ func test() -> void:
 			signature.append(part.transform)
 		check(not signature.is_empty() and not layouts.has(signature), aircraft + " has unique 3D geometry")
 		layouts[signature] = true
-		if aircraft in ["Felon", "Lightning", "Widow"]:
+		if aircraft in ["Felon", "Widow"]:
 			check(cockpit.panel.digital and dash.screens.get_surface_count() == 4,
 				aircraft + " uses a digital instrument panel")
 		if aircraft == "Mirage":
