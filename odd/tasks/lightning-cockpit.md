@@ -14,11 +14,11 @@ Branch `feat/lightning-cockpit` from main 963e0c3. Delivery `ask-on-risk`, forec
 ## Tasks
 
 - [x] T1 (S4) References and measures of the pictures. Route: inline.
-- [x] T2 (S2, S3) Models: front with quarter panels and pedestal, canopy bow and sills, sides, seat. Route: front and canopy inline, sides and seat delegated (L4).
-- [x] T3 (S1) Station, systems, faces, display pages, helmet symbols; registered in `interior.gd`. Route: inline.
-- [x] T4 (S2, S3) Baked light, tuning against the pictures, final bake. Route: inline.
-- [x] T5 (S1, S5) Tests, and the tests that use the F-35 as sample of the common cockpit. Route: inline.
-- [x] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline.
+- [x] T2 (S2, S3) Models: front with quarter panels and pedestal, canopy bow and sills, sides, seat. Route: front and canopy inline, sides and seat delegated (L4). Commit 2c485f3.
+- [x] T3 (S1) Station, systems, faces, display pages, helmet symbols; registered in `interior.gd`. Route: inline. Commit 628c255.
+- [x] T4 (S2, S3) Baked light, tuning against the pictures, final bake. Route: inline. Commit 2c485f3.
+- [x] T5 (S1, S5) Tests, and the tests that use the F-35 as sample of the common cockpit. Route: inline. Commit 628c255.
+- [x] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline. Commit be3408d.
 
 ## Log
 
@@ -36,3 +36,4 @@ Branch `feat/lightning-cockpit` from main 963e0c3. Delivery `ask-on-risk`, forec
 - L12 `trim_kit.gd` and `dashboard.gd` lose only the rows of the F-35: both look a jet up by its name, so the Flagon, Felon, Widow and Mirage stay the same: every mesh, place and color of their dashboards equals that of the code before.
 - L13 Final light: 40 samples on sheets of 2048 pixels, one part per process. `lightning_cockpit` and `lightning_light` pass with it. Median frame time at 1920x1080: Lightning 16.5 ms, Gripen 17.2 ms, Eagle 18.0 ms.
 - L14 Whole suite: 284 of 284 tests passed in 12 min 51 s, with the final light and the code of the commits below.
+- L15 Assessment of 963e0c3..be3408d: medium, `under_budget`, no review due. Risk: none, because the only change to shared code drops rows that only the F-35 used (L12). Next: push and merge when the user asks.
