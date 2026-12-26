@@ -18,7 +18,7 @@ Branch `feat/flagon-cockpit` from main 6fcc42a. Delivery `ask-on-risk`, forecast
 - [x] T3 (S1) Station, systems, faces, radar pages and sight; registered in `interior.gd`. Route: inline.
 - [x] T4 (S4) Baked light, tuning against the photographs, overlap check, final bake. Route: inline.
 - [x] T5 (S1, S5) Tests, and the tests that use the Flagon as sample of the common cockpit. Route: inline.
-- [ ] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline.
+- [x] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline.
 
 ## Log
 
@@ -33,3 +33,4 @@ Branch `feat/flagon-cockpit` from main 6fcc42a. Delivery `ask-on-risk`, forecast
 - L9 (2026-12-26) The Su-15 is the first cockpit with one display. The start and the key `=` took a second one for granted: `switches.gd` now borrows the last display there is, and `fulcrum_displays.gd` lets both keys turn it. Shared code, unchanged for jets with two displays. Risk item 3.
 - L10 (2026-12-26) The YF-23 is now the sample of the common cockpit in the tests, since the Su-15 no longer has it. The rows of the Flagon in `dashboard.gd` and `trim_kit.gd` are gone; dumps of the meshes of the other two jets there are the same as before.
 - L11 (2026-12-26) Final light at 40 samples and 2048 pixels. Checks: `flagon_cockpit`, `flagon_light`, the 14 tests of the other cockpits and the shared code pass. Frame time at 1920x1080: 15.1-16.8 ms, beside 16.7-17.1 ms of the Mirage 2000 and 13.9-15.5 ms of the MiG-29. The shared change for one display (item 3) was read and probed by an independent verifier: every claim holds; it asked for a test that the lent page comes back, which is in `check_start`.
+- L12 (2026-12-26) Whole suite: 290 of 290 tests passed in 15 min 56 s. Commits: 1203d9e (one display), 03db0d8 (models and light, T2 and T4), ec75ada (station and tests, T3 and T5), 0c0b7db (docs, T6). Native assessment of 6fcc42a..0c0b7db: medium, no review due (`under_budget`). Open: push and merge, for the user to decide.
