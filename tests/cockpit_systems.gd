@@ -1,6 +1,10 @@
 extends "res://tests/controls.gd"
 
 
+## Hundredths below the eye where the cockpit begins one metre ahead: above that the window may show.
+var ahead := 50
+
+
 func shift(code: int) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
@@ -221,7 +225,7 @@ func check_takeoff_roll() -> void:
 
 # Jets without switches of their own keep the rail.
 func check_rail() -> void:
-	game.panel.select_aircraft("Mirage")
+	game.panel.select_aircraft("Flagon")
 	game.panel.switches.enter(game, true)
 	var bank = game.panel.switches
 	bank.camera = game.camera
@@ -345,7 +349,7 @@ func check_closed(dash: Node3D) -> void:
 	var open := []
 	var tried := 0
 	for eye in [Vector3.ZERO, Vector3(-.04, .02, 0), Vector3(.04, .02, 0)]:
-		var shell := drawn_from(dash, eye)
+		var shell := drawn_from(dash, eye, 1000)
 		var spots: Array[Vector3] = []
 		for down in range(46, 92, 3):
 			for back in range(-30, 52, 2): # Both side walls,
@@ -353,18 +357,62 @@ func check_closed(dash: Node3D) -> void:
 					spots.append(Vector3(side, down * -.01, back * .01))
 			for across in range(-50, 51, 2): # the bulkhead behind the seat,
 				spots.append(Vector3(across * .01, down * -.01, .515))
-		for down in range(50, 121): # and what lies ahead, under the panel.
+		for down in range(ahead, 121): # and what lies ahead, under the panel.
 			for across in range(-42, 43):
 				spots.append(Vector3(across * .01, down * -.01, -1))
 		tried += spots.size()
 		for spot in spots:
-			if shell.intersect_ray(eye, (spot - eye).normalized()).is_empty():
+			if shell.intersect_ray(eye * 1000, (spot - eye).normalized()).is_empty():
 				open.append([eye, spot])
 	check(open.is_empty(), "The world shows through the cockpit in %d of %d directions, as from %s to %s" % ([open.size(), tried] + (open[0] if open else [0, 0])))
 
 
+# Two sheets in one plane flicker, because either may win from one frame to the next.
+func check_planes(dash: Node3D) -> void:
+	const LEAST := .0001 # Square metres of a triangle that counts,
+	const SHARED := .0004 # and of what two may have in common: the corners of a cushion fold a little.
+	var planes := {}
+	var count := 0
+	for part in ["Panel", "Consoles", "Seat", "Canopy"]:
+		var body: MeshInstance3D = dash.get_node(part)
+		var faces := body.mesh.get_faces()
+		for i in range(0, faces.size(), 3):
+			var a := body.transform * faces[i]
+			var b := body.transform * faces[i + 1]
+			var c := body.transform * faces[i + 2]
+			var normal := (c - a).cross(b - a)
+			# Only what the pilot can see from the front.
+			if normal.length() < LEAST * 2 or normal.dot(a) > 0:
+				continue
+			normal = normal.normalized()
+			var spot := Vector4i(roundi(normal.x * 50), roundi(normal.y * 50), roundi(normal.z * 50), floori(normal.dot(a) / .001))
+			if not planes.has(spot):
+				planes[spot] = []
+			planes[spot].append([a, b, c, normal, part])
+			count += 1
+	check(count > 1000, "The model has large faces to compare: %d" % count)
+	for spot: Vector4i in planes:
+		var others: Array = planes[spot] + planes.get(spot + Vector4i(0, 0, 0, 1), [])
+		for i in planes[spot].size():
+			for j in range(i + 1, others.size()):
+				var one: Array = others[i]
+				var two: Array = others[j]
+				var normal: Vector3 = one[3]
+				if normal.dot(two[3]) < .9999 or [0, 1, 2].any(func(k: int) -> bool: return absf(normal.dot(two[k] - one[0])) > .00003):
+					continue
+				var over: Vector3 = (one[1] - one[0]).normalized()
+				var up := normal.cross(over)
+				var flat := func(face: Array) -> PackedVector2Array:
+					return PackedVector2Array([0, 1, 2].map(func(k: int) -> Vector2: return Vector2(over.dot(face[k] - one[0]), up.dot(face[k] - one[0])) * 1000))
+				for piece in Geometry2D.intersect_polygons(flat.call(one), flat.call(two)):
+					var area := 0.0
+					for k in piece.size():
+						area += piece[k].cross(piece[(k + 1) % piece.size()]) * .5
+					check(absf(area) < SHARED * 1e6, "%s and %s share a plane at %.3v, %d square mm" % [one[4], two[4], one[0], absf(area)])
+
+
 # What an eye sees of the cockpit: the engine only draws the sheets that face it.
-func drawn_from(dash: Node3D, eye: Vector3) -> TriangleMesh:
+func drawn_from(dash: Node3D, eye: Vector3, scale := 1.0) -> TriangleMesh:
 	var sheets := PackedVector3Array()
 	for part: MeshInstance3D in dash.find_children("*", "MeshInstance3D", true, false):
 		if not part.is_visible_in_tree() or not part.mesh:
@@ -379,7 +427,7 @@ func drawn_from(dash: Node3D, eye: Vector3) -> TriangleMesh:
 		var points: PackedVector3Array = pose * part.mesh.get_faces()
 		for i in range(0, points.size(), 3):
 			if (points[i + 2] - points[i]).cross(points[i + 1] - points[i]).dot(points[i] - eye) < 0:
-				sheets.append_array([points[i], points[i + 1], points[i + 2]])
+				sheets.append_array([points[i] * scale, points[i + 1] * scale, points[i + 2] * scale])
 	var shell := TriangleMesh.new()
 	shell.create_from_faces(sheets)
 	return shell

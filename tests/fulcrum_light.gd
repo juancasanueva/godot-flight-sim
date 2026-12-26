@@ -9,6 +9,7 @@ var jet := "Fulcrum"
 var station: GDScript = load("res://flight/cockpit/fulcrum.gd")
 var sheets := "fulcrum"
 var mute := ["seat"] # Models without words.
+var sunken := [] # Windows at the bottom of narrow slots, where little of the sky arrives.
 var windows := {"Attitude": true, "Course": true, "Fuel": true, "Telltales": true, "Repeater": false, "Ekran": false} # Printed or glowing.
 var gauge := "Fuel" # A tall window,
 var gauge_shape := 105 / 29.6 # and its height by its width in the model.
@@ -96,7 +97,7 @@ func check_baked_windows() -> void:
 			for i in 25:
 				var at: Vector2 = place[0] + place[1] * (i % 5 - 2) * .45 + place[2] * (i / 5 - 2) * .45
 				light += sheet.get_pixelv(Vector2i(at * sheet.get_width())).get_luminance() / 25
-			check(light > .1, "%s receives skylight: %.3f" % [window.name, light])
+			check(light > (.03 if window.name in sunken else .1), "%s receives skylight: %.3f" % [window.name, light])
 		model.free()
 
 
@@ -137,9 +138,9 @@ func check_day(dash: Node3D) -> void:
 
 # The cockpits without a model of their own keep the lamps of optics.gd.
 func check_others(_dash: Node3D) -> void:
-	game.panel.select_aircraft("Mirage")
+	game.panel.select_aircraft("Flagon")
 	var other = game.panel.dashboard
-	check(not other is Station, "The Mirage has the common cockpit")
+	check(not other is Station, "The Su-15 has the common cockpit")
 	game.weather.set_hour(23)
 	game.panel.fly(game, .016)
 	check(game.panel.optics.lamps.all(func(lamp) -> bool: return lamp.visible), "Its lamps light it")

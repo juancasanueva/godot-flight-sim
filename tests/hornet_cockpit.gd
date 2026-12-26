@@ -248,7 +248,7 @@ func check_mirrors(pit: Node3D) -> void:
 		var glass: MeshInstance3D = holder if title == "Crown" else holder.get_node("Glass")
 		check(glass.is_visible_in_tree() and glass.mesh is ArrayMesh and glass.mesh.get_faces().size() > 6, "Mirror cut by the model: " + title)
 		check(is_zero_approx(glass.material_override.get_shader_parameter("cut")), "Its frame is in the model")
-	pit.select_aircraft("Mirage")
+	pit.select_aircraft("Flagon")
 	var left: Node3D = pit.optics.get_node("Left")
 	check(not pit.optics.get_node("Crown").visible, "No mirror at the crown of the F-4")
 	check((left.get_node("Glass").mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS) and pit.optics.get_node("Right").position.is_equal_approx(pit.optics.PLACE)

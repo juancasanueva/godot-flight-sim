@@ -50,50 +50,6 @@ func test() -> void:
 	quit(1 if failed else 0)
 
 
-# Two sheets in one plane flicker, because either may win from one frame to the next.
-func check_planes(dash: Node3D) -> void:
-	const LEAST := .0001 # Square metres of a triangle that counts,
-	const SHARED := .0004 # and of what two may have in common: the corners of a cushion fold a little.
-	var planes := {}
-	var count := 0
-	for part in ["Panel", "Consoles", "Seat", "Canopy"]:
-		var body: MeshInstance3D = dash.get_node(part)
-		var faces := body.mesh.get_faces()
-		for i in range(0, faces.size(), 3):
-			var a := body.transform * faces[i]
-			var b := body.transform * faces[i + 1]
-			var c := body.transform * faces[i + 2]
-			var normal := (c - a).cross(b - a)
-			# Only what the pilot can see from the front.
-			if normal.length() < LEAST * 2 or normal.dot(a) > 0:
-				continue
-			normal = normal.normalized()
-			var spot := Vector4i(roundi(normal.x * 50), roundi(normal.y * 50), roundi(normal.z * 50), floori(normal.dot(a) / .001))
-			if not planes.has(spot):
-				planes[spot] = []
-			planes[spot].append([a, b, c, normal, part])
-			count += 1
-	check(count > 1000, "The model has large faces to compare: %d" % count)
-	for spot: Vector4i in planes:
-		var others: Array = planes[spot] + planes.get(spot + Vector4i(0, 0, 0, 1), [])
-		for i in planes[spot].size():
-			for j in range(i + 1, others.size()):
-				var one: Array = others[i]
-				var two: Array = others[j]
-				var normal: Vector3 = one[3]
-				if normal.dot(two[3]) < .9999 or [0, 1, 2].any(func(k: int) -> bool: return absf(normal.dot(two[k] - one[0])) > .00003):
-					continue
-				var over: Vector3 = (one[1] - one[0]).normalized()
-				var up := normal.cross(over)
-				var flat := func(face: Array) -> PackedVector2Array:
-					return PackedVector2Array([0, 1, 2].map(func(k: int) -> Vector2: return Vector2(over.dot(face[k] - one[0]), up.dot(face[k] - one[0])) * 1000))
-				for piece in Geometry2D.intersect_polygons(flat.call(one), flat.call(two)):
-					var area := 0.0
-					for k in piece.size():
-						area += piece[k].cross(piece[(k + 1) % piece.size()]) * .5
-					check(absf(area) < SHARED * 1e6, "%s and %s share a plane at %.3v, %d square mm" % [one[4], two[4], one[0], absf(area)])
-
-
 # The live picture lies on the glass of the model: the case around it must not cover a part of it.
 func check_glasses(dash: Node3D) -> void:
 	var shell := drawn_from(dash, Vector3.ZERO)
@@ -341,7 +297,7 @@ func check_mirrors(pit: Node3D) -> void:
 		check(is_zero_approx(glass.material_override.get_shader_parameter("cut")), "Its frame is in the model")
 	var crown: MeshInstance3D = pit.optics.get_node("Crown")
 	var glass: MeshInstance3D = pit.optics.get_node("Left/Glass")
-	pit.select_aircraft("Mirage")
+	pit.select_aircraft("Flagon")
 	check(not crown.visible and (glass.mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS)
 		and glass.material_override.get_shader_parameter("cut") == 1.0, "The shared mirrors come back whole")
 
