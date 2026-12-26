@@ -10,6 +10,8 @@ uniform vec3 wings : source_color = vec3(1.0, 0.70, 0.12);
 uniform sampler2D digits : source_color, filter_linear, repeat_disable; // 10 to 80, side by side.
 uniform float flag = 0.0; // The OFF flag, for a ball without power.
 uniform bool standby = false;
+uniform bool globe = false; // A net of parallels and meridians, with the courses under the horizon,
+uniform sampler2D courses : source_color, filter_linear, repeat_disable; // N, 3, 6 to 33, side by side.
 
 float stroke(float distance_to, float width, float blur) {
 	return 1.0 - smoothstep(width - blur, width + blur, abs(distance_to));
@@ -57,6 +59,23 @@ vec3 ball(vec2 p) {
 	float turn = degrees(heading) + longitude;
 	float tick = stroke(mod(turn + 5.0, 10.0) - 5.0, 0.35, fine) * step(latitude, 0.0) * smoothstep(-2.6 - fine, -2.6, latitude);
 	ladder = max(ladder, max(stroke(latitude, 0.45, fine), tick));
+	if (globe) {
+		float narrow = cos(radians(latitude));
+		float parallel = stroke(latitude - round(latitude / 10.0) * 10.0, abs(latitude) < 5.0 ? 0.6 : 0.24, fine) * step(abs(latitude), 85.0);
+		float course = round(turn / 10.0) * 10.0;
+		float meridian = stroke((turn - course) * narrow, abs(mod(course + 0.5, 30.0) - 0.5) < 0.1 ? 0.36 : 0.2, fine) * step(abs(latitude), 80.0);
+		ladder = max(parallel, meridian * 0.9) * 0.85;
+		// Numbers of the climb beside the nose, and the courses below the horizon.
+		vec2 cell = vec2((longitude * narrow - 5.0) / 9.0, (latitude - step_five) / 7.5);
+		if (ten && step_five != 0.0 && abs(step_five) < 85.0 && abs(cell.x) < 0.5 && abs(cell.y) < 0.5) {
+			ladder = mix(ladder * 0.3, 1.0, textureLod(digits, vec2((abs(step_five) / 10.0 - 0.5 + cell.x) / 8.0, 0.5 - cell.y), 0.0).a);
+		}
+		float third = round(turn / 30.0);
+		vec2 name = vec2((turn - third * 30.0) * narrow / 9.0, (latitude + 5.0) / 7.5);
+		if (abs(name.x) < 0.5 && abs(name.y) < 0.5) {
+			ladder = mix(ladder * 0.3, 1.0, textureLod(courses, vec2((mod(third, 12.0) + 0.5 + name.x) / 12.0, 0.5 - name.y), 0.0).a);
+		}
+	}
 	paint = mix(paint, mix(mark, mark_above.rgb, mark_above.a * smoothstep(-fine, fine, latitude)), ladder);
 
 	// Light from above, and the shadow of the case around the ball.

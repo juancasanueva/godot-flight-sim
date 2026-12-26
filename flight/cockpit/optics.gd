@@ -72,10 +72,11 @@ func fit(interior: Node3D, mirrors := true, panes := {}) -> void:
 		silver.set_shader_parameter("cut", 1.0)
 	for title: String in panes:
 		_cut(panes[title], $Crown if title == "CROWN" else ($Left if title == "LEFT" else $Right))
+	var paired := panes.is_empty() or panes.has("LEFT") # The Mirage 2000 only has the one on the crown.
 	panes.clear()
 	mirrors_enabled = mirrors
-	$Left.visible = mirrors
-	$Right.visible = mirrors
+	$Left.visible = mirrors and paired
+	$Right.visible = mirrors and paired
 	rear.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	until_refresh = 0.0
 	# The rear camera shares the world but must never see its own display.
