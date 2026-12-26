@@ -21,6 +21,7 @@ func _init(picture: Picture, kinds := [Repeater, Ekran], places := PLACES, whole
 
 
 func turn(side: int, steps: int) -> void:
+	side = mini(side, screens.size() - 1) # The Su-15 has one scope for both keys.
 	if side == REPEATER and _borrowed >= 0:
 		screens[REPEATER].page = _borrowed
 		_borrowed = -1

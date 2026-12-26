@@ -145,9 +145,15 @@ func _leave() -> void:
 	_restore_page()
 
 
+# The second display, or the only one.
+func _spare_screen():
+	var screens: Array = _station().displays.screens
+	return screens[mini(1, screens.size() - 1)]
+
+
 func _restore_page() -> void:
 	if _borrowed >= 0:
-		_station().displays.screens[1].page = _borrowed
+		_spare_screen().page = _borrowed
 		_borrowed = -1
 
 
@@ -191,7 +197,7 @@ func _direct(dt: float) -> void:
 		_cue = cue
 		_wait = .45 # Long enough to see the lever move.
 		if cue == "ENGINE":
-			var screen = _station().displays.screens[1]
+			var screen = _spare_screen()
 			_borrowed = screen.page
 			screen.page = screen.engine_page
 		if cue in ["DISPLAYS", "ENGINE"]:
