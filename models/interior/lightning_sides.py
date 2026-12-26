@@ -52,7 +52,7 @@ lens = paint('Vermilion', '6e2420', .05, .35)
 
 FLOOR, BASE = -1050, -1066
 EDGE, WALL, SKIN = 300, 545, 561
-FRONT, REAR, BACK, NOSE = 500, -330, -600, 1120
+FRONT, REAR, BACK, NOSE = 500, -330, -602, 1120 # The seat has its own bulkhead 2 mm ahead of BACK.
 LID = -432 # Top of the boxes beside the feet, under the display.
 SLOPE = atan2(32,125) # Of the left deck, down toward the seat.
 LEAN = atan2(28,206) # Of the board of the throttle.
@@ -543,6 +543,7 @@ for s in (-1,1):
         quad([(s*EDGE,a,BASE),(s*EDGE,b,BASE),(s*SKIN,b,BASE),(s*SKIN,a,BASE)],inner,(0,0,-1))
         quad([(s*EDGE,a,BASE+2),(s*EDGE,b,BASE+2),(s*WALL,b,BASE+2),(s*WALL,a,BASE+2)],inner,(0,0,1))
         for d,way in ((0,1),(-3,-1)):
+            d -= 1.5 if b > FRONT else 0 # Under the lid.
             quad([(s*(WALL-1),a,top(a)+d),(s*(WALL-1),b,top(b)+d),(s*SKIN,b,top(b)+d),(s*SKIN,a,top(a)+d)],inner,(0,0,way))
         # Inward skin that keeps the light out of the consoles and of the boxes ahead of them.
         up = LID-6 if b >= FRONT else -735
@@ -577,13 +578,15 @@ def profile(s, y):
         height = lambda x: fall(-x)+(-671.5-fall(-x))*t*min(1,max(0,(386-x)/12))
     pts = [(s*x,y,height(x)) for x in (WALL,500,460,420,386,374,340)]
     base = height(EDGE+ROLL)
-    pts += [(s*x,y,base-d) for x,d in turns]
-    return pts+[(s*EDGE,y,z) for z in (-722,-800,-900,BASE)]
+    # The last stretch lies behind the ribbed sheet of the footwell.
+    tuck = 1.6 if y > FRONT else 0
+    pts += [(s*(x+tuck),y,base-d) for x,d in turns]
+    return pts+[(s*(EDGE+tuck),y,z) for z in (-722,-800,-900,BASE)]
 
 
 kinds = [sheetmetal]*6+[rolled]*8+[sheetmetal]*3
 for s in (-1,1):
-    ys = [BACK,-460,-330,-200,-90,20,120,210,282]+[282+46*i/6 for i in range(1,7)]+[400,FRONT,545]
+    ys = [BACK,-460,-330,-200,-90,20,120,210,282]+[282+46*i/6 for i in range(1,7)]+[400,FRONT,FRONT+3,545]
     skin([profile(s,y) for y in ys],kinds,(-s,0,1))
     # Rubbed line along the bend, where legs and sleeves pass.
     for _ in range(46):
@@ -604,7 +607,7 @@ def inboard(s, y=0, z=0, off=0):
 for s in (-1,1):
     g = lambda y: -s*y
     with inboard(s):
-        outline = [(g(y),z) for y,z in ((500,BASE),(NOSE,BASE),(NOSE,LID),(590,LID),(514,-638),(497,-700))]
+        outline = [(g(y),z) for y,z in ((500,BASE),(NOSE,BASE),(NOSE,LID-1.5),(590,LID-1.5),(514,-638),(500,-700))]
         holed(outline,[],sheetmetal,0,10)
         sheet_ = [(g(y),z) for y,z in ((590,FLOOR+4),(NOSE-6,FLOOR+4),(NOSE-6,LID-4),(606,LID-4),(548,-646),(545,-760))]
         slab(ccw(rounded(sheet_,14,4)),wall_,2.4,2.4)

@@ -264,7 +264,7 @@ def corrugated(points, r, coat, n=6, step=7.4, sides=10):
     for a,b in zip(run,run[1:]):
         steps = max(1,round((b-a).length/step))
         for i in range(steps):
-            p, d = a.lerp(b,i/steps), (b-a).normalized()
+            p, d = a.lerp(b,(i+.1)/steps), (b-a).normalized()
             tube([p,p+d*step*.45],r,coat,sides)
 
 
@@ -739,7 +739,7 @@ def front_wall():
             x = s*(262-k*15)
             tube(arc([(x,1092,-430),(x-s*4,1086-k*4,-560),(x+s*5,1090,-700),(x-s*2,1080,-880),(x,1088,FLOOR+2)],5),r,coat,10)
             for z in (-520,-640,-780):
-                box(x,1096,z,r*3,18,7,fitting if k%2 else casting,1.5)
+                box(x,1096,z-k*.4,r*3,18,7,fitting if k%2 else casting,1.5)
 
 
 def under_panel():
@@ -769,7 +769,7 @@ def under_panel():
         corrugated(run,24,rubber,4,8,12)
         for k in (5,13):
             p = arc(run,4)
-            tube([p[k],p[k].lerp(p[k+1],.35)],26,fitting,20)
+            tube([p[k].lerp(p[k+1],.17),p[k].lerp(p[k+1],.52)],26,fitting,20)
         tube(arc([(s*288,664,-470),(s*276,740,-530),(s*246,820,-556),(s*178,860,-552),(s*118,846,-540)],6),13,casting,14)
         # Looms with lacing, sagging between clips.
         for k,(coat,r) in enumerate(((rubber,7),(caps,5),(cable,3.6),(rubber,4.2),(casting,2.6),(cable,3.4),(caps,3))):
