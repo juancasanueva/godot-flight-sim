@@ -113,6 +113,7 @@ func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
 	_lower(down, dt)
 	jet.flaps = move_toward(jet.flaps, jet.FLAPS * down, dt * 9 if dt > 0 else jet.FLAPS)
 	jet.wheels = wheels
+	jet.carried = game.runway.rolling or game.effects.trim.on_deck
 	jet.parked = game.panel.switches.cold
 	jet.stick = _stick
 	super(game, dt, spool, illumination)

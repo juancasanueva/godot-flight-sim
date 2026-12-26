@@ -8,6 +8,7 @@ const IDLE_TURN := 50.0 # An engine below this has stopped or is starting.
 
 var pace := 0.0 # Acceleration in m/s2, smoothed.
 var speed := 0.0 # Metres per second.
+var carried := false # The wheels hold the jet up, on a runway or a deck; the cockpit fills it in.
 var _seen := Vector2(-1, 0) # Clock and speed of the last step.
 
 
@@ -32,6 +33,14 @@ func step(plane: RefCounted, hull: RefCounted, now: float, dt: float, spool := 1
 	elif since > 0:
 		pace = lerpf(pace, (speed - _seen.y) / since, 1 - exp(-since / .4))
 	_seen = Vector2(now, speed)
+
+
+## Wings that carry nothing need no angle: on its wheels the jet meets the air as its nose points.
+func _air(plane: RefCounted, share: float) -> void:
+	var before := alpha
+	super(plane, share)
+	if carried:
+		alpha = lerpf(before, rad_to_deg(plane.pitch), share)
 
 
 ## Whether a group of tanks has run dry. They empty in the order of TANKS_.

@@ -41,6 +41,7 @@ func test() -> void:
 	check_levers(dash)
 	check_closed(dash)
 	check_deck(dash)
+	check_roll(dash)
 	check_mirrors(pit)
 	check_start(pit)
 	check_frame()
@@ -120,6 +121,29 @@ func check_fuel(dash: Node3D) -> void:
 	var slow := jet.wedge()
 	jet.mach = 2.0
 	check(slow < 10 and jet.wedge() > 60 and jet.wedge() < 100, "The wedges come down with the Mach number")
+
+
+# The wheels carry the jet as it rolls, so it has the angle of its nose and nothing to warn of.
+func check_roll(dash: Node3D) -> void:
+	var jet: Station.Systems = dash.picture.systems
+	game.runway.start(game.plane, false)
+	var most := 0.0
+	var alarms := 0
+	var steps := 0
+	while game.runway.rolling and steps < 1200:
+		game.runway.step(game.plane, 1 / 60.0, Vector3.UP if game.plane.speed > 72 else Vector3.ZERO, 1)
+		game.move_camera(1 / 60.0)
+		if game.runway.rolling:
+			most = maxf(most, absf(jet.alpha - rad_to_deg(game.plane.pitch)))
+			alarms += int(jet.lit("CRITICAL"))
+		steps += 1
+	check(steps < 1200 and game.plane.speed > 70, "The jet takes off")
+	check(alarms == 0, "No alarm on the roll: %d frames" % alarms)
+	check(most < 1, "The needle shows the angle of the nose, %.1f degrees off" % most)
+	for i in 60:
+		game.runway.step(game.plane, 1 / 60.0, Vector3.ZERO, 0)
+		game.move_camera(1 / 60.0)
+	check(jet.alpha > 5, "In the air the wings need their angle: %.1f" % jet.alpha)
 
 
 func check_modes(dash: Node3D) -> void:
