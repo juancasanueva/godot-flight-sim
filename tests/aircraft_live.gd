@@ -36,9 +36,6 @@ func test() -> void:
 		if aircraft == "Widow":
 			check(cockpit.panel.digital and dash.screens.get_surface_count() == 4,
 				aircraft + " uses a digital instrument panel")
-		if aircraft == "Flagon":
-			check(not cockpit.panel.digital and dash.screens.get_surface_count() == 4,
-				aircraft + " mounts both analog dials and auxiliary displays")
 		var voice = voices.for_aircraft(aircraft)
 		check(voice.response > 0 and not responses.has(voice.response), aircraft + " power response")
 		responses[voice.response] = true

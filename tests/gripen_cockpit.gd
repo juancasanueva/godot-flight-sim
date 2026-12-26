@@ -368,6 +368,6 @@ func check_mirrors(pit: Node3D) -> void:
 			check(part == glass or not part.visible, "No housing besides that of the bow")
 	check(not pit.optics.get_node("Crown").is_visible_in_tree(), "No mirror at the top of the bow")
 	var glass: MeshInstance3D = pit.optics.get_node("Left/Glass")
-	pit.select_aircraft("Flagon")
+	pit.select_aircraft("Widow")
 	check((glass.mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS)
-		and glass.material_override.get_shader_parameter("cut") == 1.0 and pit.panel.digital == false, "The shared mirrors come back whole")
+		and glass.material_override.get_shader_parameter("cut") == 1.0 and pit.panel.digital, "The shared mirrors come back whole")

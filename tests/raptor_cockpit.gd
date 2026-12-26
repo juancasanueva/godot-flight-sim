@@ -46,8 +46,8 @@ func test() -> void:
 	check_lights(dash)
 	check_levers(dash)
 	check_start(pit)
-	pit.select_aircraft("Flagon")
-	check(pit.optics.get_node("Left").visible and pit.panel.digital == false, "The mirrors come back in another jet")
+	pit.select_aircraft("Widow")
+	check(pit.optics.get_node("Left").visible and pit.panel.digital, "The mirrors come back in another jet")
 	print("F-22 cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 

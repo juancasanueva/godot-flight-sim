@@ -32,21 +32,21 @@ func test() -> void:
 	check(not goggles.visible and goggles.mouse_filter == Control.MOUSE_FILTER_IGNORE, "NV inactive")
 	check(washes.size() == 2, "one instrument wash per console")
 	var original_mask := camera.cull_mask
-	for id in ["Falcon", "Flagon", "Barak"]:
+	for id in ["Falcon", "Widow", "Barak"]:
 		interior.select_aircraft(id)
 		camera.position.x += 1
 		var previous_eye := lens.global_position
 		optics.sync(camera, .1, true, .5, true)
-		check(lens.global_position == (camera.position if id == "Flagon" else previous_eye),
+		check(lens.global_position == (camera.position if id == "Widow" else previous_eye),
 			id + ": only mirror-equipped jets track the eye with the rear camera")
 		for side in ["Left", "Right"]:
-			check(optics.get_node(side).is_visible_in_tree() == (id == "Flagon"), id + ": mirror housing")
-		if id != "Flagon":
+			check(optics.get_node(side).is_visible_in_tree() == (id == "Widow"), id + ": mirror housing")
+		if id != "Widow":
 			check(rear.render_target_update_mode == SubViewport.UPDATE_DISABLED, id + ": rear feed off")
 			check(washes[0].visible and goggles.visible, id + ": night optics still work")
 	camera.position = Vector3.ZERO
-	interior.select_aircraft("Flagon")
-	check(interior.dashboard != null and interior.dashboard.name == "Flagon", "dashboard replaced")
+	interior.select_aircraft("Widow")
+	check(interior.dashboard != null and interior.dashboard.name == "Widow", "dashboard replaced")
 	optics.sync(camera, 0.1, false, 1.0, false)
 	check(scene.get_camera_3d() == camera and camera.cull_mask == original_mask, "pilot view intact")
 	check(rear.find_world_3d() == scene.find_world_3d(), "mirrors see live scenery")

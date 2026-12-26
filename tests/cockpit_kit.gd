@@ -35,8 +35,8 @@ func test() -> void:
 			check(cockpit.dashboard == dash and cockpit.atlas == atlas, id + ": reuse cockpit")
 			previous = consoles
 			continue
-		if id in ["Warthog", "Hornet", "Strike", "Eagle", "Tomcat", "Flanker", "Fulcrum", "Kurnass", "Typhoon", "Gripen", "Lightning", "Felon", "Mirage"]:
-			var displays := ["LargeDisplay"] if id in ["Eagle", "Lightning"] else ["WideDisplay", "UpperDisplay", "SideDisplay"] if id == "Felon" else ["VerticalDisplay", "HorizontalDisplay"] if id == "Tomcat" else ["Repeater", "Ekran"] if id == "Fulcrum" else ["RadarScope", "WarningScope"] if id == "Kurnass" else ["RadarDisplay", "WarningScope"] if id == "Mirage" else ["LeftDisplay", "RightDisplay"]
+		if id in ["Warthog", "Hornet", "Strike", "Eagle", "Tomcat", "Flanker", "Fulcrum", "Kurnass", "Typhoon", "Gripen", "Lightning", "Felon", "Mirage", "Flagon"]:
+			var displays := ["LargeDisplay"] if id in ["Eagle", "Lightning"] else ["WideDisplay", "UpperDisplay", "SideDisplay"] if id == "Felon" else ["VerticalDisplay", "HorizontalDisplay"] if id == "Tomcat" else ["Repeater", "Ekran"] if id == "Fulcrum" else ["RadarScope", "WarningScope"] if id == "Kurnass" else ["RadarDisplay", "WarningScope"] if id == "Mirage" else ["RadarScope"] if id == "Flagon" else ["LeftDisplay", "RightDisplay"]
 			for part in ["Panel", "Consoles", "Seat", "Canopy", "Helmet" if id == "Lightning" else "CombinerHUD"] + displays:
 				check(dash.has_node(part), id + ": cockpit assembly, " + part)
 			var bow: MeshInstance3D = dash.get_node("Canopy")

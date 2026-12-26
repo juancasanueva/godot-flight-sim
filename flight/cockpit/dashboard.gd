@@ -17,7 +17,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 	for s in [-1, 1]:
 		match aircraft:
 			"Strike": _strike(s)
-			"Flagon": _flagon(s)
 			"Widow": _widow(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
@@ -49,17 +48,6 @@ func _strike(s: int) -> void:
 	for i in 5:
 		_box(s*(.313+i*.025), -.385, -.598, .014, .007, .019,
 			Color("ffad48") if i < 2 else SEAL)
-
-func _flagon(s: int) -> void:
-	var enamel := Color("437d79")
-	_box(s*.271, -.292, -.638, .337, .239, .06, enamel)
-	_box(s*.28, -.17, -.62, .32, .012, .078, SEAL)
-	_round(s, .196, -.257, .15, BODY)
-	_box(s*.357, -.28, -.61, .14, .119, .022, BODY)
-	_face(s, true, .357, -.28, .126)
-	for i in 4:
-		_box(s*(.299+i*.039), -.2, -.60, .027, .011, .012, Color("fab75f") if i == 0 else SEAL)
-		_knob(s*(.146+i*.045), -.367, .012, STEEL)
 
 func _widow(s: int) -> void:
 	# Stepped display banks with a narrow annunciator strip above each outer screen.

@@ -336,7 +336,7 @@ func check_mirrors(pit: Node3D) -> void:
 		check(is_zero_approx(glass.material_override.get_shader_parameter("cut")), "Its frame is in the model")
 	var crown: MeshInstance3D = pit.optics.get_node("Crown")
 	var glass: MeshInstance3D = pit.optics.get_node("Left/Glass")
-	pit.select_aircraft("Flagon")
+	pit.select_aircraft("Widow")
 	check(not crown.visible and (glass.mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS)
 		and glass.material_override.get_shader_parameter("cut") == 1.0, "The shared mirrors come back whole")
 
