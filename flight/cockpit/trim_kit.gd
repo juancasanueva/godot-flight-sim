@@ -15,7 +15,6 @@ const STATIONS := {
 	"Strike": ["595743", "ffb95a", 61, 212, 111],
 	"Flagon": ["3a7e75", "ffc049", 88, 229, 140],
 	"Widow": ["494b5a", "ffcd8b", 50, 369, 143],
-	"Mirage": ["394753", "8fffc1", 63, 326, 146],
 }
 
 var finish: Color

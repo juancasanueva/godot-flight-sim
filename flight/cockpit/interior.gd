@@ -35,9 +35,10 @@ const Typhoon := preload("res://flight/cockpit/typhoon.gd")
 const Gripen := preload("res://flight/cockpit/gripen.gd")
 const Lightning := preload("res://flight/cockpit/lightning.gd")
 const Felon := preload("res://flight/cockpit/felon.gd")
+const Mirage := preload("res://flight/cockpit/mirage.gd")
 const STATIONS := {"Falcon": Viper, "Barak": Viper, "Warthog": Warthog, "Hornet": Hornet, "Strike": Strike, "Eagle": Eagle,
 	"Tomcat": Tomcat, "Flanker": Flanker, "Fulcrum": Fulcrum, "Kurnass": Kurnass, "Raptor": Raptor, "Typhoon": Typhoon, "Gripen": Gripen,
-	"Lightning": Lightning, "Felon": Felon}
+	"Lightning": Lightning, "Felon": Felon, "Mirage": Mirage}
 var dashboard: Node3D
 var standard := Node3D.new()
 var optics := preload("res://flight/cockpit/optics.gd").new()

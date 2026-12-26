@@ -19,7 +19,6 @@ func fit(aircraft: String, displays: ShaderMaterial) -> void:
 			"Strike": _strike(s)
 			"Flagon": _flagon(s)
 			"Widow": _widow(s)
-			"Mirage": _mirage(s)
 	if screens.get_surface_count():
 		_part(screens, Vector3.ZERO, displays)
 	if kit:
@@ -61,18 +60,6 @@ func _flagon(s: int) -> void:
 	for i in 4:
 		_box(s*(.299+i*.039), -.2, -.60, .027, .011, .012, Color("fab75f") if i == 0 else SEAL)
 		_knob(s*(.146+i*.045), -.367, .012, STEEL)
-
-func _mirage(s: int) -> void:
-	# Round flight instruments flank the central panel; recessed scopes sit outboard.
-	_box(s*.271, -.297, -.643, .34, .245, .066, BODY)
-	_round(s, .192, -.278, .151, STEEL)
-	_box(s*.352, -.274, -.608, .153, .170, .029, SEAL)
-	_face(s, true, .352, -.274, .134)
-	for i in 5:
-		_box(s*(.299+.026*i), -.369, -.596, .017, .011, .012, STEEL)
-		_box(s*(.14+.025*i), -.191, -.605, .018, .008, .015, Color("8fffc1") if i == 0 else SEAL)
-	for x in [.148, .233, .412]:
-		_knob(s*x, -.39, .012, STEEL)
 
 func _widow(s: int) -> void:
 	# Stepped display banks with a narrow annunciator strip above each outer screen.
