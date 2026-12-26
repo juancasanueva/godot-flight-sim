@@ -2,7 +2,7 @@
 
 Press **I** in flight to enter the cockpit. Look around to see the side panels
 and lower console. The view stays where you leave it; press **J** to look forward
-again (twice in the F-4E, F-16, Barak II, A-10, F-14A, F/A-18F, F-15E, F-15EX, F-22, Typhoon, Gripen, F-35, MiG-29, Su-35 and Su-57, where the
+again (twice in the F-4E, F-16, Barak II, A-10, F-14A, F/A-18F, F-15E, F-15EX, F-22, Typhoon, Gripen, F-35, Mirage 2000, MiG-29, Su-35 and Su-57, where the
 first press leans in to the panel).
 **H** hides the entire interior, including the canopy.
 
@@ -101,6 +101,13 @@ instruments at the right. Another display with green keys stands above it, under
 display, and a small one is on the right console. At the left are the gear handle with its white wheel,
 the switches with brass levers and the throttle in one piece for both engines. The stick stands in the middle.
 
+The Mirage 2000 has a black three-cornered panel under two straight shield edges. The head-up display stands on
+two dark arms with its grey box in front, over a square radar display that only glows green. Around it are round
+dials with white print, the green words of the armament panel and the scope of the warning receiver. White sills run
+under a round bow with large bolts and one wide mirror, and a riveted wall with two loudspeakers closes the
+cockpit behind the seat. The ribbed orange throttle is on the left console, the stick stands in the middle, and
+everything is labelled in French.
+
 All 15 jets share the same controls, with their own instrument mounts,
 console hardware and finishes. These are game interiors, not full systems simulations.
 
@@ -114,7 +121,7 @@ Click the highlighted switch or use its number:
 3. **START** spins up the engine. Wait for **IDLE**.
 4. **BRAKE** releases the parking brake and returns you to the pilot view.
 
-In the F-4E, F-16C, Barak II, A-10C, F-14A, F/A-18F, F-15E, F-15EX, F-22, Typhoon, Gripen, F-35, MiG-29, Su-35 and Su-57 these are the real switches of the cockpit. In the F-16: MAIN PWR on the
+In the F-4E, F-16C, Barak II, A-10C, F-14A, F/A-18F, F-15E, F-15EX, F-22, Typhoon, Gripen, F-35, Mirage 2000, MiG-29, Su-35 and Su-57 these are the real switches of the cockpit. In the F-16: MAIN PWR on the
 left console, MFD on the right one, START on the jet fuel panel and PARKING beside the
 gear handle. In the A-10: BATTERY on the right console, CICU at the foot of the armament
 panel, the APU START switch beside the throttles and the striped brake handle at the front of
@@ -137,6 +144,8 @@ In the Gripen: MAIN BATT and AVIONICS are on the right console, START is above t
 the left knee, and PARK BRK is on the left console.
 In the F-35: BATTERY, ICC 1 and ENGINE are on the left console behind the throttle, and PARKING BRAKE is
 below the jettison knob at the left of the display.
+In the Mirage 2000: BATT and TR (converter) are above the warning panel at the front of the right console, DEMARRAGE is
+behind them beside its open orange cap, and the lever FREIN PARKING is at the inner edge of the same console.
 In the Su-57: АККУМ (battery), ГЕНЕР (generators) and ЗАПУСК (start) are together on the left console behind the
 throttle, and the red СТОЯН ТОРМОЗ (parking brake) is beside them.
 Your head turns to each in time, and to the displays and the engine page
@@ -152,7 +161,7 @@ The usual **6** shortcut skips the procedure.
 **Shift+I** opens the switch panel. The jet keeps flying. Mouse steering
 and firing are disabled while you click. **Esc** returns to the pilot view.
 
-In the F-4E, F-16C, Barak II, A-10C, F-14A, F/A-18F, F-15E, F-15EX, F-22, Typhoon, Gripen, F-35, MiG-29, Su-35 and Su-57 there is no extra panel, and you do not need **Shift+I**:
+In the F-4E, F-16C, Barak II, A-10C, F-14A, F/A-18F, F-15E, F-15EX, F-22, Typhoon, Gripen, F-35, Mirage 2000, MiG-29, Su-35 and Su-57 there is no extra panel, and you do not need **Shift+I**:
 point at a control and click it at any time in flight. A ring names it and shows its
 setting. RADAR is the FCR switch and NVG the NVIS knob, both on the right console with
 the FLOOD knob; RANGE is the rocker with two arrows below the keypad. The A-10 has no
@@ -173,7 +182,9 @@ left one, and RANGE is the pair of arrows at the lower right of the keypad, or t
 Typhoon, RADAR, FLOODS and NVG are on the right console, and RANGE is the RNG key of a display. In the
 Gripen, RADAR is beside AVIONICS on the right console, FLOOD LT and NVG are knobs in front of it, and RANGE is
 the RNG key of a display. In the F-35, RADAR is ICC 2 on the left console, FLOOD and NVG are the MFD and HMD knobs at
-the top of the pedestal, and RANGE is the pair of arrows at the left of the TSD. In the Su-57, RADAR is РЛС ahead of the throttle,
+the top of the pedestal, and RANGE is the pair of arrows at the left of the TSD. In the Mirage 2000, RADAR is the round
+switch from ARR to EM on the left console, FLOOD and NVG are PL DE BORD and JVN on the right one, and RANGE is the toggle beside the
+radar display. In the Su-57, RADAR is РЛС ahead of the throttle,
 FLOOD and NVG are the СВЕТ and НОЧЬ knobs of the right console, and RANGE is the lowest pair of keys at the left of
 the wide display, or the words RANGE DOWN / UP on the radar page. Clicks anywhere else still fire. If the mouse steers the jet, press **J** first: leaning in frees it.
 
@@ -184,7 +195,7 @@ the wide display, or the words RANGE DOWN / UP on the radar page. Clicks anywher
 | 7 FLOOD | Cycle night lighting through high, dim and off |
 | 8 NVG | Toggle night vision, also available with **Shift+N** in pilot view |
 
-Except in the F-4E, the F-16, the A-10, the F-14A, the F/A-18F, the F-15E, the F-15EX, the F-22, the Typhoon, the Gripen, the F-35, the MiG-29, the Su-35 and the Su-57, the left display is heading-up: straight ahead is always at the top.
+Except in the F-4E, the F-16, the A-10, the F-14A, the F/A-18F, the F-15E, the F-15EX, the F-22, the Typhoon, the Gripen, the F-35, the Mirage 2000, the MiG-29, the Su-35 and the Su-57, the left display is heading-up: straight ahead is always at the top.
 Mint contacts are traffic, cyan contacts are wingmen, and amber contacts
 are range targets. A ring marks your lock. The right display is north-up
 and shows your position, landmarks and course guidance. On jets with a
@@ -526,6 +537,37 @@ On the radar page, **MENU** opens the map. The head-up display speaks the langua
 words. The warning keys at the right of the upper display, both fire buttons, the gear handle, the landing lights, the
 master arm switch, the stick and the throttle follow the flight.
 
+### Mirage 2000
+
+**J** works as in the F-16. A click on the radar display brings its next page, as **-** does.
+
+| Page | Shows |
+| --- | --- |
+| RDR | The air ahead by bearing and range, with the artificial horizon, speed, height, heading and the way to the next point |
+| SIT | The jet in the middle of a rose, with the route, the runways and the contacts |
+| SOL | The ground as the antenna paints it, with runways, ships and the next point |
+
+The jet flies unarmed, so there are no weapon pages; the scope at the right of the panel still shows
+who looks at it with a radar.
+
+| Light or window | Meaning |
+| --- | --- |
+| TOP, POL, APP, RD, OBL | Modes of the armament panel: APP is lit with the wheels down, RD on a route, POL otherwise |
+| PANNE | Something serious is wrong; the warning panel on the right console names it |
+| HUILE, T7, HYD, NIVEAU, BINGO | Oil pressure, turbine temperature, hydraulics, fuel nearly gone, fuel below the bingo |
+| FEU SEC, FEU PC | Fire in the engine or the afterburner |
+| PC | The afterburner burns |
+| DÉMAR | The engine is starting |
+| PA, ALT | The autopilot holds the jet once the stick rests, and its height |
+| V, BR, DA, D2M | Warning receiver on, a radar looks at you, a missile comes |
+
+The head-up display shows speed in knots over the Mach number at the left and height in hundreds of feet at the right,
+with H and the clearance below 5,000 feet. The marks beside the flight path rise as the jet gains speed, and a great
+arrow says: pull up.
+
+The dials, both fuel columns, the attitude ball with its printed grid, the navigation indicator, the warning lights,
+the gear handle, the landing lights, the stick and the throttle follow the flight.
+
 ### MiG-29
 
 **J** works as in the F-16. A click on a screen brings its next page; **-** turns the pages of
@@ -592,7 +634,7 @@ pages of `warthog_pages/`. Its gauges print their scales in `warthog_front.py`; 
 `KNOTS` to `APU_HEAT` in `warthog.gd` give the same angles, so change both together. `PANE` and
 `RAKE` in `warthog_faces.gd` say where the glass of `warthog_front.py` stands. The seat is the
 work of `warthog_seat.py`; the F-15s have `strike_seat.py`, the F-14A `tomcat_seat.py`, the
-F/A-18F `hornet_seat.py`, the Su-35 `flanker_seat.py`, the F-4E `kurnass_seat.py`, the F-22 `raptor_seat.py`, the Typhoon `typhoon_seat.py`, the Gripen `gripen_seat.py`, the F-35 `lightning_seat.py` and the Su-57 `felon_seat.py`. The F-16 and the MiG-29 take theirs
+F/A-18F `hornet_seat.py`, the Su-35 `flanker_seat.py`, the F-4E `kurnass_seat.py`, the F-22 `raptor_seat.py`, the Typhoon `typhoon_seat.py`, the Gripen `gripen_seat.py`, the F-35 `lightning_seat.py` the Mirage 2000 `mirage_seat.py` and the Su-57 `felon_seat.py`. The F-16 and the MiG-29 take theirs
 from `viper_seat.py`.
 The F/A-18F follows the same plan with `hornet.gd`, `hornet_systems.gd`, `hornet_faces.gd`,
 `hornet_page.gd`, `hornet_pages/` and `hornet_front.py`. `glass_faces.gd` holds the head-up
@@ -654,6 +696,11 @@ The Su-57 builds on the Su-35 with `felon.gd`, `felon_systems.gd`, `felon_faces.
 `felon_*.py`. `felon_displays.gd` puts its five windows into one texture. `GLASSES` and `HOLDS` in `felon.gd` say how large each
 glass is and which windows it holds, and `spot()` of a page where the keys of `felon_front.py` are.
 `felon_echo.gdshader` reads the height and the aerial picture of the city, as the ground does, and returns what a radar would see of it.
+The Mirage 2000 follows with `mirage.gd`, `mirage_systems.gd`, `mirage_faces.gd`, `mirage_page.gd`, `mirage_pages/`
+and the scripts `mirage_*.py`. `PLATE` and `TIP` in `mirage_faces.gd` say where the glass of `mirage_front.py` stands. With
+`globe`, `ball.gdshaderinc` prints the grid of its attitude ball and the twelve courses that `_print_courses()` draws.
+The wall behind the seat belongs to `mirage_seat.py`, and the ring around it to `mirage_canopy.py`: `AXIS` and `arch()`
+have to match `rear()` there.
 `front_kit.py` and `tray_kit.py` are the drawing kits of the Blender scripts.
 
 ### Baked light
@@ -682,7 +729,7 @@ of the F-4E, the F-16, the A-10, the F-15E, the F-14A and the F/A-18F (`crafted_
 The sheets belong to the shape of the models. After a change to the Blender scripts of a
 cockpit, or to a kit they use, run the light again, or dark blotches appear. A change of color
 alone needs no new light. For the others, write `viper`, `warthog`, `strike`, `eagle`, `tomcat`,
-`hornet`, `flanker`, `kurnass`, `raptor`, `typhoon`, `gripen`, `lightning` or `felon` for `fulcrum`:
+`hornet`, `flanker`, `kurnass`, `raptor`, `typhoon`, `gripen`, `lightning`, `felon` or `mirage` for `fulcrum`:
 
 ```sh
 # About a minute per part, coarse:
@@ -704,6 +751,7 @@ godot --headless -s tests/typhoon_light.gd
 godot --headless -s tests/gripen_light.gd
 godot --headless -s tests/lightning_light.gd
 godot --headless -s tests/felon_light.gd
+godot --headless -s tests/mirage_light.gd
 ```
 
 `RIMS`, `FLOODS` and `TURNED` in `cockpit_light.py` hold what differs between the jets: the
@@ -768,6 +816,12 @@ done
 for part in front sides canopy seat; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/lightning_$part.py"
 done
+for part in front sides canopy seat; do
+  blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/felon_$part.py"
+done
+for part in front sides canopy seat; do
+  blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/mirage_$part.py"
+done
 blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/viper_seat.py -- fulcrum
 godot --headless --import
 godot --headless -s tests/viper.gd
@@ -783,6 +837,7 @@ godot --headless -s tests/typhoon_cockpit.gd
 godot --headless -s tests/gripen_cockpit.gd
 godot --headless -s tests/lightning_cockpit.gd
 godot --headless -s tests/felon_cockpit.gd
+godot --headless -s tests/mirage_cockpit.gd
 godot --headless -s tests/fulcrum_cockpit.gd
 godot --headless -s tests/fulcrum_light.gd
 godot --headless -s tests/viper_light.gd
@@ -798,6 +853,7 @@ godot --headless -s tests/typhoon_light.gd
 godot --headless -s tests/gripen_light.gd
 godot --headless -s tests/lightning_light.gd
 godot --headless -s tests/felon_light.gd
+godot --headless -s tests/mirage_light.gd
 ```
 
 All of them also need [their light](#baked-light) again.
