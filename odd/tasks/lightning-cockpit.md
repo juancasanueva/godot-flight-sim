@@ -19,6 +19,7 @@ Branch `feat/lightning-cockpit` from main 963e0c3. Delivery `ask-on-risk`, forec
 - [x] T4 (S2, S3) Baked light, tuning against the pictures, final bake. Route: inline. Commit 2c485f3.
 - [x] T5 (S1, S5) Tests, and the tests that use the F-35 as sample of the common cockpit. Route: inline. Commit 628c255.
 - [x] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline. Commit be3408d.
+- [x] T7 (S2) No flicker on the walls of the footwell (L16). Route: inline. Commit 9c56255.
 
 ## Log
 
@@ -37,3 +38,6 @@ Branch `feat/lightning-cockpit` from main 963e0c3. Delivery `ask-on-risk`, forec
 - L13 Final light: 40 samples on sheets of 2048 pixels, one part per process. `lightning_cockpit` and `lightning_light` pass with it. Median frame time at 1920x1080: Lightning 16.5 ms, Gripen 17.2 ms, Eagle 18.0 ms.
 - L14 Whole suite: 284 of 284 tests passed in 12 min 51 s, with the final light and the code of the commits below.
 - L15 Assessment of 963e0c3..be3408d: medium, `under_budget`, no review due. Risk: none, because the only change to shared code drops rows that only the F-35 used (L12). Next: push and merge when the user asks.
+- L16 (2026-12-26, after flying it): "There is a texture flicker over there (to a black texture)", with a screenshot of the left wall of the footwell.
+- L17 Cause: the ribbed sheet of the footwell and the inner face of the console lay in one plane for 45 mm, and the hidden one has almost no light on it. The console now ends 1.6 mm behind the sheet. A comparison of all large faces of the four parts found the same on the right side, on the rear wall, on the lid under the display and at two hose clamps: all parted, sides and seat baked again. `check_planes()` in `lightning_cockpit` fails on the old model at that very place.
+- L18 Checks after the fix: pictures of both walls from five places without a black patch, where the old model showed one; `lightning_cockpit` and `lightning_light` pass. The whole suite ran before this fix (L14), and only models and one test of the F-35 changed since. Risk: none.
