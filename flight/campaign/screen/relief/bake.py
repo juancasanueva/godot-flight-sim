@@ -30,7 +30,9 @@ RUNWAYS = [((10652.54, 22940.07), (7464.87, 21252.11)), ((10546.40, 23141.88), (
 def tile(tiles, z, x, y):
 	path = os.path.join(tiles, "%d_%d_%d.png" % (z, x, y))
 	if not os.path.exists(path) or not os.path.getsize(path):
-		subprocess.run(["curl", "-sSfL", "--retry", "3", "-A", "Mozilla/5.0 asset-fetch", "-o", path, URL % (z, x, y)], check=True)
+		part = path + ".part" # Half a tile must not pass for a whole one the next time.
+		subprocess.run(["curl", "-sSfL", "--retry", "3", "--max-time", "60", "-A", "Mozilla/5.0 asset-fetch", "-o", part, URL % (z, x, y)], check=True)
+		os.replace(part, path)
 	raw = subprocess.run(["magick", path, "-depth", "8", "rgb:-"], capture_output=True, check=True).stdout
 	a = np.frombuffer(raw, np.uint8).reshape(256, 256, 3).astype(np.float32)
 	return a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
@@ -116,6 +118,8 @@ def drop(mask, value, least):
 		lab = runs(runs(lab, a).T, a.T).T
 		if (lab == old).all():
 			break
+	else:
+		raise SystemExit("The spots of the coast did not come to rest.")
 	_, inv, count = np.unique(lab[a], return_inverse=True, return_counts=True)
 	spots = np.argwhere(a)[count[inv] < least]
 	out = mask.copy()
