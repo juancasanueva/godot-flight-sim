@@ -239,7 +239,7 @@ func advance(game: Node, dt: float) -> void:
 			threats.fire(bandit, bandit.frame.origin.distance_to(arena.position) < Threats.HEAT_RANGE.y, arena)
 		if aboard and bandit.frame.origin.distance_to(arena.position) < RAM:
 			_ram(bandit)
-	threats.step(dt, arena, _hurt)
+	threats.step(dt, _hurt)
 	_throttle = game.plane.throttle
 	hull.advance(dt, _throttle, arena.now + dt)
 	_before = pose

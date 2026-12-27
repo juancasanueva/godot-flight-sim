@@ -57,7 +57,7 @@ func launch(distance: float, turn: float, react: float, heat := false, skill := 
 		var left: float = threats.shots[0].place.distance_to(arena.position) / 500
 		lead(arena, turn if left < react else 0.0)
 		arena.now -= DT
-		threats.step(DT, arena, func(amount, _now): damage[0] += amount)
+		threats.step(DT, func(amount, _now): damage[0] += amount)
 		arena.now += DT
 		if threats.shots[0].resolved:
 			break

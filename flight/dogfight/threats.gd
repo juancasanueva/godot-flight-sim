@@ -14,6 +14,7 @@ const FUSE := 12.0
 const DAMAGE := Vector2(48, 24) # Direct hit to the edge of the blast.
 
 static var _bodies := {}
+var ear := Vector3.INF # Who hears the launches; the target unless it is set.
 var rng := RandomNumberGenerator.new()
 
 
@@ -28,6 +29,13 @@ class Threat extends Shot:
 	var fooled: Decoys.Salvo # What it chases instead of the jet.
 	var times := PackedFloat64Array()
 	var path := PackedVector3Array()
+	var arena: Arena # The jet it was fired at.
+	var victim: Callable # Takes the damage in place of the one given to step().
+	var top := TOP_SPEED
+	var thrust := 260.0
+	var motor := MOTOR
+	var turn := TURN
+	var life := LIFETIME
 
 	func destination(_t: float) -> Vector3:
 		return path[-1]
@@ -55,27 +63,32 @@ func prepare() -> void:
 	source.free()
 
 
-func fire(bandit: Object, heat: bool, arena: Arena) -> void:
+func fire(bandit: Object, heat: bool, arena: Arena) -> Threat:
+	var side := -1 if shots.size() % 2 else 1
+	return loose(bandit.frame * Vector3(4 * side, -1.4, 0), bandit.velocity + bandit.nose() * 25, heat, bandit.level.seeker, arena, _body(heat))
+
+
+func loose(from: Vector3, velocity: Vector3, heat: bool, agility: float, arena: Arena, body: Node3D) -> Threat:
 	var shot := Threat.new()
 	shot.heat = heat
-	shot.agility = bandit.level.seeker
+	shot.agility = agility
+	shot.arena = arena
 	shot.start = arena.now
 	shot.end = INF
-	var side := -1 if shots.size() % 2 else 1
-	shot.place = bandit.frame * Vector3(4 * side, -1.4, 0)
-	shot.velocity = bandit.velocity + bandit.nose() * 25
+	shot.place = from
+	shot.velocity = velocity
 	shot.goal = arena.position
 	shot.goal_velocity = arena.velocity
 	shot.note(arena.now)
-	var body := _body(heat)
 	if body:
 		shot.model.add_child(body)
 	shot.model.hide()
 	add_child(shot.model)
 	shots.append(shot)
 	if is_inside_tree():
-		sound.volume_db = -4 - linear_to_db(maxf(1, shot.place.distance_to(arena.position) / 250))
+		sound.volume_db = -4 - linear_to_db(maxf(1, shot.place.distance_to(ear if ear.is_finite() else arena.position) / 250))
 		sound.play()
+	return shot
 
 
 func _body(heat: bool) -> MeshInstance3D:
@@ -97,6 +110,8 @@ func incoming() -> Array:
 ## chaff hides a jet that crosses the radar beam.
 func tempt(salvo: Decoys.Salvo, arena: Arena, throttle: float) -> void:
 	for shot: Threat in incoming():
+		if shot.arena != arena:
+			continue
 		var line := arena.position - shot.place
 		var distance := line.length()
 		if distance > 3000:
@@ -114,8 +129,11 @@ func tempt(salvo: Decoys.Salvo, arena: Arena, throttle: float) -> void:
 
 
 ## Fly every live missile through one tick; a detonation calls hurt(damage, time).
-func step(dt: float, arena: Arena, hurt: Callable) -> void:
+func step(dt: float, hurt: Callable) -> void:
+	var clock := 0.0
 	for shot: Threat in shots:
+		var arena := shot.arena
+		clock = maxf(clock, arena.now)
 		if shot.resolved:
 			continue
 		var before := arena.position - arena.velocity * dt - shot.place
@@ -133,14 +151,14 @@ func step(dt: float, arena: Arena, hurt: Callable) -> void:
 			now = arena.now + dt * u
 			shot.place -= shot.velocity * dt * (1 - u)
 			_end(shot, now, true)
-			hurt.call(lerpf(DAMAGE.x, DAMAGE.y, gap / FUSE), now)
+			(shot.victim if shot.victim.is_valid() else hurt).call(lerpf(DAMAGE.x, DAMAGE.y, gap / FUSE), now)
 		elif shot.place.y < arena.height_at(shot.place):
 			_end(shot, now, true)
-		elif now - shot.start > LIFETIME or (now - shot.start > MOTOR and shot.velocity.length() < 260):
+		elif now - shot.start > shot.life or (now - shot.start > shot.motor and shot.velocity.length() < 260):
 			_end(shot, now, false)
 		else:
 			shot.note(now)
-	while not shots.is_empty() and shots[0].resolved and arena.now - shots[0].end > Rounds.RETAIN:
+	while not shots.is_empty() and shots[0].resolved and clock - shots[0].end > Rounds.RETAIN:
 		shots.pop_front().model.queue_free()
 
 
@@ -172,10 +190,10 @@ func _guide(shot: Threat, dt: float, arena: Arena) -> void:
 		var spin := line.cross(shot.goal_velocity - shot.velocity) / line.length_squared()
 		pull = spin.cross(forward) * speed * 4 + Vector3.UP * 9.81
 		pull -= forward * pull.dot(forward)
-		pull = pull.limit_length(TURN * shot.agility * minf(1, pow(speed / TOP_SPEED, 2)))
-	if arena.now - shot.start < MOTOR:
-		speed = minf(TOP_SPEED, speed + 260 * dt)
+		pull = pull.limit_length(shot.turn * shot.agility * minf(1, pow(speed / shot.top, 2)))
+	if arena.now - shot.start < shot.motor:
+		speed = minf(shot.top, speed + shot.thrust * dt)
 	else:
-		speed -= (62 * pow(speed / TOP_SPEED, 2) + pull.length() * .3) * dt
+		speed -= (62 * pow(speed / shot.top, 2) + pull.length() * .3) * dt
 	shot.velocity = (shot.velocity + pull * dt).normalized() * speed
 

@@ -50,7 +50,7 @@ func hit_rate(heat: bool, kind: int, throttle := .5, beam := true, skill := 1) -
 				salvos += 1
 			lead(arena, 0)
 			arena.now -= DT
-			threats.step(DT, arena, func(_amount, _now): hits[0] += 1)
+			threats.step(DT, func(_amount, _now): hits[0] += 1)
 			arena.now += DT
 		for item in threats.shots:
 			item.model.free()
