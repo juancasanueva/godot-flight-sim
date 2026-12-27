@@ -2,7 +2,7 @@ extends "res://flight/cockpit/crafted_station.gd"
 ## F-22A pilot station: the head-up display in its black arch, the keypad between two small
 ## displays, three large ones below and one on the pedestal, the stick at the right and the
 ## throttles at the left. The canopy has no frame, and there are no mirrors.
-const LOOK_DOWN := .31 # The three large displays stand below the keypad.
+const LOOK_DOWN := .15 # Sky above the arch, and the three large displays down to their foot.
 const READING := Vector2(44, -.52) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(0, -.372) # Middle of the main display.
 const RaptorSystems := preload("res://flight/cockpit/raptor_systems.gd")

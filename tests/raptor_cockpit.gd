@@ -30,6 +30,7 @@ func test() -> void:
 	for part in ["LeftDisplay", "RightDisplay", "MainDisplay", "CrewDisplay", "StandbyDisplay", "CombinerHUD", "Upfront 0", "Upfront 5"]:
 		check(dash.get_node(part).is_visible_in_tree()
 			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
+	check_view(dash)
 	for side in ["Left", "Right", "Crown"]:
 		check(not pit.optics.get_node(side).visible, "The F-22 has no mirrors: " + side)
 	check_closed(dash)
@@ -50,6 +51,16 @@ func test() -> void:
 	check(pit.optics.get_node("Left").visible, "The mirrors come back in another jet")
 	print("F-22 cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
+
+
+# Sky above the arch of the sight, and still the glass of the three large displays.
+func check_view(dash: Node3D) -> void:
+	var room: Vector2 = screen.size
+	var nose: Vector2 = game.camera.unproject_position(game.panel.global_transform * Vector3(0, 0, -100)) / room
+	check(absf(nose.x - .5) < .01 and nose.y > .34 and nose.y < .40, "The nose stands above the middle of the view: %s" % nose)
+	for item in [[0, 1.12], [1, 1.12], [Station.MAIN, 1.0]]: # The small ones with their lower keys.
+		var foot := on_display(dash, item[0], Vector2(.5, item[1])) / room
+		check(foot.y < 1, "In view down to its foot: %s %s" % [dash.monitors[item[0]], foot])
 
 
 # The wall and the backing of its round holes once left a slit between them.
