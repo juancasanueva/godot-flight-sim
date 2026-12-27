@@ -287,6 +287,8 @@ func steer(jet: Airman, now: float, dt: float) -> void:
 			return
 		Airman.Duty.LAND:
 			jet.land(now, dt)
+			if jet.gone < INF:
+				leave(jet, jet.gone)
 			return
 	if jet in mates:
 		_follow(jet, now, dt)

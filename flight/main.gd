@@ -191,6 +191,7 @@ func start(index: int, mode := READY, mission := -1) -> void:
 	ejection.clear()
 	mouse_aim.reset()
 	pad.release_lever()
+	missions.reset()
 	cannon.reset(effects.trim.airframe, not regional_city and route == RANGE)
 	formation.clear(self)
 	cinema.reset()
@@ -204,7 +205,6 @@ func start(index: int, mode := READY, mission := -1) -> void:
 		weather.set_hour(weather.solar_clock(17.65))
 		weather.set_weather(1)
 		sync_lights()
-	missions.reset()
 	if mission >= 0:
 		missions.begin(mission)
 	elif not regional_city and index in [LAUNCH, RECOVERY]:

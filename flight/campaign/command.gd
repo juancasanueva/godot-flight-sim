@@ -20,7 +20,8 @@ var _departure := {} # The war at the take-off, for another try.
 var _flight := 0
 var _seat := 0
 var _again := false
-var _own := "" # The aircraft the player had before.
+var _own := "" # The aircraft the player had before,
+var _given := "" # and the one of the flight instead.
 var _praised: War # The war whose medal has been given.
 var _light := [0.0, false] # Hour and time lapse outside the campaign.
 
@@ -81,7 +82,7 @@ func _leave() -> void:
 		else:
 			Archive.discard()
 			war = null
-	if _own and _own != game.effects.trim.airframe:
+	if _own and _own != game.effects.trim.airframe and _given == game.effects.trim.airframe:
 		game.change_aircraft(_own)
 	_own = ""
 	left.emit()
@@ -95,8 +96,9 @@ func fly(flight: int, seat: int) -> void:
 	_again = false
 	_store()
 	screen.hide()
-	if _own == "":
+	if _own == "" or _given != game.effects.trim.airframe:
 		_own = game.effects.trim.airframe
+	_given = airframe()
 	launched.emit()
 
 
