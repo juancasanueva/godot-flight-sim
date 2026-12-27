@@ -92,6 +92,7 @@ func test() -> void:
 	sortie = campaign.sortie
 	await opening()
 	await departure()
+	await chart()
 	armies()
 	batteries()
 	fighters()
@@ -165,6 +166,48 @@ func departure() -> void:
 
 
 ## What stands there is a target, and what is hit is missing in the war.
+## The map of the war in the air: the flight waits, and goes on where it was.
+func chart() -> void:
+	var page = campaign.screen.aloft
+	var seconds: float = game.cannon.rounds.elapsed
+	var at: Vector3 = game.plane.position
+	key(KEY_M)
+	await process_frame
+	check(campaign.screen.visible and campaign.screen.page == "flight" and not game.chart.visible, "M opens the map of the campaign")
+	check(ops.modal and screen.disable_3d, "Nothing is drawn behind it")
+	fly(1)
+	check(game.cannon.rounds.elapsed == seconds and game.plane.position == at, "The flight waits")
+	check(page.map.leg == sortie.guide.leg and page.map.ship == Vector2(at.x, at.z), "It shows where the jet is and where it goes")
+	var ahead: Vector3 = -game.jet.global_basis.z
+	check(absf(angle_difference(page.map.course, Vector2(ahead.x, ahead.z).angle())) < .01, "And its heading")
+	var goal: int = sortie.mine.route.find_custom(func(p): return p.name == "Target")
+	page.pick(goal)
+	key(KEY_M)
+	check(not campaign.screen.visible and not ops.modal and not screen.disable_3d and game.state == game.FLYING, "The stick closes it")
+	fly(.1)
+	check(sortie.guide.leg == goal and "TARGET" in sortie.guide.text, "Off to the point that was chosen: %s" % sortie.guide.text)
+	check(sortie.guide.text.begins_with("%d/%d " % [goal + 1, sortie.mine.route.size()]), "With the number that it has on the map: %s" % sortie.guide.text)
+	sortie.guide.over = true # Been there before, and now from far away once more.
+	fly(1)
+	check(sortie.guide.leg == goal, "It stays chosen")
+	sortie.guide.steer(1)
+	sortie.guide.over = false
+	key(KEY_ENTER)
+	key(KEY_M)
+	check(game.state == game.PAUSED and campaign.screen.visible, "Also in pause")
+	campaign.screen._input(_press(KEY_ESCAPE))
+	check(game.state == game.PAUSED and not campaign.screen.visible, "Which stays")
+	key(KEY_ESCAPE)
+	check(game.state == game.FLYING and ops.id == ops.Board.WAR, "Flying again")
+
+
+func _press(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	return event
+
+
 func armies() -> void:
 	var south := Theatre.index("south")
 	var at: Vector2 = Theatre.PLACES[south].at

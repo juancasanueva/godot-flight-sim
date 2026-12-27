@@ -65,7 +65,7 @@ func refresh() -> void:
 			var mark := _mark(flight.id, flight.side, flight.task)
 			seen[flight.id] = true
 			mark.color = Look.AMBER if flight == with else (Look.WHITE if with and flight.package == with.package else Look.BLUE)
-			mark.words = "%s, %s" % [flight.title, Roster.TASKS[flight.task]] if flight == with or flight.task in Roster.SUPPORT \
+			mark.words = "You" if map.leg and flight == with else "%s, %s" % [flight.title, Roster.TASKS[flight.task]] if flight == with or flight.task in Roster.SUPPORT \
 				or with and flight.package == with.package else ""
 			mark.tell()
 		for row in Facts.contacts(map.war):
@@ -128,9 +128,15 @@ func move(_delta: float) -> void:
 			mark.last = old.lerp(flight.at, 1 - exp(-6 * _delta))
 			mark.position = mark.last / map.metres
 			continue
+		if map.leg and id == map.selected: # The player's own jet.
+			mark.position = map.ship / map.metres
+			mark.heading = map.course
+			mark.tell()
+			continue
 		var here := Skies.where(flight, now)
 		var next := Skies.where(flight, now + 4)
-		mark.position = Vector2(here.x, here.z) / map.metres
+		# Whoever is near the player flies by itself and not by the clock.
+		mark.position = (flight.at if flight.live else Vector2(here.x, here.z)) / map.metres
 		var way := Vector2(next.x - here.x, next.z - here.z)
 		if way.length_squared() > 1:
 			mark.heading = way.angle()
@@ -210,12 +216,16 @@ func _plates(route: Array, flight: Pieces.Flight) -> Array:
 		var list: Array = signs[at]
 		var first: int = list[0]
 		var plate := {"at": at / map.metres, "goal": goal in list, "words": "/".join(PackedStringArray(list.map(func(i): return str(i + 1)))), "label": ""}
-		plate.free = not plate.goal and (Ways.movable(map.war, flight, first) if flight else Ways.turn(route, first))
+		plate.free = not plate.goal and (list.any(_turns.bind(flight)) if flight else Ways.turn(route, first))
+		plate.past = list.all(func(i): return i < map.leg)
+		plate.next = map.leg > 0 and map.leg in list
 		if plate.goal:
 			plate.label = "%d  %s  %s" % [goal + 1, War.hour(route[goal].time), Facts.feet(route[goal].height)]
-		elif not plate.free:
-			plate.words = "1" if first == 0 else plate.words
-			plate.label = War.hour(route[first].time)
+		elif not plate.free and not plate.past:
+			# On the ground the take-off counts, in the air the landing, often on the same field.
+			var shown: int = list[-1] if map.leg else first
+			plate.words = str(shown + 1) if map.leg or first == 0 else plate.words
+			plate.label = War.hour(route[shown].time)
 		plate.half = Vector2(12, 11) if plate.goal or not plate.free else Vector2(maxf(11, Look.wide(plate.words, 15, Look.BOLD) * .5 + 6), 11)
 		taken.append(Rect2(plate.at - plate.half, plate.half * 2))
 		out.append(plate)
@@ -244,16 +254,24 @@ func claim(room) -> void:
 
 func _numbered(route: Array, flight: Pieces.Flight) -> void:
 	var goal := _goal(route)
-	_line(route.slice(goal), Color(Look.AMBER, .55), 1.8, true)
-	_line(route.slice(0, goal + 1), Look.AMBER, 3, true)
+	var leg: int = map.leg if flight else 0
+	_line(route.slice(maxi(goal, leg)), Color(Look.AMBER, .55), 1.8, true)
+	_line(route.slice(leg, goal + 1), Look.AMBER, 3, true)
+	if leg:
+		_line(route.slice(0, leg), Color(Look.AMBER, .3), 1.4, true)
+		_line([{"at": map.ship}, route[leg]], Look.AMBER, 3, true)
 	for plate in _plates(route, flight):
 		var here: Vector2 = plate.at
+		var ink := Color(Look.AMBER, .45) if plate.past else Look.AMBER
+		if plate.next:
+			draw_circle(here, 21, Look.INK, false, 4, true)
+			draw_circle(here, 21, Look.WHITE, false, 2, true)
 		if plate.label:
 			Symbols.label(self, plate.spot, plate.label, Look.AMBER, Look.MONO, 16)
 		if plate.goal:
 			var up := Vector2(0, -13)
 			draw_colored_polygon(PackedVector2Array([here + up * 1.25, here + Vector2(13.5, 9.5), here + Vector2(-13.5, 9.5)]), Look.INK)
-			draw_colored_polygon(PackedVector2Array([here + up, here + Vector2(10.5, 7.5), here + Vector2(-10.5, 7.5)]), Look.AMBER)
+			draw_colored_polygon(PackedVector2Array([here + up, here + Vector2(10.5, 7.5), here + Vector2(-10.5, 7.5)]), ink)
 			continue
 		if plate.free:
 			var box := Rect2(here - plate.half, plate.half * 2)
@@ -263,8 +281,8 @@ func _numbered(route: Array, flight: Pieces.Flight) -> void:
 		else:
 			draw_circle(here, 13.5, Look.INK, true, -1, true)
 			draw_circle(here, 11, Look.GLOW, true, -1, true)
-			draw_circle(here, 11, Look.AMBER, false, 2, true)
-		Look.write(self, Vector2(here.x - plate.half.x, here.y + 5.5), plate.words, 15, Look.AMBER, Look.BOLD, plate.half.x * 2, Look.MIDDLE)
+			draw_circle(here, 11, ink, false, 2, true)
+		Look.write(self, Vector2(here.x - plate.half.x, here.y + 5.5), plate.words, 15, ink, Look.BOLD, plate.half.x * 2, Look.MIDDLE)
 
 
 ## The turning point of the amber route under a point, or -1.
@@ -273,9 +291,37 @@ func handle_at(at: Vector2) -> int:
 	var route: Array = map.planned if map.planned else (flight.route if flight else [])
 	for i in route.size():
 		if at.distance_squared_to(route[i].at / map.metres) < 15 * 15:
-			if Ways.turn(route, i) if map.planned else Ways.movable(map.war, flight, i):
+			if Ways.turn(route, i) if map.planned else _turns(i, flight):
 				return i
 	return -1
+
+
+# Whether the player may move this point: in the air only those ahead.
+func _turns(i: int, flight: Pieces.Flight) -> bool:
+	return i >= map.leg and Ways.turn(flight.route, i) if map.leg else Ways.movable(map.war, flight, i)
+
+
+## In the air: the point of the route here, rather one ahead than one behind, or -1.
+func point_at(at: Vector2) -> int:
+	var flight := chosen()
+	var found := -1
+	if map.leg and flight:
+		for i in range(1, flight.route.size()):
+			if found < map.leg and at.distance_squared_to(flight.route[i].at / map.metres) < 15 * 15:
+				found = i
+	return found
+
+
+## How far it is from the jet, and in which direction.
+func way_to(point: int) -> String:
+	var way: Vector2 = chosen().route[point].at - map.ship
+	return "%s, %03d°" % [Facts.miles(way.length()), roundi(rad_to_deg(way.angle()) + 450) % 360]
+
+
+func about_point(i: int) -> Array:
+	var flight := chosen()
+	return [["%d  %s" % [i + 1, flight.route[i].name], Look.AMBER], [way_to(i), Look.WHITE],
+		["You fly to it" if i == map.leg else "Click to fly to it next", Look.SOFT]] + ([["Drag to move it", Look.SOFT]] if _turns(i, flight) else [])
 
 
 func flight_at(at: Vector2) -> int:

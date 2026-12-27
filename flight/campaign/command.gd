@@ -41,6 +41,10 @@ func _ready() -> void:
 	screen.fly.connect(fly)
 	screen.save.connect(_save)
 	screen.leave.connect(_leave)
+	screen.steered.connect(func(point: int) -> void: sortie.guide.steer(point))
+	screen.returned.connect(func() -> void:
+		screen.hide()
+		game.move_camera(0))
 	# The page covers everything: nothing behind it has to be drawn.
 	screen.visibility_changed.connect(func() -> void: get_viewport().disable_3d = screen.is_visible_in_tree())
 
@@ -127,6 +131,7 @@ func begin() -> void:
 	flying = true
 	sortie.prepare(war, _flight, _seat)
 	sortie.begin(game, 0)
+	sortie.guide.radio(game.settings.hints("M    /    Campaign map"))
 
 
 ## The sortie is over, however it ended: the war gets its result and the pilot a report.
@@ -135,6 +140,13 @@ func debrief(outcome: String, lost: bool, safe: bool) -> void:
 	_store()
 	screen.war = war
 	screen.debrief(report)
+
+
+## The map for the pilot in the air. The flight waits.
+func look() -> void:
+	var at: Vector3 = game.plane.position
+	var ahead: Vector3 = -game.jet.global_basis.z
+	screen.look(war, sortie.mine, Vector2(at.x, at.z), Vector2(ahead.x, ahead.z).angle(), sortie.guide.leg, game.settings.bound(KEY_M))
 
 
 ## The clock of the war while flying, to the second.
@@ -171,7 +183,7 @@ func abandon() -> void:
 
 
 func _process(_dt: float) -> void:
-	if screen.visible and war:
+	if screen.visible and war and screen.page != "flight":
 		sortie.warm(game)
 	if war and war != _praised and war.over == War.VICTORY:
 		_praised = war

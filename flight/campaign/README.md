@@ -38,7 +38,7 @@ so distances and speeds of missiles are scaled to it.
 | `front.gd` | The front line, from who holds what. |
 | `grounds.gd`, `grounds.dat` | Where things stand: open, dry and level spots without trees or roads. |
 | `archive.gd` | The save, `user://campaign.war`. |
-| `screen/` | Map, tasking order, planning, briefing, debriefing. |
+| `screen/` | Map, tasking order, planning, briefing, debriefing, and `aloft.gd`, the map for the pilot in the air. |
 | `sortie/` | What of the war is near the player: vehicles, batteries, jets, fires, the task and the report. |
 | `command.gd` | Connects screen, sortie and war with the game. |
 

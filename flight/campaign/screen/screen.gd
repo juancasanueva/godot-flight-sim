@@ -25,10 +25,12 @@ signal begin(skill: int, type: String)
 signal fly(flight: int, seat: int) ## The clock stands at the take-off of the player.
 signal save
 signal leave
+signal steered(point: int) ## In the air: another point of the route is the next one.
+signal returned ## From the map to the jet in the air.
 signal resumed(war: War) ## The saved war was opened from the first page.
 
 var war: War
-var page := "" ## start, campaign, briefing, debrief or end
+var page := "" ## start, campaign, flight, briefing, debrief or end
 var speed := 0:
 	set(value):
 		speed = value
@@ -51,6 +53,7 @@ var start := preload("res://flight/campaign/screen/start.gd").new()
 var briefing := preload("res://flight/campaign/screen/briefing.gd").new()
 var debriefing := preload("res://flight/campaign/screen/debrief.gd").new()
 var ending := preload("res://flight/campaign/screen/ending.gd").new()
+var aloft := preload("res://flight/campaign/screen/aloft.gd").new()
 
 var _campaign := Control.new()
 var _buttons := VBoxContainer.new()
@@ -73,7 +76,7 @@ func _init() -> void:
 	ruler.map = map
 	for part: Control in [map, ruler, toasts, _buttons, layers, place_box, panel, strip, bar, ready_box]:
 		_campaign.add_child(part)
-	for part: Control in [start, briefing, debriefing, ending]:
+	for part: Control in [start, briefing, debriefing, ending, aloft]:
 		part.hide()
 		add_child(part)
 	_campaign.hide()
@@ -152,6 +155,8 @@ func _wire() -> void:
 		refresh())
 	briefing.flown.connect(_fly_from_briefing)
 	debriefing.left.connect(func(): open(war))
+	aloft.steered.connect(func(point): steered.emit(point))
+	aloft.left.connect(func(): returned.emit())
 	ending.again_asked.connect(func(): open(null))
 	ending.left.connect(func(): go("leave"))
 
@@ -204,7 +209,7 @@ func _next() -> Pieces.Flight:
 
 func _show(to: String) -> void:
 	page = to
-	for row in [["start", start], ["campaign", _campaign], ["briefing", briefing], ["debrief", debriefing], ["end", ending]]:
+	for row in [["start", start], ["campaign", _campaign], ["briefing", briefing], ["debrief", debriefing], ["end", ending], ["flight", aloft]]:
 		row[1].visible = row[0] == to
 
 
@@ -224,6 +229,15 @@ func debrief(report: Dictionary) -> void:
 	show()
 	debriefing.open(war, report)
 	_show("debrief")
+
+
+## The map for the pilot in the air. The key closes it again.
+func look(at_war: War, flight: Pieces.Flight, at: Vector2, course: float, leg: int, key: Key) -> void:
+	_stop()
+	war = at_war
+	show()
+	_show("flight")
+	aloft.open(war, flight, at, course, leg, key)
 
 
 func plan(what := "", target := -1) -> void:
@@ -484,17 +498,24 @@ func _input(event: InputEvent) -> void:
 			Keys.press(self, event)
 
 
-# Whatever nobody here wanted ends here: clicks beside the buttons, sticks and pads.
-func _unhandled_input(_event: InputEvent) -> void:
-	if is_visible_in_tree():
+# Whatever nobody here wanted ends here: clicks beside the buttons, sticks and pads. In the
+# air the game hears the stick, whose buttons are its business, and tells what they mean.
+func _unhandled_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and not (page == "flight" and (event is InputEventJoypadButton or event is InputEventJoypadMotion)):
 		get_viewport().set_input_as_handled()
+
+
+## A button of the stick that means a key of the game.
+func hear(code: Key) -> void:
+	if page == "flight" and code in [KEY_M, KEY_ESCAPE]:
+		returned.emit()
 
 
 # -- Room -----------------------------------------------------------------------------
 
 func _layout() -> void:
 	var room := size
-	for part: Control in [_campaign, start, briefing, debriefing, ending]:
+	for part: Control in [_campaign, start, briefing, debriefing, ending, aloft]:
 		part.position = Vector2.ZERO
 		part.size = room
 	bar.position = Vector2.ZERO

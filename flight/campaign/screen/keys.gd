@@ -1,6 +1,7 @@
 extends RefCounted
 ## The keyboard of the campaign: Esc goes back or leaves, Space stops and goes on, 1 to 5
 ## are the speeds, Tab the next list, the arrows walk through the flights, Enter briefs.
+## In the air Tab takes the next point of the route.
 const Facts := preload("res://flight/campaign/screen/facts.gd")
 const SPEEDS := [0, 1, 5, 30, 120]
 const ENTER := [KEY_ENTER, KEY_KP_ENTER]
@@ -16,6 +17,15 @@ static func press(screen, event: InputEventKey) -> void:
 	match screen.page:
 		"campaign":
 			_campaign(screen, code, event.shift_pressed)
+		"flight":
+			if code == KEY_TAB:
+				screen.aloft.step(-1 if event.shift_pressed else 1)
+			elif code == KEY_HOME:
+				screen.aloft.map.whole()
+			elif code == KEY_ESCAPE and screen.aloft.layers.visible:
+				screen.aloft.layers.hide()
+			elif code in [KEY_ESCAPE, screen.aloft.key]:
+				screen.returned.emit()
 		"briefing":
 			if code == KEY_ESCAPE:
 				screen.briefing.left.emit()

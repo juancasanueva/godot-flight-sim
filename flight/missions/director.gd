@@ -84,6 +84,24 @@ func sure(key: int) -> bool:
 	return id != Board.WAR or finished or game.state not in [game.FLYING, game.PAUSED] or campaign.sure(key)
 
 
+## The campaign has a map of its own for the pilot in the air. False where the game shows its own.
+func chart() -> bool:
+	if id != Board.WAR or finished or game.state not in [game.FLYING, game.PAUSED]:
+		return false
+	game.prepare_overlay()
+	campaign.look()
+	return true
+
+
+## What a page of the missions hears. The keyboard goes straight to the campaign, the stick comes this way.
+func handle(event: InputEvent) -> void:
+	if campaign and campaign.screen.visible:
+		if event is InputEventKey and event.pressed:
+			campaign.screen.hear(event.keycode)
+	else:
+		board.handle(event)
+
+
 func open() -> void:
 	game.prepare_overlay()
 	game.hud.hide()

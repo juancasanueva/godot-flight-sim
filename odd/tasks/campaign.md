@@ -17,6 +17,9 @@ Branch `feat/campaign` from main 8e7c7ee. Delivery `ask-on-risk`, forecast ~7000
 - S10 (assumption): Any open seat can be taken. A new campaign asks for the difficulty and for the aircraft of the player's own squadron, so that all eighteen jets can fight in it.
 - S11 (assumption): Everything shown in flight is a function of the sortie clock, so that the replay works as in the other missions. The other missions, cities and cockpits keep their behaviour.
 - S12 (standing): photorealistic models with original geometry or free licences with credit; no brand names; memory limit in place; readable screens; fights stay below the clouds.
+- S13: "Why flying the campain I presser R by mistake and it set be bak to the airfiled" A key that throws a campaign sortie away (R, 0 to 9, O) asks first and has to be pressed twice within three seconds. Other missions and the free flight are as before.
+- S14: "is there a way to see the campain map when flying" In a campaign sortie **M** stops the flight and opens the campaign map with the jet and its heading, the route, the front, the known units and air defences; **M** or **Esc** goes back to where the flight was.
+- S15: "how to I chANGE WAYPOINTS?" On that map a click on a point of the route makes it the next one, and the turns ahead can be dragged. Take-off, target and landing stay.
 
 ## Tasks
 
@@ -28,6 +31,7 @@ Branch `feat/campaign` from main 8e7c7ee. Delivery `ask-on-risk`, forecast ~7000
 - [x] T6 (S3, S6, S7) Weapons against ground: anti-radiation missile, guided bomb, reconnaissance camera. Route: inline. GREEN: `campaign_tasks`, `gun_range`.
 - [x] T7 (S1, S7) Debriefing, pilot's logbook, medal, end of the war. Route: inline. GREEN: `campaign_sortie`, `campaign_tasks`.
 - [x] T8 (S1-S12) Balance, frame time, docs, suite, assessment. Route: inline. Whole suite: 296 of 296.
+- [x] T9 (S13, S14, S15) What the first flights of the user asked for. Route: inline. RED: `campaign_sortie`, `campaign_exit`, `campaign_screen` before the code; GREEN: the same, and the tests of the other missions, the flight map and the joystick. Commits c419e7a and the one after it.
 
 ## Log
 
@@ -43,3 +47,4 @@ Branch `feat/campaign` from main 8e7c7ee. Delivery `ask-on-risk`, forecast ~7000
 - L10 (2026-12-27) Review of the branch: refused as a whole and for its three flagged commits (`lens_context_budget_exceeded`). The only thing they were flagged for, the painting scripts that start other programs, got a commit of its own (34271c6, same files as before in total); consent granted, lenses risk and resilience, approved and acknowledged. Advice taken in 112265f: map tiles are fetched whole or not at all. Left: `mix()` in `site_paint.py` misreads a group of exactly three texels. All other commits: medium, not due.
 - L11 (2026-12-27) Independent check against 8e7c7ee: dogfights with a fixed seed, locks, other missions, medals and weapons identical; six blockers around leaving a sortie, vehicles on the move, names on the gunnery range and the width of the F1 guide. Fixed in dab5d6b and 1211f92 with `campaign_exit`, `guide_width` and `driving()` in `gun_range`.
 - L12 (2026-12-27) Second check of the fixes: all six met, no regression, every way out of a sortie equal to the same exit without a war. Review of 7630288..af298b0 granted, approved and acknowledged; its three suggestions are stricter tests. Whole suite: 296 of 296 in 21 minutes. Known and left: shells fired straight down at the aim point of a Patriot launcher or a command post can pass beside them, missiles hit; a player who picks the very type the campaign had assigned gets the older choice back. Not pushed.
+- L13 (2026-12-27, user while playing): "Why flying the campain I presser R by mistake and it set be bak to the airfiled"; "is there a way to see the campain map when flying"; "yes" (to the proposal in S14); "how to I chANGE WAYPOINTS?" The proposal to put S15 into the map was told to the user while it was built. The page is `screen/aloft.gd`, a second map beside the one on the ground, because orders are given on the ground only. The steerpoint in the HUD now has the number it has on the map.

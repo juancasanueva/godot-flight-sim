@@ -165,8 +165,9 @@ is over. See [how the campaign works](flight/campaign/README.md).
 Pick the difficulty and the aircraft of your squadron. The campaign opens on the
 map: **Space** stops and starts the clock, and **2** to **5** run it at 1x to 120x. The tasking order
 lists every flight. Take an open seat, or click **Plan a mission** and choose the
-target, the task, the squadron and the route. **Run to take-off** moves the clock
-to your flight, and the briefing leads to the cockpit.
+target, the task, the squadron and the route. The route of your flight is amber:
+drag its square points to change it. **Run to take-off** moves the clock to your
+flight, and the briefing leads to the cockpit.
 
 You start on the runway with your wingmen. Follow the gold marker to the target
 and land on any field of ours, or on the carrier, to end the sortie. **,** sends the wingmen at
@@ -178,6 +179,11 @@ target below 2,600 m. Air defences see less of you the lower you fly. Opening
 the mission board in flight lets you hand the jet over to the others. **R** starts
 the sortie again and **0** to **9** and **O** leave it: press the key twice, because
 the first time only asks.
+
+**M** in flight opens the map of the war while the flight waits: your jet, the way
+ahead, the front, and the units and air defences we know of. Click a point of
+the route to fly to it next, or press **Tab**. Drag a square point to move it.
+**M** or **Esc** brings you back.
 
 What you destroy stays destroyed until engineers repair it. The war is saved
 after every sortie, when you leave the map, and with **Save**.
@@ -497,7 +503,7 @@ click **Close**, to return to the previous view.
 | 8 / 9 | Alcatraz / Bay Bridge |
 | 0 | Start Rain at dusk, the SFO landing challenge |
 | O | Start a sightseeing circuit or switch between the two tours |
-| M | Flight map, carrier launches and approaches, records or custom starts |
+| M | Flight map, carrier launches and approaches, records or custom starts; in a TOTAL WAR sortie the map of the war |
 | Tab in flight map | Switch between the route list and regional airports |
 | K | Cycle graphics presets |
 | N | Toggle synthetic airport radio near SFO |

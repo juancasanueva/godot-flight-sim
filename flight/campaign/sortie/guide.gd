@@ -28,7 +28,8 @@ var _quiet := 0.0
 var _calls: Array[String] = []
 var _lens := 0.0
 var _seen := {}
-var _best := INF
+var _near := false # At the target since the pilot flies to it.
+var _chosen := false # The pilot wants to go there, whatever the clock says.
 
 
 func begin(owner: Node3D) -> void:
@@ -41,7 +42,8 @@ func begin(owner: Node3D) -> void:
 	_quiet = 4
 	_calls.clear()
 	_seen.clear()
-	_best = INF
+	_near = false
+	_chosen = false
 	var package := _package()
 	_value = 0
 	_count = 0
@@ -77,6 +79,13 @@ func wants(stand: Node3D) -> bool:
 	return false
 
 
+## Another point of the route is the next one: the pilot wants it so.
+func steer(point: int) -> void:
+	leg = clampi(point, 1, sortie.mine.route.size() - 1)
+	_near = false
+	_chosen = true
+
+
 ## Something the pilot hears over the radio.
 func radio(words: String) -> void:
 	if _calls.size() < 3 and words not in _calls:
@@ -101,18 +110,19 @@ func advance(game: Node, now: float, dt: float) -> void:
 	if leg < route.size():
 		var far := at.distance_to(route[leg].at)
 		var target: bool = route[leg].name in ["Target", "Station"]
-		_best = minf(_best, far)
 		if target and far < CLOSE:
 			over = true
+			_near = true
 		var done := far < TURN and not target
 		if target:
 			# On station until the time is up; an attack is over when the pilot turns away.
-			done = sortie.traffic.clock() > sortie.mine.on + sortie.mine.stay if sortie.mine.stay else over and far > LEFT
-			done = done or over and _achieved() >= 1 and far > CLOSE
+			done = sortie.traffic.clock() > sortie.mine.on + sortie.mine.stay if sortie.mine.stay and not _chosen else _near and far > LEFT
+			done = done or _near and _achieved() >= 1 and far > CLOSE
 		if done and leg < route.size() - 1:
 			leg += 1
-			_best = INF
-		text = "%d/%d  %s   %.1f KM" % [leg, route.size() - 1, route[leg].name.to_upper(), at.distance_to(route[leg].at) / 1000]
+			_near = false
+			_chosen = false
+		text = "%d/%d  %s   %.1f KM" % [leg + 1, route.size(), route[leg].name.to_upper(), at.distance_to(route[leg].at) / 1000]
 	if camera():
 		_film(game, place, dt)
 

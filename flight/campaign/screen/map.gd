@@ -17,7 +17,7 @@ const RETRACE := 240.0 # Seconds of war between two looks at the front.
 const LAYERS := {"tint": "Ground held", "front": "Front line", "ways": "Roads", "names": "Names", "ground": "Ground units", "defences": "Air defences",
 	"reach": "Reach of missiles", "flights": "Flights", "routes": "Routes"}
 
-signal picked(what: String, id: int) ## "flight", "place", "unit", or "" for the open field.
+signal picked(what: String, id: int) ## "flight", "place", "unit", "point" in the air, or "" for the open field.
 signal dragged(point: int, at: Vector2) ## A turning point of the route in amber.
 signal dropped
 
@@ -32,6 +32,9 @@ var planned: Array = [] ## The way of a mission that is only a thought yet.
 var shown := {}
 var grain := 1.0 ## Size of the symbols: a little smaller when all of them are in view.
 var still := false ## Without units and flights, and deaf to the mouse.
+var leg := 0 ## In the air the point that the player flies to,
+var ship := Vector2.ZERO ## where the jet is,
+var course := 0.0 ## and its heading.
 var margins := Vector4(20, 20, 20, 20) # What lies over the map: left, top, right, bottom.
 
 var ground := ColorRect.new()
@@ -301,8 +304,11 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_LEFT and _grip != Vector2.INF:
 			_grip = Vector2.INF
 			if _point >= 0:
+				if leg and not _moved:
+					picked.emit("point", _point)
+				else:
+					dropped.emit()
 				_point = -1
-				dropped.emit()
 			elif not _moved and not still:
 				var hit := _hit(event.position - board.position)
 				picked.emit(hit[0], hit[1])
@@ -311,10 +317,11 @@ func _gui_input(event: InputEvent) -> void:
 		if _grip == Vector2.INF:
 			_hover(event.position)
 			return
-		if _point >= 0:
+		if _point >= 0 and (leg == 0 or _moved or event.position.distance_to(_grip) >= 5):
+			_moved = true
 			dragged.emit(_point, to_world(event.position))
 			return
-		if not _moved and event.position.distance_to(_grip) < 5:
+		if _point >= 0 or not _moved and event.position.distance_to(_grip) < 5:
 			return
 		_moved = true
 		_fit = false
@@ -325,9 +332,12 @@ func _gui_input(event: InputEvent) -> void:
 		_place()
 
 
-# What lies under a point of the board: flights first, for they are on top.
+# What lies under a point of the board: the pilot's way, and flights, for they are on top.
 func _hit(at: Vector2) -> Array:
-	var id: int = air.flight_at(at)
+	var id: int = air.point_at(at)
+	if id > 0:
+		return ["point", id]
+	id = air.flight_at(at)
 	if id:
 		return ["flight", id]
 	id = units.unit_at(at)
@@ -341,13 +351,14 @@ func _hover(at: Vector2) -> void:
 	if still:
 		return
 	var here := at - board.position
-	if air.handle_at(here) >= 0:
+	if leg == 0 and air.handle_at(here) >= 0:
 		mouse_default_cursor_shape = Control.CURSOR_MOVE
 		tag.show_lines([["Drag to move this point", Look.AMBER]], at)
 		return
 	var hit := _hit(here)
 	mouse_default_cursor_shape = Control.CURSOR_ARROW if hit[0] == "" else Control.CURSOR_POINTING_HAND
 	match hit[0]:
+		"point": tag.show_lines(air.about_point(hit[1]), at)
 		"flight": tag.show_lines(air.about(hit[1]), at)
 		"unit": tag.show_lines(units.about(hit[1]), at)
 		"place": tag.show_lines(names.about(hit[1]), at)

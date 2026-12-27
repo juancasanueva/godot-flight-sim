@@ -409,7 +409,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		hangar.handle(event)
 		return
 	if missions.modal:
-		missions.board.handle(event)
+		missions.handle(event)
 		return
 	if settings.visible:
 		settings.handle(event)
@@ -547,7 +547,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_M:
 			if event.shift_pressed:
 				_briefing()
-			else:
+			elif not missions.chart():
 				prepare_overlay()
 				chart.open()
 		KEY_P:

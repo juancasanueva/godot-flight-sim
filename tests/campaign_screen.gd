@@ -64,7 +64,7 @@ func _run() -> void:
 	screen.leave.connect(func(): heard.append(["leave"]))
 	await settle()
 	check(not screen.visible, "Hidden until somebody opens it")
-	for part in [first_page, clock, seats, ground_changes, filters, fog, planning, dragging, briefing, take_off, keyboard, sizes, after]:
+	for part in [first_page, clock, seats, ground_changes, filters, fog, planning, dragging, briefing, take_off, aloft, keyboard, sizes, after]:
 		heard.clear()
 		behind.events = 0
 		await part.call()
@@ -437,17 +437,7 @@ func dragging() -> void:
 	await settle()
 	from = map.global_position + map.on_map(flight.route[turn].at)
 	var was: Vector2 = flight.route[turn].at
-	for step in [[from, true], [from + Vector2(30, 10), null], [from + Vector2(40, 20), null], [from + Vector2(40, 20), false]]:
-		var event: InputEventMouse = InputEventMouseMotion.new() if step[1] == null else InputEventMouseButton.new()
-		if step[1] != null:
-			event.button_index = MOUSE_BUTTON_LEFT
-			event.pressed = step[1]
-		else:
-			event.button_mask = MOUSE_BUTTON_MASK_LEFT
-		event.position = step[0]
-		event.global_position = step[0]
-		root.push_input(event, true)
-		await settle(1)
+	await drag(from, Vector2(40, 20))
 	check(flight.route[turn].at.distance_to(was) > 500, "By mouse as well")
 	flight.status = Skies.OUT
 	check(not Ways.movable(war, flight, turn), "But not once they have left")
@@ -511,6 +501,107 @@ func take_off() -> void:
 	check(screen.ready_box.is_visible_in_tree(), "And asks")
 	await press(screen.ready_box.go)
 	check(heard == [["fly", flight.id, 0]], "Then flies: %s" % [heard])
+
+
+## The map in the air: the way ahead can be changed, and nothing else.
+func aloft() -> void:
+	var war := fresh()
+	var own: Pieces.Squadron = war.squadrons.filter(func(s): return s.own)[0]
+	var package = Staff.order(war, {"task": Task.STRIKE, "what": "work", "target": Theatre.index("ksql"), "squadron": own.id, "jets": 2,
+		"leave": 2400.0, "helpers": [], "ours": true})
+	var flight: Pieces.Flight = war.flight(package.flights[0])
+	Facts.take(war, flight, 0)
+	war.run(2400.0 - war.clock)
+	flight.live = true
+	Skies.depart(war, flight)
+	var goal := flight.route.find_custom(func(p): return p.name == "Target")
+	flight.route.insert(1, flight.route[0].duplicate())
+	flight.route[1].name = "Turn"
+	flight.route[1].at = flight.route[0].at.lerp(flight.route[goal + 1].at, .5) + Vector2(2500, 0)
+	goal += 1
+	var leg := goal - 1
+	flight.route[leg].at = flight.route[1].at.lerp(flight.route[goal].at, .5) + Vector2(-3000, 0)
+	var at: Vector2 = flight.route[1].at + Vector2(900, 600)
+	var to := []
+	var back := []
+	var hear := func(point: int) -> void: to.append(point)
+	var gone := func() -> void: back.append(1)
+	screen.steered.connect(hear)
+	screen.returned.connect(gone)
+	screen.look(war, flight, at, .5, leg, KEY_K)
+	await settle()
+	var page = screen.aloft
+	var map = page.map
+	var clock := war.clock
+	check(screen.visible and screen.page == "flight" and page.is_visible_in_tree() and not screen.map.is_visible_in_tree(), "A page of its own")
+	check(root.get_visible_rect().encloses(page.get_global_rect()) and page.size == screen.size, "All of the window")
+	check(map.on_map(at).distance_to(map.air.marks[flight.id].position + map.board.position) < 2, "The jet is where the pilot is")
+	check(map.air.marks[flight.id].heading == .5 and map.air.marks[flight.id].color == Look.AMBER, "And heads where it heads")
+	var room := Rect2(Vector2.ZERO, map.size)
+	for point in flight.route.slice(leg) + [{"at": at}]:
+		check(room.has_point(map.on_map(point.at)), "The way ahead is in view")
+	var text := await written()
+	for words in [flight.title, "Next: %d %s" % [leg + 1, flight.route[leg].name], "K or Esc", Facts.miles(at.distance_to(flight.route[leg].at)), War.stamp(clock)]:
+		check(words in text, "It says: " + words)
+	check(flight.route[0].at == flight.route[-1].at and War.hour(flight.home) in text and not War.hour(flight.route[0].time) in text, "The field shows the landing and no longer the take-off")
+	var spot := func(i: int) -> Vector2: return map.global_position + map.on_map(flight.route[i].at)
+	await click(spot.call(goal))
+	check(to == [goal] and map.leg == goal, "A click makes a point the next one: %s" % [to])
+	await click(spot.call(leg))
+	check(to == [goal, leg] and map.leg == leg, "And back: %s" % [to])
+	await key(KEY_TAB)
+	check(to.back() == goal, "Tab as well")
+	await click(spot.call(leg))
+	var was: Vector2 = flight.route[leg].at
+	var times: Array = flight.route.map(func(p): return p.time)
+	await drag(spot.call(leg), Vector2(40, 20))
+	check(flight.route[leg].at.distance_to(was + Vector2(40, 20) * map.metres) < map.metres * 2, "A point ahead can be dragged")
+	check(to.size() == 4 and map.leg == leg, "Which does not choose another: %s" % [to])
+	check(flight.route[goal].time == times[goal] and flight.on == times[goal], "The time over the target stays")
+	check(flight.route.slice(0, leg).map(func(p): return p.time) == times.slice(0, leg), "So do the times gone by")
+	check(flight.route[leg].time != times[leg] and flight.home == flight.route[-1].time, "The others follow")
+	for i in [1, goal, flight.route.size() - 1]:
+		was = flight.route[i].at
+		await drag(spot.call(i), Vector2(30, 30))
+		check(flight.route[i].at == was, "Point %d stays" % i)
+		page.show_way()
+		await settle()
+	for code in [KEY_SPACE, KEY_R, KEY_0, KEY_5, KEY_ENTER, KEY_M]:
+		await key(code)
+	check(war.clock == clock and screen.speed == 0 and screen.page == "flight" and heard.is_empty() and back.is_empty(), "The war stands still")
+	await press(page.back)
+	await key(KEY_K)
+	await key(KEY_ESCAPE)
+	check(back.size() == 3, "Three ways back: %d" % back.size())
+	check(behind.events == 0, "The game hears nothing of it")
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_A
+	pad.pressed = true
+	root.push_input(pad, true)
+	check(behind.events == 1, "But the stick, for it may hold the key of the map")
+	behind.events = 0
+	screen.hear(KEY_M)
+	check(back.size() == 4, "Which brings the pilot back too")
+	screen.steered.disconnect(hear)
+	screen.returned.disconnect(gone)
+	flight.live = false
+	screen.open(war)
+	await settle()
+	check(not page.visible and screen.page == "campaign", "After the flight everything is as before")
+
+
+func drag(from: Vector2, by: Vector2) -> void:
+	for step in [[from, true], [from + by * .7, null], [from + by, null], [from + by, false]]:
+		var event: InputEventMouse = InputEventMouseMotion.new() if step[1] == null else InputEventMouseButton.new()
+		if step[1] != null:
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = step[1]
+		else:
+			event.button_mask = MOUSE_BUTTON_MASK_LEFT
+		event.position = step[0]
+		event.global_position = step[0]
+		root.push_input(event, true)
+		await settle(1)
 
 
 func until(done: Callable, seconds: float) -> void:
@@ -580,9 +671,11 @@ func sizes() -> void:
 			check(room.grow(1).encloses(here) and here.size.x > 200 and here.size.y > 40, "Part %d fits into %s: %s" % [i, size, here])
 			for j in i:
 				check(not here.grow(-2).intersects(parts[j].get_global_rect()), "Parts %d and %d share no room in %s" % [i, j, size])
-		for page in ["start", "briefing"]:
+		for page in ["start", "flight", "briefing"]:
 			if page == "start":
 				screen.open(null)
+			elif page == "flight":
+				screen.look(war, open_seats(war)[0], Vector2.ZERO, 0, 1, KEY_M)
 			else:
 				screen.open(war)
 				screen.brief(open_seats(war)[0].id)

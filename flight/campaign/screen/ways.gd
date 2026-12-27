@@ -44,6 +44,18 @@ static func move(war: War, flight: Pieces.Flight, i: int, at: Vector2) -> void:
 			take_times(other, other.on + late)
 
 
+## The same in the air, for a turn from the one that is flown to: what is behind stays as it was.
+static func bend(flight: Pieces.Flight, i: int, at: Vector2, leg: int) -> void:
+	if i < leg or not turn(flight.route, i):
+		return
+	var past := flight.route.slice(0, leg).map(func(point: Dictionary) -> float: return point.time)
+	flight.route[i].at = inside(at)
+	time(flight.route, flight.on)
+	for j in past.size():
+		flight.route[j].time = past[j]
+	flight.home = flight.route[-1].time
+
+
 static func inside(at: Vector2) -> Vector2:
 	return at.clamp(Theatre.BOUNDS.position, Theatre.BOUNDS.end)
 
