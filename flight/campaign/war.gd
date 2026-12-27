@@ -7,6 +7,9 @@ const Roster := preload("res://flight/campaign/roster.gd")
 const Pieces := preload("res://flight/campaign/pieces.gd")
 const Grounds := preload("res://flight/campaign/grounds.gd")
 const Land := preload("res://flight/campaign/land.gd")
+const Staff := preload("res://flight/campaign/staff.gd")
+const Skies := preload("res://flight/campaign/skies.gd")
+const Intel := preload("res://flight/campaign/intel.gd")
 
 const VERSION := 1
 const TICK := 15.0
@@ -72,13 +75,15 @@ func begin(difficulty: int, own: String, seed := 0) -> void:
 		fleet.round_trip = PackedVector2Array(row[1])
 		fleet.spot = row[1][0]
 	Land.settle(self)
+	Intel.settle(self)
+	Staff.settle(self)
 	tell("The invasion holds the peninsula and Marin. San Francisco and the East Bay stand.", -1)
 	_survey()
 
 
 # -- The pieces -----------------------------------------------------------------------
 
-func _enlist(piece: Pieces.Piece, title: String, side: int) -> void:
+func enlist(piece: Pieces.Piece, title: String, side: int) -> void:
 	serial += 1
 	piece.id = serial
 	piece.title = title
@@ -87,7 +92,7 @@ func _enlist(piece: Pieces.Piece, title: String, side: int) -> void:
 
 func base(title: String, type: String, side: int, at: String, jets: int) -> Pieces.Squadron:
 	var squadron := Pieces.Squadron.new()
-	_enlist(squadron, title, side)
+	enlist(squadron, title, side)
 	squadron.type = type
 	squadron.base = {"carrier": CARRIER, "away": AWAY}.get(at, -3)
 	if squadron.base == -3:
@@ -100,7 +105,7 @@ func base(title: String, type: String, side: int, at: String, jets: int) -> Piec
 
 func raise(title: String, kind: String, side: int, at: int) -> Pieces.Battalion:
 	var unit := Pieces.Battalion.new()
-	_enlist(unit, title, side)
+	enlist(unit, title, side)
 	unit.kind = kind
 	unit.at = at
 	unit.goal = at
@@ -114,7 +119,7 @@ func raise(title: String, kind: String, side: int, at: int) -> Pieces.Battalion:
 
 func emplace(title: String, kind: String, side: int, at: int) -> Pieces.Battery:
 	var unit := Pieces.Battery.new()
-	_enlist(unit, title, side)
+	enlist(unit, title, side)
 	unit.kind = kind
 	unit.at = at
 	unit.vehicles = Roster.muster(Roster.DEFENCES[kind].vehicles, side)
@@ -218,10 +223,10 @@ func refuge(side: int, lost: int) -> int:
 	return best
 
 
-func base_at(place: int) -> Vector2:
+func base_at(place: int, side: int) -> Vector2:
 	if place == CARRIER:
 		return Theatre.CARRIER
-	return Theatre.PLACES[place].at if place >= 0 else Vector2(26000, -9000)
+	return Theatre.PLACES[place].at if place >= 0 else (Vector2(26300, -9000) if side == Theatre.BLUE else Vector2(-9800, 34300))
 
 
 func base_title(place: int) -> String:
@@ -245,12 +250,11 @@ func wreck(place: int, work: Dictionary, amount: float) -> void:
 	var before: float = work.health
 	if before <= 0:
 		return
+	var was_open := open_field(place)
 	work.health = maxf(0, before - amount)
 	if work.health < .02:
 		work.health = 0.0
-	if work.model != "Runway" and work.health == 0:
-		return
-	if work.model == "Runway" and work.health <= OPEN and before > OPEN and not open_field(place):
+	if work.model == "Runway" and was_open and not open_field(place):
 		tell("%s is closed: craters on the runway." % places[place].title, 1 - places[place].side, Theatre.PLACES[place].at)
 
 
@@ -299,7 +303,12 @@ func _tick() -> void:
 	clock += TICK
 	var minute := fmod(clock, 60) < TICK
 	Land.step(self, TICK)
+	if not quiet_skies:
+		Skies.step(self, TICK)
 	if minute:
+		Intel.step(self)
+		if orders and not quiet_skies:
+			Staff.step(self)
 		if fmod(clock, 300) < TICK:
 			_upkeep(300)
 		if fmod(clock, 1800) < TICK:
@@ -324,23 +333,48 @@ func _upkeep(dt: float) -> void:
 		var site := places[i]
 		if Land.contested(self, i):
 			continue
+		var was_open := open_field(i)
 		for work in site.works:
 			if work.health < 1:
-				var before: float = work.health
 				var hours := 4.0 if work.model == "Runway" else 16.0
-				work.health = minf(1, before + dt / 3600 / hours * supply[site.side])
-				if work.model == "Runway" and before <= OPEN and work.health > OPEN and open_field(i):
-					tell("The runway of %s is open again." % site.title, site.side, Theatre.PLACES[i].at)
+				work.health = minf(1, work.health + dt / 3600 / hours * supply[site.side])
+		if Theatre.PLACES[i].kind == Theatre.Kind.AIRFIELD and not was_open and open_field(i):
+			tell("The runway of %s is open again." % site.title, site.side, Theatre.PLACES[i].at)
 	Land.refit(self, dt)
+	for squadron in squadrons:
+		for i in range(squadron.resting.size() - 1, -1, -1):
+			if clock >= squadron.resting[i]:
+				squadron.resting.remove_at(i)
+				squadron.ready += 1
+		# New aircraft come in one by one.
+		var strength := Staff.owned(self, squadron)
+		if strength < squadron.full:
+			squadron.coming += dt / 3600 / 7 * supply[squadron.side]
+			if squadron.coming >= 1:
+				squadron.coming -= 1
+				squadron.resting.append(clock + 1800)
 	for battery in batteries:
 		var sort: Dictionary = Roster.DEFENCES[battery.kind]
 		if clock - battery.last > 1200:
 			battery.rounds = mini(sort.rounds, battery.rounds + 2)
+		if battery.kind in ["Medium", "Point", "Flak", "Avenger"] and rng.randf() < dt / 3600 / 7:
+			_move(battery)
 		if battery.vehicles.size() < battery.full and battery.kind != "Fleet":
 			battery.spared += dt / 3600 / 5 * supply[battery.side]
 			if battery.spared >= 1:
 				battery.spared -= 1
 				replace(battery, Roster.muster(sort.vehicles, battery.side))
+
+
+# Batteries that can drive do not stay where they were photographed.
+func _move(battery: Pieces.Battery) -> void:
+	var open: Array[int] = [battery.at, battery.at]
+	for id in Theatre.PLACES[battery.at].ways:
+		var i := Theatre.index(id)
+		if places[i].side == battery.side and batteries.filter(func(b): return b.at == i).size() < 3:
+			open.append(i)
+	place_battery(battery, open[rng.randi_range(0, open.size() - 1)])
+	battery.ready = clock + 2400
 
 
 ## The first thing missing from the list arrives first: the radar.

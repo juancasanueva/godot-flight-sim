@@ -27,7 +27,7 @@ static func works(place: int) -> Array[Dictionary]:
 				var found: Vector3 = data[place].works[n]
 				at = Vector2(found.x, found.y)
 				turn = found.z
-			out.append({"model": row[0], "at": at, "turn": turn, "health": 1.0})
+			out.append({"model": row[0], "at": at, "turn": turn, "health": 1.0, "said": 1.0})
 			n += 1
 	return out
 

@@ -102,12 +102,16 @@ static func airfield(code: String) -> int:
 	return PLACES.find_custom(func(p: Place) -> bool: return p.code == code)
 
 
+static func index_near(at: Vector2) -> int:
+	var best := 0
+	for i in PLACES.size():
+		if PLACES[i].at.distance_squared_to(at) < PLACES[best].at.distance_squared_to(at):
+			best = i
+	return best
+
+
 static func name_near(at: Vector2) -> String:
-	var best: Place = PLACES[0]
-	for p in PLACES:
-		if p.at.distance_squared_to(at) < best.at.distance_squared_to(at):
-			best = p
-	return best.title
+	return PLACES[index_near(at)].title
 
 
 ## Shortest way over land and bridges from one place to another; passable(index) says

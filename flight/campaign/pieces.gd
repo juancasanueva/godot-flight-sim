@@ -27,7 +27,7 @@ class Piece:
 
 ## A place on the board: who holds it and what still stands there.
 class Site extends Piece:
-	var works: Array[Dictionary] = [] # model, at, turn, health
+	var works: Array[Dictionary] = [] # model, at, turn, health, said (its health as we last saw it)
 	var taking := 0.0 # How far the other side is with occupying it, 0 to 1.
 	var since := 0.0 # When it last changed hands.
 	var scouted := -INF # When our side last had a good look at it.
@@ -75,6 +75,7 @@ class Squadron extends Piece:
 	var sorties := 0
 	var kills := 0
 	var lost := 0
+	var coming := 0.0 # Fraction of the next new aircraft.
 	var own := false # The player's.
 
 
@@ -102,6 +103,12 @@ class Flight extends Piece:
 	var home := 0.0
 	var route: Array[Dictionary] = [] # name, at, height, time
 	var status := 0
+	var stores := [] # Weapon and how many of it each jet carries.
+	var at := Vector2.ZERO # Where it is, and how high.
+	var height := 0.0
+	var done := false # It has been over the target.
+	var delays := 0
+	var lost := 0
 	var shots := 0
 	var kills := 0
 	var hits := 0

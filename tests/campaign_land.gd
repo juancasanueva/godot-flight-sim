@@ -74,7 +74,7 @@ func battle() -> void:
 	check(war.places[daly].side == Theatre.BLUE, "The town holds while it is defended")
 	war.advance(3600 * 9.0)
 	check(war.places[daly].side == Theatre.RED, "Three battalions take it from one")
-	check(war.scars.any(func(s): return s.model == "TankWreck"), "The attack costs vehicles")
+	check(war.scars.any(func(s): return s.model in ["TankWreck", "CarrierWreck", "TransportWreck", "SupplyTruckWreck"]), "The attack costs vehicles")
 	check(defender.vehicles.size() < defender.full, "So does the defence")
 	check(war.scars.size() > 2, "Wrecks stay where they burnt")
 	check(war.diary.any(func(e): return "Daly City" in e.text), "The diary tells it")

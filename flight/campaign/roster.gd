@@ -9,6 +9,9 @@ const TASKS := ["CAP", "SWEEP", "ESCORT", "SEAD", "STRIKE", "OCA", "CAS", "INTER
 const TASK_TITLES := ["Combat air patrol", "Fighter sweep", "Escort", "Suppression of air defences", "Strike",
 	"Airfield attack", "Close air support", "Interdiction", "Attack on ships", "Reconnaissance", "Interception",
 	"Airborne early warning", "Air refuelling"]
+## What a package is for, in the tasking order.
+const PURPOSE := ["Patrol over %s", "Sweep towards %s", "Escort to %s", "Silence %s", "Strike on %s", "Close %s", "Support against %s",
+	"Stop %s", "Attack on %s", "Pictures of %s", "Interception near %s", "Radar watch from %s", "Tanker over %s"]
 const FIGHTERS := [Task.CAP, Task.SWEEP, Task.ESCORT, Task.INTERCEPT] ## Tasks against aircraft.
 const SUPPORT := [Task.AWACS, Task.TANKER]
 
@@ -34,17 +37,17 @@ const FULL := {"Tank": 14, "Rifle": 14, "Guns": 13}
 ## Reach in metres, lowest height in metres above the ground, missiles a battery holds,
 ## chance per tick to hit a jet of a flight in the open, vehicles.
 const DEFENCES := {
-	"Long": {title = "S-400", reach = 14000.0, floor = 90.0, rounds = 16, hit = .011, radar = "LongRadar",
+	"Long": {title = "S-400", reach = 14000.0, floor = 90.0, rounds = 16, hit = .015, radar = "LongRadar",
 		vehicles = [["LongRadar", 1], ["LongLauncher", 4], ["CommandPost", 1], ["PointDefence", 1]]},
-	"Medium": {title = "Buk-M2", reach = 8000.0, floor = 45.0, rounds = 16, hit = .013, radar = "MediumLauncher",
+	"Medium": {title = "Buk-M2", reach = 8000.0, floor = 45.0, rounds = 16, hit = .016, radar = "MediumLauncher",
 		vehicles = [["MediumLauncher", 4], ["CommandPost", 1]]},
-	"Point": {title = "Pantsir-S1", reach = 4600.0, floor = 15.0, rounds = 24, hit = .012, radar = "PointDefence",
+	"Point": {title = "Pantsir-S1", reach = 4600.0, floor = 15.0, rounds = 24, hit = .015, radar = "PointDefence",
 		vehicles = [["PointDefence", 3], ["SupplyTruck", 1]]},
-	"Flak": {title = "ZSU-23-4", reach = 2300.0, floor = 0.0, rounds = 60, hit = .009, radar = "Flak", vehicles = [["Flak", 4]]},
-	"Fleet": {title = "Warships", reach = 9000.0, floor = 25.0, rounds = 32, hit = .010, radar = "Warship", vehicles = [["Warship", 3]]},
-	"Patriot": {title = "Patriot", reach = 14000.0, floor = 90.0, rounds = 16, hit = .012, radar = "PatriotRadar",
+	"Flak": {title = "ZSU-23-4", reach = 2300.0, floor = 0.0, rounds = 60, hit = .014, radar = "Flak", vehicles = [["Flak", 4]]},
+	"Fleet": {title = "Warship", reach = 9000.0, floor = 25.0, rounds = 32, hit = .016, radar = "Warship", vehicles = [["Warship", 3]]},
+	"Patriot": {title = "Patriot", reach = 14000.0, floor = 90.0, rounds = 16, hit = .015, radar = "PatriotRadar",
 		vehicles = [["PatriotRadar", 1], ["PatriotLauncher", 4], ["CargoTruck", 1]]},
-	"Avenger": {title = "Avenger", reach = 3800.0, floor = 15.0, rounds = 24, hit = .010, radar = "Avenger",
+	"Avenger": {title = "Avenger", reach = 3800.0, floor = 15.0, rounds = 24, hit = .016, radar = "Avenger",
 		vehicles = [["Avenger", 4], ["Humvee", 1]]},
 }
 ## The defenders' own vehicles in place of the names above.
@@ -57,6 +60,10 @@ const VEHICLE_TITLES := {"Tank": "T-90", "Carrier": "BMP-3", "Transport": "BTR-8
 	"Avenger": "Avenger", "Runway": "Runway", "Shelter": "Aircraft shelter", "FuelTank": "Fuel tank", "Bunker": "Ammunition bunker",
 	"Tower": "Control tower", "SiteRadar": "Search radar", "Command": "Command bunker", "Tents": "Camp", "Depot": "Supply depot",
 	"Hangar": "Hangar", "Power": "Transformers"}
+
+## Names that keep their capitals within a sentence.
+const NAMED := ["Tank", "Carrier", "Transport", "Howitzer", "Rockets", "LongLauncher", "LongRadar", "MediumLauncher", "PointDefence", "Flak",
+	"Abrams", "Bradley", "Humvee", "Paladin", "PatriotRadar", "PatriotLauncher", "Avenger"]
 
 const CALLSIGNS := [
 	["Badger", "Jackal", "Talon", "Python", "Anvil", "Pike", "Falcon", "Rogue", "Hammer", "Havoc", "Viper", "Lancer", "Raven",
