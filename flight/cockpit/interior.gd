@@ -18,10 +18,9 @@ var squint := 0.0 # How far the lens has narrowed on it, from 0 to 1.
 var finishes: Array[ShaderMaterial] = []
 var lights := Node3D.new()
 var boost := Node3D.new()
-const Dashboard := preload("res://flight/cockpit/dashboard.gd")
 const Station := preload("res://flight/cockpit/station.gd")
 const Viper := preload("res://flight/cockpit/viper.gd")
-## Aircraft with a modelled cockpit of their own; the others share the binnacle.
+## Aircraft with a modelled cockpit of their own; one without would get the plain binnacle.
 const Warthog := preload("res://flight/cockpit/warthog.gd")
 const Hornet := preload("res://flight/cockpit/hornet.gd")
 const Strike := preload("res://flight/cockpit/strike.gd")
@@ -221,8 +220,8 @@ func select_aircraft(aircraft: String) -> void:
 	glass.set_shader_parameter("falcon", not standard.visible)
 	switches.visible = standard.visible
 	if standard.visible:
-		dashboard = Dashboard.new()
-		dashboard.fit(aircraft, finishes[0])
+		dashboard = Node3D.new()
+		dashboard.name = aircraft
 	else:
 		dashboard = STATIONS[aircraft].new(aircraft, panel)
 		glass.set_shader_parameter("monitor", dashboard.MONITORS)
@@ -238,7 +237,6 @@ func select_aircraft(aircraft: String) -> void:
 	steady.fit()
 	if dashboard is Station:
 		dashboard.spare_materials().map(steady.ask)
-	panel.digital = aircraft == "Widow"
 
 func _toggle(lever: Node3D, x: float, tint: Color) -> void:
 	var mount := Node3D.new()

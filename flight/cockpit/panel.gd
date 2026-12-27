@@ -20,7 +20,6 @@ var sink_warning := false
 var powered := true
 var avionics := preload("res://flight/cockpit/avionics.gd").new()
 var night: bool
-var digital := false
 var light: Color
 var rim: Color
 var origin: Vector2
@@ -154,20 +153,6 @@ func attitude() -> void:
 
 func dial(center: Vector2, title: String, unit: String, reading: int, limit: float) -> void:
 	local_frame(center)
-	if digital:
-		var sky := Color("78d0ff")
-		draw_rect(Rect2(-88,-81,176,162), Color("0d2233"))
-		label(Vector2(0,-47), title, 18, sky)
-		label(Vector2(0,0), str(reading), 39, light)
-		label(Vector2(0,28), unit, 16, sky)
-		for i in 20:
-			var full := reading / limit > i / 20.0
-			draw_rect(Rect2(-79+i*8,46,6,17), sky if full else LIP)
-		if unit == "FT":
-			var y := -tanh(climb / 45.0) * 31
-			draw_line(Vector2(75,-35), Vector2(75,35), LIP, 3)
-			draw_colored_polygon([Vector2(76,y),Vector2(66,y-6),Vector2(66,y+6)], MINT)
-		return
 	bezel(78)
 	var start := deg_to_rad(135)
 	var end := deg_to_rad(405)
