@@ -33,6 +33,7 @@ var acquired := false
 var shoot := false # A missile can leave now.
 var marked := false # Red square and diamond: ready to shoot, or a missile is on its way.
 var _manual := false
+var _crowded := false
 var _steps := 0
 
 func clear() -> void:
@@ -83,6 +84,7 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 	shoot = false
 	marked = false
 	contacts.clear()
+	_crowded = field.crowded()
 	for i in field.targets.size():
 		var target := field.targets[i]
 		if not field.visible or target.destroyed <= time or not target.visible or target.friend:
@@ -146,15 +148,15 @@ func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 	for contact in contacts:
 		if contact == _selection:
 			continue
-		if contact.kind != RangeField.DRONE:
+		if _crowded and contact.kind != RangeField.DRONE:
 			crowd += 1
 			if crowd > CROWD:
 				continue
 		var ink_pen := gold if contact.wanted else pen
 		_container(ink_pen, contact, .62)
 		var spot := contact.box.get_center()
-		if contact.distance < 4000 and not written.any(func(at: Vector2) -> bool:
-				return absf(at.y - spot.y) < 11 * scale_ui and absf(at.x - spot.x) < 90 * scale_ui):
+		if contact.distance < 4000 and not (_crowded and written.any(func(at: Vector2) -> bool:
+				return absf(at.y - spot.y) < 11 * scale_ui and absf(at.x - spot.x) < 90 * scale_ui)):
 			written.append(spot)
 			ink_pen.text(spot + Vector2(15, 4) * scale_ui, contact.label.to_upper(), 8 * scale_ui)
 	pen.flush(hud, Color(CALM, .6), scale_ui, 1.2)

@@ -141,6 +141,7 @@ func run() -> void:
 	check(course.trace(entry + Vector3(0, 7, -1850), entry + Vector3(0, 7, -1950), 5.5).is_empty(),
 		"Rounds between the funnels pass over the deck")
 	armies(course)
+	driving(course)
 	course.free()
 	quit(1 if failed else 0)
 
@@ -208,3 +209,23 @@ func armies(course: RangeScene) -> void:
 	check(course.total() == known and course.fresh.is_empty(), "A fresh range without them")
 	var lane := RangeScene.ORIGIN + Vector3.UP * 26
 	check(course.trace(lane + Vector3.FORWARD * 990, lane + Vector3.FORWARD * 1010, 1).get("surface") == "metal", "With all its boards")
+
+
+## Shells hit a vehicle where it is, not only where it is going.
+func driving(course: RangeScene) -> void:
+	course.reset()
+	var nobody: Array[RangeScene.Target] = []
+	course.deploy(nobody)
+	var truck := preload("res://flight/campaign/sortie/stand.gd").new()
+	truck.fit("Tank", Transform3D(Basis.IDENTITY, Vector3(390, 0, 100)), 1)
+	var id := course.enroll(truck, true)
+	var before := truck.station
+	truck.drive(Transform3D(Basis.IDENTITY, Vector3(550, 0, 100)), 1, 14.5)
+	truck.station = truck.rest.origin
+	course.settle(id, before)
+	for t in [1.5, 5.0, 9.0, 12.0, 15.0]:
+		var p := truck.pose(t).origin
+		check(course.trace(p + Vector3.UP * 20, p + Vector3.DOWN * 2, t).get("target_id") == id, "Hit on its way at x = %.0f" % p.x)
+	course.dismiss(id)
+	var last := truck.pose(20).origin
+	check(course.trace(last + Vector3.UP * 20, last + Vector3.DOWN * 2, 20).is_empty(), "Nothing hits what has left")

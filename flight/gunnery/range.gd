@@ -11,6 +11,7 @@ var field: Texture2D
 var targets: Array[Target] = []
 var _standard: Array[Target] = []
 var _patches := {} # Square -> ids of what stands there, once something is enrolled.
+var _noted := {} # Id -> its squares.
 var _aloft: Array[int] = [] # Ids of everything else.
 var fresh: Array[int] = [] # Ids of what was destroyed since somebody last looked.
 
@@ -188,23 +189,29 @@ func enroll(target: Target, grounded: bool) -> int:
 	return id
 
 
-## Notes in which squares a target stands; from where it was before.
+## Notes in which squares a target stands, and all those on its way from where it was before.
 func settle(id: int, before := Vector3.INF) -> void:
 	var target := targets[id]
+	_forget(id)
 	var room := target.mesh.get_aabb().size.length() * .5 + 20
-	if before.is_finite():
-		for square in _squares(before, room):
-			_patches[square].erase(id)
-	for square in _squares(target.station, room):
+	var from := before if before.is_finite() else target.station
+	_noted[id] = _squares(from.min(target.station), from.max(target.station), room)
+	for square in _noted[id]:
 		if not _patches.has(square):
 			_patches[square] = []
 		_patches[square].append(id)
 
 
-func _squares(at: Vector3, room: float) -> Array[Vector2i]:
+func _forget(id: int) -> void:
+	for square in _noted.get(id, []):
+		_patches[square].erase(id)
+	_noted.erase(id)
+
+
+func _squares(low: Vector3, high: Vector3, room: float) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for x in range(floori((at.x - room) / PATCH), floori((at.x + room) / PATCH) + 1):
-		for z in range(floori((at.z - room) / PATCH), floori((at.z + room) / PATCH) + 1):
+	for x in range(floori((low.x - room) / PATCH), floori((high.x + room) / PATCH) + 1):
+		for z in range(floori((low.z - room) / PATCH), floori((high.z + room) / PATCH) + 1):
 			out.append(Vector2i(x, z))
 	return out
 
@@ -212,7 +219,13 @@ func _squares(at: Vector3, room: float) -> Array[Vector2i]:
 ## A target that has left: it keeps its id, but nothing can hit it any more.
 func dismiss(id: int) -> void:
 	_aloft.erase(id)
+	_forget(id)
 	targets[id].hide()
+
+
+## Something has joined the standard targets, and it can get crowded.
+func crowded() -> bool:
+	return not _patches.is_empty() or not _aloft.is_empty()
 
 
 func _near(a: Vector3, b: Vector3) -> Array:
@@ -228,6 +241,7 @@ func _near(a: Vector3, b: Vector3) -> Array:
 
 func reset() -> void:
 	_patches.clear()
+	_noted.clear()
 	_aloft.clear()
 	fresh.clear()
 	if not _standard.is_empty():
@@ -293,7 +307,7 @@ func trace(a: Vector3, b: Vector3, start: float, end: float = start) -> Dictiona
 	var hit := {}
 	if a == b and start == end:
 		return hit
-	var candidates: Variant = targets.size() if _aloft.is_empty() and _patches.is_empty() else _near(a, b)
+	var candidates: Variant = _near(a, b) if crowded() else targets.size()
 	for i: int in candidates:
 		var target := targets[i]
 		# Mission flights travel beyond the standard patrol envelope.
