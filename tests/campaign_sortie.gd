@@ -341,6 +341,21 @@ func landing() -> void:
 	check(game.runway.rolling, "The world stands still behind the page")
 
 
+## A key that would throw the sortie away does nothing the first time but ask.
+func slip() -> void:
+	var clock: float = war.clock
+	var seconds: float = game.cannon.rounds.elapsed
+	for row in [[KEY_R, "Press R again to start this sortie over"], [KEY_3, "Press 3 again to leave this sortie"],
+			[KEY_0, "Press 0 again to leave this sortie"], [KEY_O, "Press O again to leave this sortie"], [KEY_R, "Press R again to start this sortie over"]]:
+		key(row[0])
+		check(ops.id == ops.Board.WAR and war.clock == clock and game.cannon.rounds.elapsed == seconds and game.cinema.hint == row[1],
+			"Still flying after %s: %s" % [OS.get_keycode_string(row[0]), game.cinema.hint])
+	campaign._asked_at -= 3000 # Long ago: it asks again.
+	key(KEY_R)
+	check(game.cannon.rounds.elapsed == seconds, "A question that has gone counts for nothing")
+	campaign._asked_at -= 3000
+
+
 ## Another sortie that ends in the water, and the same one once more.
 func again() -> void:
 	campaign.screen.open(war)
@@ -349,6 +364,8 @@ func again() -> void:
 	check(ops.id == ops.Board.WAR and not ops.finished, "Off again")
 	var clock: float = war.clock
 	fly(20)
+	slip()
+	key(KEY_R)
 	key(KEY_R)
 	war = campaign.war
 	check(war.clock == clock and sortie.mine.id == flight.id and sortie.mine.live and game.runway.rolling and not ops.finished, "Another try starts from the same moment")

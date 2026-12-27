@@ -175,8 +175,9 @@ with: guided bombs for buildings and runways, Mavericks for vehicles, and
 radar-homing missiles for air defences. What your order is about is marked in
 gold and comes first when you press **T**. On reconnaissance, fly level over the
 target below 2,600 m. Air defences see less of you the lower you fly. Opening
-the mission board in flight lets you hand the jet over to the others, and **R**
-starts the sortie again.
+the mission board in flight lets you hand the jet over to the others. **R** starts
+the sortie again and **0** to **9** and **O** leave it: press the key twice, because
+the first time only asks.
 
 What you destroy stays destroyed until engineers repair it. The war is saved
 after every sortie, when you leave the map, and with **Save**.

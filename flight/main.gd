@@ -528,6 +528,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if panel.reading:
 			mouse_aim.reset() # Leaning in frees the mouse for the switches.
 		return
+	if not missions.sure(event.keycode):
+		return
 	if event.keycode in [KEY_G, KEY_C, KEY_I, KEY_V, KEY_X]:
 		formation.leave_shot(self)
 	match event.keycode:

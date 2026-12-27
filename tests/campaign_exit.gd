@@ -43,6 +43,7 @@ func landed() -> void:
 		now += .1
 	check(jet.gone < INF and id not in range_field._aloft, "A landed jet is off the range")
 	key(KEY_0)
+	key(KEY_0) # It asks first.
 
 
 func test() -> void:
@@ -54,6 +55,7 @@ func test() -> void:
 	game.set_physics_process(false)
 	sortie()
 	key(KEY_0)
+	key(KEY_0) # It asks first.
 	check(is_equal_approx(game.weather.hour, 17.65), "Route 0 keeps its evening light: %.2f" % game.weather.hour)
 	game.change_aircraft("Raptor")
 	leave()
@@ -68,9 +70,11 @@ func test() -> void:
 	check(game.effects.trim.airframe == "Raptor", "After sorties the player's own jet is back: %s" % game.effects.trim.airframe)
 	sortie()
 	key(KEY_0)
+	key(KEY_0) # It asks first.
 	game.change_aircraft("Falcon")
 	sortie()
 	key(KEY_0)
+	key(KEY_0) # It asks first.
 	leave()
 	check(game.effects.trim.airframe == "Falcon", "Also one chosen between two sorties: %s" % game.effects.trim.airframe)
 	landed()

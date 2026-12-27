@@ -79,6 +79,11 @@ func _award(tier: int, index := id) -> bool:
 	return true
 
 
+## Whether a key may do what it does: in the middle of a campaign sortie some ask first.
+func sure(key: int) -> bool:
+	return id != Board.WAR or finished or game.state not in [game.FLYING, game.PAUSED] or campaign.sure(key)
+
+
 func open() -> void:
 	game.prepare_overlay()
 	game.hud.hide()
