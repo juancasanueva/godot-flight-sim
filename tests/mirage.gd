@@ -85,7 +85,7 @@ func check_mission_swaps() -> void:
 	var gun = game.cannon
 	select_model("Falcon")
 	var modes := [gun.Weapon.LONG, gun.Weapon.MAVERICK, gun.Weapon.LONG]
-	var missions := [0, 1, game.missions.Board.WAR]
+	var missions := [0, 1, game.missions.Board.DUEL]
 	for i in missions.size():
 		game.missions.launch(missions[i])
 		check(gun.mode == modes[i], "Falcon mission start")

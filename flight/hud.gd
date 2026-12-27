@@ -169,7 +169,7 @@ func _draw() -> void:
 	var airframe: String = game.effects.trim.aircraft_label
 	var activity: String = "FREE FLIGHT" if game.missions.id < 0 else "TRAINING"
 	if game.missions.id == game.missions.Board.WAR:
-		activity = "DEFENSE"
+		activity = "CAMPAIGN"
 	elif game.missions.id == game.missions.Board.DUEL:
 		activity = "DOGFIGHT"
 	label_at(Vector2(size.x-pad-235,58),airframe + "    /    " + activity,17,CLOUD,true)

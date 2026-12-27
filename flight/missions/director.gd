@@ -4,18 +4,18 @@ const Board := preload("res://flight/missions/board.gd")
 const Course := preload("res://flight/missions/course.gd")
 const Combat := preload("res://flight/missions/combat.gd")
 const Duel := preload("res://flight/dogfight/duel.gd")
-const Invasion := preload("res://flight/missions/invasion.gd")
-const Field := preload("res://flight/gunnery/range.gd")
+const Campaign := preload("res://flight/campaign/command.gd")
 const RECORDS := ["breakaway", "iron-valley", "guardian", "ravine", "total-war", "dogfight"]
+const EJECTED := "Ejected safely"
+const LOST := "Aircraft lost"
+const MARGIN := 4500.0
 const LINGER := 2.0 # Seconds with every wreck at rest before the debrief.
 const WATCH := 20.0 # A wreck that takes longer to come down does not hold it up.
 var board := Board.new()
 var course := Course.new()
 var combat := Combat.new()
-var invasion := Invasion.new()
 var duel := Duel.new()
-var route := PackedVector2Array()
-var leg := 0
+var campaign: Campaign # Only over San Francisco Bay.
 var id := -1
 var selected := 0
 var finished := false
@@ -23,6 +23,12 @@ var won := INF # The last kill, on the sortie clock. The debrief follows once th
 var bests := [0, 0, 0, 0, 0, 0]
 var folder := "user://bay-medals"
 var game: Node
+## The battle around the player's jet, with its damage, decoys and warnings; or null.
+var fight: Duel:
+	get: return duel if id == Board.DUEL else (campaign.sortie if id == Board.WAR else null)
+## A page of the missions covers the game.
+var modal: bool:
+	get: return board.modal or campaign != null and campaign.screen.visible
 
 
 func _ready() -> void:
@@ -34,9 +40,14 @@ func _ready() -> void:
 	if game.regional_city:
 		board.choices = [Board.DUEL]
 		selected = Board.DUEL
+	if not game.regional_city:
+		campaign = Campaign.new()
+		campaign.game = game
+		add_child(campaign)
+		campaign.launched.connect(launch.bind(Board.WAR))
+		campaign.left.connect(_leave)
+		campaign.won.connect(func(skill: int) -> void: _award(skill + 1, Board.WAR))
 	board.launch.connect(_briefed)
-	board.planner.confirmed.connect(_fly_plan)
-	board.planner.cancelled.connect(board.show_board.bind(Board.WAR, bests))
 	board.leave.connect(_leave)
 	load_medals()
 
@@ -55,22 +66,25 @@ func load_medals() -> void:
 				break
 
 
-func _award(tier: int) -> bool:
-	if tier <= bests[id]:
+func _award(tier: int, index := id) -> bool:
+	if tier <= bests[index]:
 		return true
 	if DirAccess.make_dir_recursive_absolute(folder) != OK:
 		return false
-	var record := FileAccess.open(_path(id, tier), FileAccess.WRITE)
-	if not record or not record.store_string(RECORDS[id]):
+	var record := FileAccess.open(_path(index, tier), FileAccess.WRITE)
+	if not record or not record.store_string(RECORDS[index]):
 		return false
 	record.close()
-	bests[id] = tier
+	bests[index] = tier
 	return true
 
 
 func open() -> void:
 	game.prepare_overlay()
 	game.hud.hide()
+	board.flying = id == Board.WAR and not finished
+	if not game.regional_city:
+		board.standing = campaign.standing()
 	board.show_board(selected, bests)
 
 
@@ -83,27 +97,31 @@ func _leave() -> void:
 
 
 func _briefed(index: int) -> void:
-	if index == Board.WAR:
-		board.planner.plan(Invasion.START, Invasion.groups(), route)
-	else:
+	if index != Board.WAR:
 		launch(index)
-
-
-func _fly_plan(points: PackedVector2Array) -> void:
-	route = points
-	launch(Board.WAR)
+	elif id == Board.WAR and not finished:
+		_finish("Handed over") # The others bring the jet home.
+	else:
+		board.close()
+		campaign.open()
 
 
 func launch(index: int) -> void:
 	game.show_hud = true
-	var use_range := index < Course.ESCORT or index == Board.WAR
-	game.start(game.RANGE if use_range else game.CUSTOM, game.FLYING, index)
+	if index == Board.WAR:
+		if campaign.airframe() != game.effects.trim.airframe:
+			game.change_aircraft(campaign.airframe())
+		game.start(campaign.route(), game.FLYING, index)
+	else:
+		game.start(game.RANGE if index < Course.ESCORT else game.CUSTOM, game.FLYING, index)
 
 
 func reset() -> void:
 	board.close()
 	course.clear()
 	duel.clear()
+	if campaign:
+		campaign.abandon()
 	finished = false
 	won = INF
 	id = -1
@@ -113,8 +131,7 @@ func begin(index: int) -> void:
 	id = index
 	selected = id
 	if id == Board.WAR:
-		leg = 0
-		invasion.begin(game)
+		campaign.begin()
 	elif id == Board.DUEL:
 		duel.begin(game, board.skill)
 	elif id < Course.ESCORT:
@@ -123,9 +140,22 @@ func begin(index: int) -> void:
 		course.begin(game, id)
 
 
+## Metres that the player may fly past the edge of the map: two airfields of the campaign
+## lie right beside it, and nobody turns on the spot after an attack.
+func margin() -> float:
+	return MARGIN if campaign and campaign.flying else 0.0
+
+
+## No more noise from the battle, for whatever covers the flight.
+func quiet() -> void:
+	duel.quiet()
+	if campaign and campaign.flying:
+		campaign.sortie.quiet()
+
+
 ## A mission can end the jet without touching the ground.
 func exploded() -> bool:
-	return id == Board.DUEL and duel.exploded()
+	return fight != null and fight.exploded()
 
 
 func _grade(seconds: float, count: int) -> int:
@@ -140,15 +170,20 @@ func _grade(seconds: float, count: int) -> int:
 
 
 func progress() -> int:
-	if id == Board.WAR:
-		return invasion.progress()
-	if id == Board.DUEL:
-		return duel.progress()
+	if fight:
+		return fight.progress()
 	return combat.progress() if id < Course.ESCORT else course.progress()
 
 
 func _finish(reason: String) -> void:
 	finished = true
+	if id == Board.WAR:
+		game.prepare_overlay()
+		game.hud.hide()
+		board.close()
+		var lost := reason in [EJECTED, LOST]
+		campaign.debrief(reason, lost, reason != LOST)
+		return
 	var seconds: float = minf(won, game.cannon.rounds.elapsed)
 	if won < INF:
 		reason = "" # Nothing that happens to the jet afterwards takes the win away.
@@ -176,17 +211,16 @@ func advance(dt: float) -> void:
 	if game.state == game.LIMIT:
 		_finish("Left the flight area")
 		return
+	if id == Board.WAR:
+		if campaign.sortie.home:
+			_finish("Landed at %s" % campaign.sortie.home)
+		return
 	if won < INF:
 		if _settled(game.cannon.rounds.elapsed):
 			_finish("")
 		return
 	var complete: bool
-	if id == Board.WAR:
-		var p: Vector3 = game.plane.position
-		if leg < route.size() and Vector2(p.x, p.z).distance_to(route[leg]) <= 450:
-			leg += 1
-		complete = invasion.progress() == Invasion.TOTAL
-	elif id == Board.DUEL:
+	if id == Board.DUEL:
 		complete = duel.progress() == Duel.COUNT
 	elif id >= Course.ESCORT:
 		course.advance(game, dt)
@@ -209,29 +243,11 @@ func advance(dt: float) -> void:
 
 
 func _guidance() -> Vector3:
-	board.waypoint = ""
-	if won < INF and id != Board.WAR:
-		return Vector3.INF
-	if id == Board.DUEL:
-		return duel.marker()
-	if id != Board.WAR:
-		return combat.marker() if id < Course.ESCORT else course.marker()
-	var counts := [0, 0, 0, 0]
-	for contact in game.cannon.training.targets:
-		if contact.destroyed == INF:
-			counts[contact.kind] += 1
-	board.remaining = "AIR %02d     LAND %02d     SEA %02d" % [counts[Field.DRONE], counts[Field.TANK], counts[Field.SHIP]]
 	if won < INF:
 		return Vector3.INF
-	if leg >= route.size():
-		if game.cannon.sight.visible and game.cannon.sight.targets.locked >= 0:
-			return Vector3.INF
-		return invasion.marker()
-	# A chart fix is horizontal: never direct the pilot down into a hill.
-	var point := route[leg]
-	var height := maxf(game.plane.position.y, game.bay.height_at(point.x, point.y) + 300)
-	board.waypoint = "WP %02d/%02d" % [leg+1, route.size()]
-	return Vector3(point.x, height, point.y)
+	if fight:
+		return fight.marker()
+	return combat.marker() if id < Course.ESCORT else course.marker()
 
 
 func present() -> void:
@@ -241,15 +257,15 @@ func present() -> void:
 	var now: float = game.cannon.rounds.elapsed
 	if id in [Course.ESCORT, Course.RAVINE]:
 		course.present(reel.gun_time if reel.replay else now)
-	elif id == Board.DUEL:
-		duel.present(game, reel.gun_time if reel.replay else now)
+	elif fight:
+		fight.present(game, reel.gun_time if reel.replay else now)
 	if reel.photo or reel.replay:
 		board.hide()
 	elif game.state == game.CRASH and (game.ejection.over(now) if game.ejection.active else game.impact.age >= 1.3):
-		_finish("Ejected safely" if game.ejection.active else "Aircraft lost")
+		_finish(EJECTED if game.ejection.active else LOST)
 	elif game.state == game.FLYING and game.show_hud and not reel.tracking \
 			and not game.panel.switches.active and game.panel.closeness < .5:
-		board.framed = not game.cannon.combat.visible
+		board.framed = not game.cannon.combat.visible and id != Board.WAR
 		board.live(id, progress(), minf(now, won), _guidance(), game.camera, game.plane.position)
 	else:
 		board.hide()

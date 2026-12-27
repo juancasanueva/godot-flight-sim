@@ -254,7 +254,7 @@ func prepare_overlay() -> void:
 	missions.board.hide()
 	panel.suspend()
 	cannon.release()
-	missions.duel.quiet()
+	missions.quiet()
 	cinema.cancel_capture()
 	cinema.scrubbing = false
 	dragging = false
@@ -297,7 +297,15 @@ func _switch_aircraft(airframe: String) -> void:
 	cannon.reset(effects.trim.airframe, not regional_city and route == RANGE)
 
 
+## Another jet for the player, in the dress chosen for it.
+func change_aircraft(airframe: String) -> void:
+	_switch_aircraft(airframe)
+	loadout.apply(jet)
+
 func _open_hangar() -> void:
+	if missions.id == missions.Board.WAR:
+		cinema.notice("The tasking order sets the aircraft of this flight")
+		return
 	prepare_overlay()
 	if not hangar:
 		hangar = Hangar.new()
@@ -379,11 +387,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			settings.page.sense(event) # There its buttons are being set up.
 			return
 		if action == KEY_NONE:
-			if missions.id == missions.Board.DUEL and state == FLYING and not (cinema.photo or cinema.replay or missions.board.modal):
+			if missions.fight and state == FLYING and not (cinema.photo or cinema.replay or missions.modal):
 				if pad.action == pad.Functions.FLARES:
-					missions.duel.dispense(missions.duel.Decoys.FLARE)
+					missions.fight.dispense(missions.fight.Decoys.FLARE)
 				elif pad.action == pad.Functions.CHAFF:
-					missions.duel.dispense(missions.duel.Decoys.CHAFF)
+					missions.fight.dispense(missions.fight.Decoys.CHAFF)
 			return
 		if action == KEY_J and (cinema.photo or cinema.replay or settings.visible or (hangar and hangar.visible)):
 			return # There the key saves pictures; the stick only looks at the instruments.
@@ -400,7 +408,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		hangar.handle(event)
 		return
-	if missions.board.modal:
+	if missions.modal:
 		missions.board.handle(event)
 		return
 	if settings.visible:
@@ -524,7 +532,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		formation.leave_shot(self)
 	match event.keycode:
 		KEY_COMMA, KEY_PERIOD:
-			if missions.id in [missions.Board.WAR, missions.Board.DUEL]:
+			if missions.id == missions.Board.WAR:
+				if state == FLYING:
+					cinema.notice(missions.campaign.sortie.command(event.keycode == KEY_COMMA))
+			elif missions.id == missions.Board.DUEL:
 				cinema.notice(missions.Board.TITLES[missions.id] + "    /    No wingmen available")
 			elif state == FLYING:
 				formation.command(self, event.keycode, event.shift_pressed)
@@ -554,8 +565,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if cinema.replay:
 					formation.leave_shot(self)
 		KEY_X:
-			if missions.id == missions.Board.DUEL and state == FLYING:
-				missions.duel.dispense(missions.duel.Decoys.CHAFF if event.shift_pressed else missions.duel.Decoys.FLARE)
+			if missions.fight and state == FLYING:
+				missions.fight.dispense(missions.fight.Decoys.CHAFF if event.shift_pressed else missions.fight.Decoys.FLARE)
 			elif state == FLYING:
 				cinema.toggle_spot(plane.position,bay)
 				move_camera(0)
@@ -646,7 +657,7 @@ func held(key: Key) -> float:
 	return float(Input.is_physical_key_pressed(settings.bound(key)))
 
 func _physics_process(dt: float) -> void:
-	if panel.switches.cold or missions.board.modal:
+	if panel.switches.cold or missions.modal:
 		return
 	var falling: bool = state == CRASH and ejection.active
 	if benchmark or (state != FLYING and not falling) or (hangar and hangar.visible) or cinema.photo or cinema.replay or chart.visible or controls.visible or settings.visible:
@@ -676,8 +687,8 @@ func _physics_process(dt: float) -> void:
 	plane.throttle = power
 	if settings.mouse_controls and not panel.switches.active:
 		stick = mouse_aim.steer(self, stick, throttle)
-	if missions.id == missions.Board.DUEL:
-		stick = missions.duel.handle(plane, stick)
+	if missions.fight:
+		stick = missions.fight.handle(plane, stick)
 	effects.trim.pedals = move_toward(effects.trim.pedals, stick.z, dt * 5.0)
 	var previous := plane.position
 	var wind := Wind.new(weather, previous)
@@ -709,7 +720,7 @@ func _physics_process(dt: float) -> void:
 			p.y = bay.height_at(p.x, p.z)
 		var sea := not runway.hard_contact and p.y == 0.0
 		impact.ignite(p, plane.yaw, sea, wind.velocity, weather.night_amount)
-	elif not bay.stream and not flight_bounds.has_point(Vector2(p.x,p.z)):
+	elif not bay.stream and not flight_bounds.grow(missions.margin()).has_point(Vector2(p.x,p.z)):
 		state = LIMIT
 	if state == FLYING:
 		book.advance(plane,runway,dt)
@@ -722,8 +733,8 @@ func _physics_process(dt: float) -> void:
 func advance_combat(dt: float) -> void:
 	if missions.id in [0, 1]:
 		missions.combat.advance(self, dt)
-	elif missions.id == missions.Board.DUEL:
-		missions.duel.advance(self, dt)
+	elif missions.fight:
+		missions.fight.advance(self, dt)
 
 func _contact(p: Vector3) -> bool:
 	if regional_city:
@@ -757,7 +768,7 @@ func _process(dt: float) -> void:
 	if hangar and hangar.visible:
 		hangar.advance(dt)
 		return
-	if missions.board.modal or chart.visible or controls.visible or settings.visible:
+	if missions.modal or chart.visible or controls.visible or settings.visible:
 		return
 	sync_lights()
 	var playing := cinema.replay

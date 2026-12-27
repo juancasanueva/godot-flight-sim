@@ -7,23 +7,24 @@ const Title := preload("res://flight/title.gd")
 const WAR := 4
 const DUEL := 5
 const TITLES := ["Breakaway", "Iron Valley", "Guardian", "Ravine Marin", "TOTAL WAR", "Dogfight"]
-const GOALS := [3, 4, 40, 8, preload("res://flight/missions/invasion.gd").TOTAL, 4]
-const LIMITS := [150, 120, 60, 90, 720, 600]
-const GOLD := [45, 40, 55, 25, 360, 0]
-const SILVER := [80, 70, 48, 40, 540, 0]
-const TYPES := ["AIR TO AIR", "GROUND ATTACK", "ESCORT", "LOW LEVEL", "SOLO DEFENSE", "AIR COMBAT"]
-const UNITS := ["Drones", "Tanks", "Seconds close", "Gates", "Destroyed", "Bandits"]
+# The campaign has no goal to count and no time limit of its own.
+const GOALS := [3, 4, 40, 8, 0, 4]
+const LIMITS := [150, 120, 60, 90, 0, 600]
+const GOLD := [45, 40, 55, 25, 0, 0]
+const SILVER := [80, 70, 48, 40, 0, 0]
+const TYPES := ["AIR TO AIR", "GROUND ATTACK", "ESCORT", "LOW LEVEL", "CAMPAIGN", "AIR COMBAT"]
+const UNITS := ["Drones", "Tanks", "Seconds close", "Gates", "Targets", "Bandits"]
 const ORDERS := [
 	"Destroy all three drones before time runs out.\nKeep each aircraft in the seeker ring as it breaks.",
 	"Destroy four tanks before time runs out.\nFire your Mavericks when the sight reads SHOOT.",
 	"Escort the commuter for the full 60 seconds.\nStay within 550 m for at least 40 seconds in total.",
 	"Fly through all eight gates in order.\nCross each gate below 120 m above the terrain.",
-	"Defend San Francisco alone against Russian forces.\nDestroy 16 Su-35s, 24 tanks and 8 ships in 12 minutes.",
+	"One long war for San Francisco Bay, with or without you.\nTake a seat in any flight, or plan a mission of your own.",
 	"Shoot down four enemy fighters that hunt you.\nBetter pilots turn harder and earn a better medal."
 ]
 const FIRE := "Space   Fire       T   Next target       Z   Change weapon"
 const TIPS := [FIRE, FIRE, "Match the commuter’s speed to hold formation.",
-	"Follow the marker to the next gate.", "Z   Switch from air missiles to Mavericks for tanks and ships.",
+	"Follow the marker to the next gate.", "Capture every airfield of the invasion. Never lose Alameda.",
 	"X   Flares       Shift + X   Chaff       Hold Backspace   Eject"]
 const SKILLS := [{title = "Rookies", label = "MiG-29"}, {title = "Veterans", label = "Su-35"}, {title = "Aces", label = "Su-57"}]
 const Hud := preload("res://flight/hud.gd")
@@ -44,9 +45,8 @@ var choices: Array = range(TITLES.size())
 var skill := 0
 var framed := true # The combat HUD shows the tally and clock itself.
 var modal := false
-var planner := preload("res://flight/missions/planner.gd").new()
-var waypoint := ""
-var remaining := ""
+var standing := "" # How the war goes, in one line.
+var flying := false # The player is in the middle of a sortie of the campaign.
 var hints: Callable
 var _face := FontVariation.new()
 var _id := 0
@@ -69,8 +69,6 @@ func _ready() -> void:
 	_face.variation_embolden = 0.9
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(queue_redraw)
-	add_child(planner)
-	planner.visibility_changed.connect(queue_redraw)
 	hide()
 
 func show_board(id: int, bests: Array) -> void:
@@ -105,9 +103,6 @@ func live(id: int, progress: int, elapsed: float, marker: Vector3, camera: Camer
 
 func close() -> void:
 	modal = false
-	planner.hide()
-	waypoint = ""
-	remaining = ""
 	hide()
 
 func _row(i: int) -> Rect2:
@@ -125,9 +120,6 @@ func _activate(index: int) -> void:
 
 func handle(event: InputEvent) -> void:
 	if not modal:
-		return
-	if planner.visible:
-		planner.handle(event)
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		_hover = -1
@@ -181,8 +173,6 @@ func _ribbon(p: Vector2, medal: int) -> void:
 	_label(p.x,p.y+5,str(4-medal),13,Hud.INK,true,true)
 
 func _draw() -> void:
-	if planner.visible:
-		return
 	if not modal:
 		_objective()
 		return
@@ -215,7 +205,7 @@ func _draw() -> void:
 	_brief()
 	_label(40,587,"← →   Select     Enter   Confirm" if _result else ("↑  ↓     Mission       ←  →     Pilots" if _id == DUEL else "↑  ↓     Choose a mission"),16,DIM)
 	var action := "Retry" if _result else "Launch     /     Enter"
-	_button(0,START,"Plan route     /     Enter" if _id == WAR else action)
+	_button(0,START,("End sortie     /     Enter" if flying else "Campaign     /     Enter") if _id == WAR else action)
 	if _result:
 		_button(1,SECONDARY,"Missions")
 		_button(2,EXIT,"Free flight")
@@ -234,7 +224,8 @@ func _brief() -> void:
 	draw_rect(Rect2(434,138,646,396),Color("192c3d"))
 	_label(468,184,"BRIEFING     /     %02d" % (_id+1),16,TEAL,true)
 	_label(467,240,TITLES[_id],40,WHITE,true)
-	_label(912,184,_time_limit(LIMITS[_id])+"   LIMIT",16,TEAL,true)
+	if _id != WAR:
+		_label(912,184,_time_limit(LIMITS[_id])+"   LIMIT",16,TEAL,true)
 	var lines: PackedStringArray = ORDERS[_id].split("\n")
 	for i in lines.size():
 		_label(468,286+30*i,lines[i],21)
@@ -245,6 +236,11 @@ func _brief() -> void:
 	draw_line(Vector2(468,392),Vector2(1046,392),BLUE,2)
 	if _id == DUEL:
 		_pilots()
+		return
+	if _id == WAR:
+		_label(468,427,"THE WAR FOR THE BAY",14,DIM,true)
+		_label(468,466,standing,17,WHITE,true)
+		_label(468,500,"Victory earns the medal of its difficulty.",16,DIM)
 		return
 	_label(468,427,"TIME IN FORMATION" if _id == 2 else "FINISH WITHIN",14,DIM,true)
 	var bronze: int = GOALS[_id] if _id == 2 else LIMITS[_id]
@@ -270,7 +266,7 @@ func _pilots() -> void:
 		_label(box.position.x+50,box.position.y+56,SKILLS[i].label,15,DIM)
 
 func _time_limit(seconds: int) -> String:
-	return "%d min" % (seconds / 60) if _id in [WAR, DUEL] else "%d s" % seconds
+	return "%d min" % (seconds / 60) if _id == DUEL else "%d s" % seconds
 
 func _report() -> void:
 	draw_rect(Rect2(40,138,370,396),BLUE)
@@ -306,11 +302,6 @@ func _panel() -> void:
 	_label(x+20,86,UNITS[_id]+"    "+_count(),17,WHITE,true)
 	var left := maxi(0,ceili(LIMITS[_id]-_elapsed))
 	_label(x+266,76,"%02d:%02d" % [floori(left/60.0),left%60],22,AMBER if left <= 10 else WHITE,true)
-	if not waypoint.is_empty():
-		_label(x+163,60,waypoint,16,TEAL,true)
-	if _id == WAR:
-		draw_rect(Rect2(x,102,360,35),BLUE)
-		_label(x+20,125,remaining,16,WHITE,true)
 
 func _waypoint() -> void:
 	var offset := _camera.to_local(_marker)

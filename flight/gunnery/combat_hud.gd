@@ -55,7 +55,7 @@ func refresh(game: Node, cannon: Node) -> void:
 	var gun: Rounds = cannon.rounds
 	var now := gun.elapsed
 	var missions = game.missions
-	var duel = missions.duel if missions.id == missions.Board.DUEL else null
+	var duel = missions.fight
 	var plane = game.plane
 	_blink = game.clock
 	instruments = not (game.instruments and not game.profile_view)
@@ -68,10 +68,15 @@ func refresh(game: Node, cannon: Node) -> void:
 	_scope(game, cannon, duel, now)
 	_news(cannon, now)
 	var board = missions.board
-	if missions.id >= 0:
+	var war: bool = missions.id == missions.Board.WAR
+	if war:
+		time = missions.campaign.time()
+		tally = "%s   %s" % [duel.mine.title.to_upper(), duel.task().to_upper()]
+		extra = duel.guide.text
+	elif missions.id >= 0:
 		time = _clock(board.LIMITS[missions.id] - now)
 		tally = "%s   %d / %d" % [board.UNITS[missions.id].to_upper(), missions.progress(), board.GOALS[missions.id]]
-		extra = "   ".join([board.waypoint, board.remaining]).strip_edges()
+		extra = ""
 	else:
 		time = _clock(now)
 		tally = "RANGE   %d / %d" % [cannon.training.score(now), cannon.training.total()] if cannon.training.visible else ""
@@ -116,8 +121,8 @@ func _stores(cannon: Node, duel) -> void:
 	rows.clear()
 	rows.append(["GUN", str(cannon.rounds.ammo) if cannon.fitted() else "---", cannon.mode == cannon.Weapon.GUN])
 	for mode in [cannon.Weapon.SHORT, cannon.Weapon.LONG, cannon.Weapon.MAVERICK]:
-		if duel and mode == cannon.Weapon.MAVERICK:
-			continue # Nothing on the ground to use it on.
+		if duel and not duel.carries(mode):
+			continue
 		var name: String = cannon.profile(mode).label.get_slice(" ", 0).get_slice("-65", 0)
 		rows.append([name, str(cannon.stock[mode]) if cannon.stock.has(mode) else "∞", cannon.mode == mode])
 	if duel:
@@ -133,9 +138,13 @@ func _scope(game: Node, cannon: Node, duel, now: float) -> void:
 		var locked: int = cannon.sight.targets.locked if cannon.sight.visible else -1
 		for i in cannon.training.targets.size():
 			var item: Field.Target = cannon.training.targets[i]
-			if item.destroyed > now:
+			if item.destroyed > now and item.visible:
+				var surface := item.kind != Field.DRONE
+				# Armies on the ground: only the enemy's, and only what the scope reaches.
+				if surface and duel and (item.friend or item.station.distance_to(game.plane.position) > RADAR):
+					continue
 				var pose := item.pose(now)
-				_blip(pose.origin, pose.basis, {"surface": item.kind != Field.DRONE, "locked": i == locked})
+				_blip(pose.origin, pose.basis, {"surface": surface, "ally": item.friend, "locked": i == locked})
 	for jet in game.formation.wingmen.jets:
 		_blip(jet.position, jet.basis, {"ally": true})
 	if duel:

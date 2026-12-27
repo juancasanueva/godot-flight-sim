@@ -56,7 +56,7 @@ func _init(engine := Systems.new()) -> void:
 func gather(game: Node, dt: float, spool: float) -> void:
 	var cannon = game.cannon
 	var plane = game.plane
-	var duel = game.missions.duel if game.missions.id == game.missions.Board.DUEL else null
+	var duel = game.missions.fight
 	now = cannon.rounds.elapsed
 	position = plane.position
 	frame = plane.attitude()
@@ -120,14 +120,14 @@ func _sweep(game: Node, cannon: Node, duel) -> void:
 		_designate(game, cannon)
 		for i in cannon.training.targets.size():
 			var item: Field.Target = cannon.training.targets[i]
-			if item.destroyed <= now or not item.visible:
+			if item.destroyed <= now or not item.visible or (item.friend and item.kind != Field.DRONE):
 				continue
 			var pose := item.global_transform
-			var contact := _add(HOSTILE if item.kind == Field.DRONE else SURFACE, pose * item.lock_center, pose.basis)
-			contact.label = String(item.get_meta("contact_name", ["BOARD", "SHIP", "DRONE", "TANK"][item.kind])).to_upper()
+			var contact := _add((ALLY if item.friend else HOSTILE) if item.kind == Field.DRONE else SURFACE, pose * item.lock_center, pose.basis)
+			contact.label = String(item.get_meta("contact_name", ["BOARD", "SHIP", "DRONE", "TANK", "SITE", "RADAR"][item.kind])).to_upper()
 			if "velocity" in item:
 				contact.speed = (item.velocity as Vector3).length()
-			contact.hunting = duel != null and item.locking > item.level.lock * .3
+			contact.hunting = duel != null and item in duel.bandits and item.locking > item.level.lock * .3
 			if i == _chosen:
 				contact.locked = true
 				target = contact

@@ -84,7 +84,7 @@ func update_sight(game: Node, cannon: Node) -> void:
 	missile_label = cannon.missile.label if cannon.missile else ""
 	available = not missile_label.is_empty() or cannon.fitted()
 	tally = ""
-	if cannon.training.visible and game.missions.id not in [game.missions.Board.WAR, game.missions.Board.DUEL]:
+	if cannon.training.visible and game.missions.fight == null:
 		tally = "RANGE   %02d / %02d" % [cannon.training.score(gun.elapsed), cannon.training.total()]
 	hit = not gun.hits.is_empty() and not gun.hits.back().has("enemy") and gun.elapsed - gun.hits.back().time < .16
 	var camera: Camera3D = game.camera

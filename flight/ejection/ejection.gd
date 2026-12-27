@@ -88,7 +88,7 @@ func _leave(game: Node, velocity: Vector3) -> void:
 	game.cinema.tracking = false
 	game.cinema.hint_time = 0
 	game.cannon.release()
-	game.missions.duel.quiet()
+	game.missions.quiet()
 	if not game.formation.wingmen.jets.is_empty():
 		game.formation.clear(game)
 	var trim = game.effects.trim

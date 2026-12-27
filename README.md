@@ -142,7 +142,7 @@ the blocks; they are not surveyed buildings.
 
 Click **Missions** on the start screen or press **F3**. **Shift+M** also
 opens the board if you have reassigned F3. Choose a briefing with **↑/↓**,
-then press **Enter** to launch or open the TOTAL WAR planner. All six are unlocked.
+then press **Enter** to launch or open the TOTAL WAR campaign. All six are unlocked.
 The Dogfight is available in all five cities, the others in San Francisco.
 
 | Mission | Objective |
@@ -151,25 +151,34 @@ The Dogfight is available in all five cities, the others in San Francisco.
 | Iron Valley | Destroy four tanks on land with Mavericks. Wait for **SHOOT**, then tap **Space**. **T** cycles targets. |
 | Guardian | Escort the commuter for 60 seconds. Spend at least 40 seconds within 550 m as it turns across the Bay. |
 | Ravine Marin | Fly through eight gates in order, crossing each below 120 m above the valley floor. |
-| TOTAL WAR | Defend San Francisco alone. Destroy 16 Su-35s, 24 tanks and 8 ships in 12 minutes. |
+| TOTAL WAR | Win a persistent war for the Bay, one sortie at a time. |
 | Dogfight | Shoot down four enemy fighters that hunt you and fire back. |
 
 ### TOTAL WAR
 
-The preflight map shows the invasion's starting positions. Red APP-6-style
-symbols mark fighter formations, armored columns and ship pairs. Each number
-is a unit count. The cyan arrow marks your airborne start.
+A war for San Francisco Bay that goes on by its own clock, with or without you.
+An invasion holds the peninsula from Half Moon Bay to South San Francisco, and
+Marin and Richmond across the water. San Francisco, Oakland and Alameda stand.
+Take every airfield of the invasion and the war is won; lose NAS Alameda and it
+is over. See [how the campaign works](flight/campaign/README.md).
 
-Click the map to plot your route, or move the cursor with the arrow keys
-and press **W** to add a waypoint. **Right-click** or **Backspace** undoes
-the last point, **C** clears the route, and **Esc** discards your edits.
-Press **Enter** to fly, with or without a route.
+Pick the difficulty and the aircraft of your squadron. The campaign opens on the
+map: **Space** stops and starts the clock, and **2** to **5** run it at 1x to 120x. The tasking order
+lists every flight. Take an open seat, or click **Plan a mission** and choose the
+target, the task, the squadron and the route. **Run to take-off** moves the clock
+to your flight, and the briefing leads to the cockpit.
 
-Follow the gold marker. Passing within 450 m horizontally advances to the
-next waypoint. After the last point, guidance switches to hostile contacts.
-Long-range missiles start selected. Press **Z** for Mavericks, **T** to
-cycle targets and **Space** to fire when **SHOOT** appears. The clock stops
-while planning. **R** restarts with your route; use **F3** to plan again.
+You start on the runway with your wingmen. Follow the gold marker to the target
+and land on any field of ours, or on the carrier, to end the sortie. **,** sends the wingmen at
+your target and **.** calls them back. **Z** selects the weapon that your task came
+with: guided bombs for buildings and runways, Mavericks for vehicles, and
+radar-homing missiles for air defences. On reconnaissance, fly level over the
+target below 2,600 m. Air defences see less of you the lower you fly. Opening
+the mission board in flight lets you hand the jet over to the others, and **R**
+starts the sortie again.
+
+What you destroy stays destroyed until engineers repair it. The war is saved
+after every sortie, when you leave the map, and with **Save**.
 
 ### Dogfight
 
@@ -222,7 +231,7 @@ point to each missile in the air.
 ### Progress and retries
 
 The briefing lists medal thresholds. The live display shows your objective and
-time remaining. **R** retries the sortie. Opening the mission board pauses the
+time remaining; the campaign has no limit. **R** retries the sortie. Opening the mission board pauses the
 flight; **Esc** returns without launching. Changing aircraft restarts the mission.
 After the last kill the clock stops and you keep flying until the wreck is down;
 then the results appear. After a flight, choose **Retry**, **Missions** or **Free flight**. The game saves
