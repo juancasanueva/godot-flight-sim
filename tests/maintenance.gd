@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
+const Mirage := preload("res://flight/airframe/mirage_stores.gd")
 var failed := false
 
 
@@ -59,6 +60,22 @@ func _hold(station: Node3D, model: String) -> void:
 	check(clear > .10, "%s: only %.3f m between the mechanic and the wheel" % [model, clear])
 
 
+## Whatever the player hangs above the wheel of the Mirage: he works below it, or waits beside it.
+func _loads(station: Node3D, jet: Node3D) -> void:
+	var full: int = Mirage.kit_for(jet).full
+	var place: float = station.worker.global_position.x
+	for outer in [Mirage.MAGIC, Mirage.GBU12, Mirage.JDAM_S]:
+		for inner in Mirage.INNER + [0]:
+			Mirage.apply(jet, full & ~(0xff << 28) | (inner << 28) | (outer << 32))
+			for i in 20: # He takes his time to roll.
+				station.advance(.1, 1)
+			_room(station, jet, "Mirage with %s" % Mirage.KIT.labels[inner])
+			var aside: float = station.worker.global_position.x - place
+			check(aside > 1.4 and not station.lamp.visible if inner in [Mirage.JDAM_L, Mirage.GBU24] else is_zero_approx(aside) and station.lamp.visible,
+				"Below %s he is %.2f m aside" % [Mirage.KIT.labels[inner], aside])
+	Mirage.apply(jet, full)
+
+
 func _test() -> void:
 	var station := preload("res://flight/director/maintenance.gd").new()
 	root.add_child(station)
@@ -91,6 +108,8 @@ func _test() -> void:
 			model + ": socket stays on the axle")
 		_hold(station, model)
 		_room(station, jet, model)
+		if model == "Mirage":
+			_loads(station, jet)
 		station.fit(trim)
 		station.advance(.33, 1)
 		station.advance(3.2, 1)

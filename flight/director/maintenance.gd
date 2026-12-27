@@ -3,9 +3,14 @@ extends Node3D
 ## towards the axle and +Y is up, as for everybody of the ground crew.
 
 const Crew := preload("res://flight/director/crew.gd")
+const Stores := preload("res://flight/airframe/station_stores.gd")
 const ROLL := 2.45
 ## How much lower he keeps his head where a tank or a bomb hangs beside the wheel.
-const LOW := {Strike = .7, Barak = .85, Kurnass = .15, Gripen = .15, Bundled = .85}
+const LOW := {Strike = .7, Barak = .85, Kurnass = .15, Gripen = .15, Mirage = .38, Bundled = .85}
+## The station above the wheel where a bomb can hang that leaves him no room at all, and those bombs.
+const ABOVE := {Mirage = "MiragePylon8"}
+const BULKY := [Stores.JDAM_L, Stores.GBU24]
+const ASIDE := .33 # How much of the way to the wheel is left to him then.
 
 var worker := Node3D.new()
 var person: Node3D
@@ -17,6 +22,8 @@ var home: Vector3
 var axle: Vector3
 var clock := 0.0
 var bow := 0.0
+var above: Node3D
+var aside := 0.0
 
 
 func _ready() -> void:
@@ -40,11 +47,19 @@ func fit(trim: Node3D) -> void:
 	axle = Vector3(0, hub.y, .77 + .5*(hub.y - .32))
 	home = hub - worker.basis * axle
 	clock = 0
+	above = trim.get_node("../..").get_node_or_null(ABOVE.get(trim.airframe, "None"))
+	aside = float(crowded())
 	advance(0, 1)
+
+
+func crowded() -> bool:
+	return above != null and above.get_children().any(func(store): return store.visible and store.get_meta("store_code") in BULKY)
 
 
 func advance(dt: float, amount: float) -> void:
 	clock = fmod(clock + dt, 4.8)
+	aside = move_toward(aside, float(crowded()), dt / 1.2)
+	amount = minf(amount, lerpf(1, ASIDE, aside))
 	var clear := 1.0 - smoothstep(.78, 1.0, amount)
 	var rolled := ROLL * (1.0 - smoothstep(0, .85, amount))
 	worker.position = home + Vector3.RIGHT * rolled

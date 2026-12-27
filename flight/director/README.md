@@ -99,6 +99,8 @@ pauses the live flight.
       The right front one also takes **M**, the targeting pod.
     - **Centre:** empty at first; SAMP Type 25, either JDAM or GBU-24, on a
       pylon that comes and goes with them.
+    - The mechanic works below whatever hangs above the right wheel. A GBU-24 or
+      a large JDAM leaves him no room: he rolls aside until it is gone.
 
     [Its own three weapons](../../models/README.md#local-dassault-mirage-2000) are bundled;
     the guided ones come from the same packs as those of the Gripen. This is a
