@@ -86,7 +86,7 @@ func test() -> void:
 	await shot("lightning-flight")
 	key(KEY_H)
 	key(KEY_I)
-	check(game.panel.dashboard.name == "Lightning" and not game.panel.panel.digital, "F-35 cockpit of its own")
+	check(game.panel.dashboard.name == "Lightning" and game.panel.dashboard.has_node("Panel"), "F-35 cockpit of its own")
 	await shot("lightning-cockpit")
 	key(KEY_I)
 	_return_to_falcon(room)

@@ -92,7 +92,7 @@ func test() -> void:
 	await shot("kurnass-flight")
 	key(KEY_H)
 	key(KEY_I)
-	check(game.panel.dashboard.name == "Kurnass" and not game.panel.panel.digital, "F-4E analog cockpit")
+	check(game.panel.dashboard.name == "Kurnass" and game.panel.dashboard.has_node("Panel"), "F-4E analog cockpit")
 	await shot("kurnass-cockpit")
 	DirAccess.remove_absolute(game.fleet.path)
 	print("F-4E: ", "FAILED" if failed else "OK")

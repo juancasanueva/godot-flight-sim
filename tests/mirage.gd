@@ -64,7 +64,7 @@ func test() -> void:
 	game.plane.throttle = 1.0
 	await shot("flight")
 	key(KEY_I)
-	check(game.panel.dashboard.name == "Mirage" and not game.panel.panel.digital, "Mirage cockpit")
+	check(game.panel.dashboard.name == "Mirage" and game.panel.dashboard.has_node("Panel"), "Mirage cockpit")
 	await shot("cockpit")
 	key(KEY_I)
 	check_mission_swaps()

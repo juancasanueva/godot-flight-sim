@@ -91,7 +91,7 @@ func test() -> void:
 	game.plane.throttle = 1.0
 	await shot("flight")
 	key(KEY_I)
-	check(game.panel.dashboard.name == "Typhoon" and not game.panel.panel.digital, "Eurofighter cockpit of its own")
+	check(game.panel.dashboard.name == "Typhoon" and game.panel.dashboard.has_node("Panel"), "Eurofighter cockpit of its own")
 	await shot("cockpit")
 	DirAccess.remove_absolute(game.fleet.path)
 	print("Typhoon flight: ", "FAILED" if failed else "OK")

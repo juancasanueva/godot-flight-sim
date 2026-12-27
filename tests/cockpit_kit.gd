@@ -15,9 +15,12 @@ func test() -> void:
 	var cockpit = preload("res://flight/cockpit/interior.gd").new()
 	root.add_child(cockpit)
 	var atlas = cockpit.atlas
+	var previous: Node3D
 	for id in Aircraft.LABELS:
 		cockpit.select_aircraft(id)
 		var dash = cockpit.dashboard
+		check(not is_instance_valid(previous) and not cockpit.standard.visible, id + ": previous cockpit retired")
+		previous = dash
 		if id in ["Falcon", "Barak", "Raptor"]:
 			check(dash.name == id and dash.has_node("CombinerHUD"), id + ": live head-up display")
 			if not dash.has_node("Consoles"):
@@ -40,6 +43,11 @@ func test() -> void:
 		check(bow.get_aabb().end.y > ({"Kurnass": .13, "Mirage": .11, "Widow": .11}.get(id, .2)), id + ": canopy bow above the eye")
 		cockpit.select_aircraft(id)
 		check(cockpit.dashboard == dash and cockpit.atlas == atlas, id + ": reuse cockpit")
+	cockpit.select_aircraft("Plain")
+	check(not is_instance_valid(previous) and cockpit.standard.visible and cockpit.switches.visible and cockpit.lights.visible,
+		"A jet without a model has the common cockpit")
+	cockpit.select_aircraft("Falcon")
+	check(not cockpit.standard.visible and not cockpit.switches.visible and not cockpit.lights.visible, "And it leaves with that jet")
 	await process_frame
 	print("Cockpit kits: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
