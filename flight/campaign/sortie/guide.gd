@@ -29,7 +29,7 @@ var _calls: Array[String] = []
 var _lens := 0.0
 var _seen := {}
 var _near := false # At the target since the pilot flies to it.
-var _chosen := false # The pilot wants to go there, whatever the clock says.
+var _chosen := false # The pilot wants to go to a station whose time is up.
 
 
 func begin(owner: Node3D) -> void:
@@ -83,7 +83,7 @@ func wants(stand: Node3D) -> bool:
 func steer(point: int) -> void:
 	leg = clampi(point, 1, sortie.mine.route.size() - 1)
 	_near = false
-	_chosen = true
+	_chosen = sortie.traffic.clock() > sortie.mine.on + sortie.mine.stay
 
 
 ## Something the pilot hears over the radio.

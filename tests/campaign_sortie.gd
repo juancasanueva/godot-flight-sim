@@ -98,6 +98,7 @@ func test() -> void:
 	fighters()
 	await replay()
 	landing()
+	parachute()
 	again()
 	Archive.discard()
 	Node.print_orphan_nodes()
@@ -190,6 +191,30 @@ func chart() -> void:
 	sortie.guide.over = true # Been there before, and now from far away once more.
 	fly(1)
 	check(sortie.guide.leg == goal, "It stays chosen")
+	sortie.guide.steer(1)
+	sortie.guide.over = false
+	# A patrol station that is chosen keeps the time that is left there.
+	var here := Vector2(at.x, at.z)
+	var mine: Pieces.Flight = sortie.mine
+	var before := [mine.route.duplicate(true), mine.on, mine.stay]
+	mine.route[goal].name = "Station"
+	mine.route[goal].at = here + Vector2(1500, 0)
+	mine.on = sortie.traffic.clock() - 100
+	mine.stay = 1000.0
+	sortie.guide.steer(goal)
+	fly(.1)
+	mine.route[goal].at = here + Vector2(8000, 0)
+	fly(.1)
+	check(sortie.guide.leg == goal, "On station until its time is up")
+	mine.stay = 50
+	fly(.1)
+	check(sortie.guide.leg == goal + 1, "And then home")
+	sortie.guide.steer(goal)
+	fly(.1)
+	check(sortie.guide.leg == goal, "Unless the pilot goes back")
+	mine.route.assign(before[0])
+	mine.on = before[1]
+	mine.stay = before[2]
 	sortie.guide.steer(1)
 	sortie.guide.over = false
 	key(KEY_ENTER)
@@ -397,6 +422,76 @@ func slip() -> void:
 	key(KEY_R)
 	check(game.cannon.rounds.elapsed == seconds, "A question that has gone counts for nothing")
 	campaign._asked_at -= 3000
+	var event := _press(KEY_6)
+	event.shift_pressed = true
+	game._unhandled_input(event)
+	check(ops.id == ops.Board.WAR and game.cannon.rounds.elapsed == seconds and game.cinema.hint == "Press 6 again to leave this sortie", "The cold start asks too: %s" % game.cinema.hint)
+	campaign._asked_at -= 3000
+	# With another key for it the question names that one, once and not twice translated.
+	var settings = game.settings
+	var keys: Array = settings.keys.duplicate()
+	settings.assign(settings.ACTIONS.keys().find(KEY_R), KEY_K)
+	key(KEY_K)
+	check(settings.hints(game.cinema.hint) == "Press K again to start this sortie over", "The key as it is bound: %s" % settings.hints(game.cinema.hint))
+	settings.keys = keys
+	campaign._asked_at -= 3000
+	# In the cockpit the HUD is away, but not the question.
+	key(KEY_I)
+	game._process(DT)
+	campaign.notice._process(DT)
+	check(not game.hud.visible and game.panel.visible, "In the cockpit")
+	key(KEY_R)
+	campaign.notice._process(DT)
+	check(campaign.notice.visible and "Press R again" in campaign.notice.text, "The question can be read there: %s" % campaign.notice.text)
+	key(KEY_H)
+	campaign.notice._process(DT)
+	check(campaign.notice.visible, "Also without instruments")
+	campaign._asked_at -= 3000
+	game.cinema.notice("Pictures of a place")
+	campaign.notice._process(DT)
+	check(not campaign.notice.visible, "But nothing else then")
+	key(KEY_H)
+	campaign.notice._process(DT)
+	check(campaign.notice.visible, "The radio is heard in the cockpit as well")
+	key(KEY_I)
+	game._process(DT)
+	campaign.notice._process(DT)
+	check(game.hud.visible and not campaign.notice.visible, "Outside the HUD says it, once")
+
+
+## While the jet falls and the pilot hangs on the parachute the sortie is not over yet.
+func fall(what: String) -> void:
+	check(game.state == game.CRASH and not ops.finished, "%s: down" % what)
+	var seconds: float = game.cannon.rounds.elapsed
+	for code in [KEY_SPACE, KEY_SPACE, KEY_ESCAPE, KEY_ENTER, KEY_ENTER, KEY_R, KEY_3]:
+		key(code)
+		check(ops.id == ops.Board.WAR and game.state == game.CRASH and game.cannon.rounds.elapsed == seconds, "%s: %s takes nothing away" % [what, OS.get_keycode_string(code)])
+	campaign._asked_at -= 3000
+	key(KEY_M)
+	check(campaign.screen.visible and campaign.screen.page == "flight" and not game.chart.visible, "%s: the map of the war" % what)
+	key(KEY_M)
+	check(game.state == game.CRASH and not ops.modal, "%s: and back" % what)
+
+
+func parachute() -> void:
+	campaign.screen.open(war)
+	var flight := ordered(Task.CAP, "treasure", 2)
+	campaign.screen.fly.emit(flight.id, 0)
+	put(Vector3(8000, 1500, 0), 0)
+	fly(1)
+	hold(KEY_BACKSPACE, true)
+	for i in 400:
+		game._physics_process(DT)
+		if game.ejection.active:
+			break
+	hold(KEY_BACKSPACE, false)
+	fly(1.5)
+	fall("Ejected")
+	var lost: int = war.pilot.lost
+	key(KEY_F3)
+	ops._briefed(ops.Board.WAR)
+	check(campaign.screen.debriefing.report.outcome == "Ejected safely" and war.pilot.lost == lost + 1, "Nobody brings that jet home: %s" % campaign.screen.debriefing.report.outcome)
+	campaign.screen.leave.emit()
 
 
 ## Another sortie that ends in the water, and the same one once more.
@@ -413,14 +508,15 @@ func again() -> void:
 	war = campaign.war
 	check(war.clock == clock and sortie.mine.id == flight.id and sortie.mine.live and game.runway.rolling and not ops.finished, "Another try starts from the same moment")
 	var jets: int = war.squadron(sortie.mine.squadron).lost
+	var lost: int = war.pilot.lost
 	put(Vector3(8000, 30, 0), 0)
 	game.plane.pitch = -.5
 	fly(2)
-	check(game.state == game.CRASH, "Into the water")
+	fall("In the water")
 	for i in 100:
 		game._process(DT)
 	check(campaign.screen.visible and campaign.screen.page == "debrief" and campaign.screen.debriefing.report.outcome == "Aircraft lost", "The report of a loss")
-	check(war.squadron(sortie.mine.squadron).lost == jets + 1 and war.pilot.lost == 1, "One jet less")
+	check(war.squadron(sortie.mine.squadron).lost == jets + 1 and war.pilot.lost == lost + 1, "One jet less")
 	campaign.screen.leave.emit()
 	check(ops.id == -1 and game.state != game.CRASH and not ops.modal and not screen.disable_3d, "Back in the game")
 	check(game.cannon.training.targets.size() < 40, "Without the armies")

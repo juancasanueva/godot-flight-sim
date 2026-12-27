@@ -17,6 +17,7 @@ signal won(skill: int)
 var war: War
 var screen := Screen.new()
 var sortie := Sortie.new()
+var notice := preload("res://flight/campaign/notice.gd").new()
 var game: Node
 var flying := false
 var _departure := {} # The war at the take-off, for another try.
@@ -33,6 +34,8 @@ var _light := [0.0, false] # Hour and time lapse outside the campaign.
 
 func _ready() -> void:
 	add_child(sortie)
+	notice.campaign = self
+	add_child(notice)
 	add_child(screen)
 	screen.begin.connect(_begin)
 	screen.resumed.connect(func(old: War) -> void:
@@ -131,7 +134,7 @@ func begin() -> void:
 	flying = true
 	sortie.prepare(war, _flight, _seat)
 	sortie.begin(game, 0)
-	sortie.guide.radio(game.settings.hints("M    /    Campaign map"))
+	sortie.guide.radio("M    /    Campaign map")
 
 
 ## The sortie is over, however it ended: the war gets its result and the pilot a report.
@@ -160,13 +163,18 @@ func sure(key: int) -> bool:
 	if key not in ENDS:
 		return true
 	var now := Time.get_ticks_msec()
-	if key == _asked and now - _asked_at < PATIENCE:
+	if key == _asked and asking():
 		_asked = 0
 		return true
 	_asked = key
 	_asked_at = now
-	game.cinema.notice(game.settings.hints("Press %s again to " % char(key)) + ("start this sortie over" if key == KEY_R else "leave this sortie"))
+	game.cinema.notice("Press %s again to %s" % [char(key), "start this sortie over" if key == KEY_R else "leave this sortie"])
 	return false
+
+
+## Whether a question of that kind still stands.
+func asking() -> bool:
+	return _asked != 0 and Time.get_ticks_msec() - _asked_at < PATIENCE
 
 
 ## Off to something else in the middle of a sortie: the others bring the jet home.

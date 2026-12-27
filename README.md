@@ -169,16 +169,17 @@ target, the task, the squadron and the route. The route of your flight is amber:
 drag its square points to change it. **Run to take-off** moves the clock to your
 flight, and the briefing leads to the cockpit.
 
-You start on the runway with your wingmen. Follow the gold marker to the target
-and land on any field of ours, or on the carrier, to end the sortie. **,** sends the wingmen at
+You start on the runway with your wingmen. Follow the gold marker to the target.
+To end the sortie, land on any field of ours or on the carrier and stop for five
+seconds, or press **F3** and **Enter** at any time: the others bring the jet
+home. Either way you get a report. **,** sends the wingmen at
 your target and **.** calls them back. **Z** selects the weapon that your task came
 with: guided bombs for buildings and runways, Mavericks for vehicles, and
 radar-homing missiles for air defences. What your order is about is marked in
 gold and comes first when you press **T**. On reconnaissance, fly level over the
-target below 2,600 m. Air defences see less of you the lower you fly. Opening
-the mission board in flight lets you hand the jet over to the others. **R** starts
-the sortie again and **0** to **9** and **O** leave it: press the key twice, because
-the first time only asks.
+target below 2,600 m. Air defences see less of you the lower you fly. **R** starts
+the sortie again, and **0** to **9**, **O** and **Shift+6** leave it: press the key
+twice, because the first time only asks.
 
 **M** in flight opens the map of the war while the flight waits: your jet, the way
 ahead, the front, and the units and air defences we know of. Click a point of

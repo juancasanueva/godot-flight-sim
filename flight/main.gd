@@ -241,7 +241,9 @@ func toggle() -> void:
 	match state:
 		READY, PAUSED: state = FLYING
 		FLYING: state = PAUSED
-		_: start(route, FLYING, missions.id)
+		_:
+			if not missions.sortied: # The campaign goes on to its report.
+				start(route, FLYING, missions.id)
 
 func _exit_tree() -> void:
 	if cinema.movie:
@@ -446,7 +448,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not cinema.photo and not cinema.replay and event is InputEventKey and event.pressed and not event.echo and event.shift_pressed:
 		if cold_start:
-			_switch_view(true)
+			if missions.sure(KEY_6):
+				_switch_view(true)
 			return
 		if event.keycode == KEY_I and state == FLYING:
 			_switch_view(false)

@@ -26,6 +26,9 @@ var game: Node
 ## The battle around the player's jet, with its damage, decoys and warnings; or null.
 var fight: Duel:
 	get: return duel if id == Board.DUEL else (campaign.sortie if id == Board.WAR else null)
+## A sortie of the campaign is under way, also while its jet falls or its pilot hangs on the parachute.
+var sortied: bool:
+	get: return id == Board.WAR and not finished
 ## A page of the missions covers the game.
 var modal: bool:
 	get: return board.modal or campaign != null and campaign.screen.visible
@@ -81,12 +84,12 @@ func _award(tier: int, index := id) -> bool:
 
 ## Whether a key may do what it does: in the middle of a campaign sortie some ask first.
 func sure(key: int) -> bool:
-	return id != Board.WAR or finished or game.state not in [game.FLYING, game.PAUSED] or campaign.sure(key)
+	return not sortied or campaign.sure(key)
 
 
 ## The campaign has a map of its own for the pilot in the air. False where the game shows its own.
 func chart() -> bool:
-	if id != Board.WAR or finished or game.state not in [game.FLYING, game.PAUSED]:
+	if not sortied:
 		return false
 	game.prepare_overlay()
 	campaign.look()
@@ -105,7 +108,7 @@ func handle(event: InputEvent) -> void:
 func open() -> void:
 	game.prepare_overlay()
 	game.hud.hide()
-	board.flying = id == Board.WAR and not finished
+	board.flying = sortied
 	if not game.regional_city:
 		board.standing = campaign.standing()
 	board.show_board(selected, bests)
@@ -122,8 +125,8 @@ func _leave() -> void:
 func _briefed(index: int) -> void:
 	if index != Board.WAR:
 		launch(index)
-	elif id == Board.WAR and not finished:
-		_finish("Handed over") # The others bring the jet home.
+	elif sortied: # The others bring the jet home, if there still is one.
+		_finish(_loss() if game.state == game.CRASH else "Handed over")
 	else:
 		board.close()
 		campaign.open()
@@ -218,6 +221,10 @@ func _finish(reason: String) -> void:
 	board.debrief(id, count, seconds, tier, reason, bests, saved)
 
 
+func _loss() -> String:
+	return EJECTED if game.ejection.active else LOST
+
+
 # Wrecks fall, sink or burn on the spot; all of them have come to rest.
 func _settled(now: float) -> bool:
 	if now - won < LINGER or now - won > WATCH:
@@ -285,7 +292,7 @@ func present() -> void:
 	if reel.photo or reel.replay:
 		board.hide()
 	elif game.state == game.CRASH and (game.ejection.over(now) if game.ejection.active else game.impact.age >= 1.3):
-		_finish(EJECTED if game.ejection.active else LOST)
+		_finish(_loss())
 	elif game.state == game.FLYING and game.show_hud and not reel.tracking \
 			and not game.panel.switches.active and game.panel.closeness < .5:
 		board.framed = not game.cannon.combat.visible and id != Board.WAR

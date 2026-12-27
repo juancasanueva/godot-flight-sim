@@ -26,9 +26,13 @@ var heard := [] # Signals of the screen.
 ## Stands where the game is: it must hear nothing while the screen is open.
 class Game extends Control:
 	var events := 0
+	var sticks := 0 # On the map in the air the game hears the stick, also one that is really plugged in.
 
-	func _unhandled_input(_event: InputEvent) -> void:
-		events += 1
+	func _unhandled_input(event: InputEvent) -> void:
+		if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+			sticks += 1
+		else:
+			events += 1
 
 	func _gui_input(_event: InputEvent) -> void:
 		events += 1
@@ -67,7 +71,10 @@ func _run() -> void:
 	for part in [first_page, clock, seats, ground_changes, filters, fog, planning, dragging, briefing, take_off, aloft, keyboard, sizes, after]:
 		heard.clear()
 		behind.events = 0
+		behind.sticks = 0
 		await part.call()
+		if part not in [first_page, aloft, sizes]:
+			check(behind.sticks == 0, "%s: %d events of a stick reached the game" % [part.get_method(), behind.sticks])
 		if part != first_page:
 			check(behind.events == 0, "%s: %d events reached the game" % [part.get_method(), behind.events])
 	Archive.discard()
@@ -566,6 +573,9 @@ func aloft() -> void:
 		check(flight.route[i].at == was, "Point %d stays" % i)
 		page.show_way()
 		await settle()
+	page.pick(flight.route.size() - 1) # Far behind the target: nothing amber is left but the way there.
+	await settle()
+	page.pick(leg)
 	for code in [KEY_SPACE, KEY_R, KEY_0, KEY_5, KEY_ENTER, KEY_M]:
 		await key(code)
 	check(war.clock == clock and screen.speed == 0 and screen.page == "flight" and heard.is_empty() and back.is_empty(), "The war stands still")
@@ -574,12 +584,12 @@ func aloft() -> void:
 	await key(KEY_ESCAPE)
 	check(back.size() == 3, "Three ways back: %d" % back.size())
 	check(behind.events == 0, "The game hears nothing of it")
+	var sticks := behind.sticks
 	var pad := InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_A
 	pad.pressed = true
 	root.push_input(pad, true)
-	check(behind.events == 1, "But the stick, for it may hold the key of the map")
-	behind.events = 0
+	check(behind.sticks > sticks and behind.events == 0, "But the stick, for it may hold the key of the map")
 	screen.hear(KEY_M)
 	check(back.size() == 4, "Which brings the pilot back too")
 	screen.steered.disconnect(hear)

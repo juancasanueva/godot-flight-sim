@@ -256,7 +256,7 @@ func _numbered(route: Array, flight: Pieces.Flight) -> void:
 	var goal := _goal(route)
 	var leg: int = map.leg if flight else 0
 	_line(route.slice(maxi(goal, leg)), Color(Look.AMBER, .55), 1.8, true)
-	_line(route.slice(leg, goal + 1), Look.AMBER, 3, true)
+	_line(route.slice(leg, maxi(goal + 1, leg)), Look.AMBER, 3, true)
 	if leg:
 		_line(route.slice(0, leg), Color(Look.AMBER, .3), 1.4, true)
 		_line([{"at": map.ship}, route[leg]], Look.AMBER, 3, true)
