@@ -8,9 +8,12 @@ func sortie() -> void:
 	campaign.screen.begin.emit(1, "Hornet")
 	var war = campaign.war
 	var ready := []
-	while ready.is_empty():
+	for i in 60:
+		if ready:
+			break
 		war.run(900)
 		ready = war.flights.filter(func(f): return f.side == 0 and f.jets > 1 and f.status == 0 and f.type == "Hornet")
+	check(not ready.is_empty(), "A flight of two or more within fifteen hours")
 	campaign.screen.fly.emit(ready[0].id, 0)
 	for i in 60:
 		game._physics_process(1.0 / 60)
@@ -29,6 +32,7 @@ func landed() -> void:
 	var jet = traffic.mates[0]
 	var range_field = game.cannon.training
 	var id: int = range_field.targets.find(jet)
+	check(id in range_field._aloft, "In the air to begin with")
 	var now: float = game.cannon.rounds.elapsed
 	jet.approach(PackedVector2Array([Vector2.ZERO, Vector2(3000, 0)]), 2)
 	jet.duty = jet.Duty.LAND

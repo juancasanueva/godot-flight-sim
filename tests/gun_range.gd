@@ -165,6 +165,7 @@ func soldier(at: Vector3) -> RangeScene.Target:
 func armies(course: RangeScene) -> void:
 	course.reset()
 	var known := course.total()
+	check(not course.crowded(), "The plain range names every target")
 	var leader := RangeScene.Target.new()
 	leader.kind = RangeScene.TANK
 	leader.mesh = BoxMesh.new()
@@ -176,6 +177,7 @@ func armies(course: RangeScene) -> void:
 	var first := soldier(place)
 	var id := course.enroll(first, true)
 	check(id == 1 and course.targets[id] == first and course.total() == 2, "It gets the next number")
+	check(course.crowded(), "With an army on it the names are thinned")
 	var over := Vector3.UP * 20
 	check(course.trace(place + over, place - over, 1).get("target_id") == id, "Hit where it stands")
 	check(course.trace(place + over + Vector3.RIGHT * 9, place - over + Vector3.RIGHT * 9, 1).is_empty(), "Not beside it")
@@ -206,7 +208,7 @@ func armies(course: RangeScene) -> void:
 	check(not other.visible, "Dismissed")
 	eye.free()
 	course.reset()
-	check(course.total() == known and course.fresh.is_empty(), "A fresh range without them")
+	check(course.total() == known and not course.crowded() and course.fresh.is_empty(), "A fresh range without them")
 	var lane := RangeScene.ORIGIN + Vector3.UP * 26
 	check(course.trace(lane + Vector3.FORWARD * 990, lane + Vector3.FORWARD * 1010, 1).get("surface") == "metal", "With all its boards")
 
