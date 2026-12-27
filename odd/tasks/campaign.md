@@ -27,7 +27,7 @@ Branch `feat/campaign` from main 8e7c7ee. Delivery `ask-on-risk`, forecast ~7000
 - [x] T5 (S3, S4, S7, S11) The sortie: base for fights, forces around the player, SAMs, enemy and friendly fighters, wingmen, take-off and landing. Route: inline. Commit 48fb2f4 and the slices after it. GREEN: `campaign_sortie`.
 - [x] T6 (S3, S6, S7) Weapons against ground: anti-radiation missile, guided bomb, reconnaissance camera. Route: inline. GREEN: `campaign_tasks`, `gun_range`.
 - [x] T7 (S1, S7) Debriefing, pilot's logbook, medal, end of the war. Route: inline. GREEN: `campaign_sortie`, `campaign_tasks`.
-- [ ] T8 (S1-S12) Balance, frame time, docs, suite, assessment. Route: inline.
+- [x] T8 (S1-S12) Balance, frame time, docs, suite, assessment. Route: inline. Whole suite: 296 of 296.
 
 ## Log
 
@@ -42,3 +42,4 @@ Branch `feat/campaign` from main 8e7c7ee. Delivery `ask-on-risk`, forecast ~7000
 - L9 (2026-12-27) T3: the invader's vehicles are in (2bcf2c6), looked at in the game beside those of the defenders and the installations. An independent check of the shared gunnery and dogfight changes (high-risk item 3) runs against 8e7c7ee.
 - L10 (2026-12-27) Review of the branch: refused as a whole and for its three flagged commits (`lens_context_budget_exceeded`). The only thing they were flagged for, the painting scripts that start other programs, got a commit of its own (34271c6, same files as before in total); consent granted, lenses risk and resilience, approved and acknowledged. Advice taken in 112265f: map tiles are fetched whole or not at all. Left: `mix()` in `site_paint.py` misreads a group of exactly three texels. All other commits: medium, not due.
 - L11 (2026-12-27) Independent check against 8e7c7ee: dogfights with a fixed seed, locks, other missions, medals and weapons identical; six blockers around leaving a sortie, vehicles on the move, names on the gunnery range and the width of the F1 guide. Fixed in dab5d6b and 1211f92 with `campaign_exit`, `guide_width` and `driving()` in `gun_range`.
+- L12 (2026-12-27) Second check of the fixes: all six met, no regression, every way out of a sortie equal to the same exit without a war. Review of 7630288..af298b0 granted, approved and acknowledged; its three suggestions are stricter tests. Whole suite: 296 of 296 in 21 minutes. Known and left: shells fired straight down at the aim point of a Patriot launcher or a command post can pass beside them, missiles hit; a player who picks the very type the campaign had assigned gets the older choice back. Not pushed.
