@@ -41,6 +41,8 @@ const CAPTIONS := [
 	["ALT.2", "SOURIS", "TRANSF", "EP", "5mn.O2", "CONDIT", "BECS", "DECOL"],
 	["PELLE", "NIVEAU", "BINGO", "O2HA", "CONF", "U.S.EL", "PARK."]]
 const MODES := ["TOP", "POL", "APP", "RD", "OBL"] # Keys S1 to S5 of the armament panel.
+## Words of its keys P1 to P4: cannons, Magic, MICA, and the first letters of what falls on the ground.
+const STORES := {"GUN": "CAN", "AIM9X": "MAG", "AIM120": "MIC"}
 
 var testing := false # Every light on.
 
@@ -60,6 +62,31 @@ func mode() -> String:
 	if see.gear and not (see.systems as Systems).carried:
 		return "APP"
 	return "POL" if see.nav.route.is_empty() else "RD"
+
+
+static func word(item: Dictionary) -> String:
+	return STORES.get(item.code, item.code.left(3))
+
+
+## What the jet still carries, a word for each key; an empty one for what is gone.
+func stores() -> Array:
+	return see.weapons.map(func(item: Dictionary) -> String: return word(item) if item.carried and item.count != 0 else "")
+
+
+## The weapon the pilot has chosen.
+func chosen() -> String:
+	for item in see.weapons:
+		if item.selected:
+			return word(item)
+	return ""
+
+
+## Missiles or bombs left of it, two digits: dashes when they never run out.
+func left() -> String:
+	for item in see.weapons:
+		if item.selected and item.code != "GUN":
+			return "%02d" % mini(item.count, 99) if item.count >= 0 else "--"
+	return "00"
 
 
 ## The nearest runway stands in for the TACAN station.
@@ -121,6 +148,10 @@ func _combiner() -> void:
 	_symbols(-148, 104, "%.1fG" % jet.load, 13, 0)
 	_alpha_sign(Vector2(-140, 126))
 	_symbols(-126, 126, "%d" % roundi(jet.alpha), 13, 0)
+	if see.weapon:
+		_symbols(-148, 148, chosen() if chosen() == "CAN" or left() == "--" else "%s %s" % [chosen(), left()], 13, 0)
+		if see.target:
+			_symbols(146, 148, "%.1fN" % (see.target.distance / 1852), 13, 1)
 	if not see.nav.route.is_empty():
 		var away := Vector2(see.position.x, see.position.z).distance_to(see.nav.route[0]) / 1852
 		_symbols(146, 104, see.nav.guidance.get_slice(" ", 0), 13, 1)
@@ -217,11 +248,11 @@ func _words() -> void:
 	for i in 5:
 		_pen.text(Vector2((i + .5) * wide, 60), MODES[i], 42, .5)
 	_pen.flush(self, DIGITS, 1, 5.4)
-	if testing:
-		draw_set_transform(PCA[1].position)
-		for i in 5:
-			_pen.text(Vector2((i + .5) * wide, 60), "888", 42, .5)
-		_pen.flush(self, DIGITS, 1, 5.4)
+	draw_set_transform(PCA[1].position)
+	var words := ["888", "888", "888", "888", "888"] if testing else stores()
+	for i in words.size():
+		_pen.text(Vector2((i + .5) * wide, 60), words[i], 42, .5)
+	_pen.flush(self, DIGITS, 1, 5.4)
 	draw_set_transform(FREQ.position)
 	_pen.text(Vector2(132, 66), "129.00", 40, .5)
 	_pen.text(Vector2(132, 134), "251.00", 40, .5)
@@ -230,8 +261,8 @@ func _words() -> void:
 	_pen.text(Vector2(96, 62), "888" if testing else "%03d" % clampi(roundi(see.systems.flow / 60), 0, 999), 46, .5)
 	_pen.flush(self, DIGITS, 1, 5.6)
 	draw_set_transform(PPA.position)
-	for y in [92, 192]: # Nothing hangs under the wings.
-		_pen.text(Vector2(78, y), "88" if testing else "00", 62, .5)
+	for row in [[92, left()], [192, "00"]]: # How many are left, and the interval between two bombs.
+		_pen.text(Vector2(78, row[0]), "88" if testing else row[1], 62, .5)
 	_pen.flush(self, DIGITS, 1, 8)
 	draw_set_transform(RADIO.position)
 	_pen.text(Vector2(174, 48), "FF P 001", 34, .5)

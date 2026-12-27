@@ -314,7 +314,7 @@ func test() -> void:
 		_rollover()
 	_prior_routes()
 	_deflection()
-	_unarmed_mirage()
+	_armed_mirage()
 	game.cannon.release()
 	await create_timer(.14).timeout
 	print("Gun integration: ", "FAILED" if failed else "OK")
@@ -411,28 +411,27 @@ func _deflection() -> void:
 	var ink: Color = cannon.sight.color
 	check(ink.g > .9 and ink.r < .4 and ink.b < .5, "Bright HUD green")
 
-func _unarmed_mirage() -> void:
+func _armed_mirage() -> void:
 	var cannon = game.cannon
 	game.start(game.RANGE, game.FLYING)
 	key(KEY_Z)
 	space(true)
 	ticks(2)
+	space(false)
 	cannon.reset("Mirage", true)
+	check(not cannon.armed and cannon.fitted() and cannon.rounds.count == 0 and not cannon.flash.sound.playing,
+		"Switching to the Mirage clears the previous burst")
+	for weapon in [cannon.Weapon.GUN, cannon.Weapon.SHORT, cannon.Weapon.LONG, cannon.Weapon.MAVERICK, cannon.Weapon.SAFE]:
+		key(KEY_Z)
+		check(cannon.mode == weapon and game.cinema.hint == cannon.WEAPON_NOTICES[weapon], "Z brings weapon %d of the Mirage" % weapon)
 	key(KEY_Z)
 	trigger(true)
-	ticks(2)
+	ticks(12)
+	check(cannon.rounds.count > 2 and cannon.flash.sound.playing, "Both its guns fire")
 	trigger(false)
-	space(false)
-	check(game.cinema.hint == "Mirage unarmed" and not cannon.armed and not cannon.fitted(),
-		"Z explains why the Mirage stays safe")
-	check(not cannon.sight.visible and cannon.rounds.count == 0 and not cannon.flash.sound.playing,
-		"Switching to the Mirage clears the previous burst and blocks new fire")
 	var combat := preload("res://flight/missions/combat.gd").new()
 	for id in 2:
 		cannon.reset("Mirage", true)
 		combat.begin(game, id)
-		check(cannon.mode == cannon.Weapon.SAFE and not cannon.missile,
-			"Combat missions cannot arm the Mirage")
+		check(cannon.armed, "Combat mission %d arms the Mirage" % id)
 	cannon.reset("Falcon", true)
-	key(KEY_Z)
-	check(cannon.mode == cannon.Weapon.GUN and cannon.fitted(), "Switching back restores guns")

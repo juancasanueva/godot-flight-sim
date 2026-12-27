@@ -71,8 +71,6 @@ func _init() -> void:
 ## One line from the numbers of the staff: against aircraft, the ground, radars, and unseen.
 static func good_for(id: String) -> String:
 	var values: Array = Roster.JETS[id]
-	if values[1] == 0:
-		return "Unarmed, brings pictures"
 	# The two most telling of them.
 	var words := []
 	for row in [[values[3] >= .5, "hard to see"], [values[0] >= 1.2, "rules the air"], [values[1] >= 1.0, "best against the ground"], [values[2] >= .8, "hunts radars"],

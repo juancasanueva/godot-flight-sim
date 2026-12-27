@@ -9,6 +9,8 @@ const Staff := preload("res://flight/campaign/staff.gd")
 const Skies := preload("res://flight/campaign/skies.gd")
 const Intel := preload("res://flight/campaign/intel.gd")
 const Archive := preload("res://flight/campaign/archive.gd")
+const Start := preload("res://flight/campaign/screen/start.gd")
+const Facts := preload("res://flight/campaign/screen/facts.gd")
 const Task := Roster.Task
 var failed := false
 
@@ -44,6 +46,7 @@ func strike_on(war: War, target: String, task := Task.STRIKE, type := "Strike", 
 
 func _initialize() -> void:
 	tasking()
+	arms()
 	strikes()
 	missiles()
 	fighters()
@@ -88,6 +91,20 @@ func tasking() -> void:
 	for squadron in war.squadrons:
 		var due: int = war.flights.reduce(func(n, f): return n + (f.jets if f.squadron == squadron.id else 0), 0)
 		check(due <= squadron.full, squadron.title + " has the jets it promised")
+
+
+func arms() -> void:
+	for task in [Task.CAP, Task.ESCORT, Task.STRIKE, Task.CAS, Task.RECON]:
+		check(Roster.fitness("Mirage", task) > 0, "The Mirage flies " + Roster.TASKS[task])
+	check(Roster.fitness("Mirage", Task.SEAD) == 0, "But has no missile against radars")
+	check(Roster.stores("Mirage", Task.CAP, Theatre.BLUE) == [["Magic 2", 4], ["MICA", 4]], "Its own missiles")
+	check(Roster.stores("Mirage", Task.STRIKE, Theatre.BLUE) == [["Magic 2", 2], ["MICA", 2], ["GBU-24", 4]], "And bombs")
+	check(Roster.stores("Mirage", Task.RECON, Theatre.BLUE) == [["Magic 2", 2], ["MICA", 2], ["Camera pod", 1]], "Its camera as well")
+	check(Start.good_for("Mirage") == "Strong in the air, good bomber", "What the first page says of it: " + Start.good_for("Mirage"))
+	for type in Roster.JETS:
+		for task in Roster.TASKS.size():
+			for row in Roster.stores(type, task, Theatre.BLUE):
+				check(Facts.STORES.has(row[0]), "A word for " + row[0])
 
 
 func strikes() -> void:

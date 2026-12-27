@@ -587,12 +587,15 @@ master arm switch, the stick and the throttle follow the flight.
 | SIT | The jet in the middle of a rose, with the route, the runways and the contacts |
 | SOL | The ground as the antenna paints it, with runways, ships and the next point |
 
-The jet flies unarmed, so there are no weapon pages; the scope at the right of the panel still shows
-who looks at it with a radar.
+The armament panel left of the radar display names the weapons, and **Z** goes from one to the next. The
+sight repeats the chosen one with the number left and the range to the target. The scope at the right of
+the panel shows who looks at the jet with a radar.
 
 | Light or window | Meaning |
 | --- | --- |
 | TOP, POL, APP, RD, OBL | Modes of the armament panel: APP is lit with the wheels down, RD on a route, POL otherwise |
+| CAN, MAG, MIC, and AGM or GBU | Cannons, Magic 2, MICA and the weapon against the ground; the key under the chosen one is lit, and a word goes out with the last missile |
+| MIS | A missile or bomb is chosen; the window above says how many are left, or two dashes without a limit |
 | PANNE | Something serious is wrong; the warning panel on the right console names it |
 | HUILE, T7, HYD, NIVEAU, BINGO | Oil pressure, turbine temperature, hydraulics, fuel nearly gone, fuel below the bingo |
 | FEU SEC, FEU PC | Fire in the engine or the afterburner |

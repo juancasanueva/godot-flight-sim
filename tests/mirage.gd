@@ -62,8 +62,7 @@ func test() -> void:
 			"Rigid control: " + part)
 	key(KEY_Z)
 	key(KEY_SPACE)
-	check(game.cinema.hint == "Mirage unarmed" and not game.cannon.armed
-		and game.cannon.rounds.ammo == 0, "Stay unarmed in flight")
+	check(game.cinema.hint == "Guns armed" and game.cannon.armed and game.cannon.rounds.ammo > 0, "Armed in flight")
 	game.plane.throttle = 1.0
 	await shot("flight")
 	key(KEY_I)
@@ -93,19 +92,18 @@ func check_mission_swaps() -> void:
 		game.missions.launch(missions[i])
 		check(gun.mode == modes[i], "Falcon mission start")
 		select_model("Mirage")
-		check(game.missions.id == missions[i] and not gun.armed, "Safe after mission swap")
+		check(game.missions.id == missions[i] and gun.mode == modes[i], "It takes over the mission with its weapon")
 		key(KEY_R)
-		check(game.missions.id == missions[i] and not gun.armed, "Safe after retry")
+		check(game.missions.id == missions[i] and gun.mode == modes[i], "And has it again after a retry")
 		var start: Vector3 = game.plane.position
-		for n in 6:
+		while gun.mode != gun.Weapon.GUN:
 			key(KEY_Z)
-			key(KEY_SPACE)
-			click(screen.size / 2)
+		var full: int = gun.rounds.ammo
+		key(KEY_SPACE)
+		for n in 6:
 			game._physics_process(.016)
 			game._process(.016)
-			check(not gun.armed and not gun.sight.visible and not gun.fitted()
-				and gun.rounds.count == 0 and gun.rounds.ammo == 0
-				and gun.missiles.shots.is_empty(), "No ammunition or shots")
+		check(gun.sight.visible and gun.rounds.count > 0 and gun.rounds.ammo == full - gun.rounds.count, "It fires its guns in the mission")
 		check(start.distance_to(game.plane.position) > 1, "Mirage flies")
 		select_model("Falcon")
 		check(gun.mode == modes[i] and gun.armed and gun.fitted(), "Restore mission weapon")

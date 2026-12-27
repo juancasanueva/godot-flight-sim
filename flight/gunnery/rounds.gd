@@ -1,6 +1,5 @@
 extends RefCounted
 ## Arcade tuning: barrel in model space, cadence, belt size and sound pitch.
-const UNARMED := [Vector3.ZERO, 0, 0, 0.0]
 const PROFILES := {
 	"Falcon": [Vector3(-.94,.39,-2.62), 23, 480, 1.07],
 	"Barak": [Vector3(-.97,.30,-2.65), 23, 480, 1.03],
@@ -19,7 +18,9 @@ const PROFILES := {
 	"Kurnass": [Vector3(0,-.44,-8.72), 22, 630, 1.08],
 	"Typhoon": [Vector3(1.13,.04,-1.62), 24, 240, 1.13],
 	"Gripen": [Vector3(-.72,-.63,-1.88), 24, 240, 1.16],
+	"Mirage": [Vector3(-.32,-.50,-1.6), 30, 250, 1.1],
 }
+const PAIRED := ["Flagon", "Mirage"] # A second gun on the other side; they take turns.
 const BELTS_PER_SORTIE := 10
 const MUZZLE_SPEED := 870.0
 const LIFE := 2.8
@@ -52,8 +53,6 @@ var rate: int
 var pitch: float
 var muzzle: Vector3
 var model: String
-var unarmed: bool:
-	get: return model == "Mirage"
 
 func _init() -> void:
 	for i in POOL:
@@ -61,7 +60,7 @@ func _init() -> void:
 
 func reset(airframe: String) -> void:
 	model = airframe
-	var profile: Array = UNARMED if unarmed else PROFILES[model]
+	var profile: Array = PROFILES[model]
 	muzzle = profile[0]
 	rate = profile[1]
 	ammo = profile[2] * BELTS_PER_SORTIE
@@ -81,7 +80,7 @@ func latest() -> Round:
 func _emit(pose: Transform3D, speed: Vector3) -> void:
 	var shot := at_index(count)
 	shot.port = muzzle
-	if model == "Flagon" and count % 2:
+	if model in PAIRED and count % 2:
 		shot.port.x *= -1
 	shot.origin = pose * shot.port - speed * (elapsed-next)
 	shot.time = next

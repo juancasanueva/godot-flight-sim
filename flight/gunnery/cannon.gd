@@ -21,9 +21,7 @@ var _profiles := {
 	Weapon.LONG: Missiles.Profile.new("AIM120", "AA-L", 9, .18, [Field.DRONE]),
 	Weapon.MAVERICK: MAVERICK,
 }
-var mode := Weapon.SAFE:
-	# Combat missions select a weapon directly, bypassing cycle_weapon().
-	set(value): mode = Weapon.SAFE if rounds.unarmed else value
+var mode := Weapon.SAFE
 var armed: bool:
 	get: return mode != Weapon.SAFE
 var missile: Missiles.Profile:
@@ -72,14 +70,10 @@ func carry(store: Missiles.Profile) -> void:
 	_profiles[Weapon.MAVERICK] = store
 
 func fitted() -> bool:
-	if rounds.unarmed:
-		return false
 	return rounds.model != "Flagon" or get_parent().jet.get_node("FlagonGunPods").visible
 
 func cycle_weapon() -> String:
 	release()
-	if rounds.unarmed:
-		return "Mirage unarmed"
 	mode = (mode + 1) % Weapon.size()
 	if mode != Weapon.LONG:
 		sight.targets.clear()

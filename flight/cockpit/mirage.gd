@@ -178,6 +178,9 @@ func _lit(title: String) -> bool:
 	var alone := jet.held > HANDS_OFF and not jet.carried
 	if title.begins_with("PCA S"):
 		return MirageFaces.MODES[int(title.right(1)) - 1] == (faces as MirageFaces).mode()
+	if title.begins_with("PCA P"):
+		var key := int(title.right(1)) - 1
+		return key < picture.weapons.size() and picture.weapons[key].selected
 	if title.begins_with("TANK "):
 		return jet.empty(title.trim_prefix("TANK "))
 	match title:
@@ -191,6 +194,7 @@ func _lit(title: String) -> bool:
 		"CM LL", "LL LL": return picture.flares > 0
 		"LL EM": return picture.chaff > 0
 		"LL IR": return picture.flares > 0 and picture.warning > 1
+		"PPA MIS": return picture.reach > 0
 		"PC": return jet.reheat(picture.throttle)
 		"DEMAR": return jet.rpm > 1 and jet.rpm < jet.GENERATOR
 		"FEU SEC", "FEU PC": return jet.burning

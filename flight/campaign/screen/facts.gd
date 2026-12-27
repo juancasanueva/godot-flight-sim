@@ -16,6 +16,7 @@ const COUNTED := 900.0 # So long a count of vehicles is good.
 const NAUTICAL := 1852.0
 const FOOT := .3048
 const STORES := {"AIM-9X": "Heat seeking missile", "R-73": "Heat seeking missile", "ASRAAM": "Heat seeking missile", "IRIS-T": "Heat seeking missile",
+	"Magic 2": "Heat seeking missile", "MICA": "Radar guided missile",
 	"AIM-120": "Radar guided missile", "R-77": "Radar guided missile", "Meteor": "Radar guided missile, long reach",
 	"AGM-88": "Missile against radars", "GBU-24": "Laser guided bomb", "AGM-65": "Missile against vehicles", "Camera pod": "For reconnaissance"}
 

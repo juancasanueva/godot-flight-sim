@@ -1,6 +1,6 @@
 extends "res://tests/campaign_sortie.gd"
 ## What the player can be sent out for: a radar hunt, a raid on an airfield, pictures with
-## an unarmed jet, and what each of them leaves behind in the war. Then the end of it.
+## a camera, and what each of them leaves behind in the war. Then the end of it.
 const Intel := preload("res://flight/campaign/intel.gd")
 
 
@@ -152,14 +152,12 @@ func raid() -> void:
 	check(war.open_field(place), "Engineers fill the holes in time")
 
 
-## The unarmed jet takes pictures: whatever stands below is known afterwards.
+## The Mirage takes pictures: whatever stands below is known afterwards.
 func pictures() -> void:
 	var place := Theatre.index("mateo")
 	var made := off({"task": Task.RECON, "what": "work", "target": place})
-	check(game.effects.trim.airframe == "Mirage" and sortie.guide.camera() and not game.cannon.armed, "Unarmed, with a camera")
-	for i in 5:
-		key(KEY_Z)
-	check(not game.cannon.armed, "And it stays unarmed")
+	check(game.effects.trim.airframe == "Mirage" and sortie.guide.camera(), "A Mirage with a camera")
+	check(sortie._loaded.values() == [2, 2, 0] and game.cannon.fitted(), "And two of each missile to defend itself: %s" % sortie._loaded)
 	put(Vector3(made.at.x, game.bay.height_at(made.at.x, made.at.y) + 4000, made.at.y + 300))
 	fly(1.5)
 	check(not sortie.guide.taken, "Too high for the camera")

@@ -44,6 +44,7 @@ func test() -> void:
 	check_dials(dash)
 	check_fuel(dash)
 	check_sight(dash)
+	check_weapons(dash)
 	check_pages(dash)
 	check_radar(dash)
 	check_lights(dash)
@@ -192,6 +193,30 @@ func check_sight(dash: Node3D) -> void:
 	check(sheet.mode() != "APP", "And not on the runway")
 	see.gear = gear[0]
 	see.systems.carried = gear[1]
+
+
+# The armament panel names what the jet carries; the key below the chosen one is lit.
+func check_weapons(dash: Node3D) -> void:
+	var cannon = game.cannon
+	var sheet: Faces = dash.faces
+	cannon.reset("Mirage", true)
+	for row in [[cannon.Weapon.SAFE, "", "00"], [cannon.Weapon.GUN, "CAN", "00"], [cannon.Weapon.SHORT, "MAG", "--"], [cannon.Weapon.LONG, "MIC", "--"], [cannon.Weapon.MAVERICK, "AGM", "--"]]:
+		cannon.mode = row[0]
+		game.move_camera(.05)
+		check(sheet.stores() == ["CAN", "MAG", "MIC", "AGM"], "Four words on the armament panel: %s" % [sheet.stores()])
+		check(sheet.chosen() == row[1] and sheet.left() == row[2], "The sight names the weapon: %s, %s left" % [sheet.chosen(), sheet.left()])
+		for i in 4:
+			check(dash._lit("PCA P%d" % (i + 1)) == (row[1] == sheet.stores()[i]), "Only the key of %s is lit" % row[1])
+		check(dash._lit("PPA MIS") == (row[0] > cannon.Weapon.GUN), "MIS burns with a missile")
+	# In the campaign the jet runs out of them, and brings other bombs.
+	cannon.stock = {cannon.Weapon.SHORT: 0, cannon.Weapon.LONG: 2, cannon.Weapon.MAVERICK: 4}
+	cannon.carry(cannon.Missiles.Profile.new("GBU24", "GBU-24", 6, .15, []))
+	game.move_camera(.05)
+	check(sheet.stores() == ["CAN", "", "MIC", "GBU"] and sheet.chosen() == "GBU" and sheet.left() == "04", "What is left: %s" % [sheet.stores()])
+	for title in ["PCA P1", "PCA P4", "PPA MIS"]:
+		check(dash.lamps.has(title), "Lamp in the model: " + title)
+	cannon.reset("Mirage", false)
+	game.move_camera(.05)
 
 
 func check_pages(dash: Node3D) -> void:

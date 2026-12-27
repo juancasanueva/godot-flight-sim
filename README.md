@@ -578,7 +578,7 @@ or three times for long range (9 km). Steer until the selected drone is
 inside the green circle. When the drone is in range, a diamond appears
 inside its square and **SHOOT** appears above it. Tap **Space** or **left mouse** once.
 The missile follows that drone even if you select another one with **T**.
-All aircraft except the unarmed Mirage 2000 can use practice missiles without changing their hangar loadout.
+All aircraft can use practice missiles without changing their hangar loadout.
 
 **Air-to-ground missiles:** Press **Z** four times from safe for the AGM-65
 Maverick. Press **T** to cycle between the two tanks and two ships. Bring

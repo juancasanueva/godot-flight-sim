@@ -20,7 +20,7 @@ const JETS := {
 	"Falcon": [.75, .75, .9, 0.0], "Hornet": [.8, .85, .9, 0.0], "Eagle": [1.0, .7, .5, 0.0], "Strike": [.8, 1.0, .5, 0.0],
 	"Tomcat": [.85, .6, .3, 0.0], "Warthog": [.15, 1.0, .3, 0.0], "Raptor": [1.35, .5, .4, .75], "Lightning": [.95, .9, 1.0, .7],
 	"Widow": [1.3, .5, .4, .75], "Kurnass": [.55, .8, .8, 0.0], "Barak": [.8, .8, .8, 0.0], "Typhoon": [1.05, .75, .5, .15],
-	"Gripen": [.85, .7, .6, .1], "Mirage": [.6, .0, .0, 0.0], "Flanker": [.95, .8, .6, 0.0], "Fulcrum": [.7, .6, .4, 0.0],
+	"Gripen": [.85, .7, .6, .1], "Mirage": [.85, .75, .0, 0.0], "Flanker": [.95, .8, .6, 0.0], "Fulcrum": [.7, .6, .4, 0.0],
 	"Felon": [1.2, .7, .6, .6], "Flagon": [.45, .3, .1, 0.0],
 	"E-2D": [0.0, 0.0, 0.0, 0.0], "KC-135": [0.0, 0.0, 0.0, 0.0], "A-50": [0.0, 0.0, 0.0, 0.0],
 }
@@ -157,7 +157,8 @@ static func stores(type: String, task: int, side: int) -> Array:
 		short = "IRIS-T"
 		long = "Meteor"
 	elif type == "Mirage":
-		return [["Camera pod", 1]]
+		short = "Magic 2"
+		long = "MICA"
 	if type in ["E-2D", "KC-135", "A-50"]:
 		return []
 	var heavy := {Task.SEAD: ["AGM-88", 4], Task.STRIKE: ["GBU-24", 4], Task.OCA: ["GBU-24", 4], Task.CAS: ["AGM-65", 6],
@@ -186,7 +187,7 @@ static func fitness(type: String, task: int) -> float:
 		Task.RECON: return 0.0 if values[0] == 0 else (1.2 if type == "Mirage" else .3 + .5 * values[0])
 		Task.SEAD: return values[2]
 		Task.STRIKE, Task.OCA, Task.CAS, Task.INTERDICT, Task.SHIPS: return values[1]
-	return values[0] if type != "Mirage" else 0.0
+	return values[0]
 
 
 ## The vehicles of a unit, one name each, in the colours of its side.
