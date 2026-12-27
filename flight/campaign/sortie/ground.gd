@@ -29,6 +29,7 @@ var looks: Node3D # Of the aircraft types.
 var units := {} # Id of a unit -> its stands, in the order of its spots.
 var sites := {} # Index of a place -> its stands.
 var fires: Node3D
+var wanted := func(_stand: Stand) -> bool: return false # Whether the order is about it.
 var kills: Array[Dictionary] = [] # Of the player: time, model, title, unit, place.
 var _queue: Array[Callable] = []
 var _litter := {} # Wrecks of the war: place and time -> node, or null where a stand is the wreck.
@@ -119,6 +120,7 @@ func frame(at: Vector2, turn: float, level := false) -> Transform3D:
 
 
 func _enroll(stand: Stand, title: String) -> void:
+	stand.wanted = wanted.call(stand)
 	stand.set_meta("contact_name", title)
 	field.enroll(stand, true)
 
@@ -299,7 +301,7 @@ func _settle(now: float) -> void:
 			war.wreck(stand.place, stand.work, STRIP if stand.model == "Runway" else 1.0)
 		if stand.ours:
 			kills.append({"time": now, "model": stand.model, "title": title, "unit": stand.unit, "place": stand.place,
-				"friend": stand.side == Theatre.BLUE, "worth": WORTH.get(stand.model, 200 if stand.kind == Field.STRUCTURE else 100)})
+				"friend": stand.side == Theatre.BLUE, "wanted": stand.wanted, "worth": WORTH.get(stand.model, 200 if stand.kind == Field.STRUCTURE else 100)})
 	field.fresh.clear()
 
 

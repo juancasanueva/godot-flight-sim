@@ -4,6 +4,7 @@ const Theatre := preload("res://flight/campaign/theatre.gd")
 const Roster := preload("res://flight/campaign/roster.gd")
 const Pieces := preload("res://flight/campaign/pieces.gd")
 const Intel := preload("res://flight/campaign/intel.gd")
+const Field := preload("res://flight/gunnery/range.gd")
 const Task := Roster.Task
 
 const TURN := 1300.0 # A steerpoint is reached within this distance,
@@ -11,6 +12,7 @@ const CLOSE := 2600.0 # and the target of an attack is within sight.
 const LEFT := 6500.0 # From here the target lies behind.
 const LENS := 2200.0 # Radius that the camera of a reconnaissance jet covers,
 const CEILING := 2600.0 # up to this height.
+const COVER := 10000.0 # Radars this near the target of the others matter to them.
 const CALLS := 5.0 # Seconds between two messages.
 
 var sortie: Node3D
@@ -58,6 +60,21 @@ func clear() -> void:
 
 func _package() -> Pieces.Package:
 	return sortie.war.package(sortie.mine.package)
+
+
+## Whether the order is about this thing on the ground.
+func wants(stand: Node3D) -> bool:
+	var package := _package()
+	if sortie.mine.task == Task.SEAD and package.task != Task.SEAD: # Clears the way for others.
+		return stand.kind == Field.RADAR and stand.unit and stand.station.distance_to(Vector3(package.at.x, stand.station.y, package.at.y)) < COVER
+	match package.what:
+		"work":
+			return stand.place == package.target and stand.squadron == 0 and package.task != Task.RECON \
+				and (package.task != Task.OCA or stand.model == "Runway")
+		"unit":
+			var unit: Pieces.Unit = sortie.war.unit(package.target) if stand.unit == package.target else null
+			return unit != null and (package.task != Task.SEAD or not _radar or stand.model == Roster.DEFENCES[unit.kind].radar)
+	return false
 
 
 ## Something the pilot hears over the radio.
@@ -157,6 +174,9 @@ func _achieved() -> float:
 			if sortie.mine.task == Task.OCA and not war.open_field(package.target):
 				return 1.0
 			return clampf((_value - war.effect(package.target)) / maxf(.05, minf(.45, _value)), 0, 1)
+		Task.SEAD when package.task != Task.SEAD:
+			var radars := _ground().filter(func(k: Dictionary) -> bool: return k.get("wanted", false)).size()
+			return clampf(radars + (.6 if over else 0.0), 0, 1)
 		Task.SEAD:
 			var battery: Pieces.Unit = war.unit(package.target)
 			if battery == null or _radar and not battery.vehicles.has(Roster.DEFENCES[battery.kind].radar):

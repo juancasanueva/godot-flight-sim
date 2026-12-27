@@ -172,7 +172,8 @@ You start on the runway with your wingmen. Follow the gold marker to the target
 and land on any field of ours, or on the carrier, to end the sortie. **,** sends the wingmen at
 your target and **.** calls them back. **Z** selects the weapon that your task came
 with: guided bombs for buildings and runways, Mavericks for vehicles, and
-radar-homing missiles for air defences. On reconnaissance, fly level over the
+radar-homing missiles for air defences. What your order is about is marked in
+gold and comes first when you press **T**. On reconnaissance, fly level over the
 target below 2,600 m. Air defences see less of you the lower you fly. Opening
 the mission board in flight lets you hand the jet over to the others, and **R**
 starts the sortie again.

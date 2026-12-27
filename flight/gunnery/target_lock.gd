@@ -6,6 +6,7 @@ const NAMES := ["BOARD", "SHIP", "DRONE", "TANK", "SITE", "RADAR"]
 const Stroke := preload("res://flight/gunnery/stroke.gd")
 const CALM := Color("50ff70")
 const LOCKED := Color("ff4a35")
+const WANTED := Color("ffc23d")
 const LOCK_SIZE := 32.0
 const CROWD := 14 # Symbols of surface targets at once, the nearest ones.
 
@@ -17,6 +18,7 @@ class Contact:
 	var distance: float
 	var bearing: int
 	var heading := -1
+	var wanted := false
 
 	func range_text() -> String:
 		return "%d M" % roundi(distance) if distance < 1000 else "%.2f KM" % (distance / 1000)
@@ -97,6 +99,7 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 		contact.kind = target.kind
 		contact.label = target.get_meta("contact_name", NAMES[target.kind])
 		contact.box = box
+		contact.wanted = target.wanted
 		var offset := target.global_transform * target.lock_center - aircraft
 		contact.distance = offset.length()
 		contact.bearing = _degrees(offset)
@@ -108,7 +111,9 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 		_manual = false
 		_steps = 0
 		return
-	contacts.sort_custom(func(a: Contact, b: Contact): return a.distance < b.distance)
+	# What the order is about comes first, then the nearest.
+	contacts.sort_custom(func(a: Contact, b: Contact):
+		return a.distance < b.distance if a.wanted == b.wanted else a.wanted)
 	var index := 0
 	if _manual:
 		index = contacts.find_custom(func(c: Contact): return c.id == locked)
@@ -137,6 +142,7 @@ func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 		pen.flush(hud, Color(ink, .8), scale_ui, 1.4)
 	var crowd := 0
 	var written := [_selection.box.get_center()] if _selection else []
+	var gold := Stroke.new()
 	for contact in contacts:
 		if contact == _selection:
 			continue
@@ -144,13 +150,15 @@ func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 			crowd += 1
 			if crowd > CROWD:
 				continue
-		_container(pen, contact, .62)
+		var ink_pen := gold if contact.wanted else pen
+		_container(ink_pen, contact, .62)
 		var spot := contact.box.get_center()
 		if contact.distance < 4000 and not written.any(func(at: Vector2) -> bool:
 				return absf(at.y - spot.y) < 11 * scale_ui and absf(at.x - spot.x) < 90 * scale_ui):
 			written.append(spot)
-			pen.text(spot + Vector2(15, 4) * scale_ui, contact.label.to_upper(), 8 * scale_ui)
+			ink_pen.text(spot + Vector2(15, 4) * scale_ui, contact.label.to_upper(), 8 * scale_ui)
 	pen.flush(hud, Color(CALM, .6), scale_ui, 1.2)
+	gold.flush(hud, Color(WANTED, .9), scale_ui, 1.5)
 	if not _selection:
 		return
 	var color := LOCKED if marked else CALM

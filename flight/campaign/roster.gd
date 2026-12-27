@@ -59,7 +59,7 @@ const VEHICLE_TITLES := {"Tank": "T-90", "Carrier": "BMP-3", "Transport": "BTR-8
 	"Humvee": "Humvee", "Paladin": "M109", "CargoTruck": "Truck", "PatriotRadar": "Patriot radar", "PatriotLauncher": "Patriot",
 	"Avenger": "Avenger", "Runway": "Runway", "Shelter": "Aircraft shelter", "FuelTank": "Fuel tank", "Bunker": "Ammunition bunker",
 	"Tower": "Control tower", "SiteRadar": "Search radar", "Command": "Command bunker", "Tents": "Camp", "Depot": "Supply depot",
-	"Hangar": "Hangar", "Power": "Transformers"}
+	"Hangar": "Hangar", "Power": "Substation"}
 
 ## Names that keep their capitals within a sentence.
 const NAMED := ["Tank", "Carrier", "Transport", "Howitzer", "Rockets", "LongLauncher", "LongRadar", "MediumLauncher", "PointDefence", "Flak",

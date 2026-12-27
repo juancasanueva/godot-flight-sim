@@ -26,6 +26,7 @@ class Target extends MeshInstance3D:
 	var lock_center: Vector3
 	var friend := false # Shells hit it all the same, but no seeker takes it.
 	var sight := INF # Metres from which a seeker picks it out.
+	var wanted := false # The order is about this one.
 	var fire := MultiMeshInstance3D.new()
 	var glow := OmniLight3D.new()
 

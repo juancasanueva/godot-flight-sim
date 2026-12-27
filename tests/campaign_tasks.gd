@@ -18,6 +18,7 @@ func test() -> void:
 	sortie = campaign.sortie
 	recruit("Falcon")
 	hunt()
+	guard()
 	raid()
 	recruit("Mirage")
 	pictures()
@@ -32,6 +33,34 @@ func recruit(type: String) -> void:
 	campaign.open()
 	campaign.screen.begin.emit(1, type)
 	war = campaign.war
+
+
+## In the flight that keeps the radars quiet for the bombers of somebody else.
+func guard() -> void:
+	var place := Theatre.index("south")
+	var bombers: Pieces.Squadron = war.squadrons.filter(func(s): return s.type == "Strike" and s.side == Theatre.BLUE)[0]
+	for squadron in war.squadrons:
+		squadron.ready = maxi(squadron.ready, 4)
+	war.packages.duplicate().map(func(p): Staff.cancel(war, p))
+	var made = Staff.order(war, {"squadron": bombers.id, "jets": 2, "leave": war.clock + 600, "helpers": [Task.SEAD],
+		"task": Task.STRIKE, "what": "work", "target": place})
+	check(made is Pieces.Package and made.flights.size() == 2, "Bombers and their guard: %s" % made)
+	var flight: Pieces.Flight = made.flights.map(war.flight).filter(func(f): return f.task == Task.SEAD)[0]
+	flight.seat = 0
+	for i in 200:
+		if war.run(15):
+			break
+	campaign.screen.fly.emit(flight.id, 0)
+	put(Vector3(12000, 900, 2000))
+	var radars := func() -> Array: return game.cannon.training.targets.filter(func(s): return s is Stand and s.wanted and s.destroyed == INF)
+	circle(Theatre.PLACES[place].at, 2500, 900, 20, func(): return radars.call().size() > 0 and sortie.ground._queue.is_empty())
+	check(radars.call().size() > 0 and radars.call().all(func(s): return s.kind == Field.RADAR and s.side == Theatre.RED), "Every radar around the target matters")
+	check(sortie.guide._achieved() < 1, "Not done yet")
+	destroy(radars.call()[0])
+	fly(.5)
+	check(sortie.guide._achieved() == 1, "One of them is worth the flight")
+	check(home().grade == 3, "And the report says so")
+	campaign.screen.open(war)
 
 
 ## The player leaves on such an order from the squadron, with nobody else.
@@ -74,6 +103,7 @@ func hunt() -> void:
 		"The battery stands there")
 	var radar: Stand = sortie.ground.units[battery.id].filter(func(s): return s.model == Roster.DEFENCES[battery.kind].radar)[0]
 	check(gun.training.targets.has(radar) and radar.kind == Field.RADAR, "Its radar is a target of its own")
+	check(radar.wanted and sortie.ground.units[battery.id].filter(func(s): return s.wanted).size() == 1, "It is what the order is about")
 	var vehicles := battery.vehicles.size()
 	# Look at it from beyond its sight and from within.
 	for row in [[radar.sight + 500, false], [2500.0, true]]:
@@ -83,6 +113,7 @@ func hunt() -> void:
 		for i in 60: # and the camera has come round.
 			game._process(DT)
 		var seen: bool = gun.sight.targets.contacts.any(func(c): return gun.training.targets[c.id] == radar)
+		check(not seen or gun.training.targets[gun.sight.targets.contacts[0].id] == radar, "First on the list")
 		check(seen == row[1], "From %d m the seeker %s it" % [row[0], "finds" if row[1] else "does not find"])
 	destroy(radar)
 	fly(1)
@@ -102,6 +133,7 @@ func raid() -> void:
 	circle(Theatre.PLACES[place].at, 1500, 900, 20, func(): return sortie.ground.sites.get(place, []).filter(runway).size() >= 6)
 	var strips: Array = sortie.ground.sites[place].filter(runway)
 	check(strips.size() >= 3, "Aim points on the runway: %d" % strips.size())
+	check(sortie.ground.sites[place].all(func(s): return s.wanted == (s.model == "Runway")), "Marked, and nothing else there")
 	for stand in strips:
 		destroy(stand)
 	fly(1)

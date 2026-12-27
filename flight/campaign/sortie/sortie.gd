@@ -149,6 +149,7 @@ func begin(game: Node, _choice: int) -> void:
 		Skies.depart(war, mine)
 	_arm(game)
 	guide.begin(self)
+	ground.wanted = guide.wants
 	ground.begin(game, war)
 	traffic.begin(game, war, arena)
 	defences.begin(game, war, arena)
