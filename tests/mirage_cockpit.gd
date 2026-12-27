@@ -213,6 +213,11 @@ func check_weapons(dash: Node3D) -> void:
 	cannon.carry(cannon.Missiles.Profile.new("GBU24", "GBU-24", 6, .15, []))
 	game.move_camera(.05)
 	check(sheet.stores() == ["CAN", "", "MIC", "GBU"] and sheet.chosen() == "GBU" and sheet.left() == "04", "What is left: %s" % [sheet.stores()])
+	# In a duel it has nothing against the ground.
+	cannon.stock = {cannon.Weapon.SHORT: 2, cannon.Weapon.LONG: 2}
+	game.move_camera(.05)
+	check(sheet.stores() == ["CAN", "MAG", "MIC", ""] and sheet.chosen() == "" and sheet.left() == "00", "Nothing to choose: %s %s" % [sheet.chosen(), sheet.left()])
+	check(not dash._lit("PCA P4") and not dash._lit("PPA MIS"), "No key without a word")
 	for title in ["PCA P1", "PCA P4", "PPA MIS"]:
 		check(dash.lamps.has(title), "Lamp in the model: " + title)
 	cannon.reset("Mirage", false)

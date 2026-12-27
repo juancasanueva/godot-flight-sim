@@ -76,7 +76,7 @@ func stores() -> Array:
 ## The weapon the pilot has chosen.
 func chosen() -> String:
 	for item in see.weapons:
-		if item.selected:
+		if item.selected and item.carried:
 			return word(item)
 	return ""
 
@@ -84,7 +84,7 @@ func chosen() -> String:
 ## Missiles or bombs left of it, two digits: dashes when they never run out.
 func left() -> String:
 	for item in see.weapons:
-		if item.selected and item.code != "GUN":
+		if item.selected and item.carried and item.code != "GUN":
 			return "%02d" % mini(item.count, 99) if item.count >= 0 else "--"
 	return "00"
 
@@ -148,7 +148,7 @@ func _combiner() -> void:
 	_symbols(-148, 104, "%.1fG" % jet.load, 13, 0)
 	_alpha_sign(Vector2(-140, 126))
 	_symbols(-126, 126, "%d" % roundi(jet.alpha), 13, 0)
-	if see.weapon:
+	if chosen():
 		_symbols(-148, 148, chosen() if chosen() == "CAN" or left() == "--" else "%s %s" % [chosen(), left()], 13, 0)
 		if see.target:
 			_symbols(146, 148, "%.1fN" % (see.target.distance / 1852), 13, 1)

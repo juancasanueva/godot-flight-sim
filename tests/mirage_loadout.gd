@@ -72,6 +72,18 @@ func test() -> void:
 			verify(selection, preview, expected)
 			selection.apply(flight)
 			verify(selection, flight, expected)
+	# To look at this jet moves the chosen station of the others no more than the Gripen does.
+	var others := {"Gripen": 5, "Warthog": 5}
+	for other: String in others:
+		var jet: Node3D = Aircraft.create(other)
+		selection.preview(jet)
+		selection.station = others[other]
+		selection.preview(preview)
+		check(selection.station == others[other], "Station of the %s: %d" % [other, selection.station])
+		selection.preview(jet)
+		check(selection.station == others[other], "Still the one of the %s: %d" % [other, selection.station])
+		jet.free()
+	selection.preview(preview)
 	selection.masks.Gripen = 2
 	selection.masks.Typhoon = 1
 	for action in [-1, KEY_0, KEY_R]:

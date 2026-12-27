@@ -12,9 +12,9 @@ Branch `feat/mirage-weapons` from main f29ec07. Delivery `ask-on-risk`, forecast
 
 ## Tasks
 
-- [x] T1 (S1, S4) Model file with the three weapons and the centre pylon, import script, credits. Route: inline.
-- [x] T2 (S1, S2, S4) Stations, hangar editor, saved choice. Route: inline.
-- [x] T3 (S3, S4) Guns and missiles in flight, cockpit, campaign, docs. Route: inline.
+- [x] T1 (S1, S4) Model file with the three weapons and the centre pylon, import script, credits. Route: inline. Commit 1e09294.
+- [x] T2 (S1, S2, S4) Stations, hangar editor, saved choice. Route: inline. Commit 1e09294.
+- [x] T3 (S3, S4) Guns and missiles in flight, cockpit, campaign, docs. Route: inline. Commit 9e1fa7e, and the fixes of L8.
 
 ## Log
 
@@ -25,3 +25,4 @@ Branch `feat/mirage-weapons` from main f29ec07. Delivery `ask-on-risk`, forecast
 - L5 (2026-12-27) In flight the shells come from the two 30 mm guns that lie in troughs below the intakes of the model, x ±0.32 z -1.6, by turns. The word "unarmed" is gone from the gunnery code, no jet needs it. The armament panel names CAN, MAG, MIC and AGM or GBU over its keys P1 to P4, which the model already had.
 - L6 (2026-12-27) Campaign (assumption): skill .85 against aircraft, .75 against the ground, none against radars, because no anti-radar missile fits its stations. Still the best jet for pictures, now with two Magic 2 and two MICA beside the camera.
 - L7 (2026-12-27) RED seen in gun_rounds, gunnery, mirage, mirage_cockpit, campaign_air; GREEN in all of them, campaign_tasks, mirage_loadout, and the loadouts of the other jets, fleet, showroom.
+- L8 (2026-12-27) Independent check of the shared code (risk item 3): 86,529 comparisons with the base for the other 17 jets without a difference, wars and saved files of the base version load. Two small findings, both fixed with a test: looking at the Mirage reset the chosen station of the Gripen and the Warthog, and the armament panel lit a key without a word in a duel. The native assessment of f29ec07..9e1fa7e: medium, not due (under_budget).

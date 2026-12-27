@@ -145,6 +145,7 @@ func preview(jet: Node3D) -> void:
 		kit = Typhoon.kit_for(jet)
 	elif jet.has_node("MirageBody"):
 		kit = Mirage.kit_for(jet)
+		station %= kit.parts.size()
 	elif jet.has_node("WarthogBody"):
 		kit = Warthog.KIT
 		if masks.has(kit.name):
@@ -171,7 +172,7 @@ func preview(jet: Node3D) -> void:
 		if kit.name == "Hornet":
 			kit.headings = US.headings.duplicate()
 			kit.headings[0] = "WINGTIP"
-	if previous != kit.name and [Typhoon, Mirage].any(func(stores): return stores.KIT.name in [previous, kit.name]):
+	if previous != kit.name and Typhoon.KIT.name in [previous, kit.name]:
 		station = 0
 	# Station defaults depend on installed artwork. Merely browsing the
 	# hangar must not turn a partial set of assets into a saved selection.
