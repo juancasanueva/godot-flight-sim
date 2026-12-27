@@ -100,6 +100,14 @@ func arms() -> void:
 	check(Roster.stores("Mirage", Task.CAP, Theatre.BLUE) == [["Magic 2", 4], ["MICA", 4]], "Its own missiles")
 	check(Roster.stores("Mirage", Task.STRIKE, Theatre.BLUE) == [["Magic 2", 2], ["MICA", 2], ["GBU-24", 4]], "And bombs")
 	check(Roster.stores("Mirage", Task.RECON, Theatre.BLUE) == [["Magic 2", 2], ["MICA", 2], ["Camera pod", 1]], "Its camera as well")
+	var asked := {}
+	for seed in range(1, 5):
+		var war := fresh(1, seed, "Mirage")
+		war.advance(3600)
+		for flight in war.flights.filter(func(f): return war.squadron(f.squadron).own):
+			asked[flight.task] = true
+	check(asked.keys().any(func(t): return t in Roster.FIGHTERS) and asked.keys().any(func(t): return t in [Task.STRIKE, Task.OCA, Task.CAS, Task.INTERDICT, Task.SHIPS]),
+		"The staff sends its squadron to fight and to bomb: %s" % [asked.keys().map(func(t): return Roster.TASKS[t])])
 	check(Start.good_for("Mirage") == "Strong in the air, good bomber", "What the first page says of it: " + Start.good_for("Mirage"))
 	for type in Roster.JETS:
 		for task in Roster.TASKS.size():

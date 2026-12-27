@@ -19,8 +19,8 @@ func test() -> void:
 	recruit("Falcon")
 	hunt()
 	guard()
-	raid()
 	recruit("Mirage")
+	raid()
 	pictures()
 	triumph()
 	Archive.discard()
@@ -129,6 +129,9 @@ func raid() -> void:
 	var place := Theatre.index("khaf")
 	check(war.open_field(place), "Half Moon Bay works")
 	off({"task": Task.OCA, "what": "work", "target": place})
+	var gun = game.cannon
+	check(gun.rounds.model == "Mirage" and gun.fitted() and gun.profile(gun.Weapon.MAVERICK).label.begins_with("GBU-24")
+		and sortie._loaded.values() == [2, 2, 4], "A Mirage with bombs and missiles: %s" % sortie._loaded)
 	var runway := func(s: Stand) -> bool: return s.model == "Runway"
 	circle(Theatre.PLACES[place].at, 1500, 900, 20, func(): return sortie.ground.sites.get(place, []).filter(runway).size() >= 6)
 	var strips: Array = sortie.ground.sites[place].filter(runway)
