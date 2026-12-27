@@ -59,6 +59,7 @@ static func _sail(battery: Pieces.Battery, dt: float) -> void:
 		var far := a.distance_to(b)
 		if left < far:
 			battery.spot = a.lerp(b, left / far)
+			battery.course = atan2(a.x - b.x, a.y - b.y)
 			return
 		left -= far
 		if i % n == n - 1:

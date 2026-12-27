@@ -64,6 +64,7 @@ class Battery extends Unit:
 	var last := -INF # Its last shot.
 	var round_trip := PackedVector2Array() # The course of ships.
 	var sailed := 0.0
+	var course := 0.0
 
 
 class Squadron extends Piece:

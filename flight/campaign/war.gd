@@ -168,8 +168,7 @@ func package(id: int) -> Pieces.Package:
 func spot(unit: Pieces.Unit) -> Vector2:
 	if unit is Pieces.Battery:
 		return unit.spot
-	var here := Theatre.PLACES[unit.at].at
-	return here.lerp(Theatre.PLACES[unit.next].at, unit.gone) if unit.next >= 0 else here
+	return Grounds.along(unit.at, unit.next, unit.gone) if unit.next >= 0 else Theatre.PLACES[unit.at].at
 
 
 ## Reach of a battery in this moment; none without its radar, on the move or suppressed.
@@ -264,11 +263,12 @@ func kill(unit: Pieces.Unit, model := "", at := Vector2.INF, turn := 0.0) -> boo
 	if i < 0 or unit.vehicles.is_empty():
 		return false
 	var lost := unit.vehicles[i]
+	if at == Vector2.INF:
+		var stood := Grounds.stand(self, unit)[i]
+		at = Vector2(stood.x, stood.y)
+		turn = stood.z
 	unit.vehicles.remove_at(i)
-	if lost != "Warship":
-		if at == Vector2.INF:
-			at = Grounds.near(spot(unit), rng)
-			turn = rng.randf_range(-PI, PI)
+	if lost != "Warship" and is_finite(turn):
 		scar(lost + "Wreck", at, turn)
 	if unit.vehicles.is_empty():
 		_disband(unit)
