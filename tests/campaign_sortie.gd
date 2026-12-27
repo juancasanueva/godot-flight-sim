@@ -357,6 +357,16 @@ func fighters() -> void:
 	turned = circle(Vector2(13000, 12000), 1500, 800, 25, func() -> bool: return crew.any(func(j): return j.foe != null))
 	chased = circle(Vector2(13000, 12000), 1500, 800, 15, func() -> bool: return sortie.traffic.mates.any(func(j): return j.foe != null and j.prey in crew))
 	check(turned, "They attack")
+	# The displays of the cockpit tell the ones that hunt the jet from everything else over the war.
+	var after := circle(Vector2(13000, 12000), 1500, 800, 20, func() -> bool: return not sortie.bandits.is_empty())
+	key(KEY_I)
+	game._process(DT)
+	var picture = game.panel.dashboard.picture
+	var ground: Array = picture.contacts.filter(func(c): return c.kind == picture.SURFACE)
+	check(after and game.panel.visible and not ground.is_empty(), "Hunted over the front, in the cockpit: %d on the ground" % ground.size())
+	check(ground.all(func(c): return not c.hunting), "Nobody on the ground hunts the jet")
+	key(KEY_I)
+	game._process(DT)
 	check(chased, "The wingmen take them on")
 	var kills: int = sortie.kills.size()
 	var target = crew.filter(func(j): return j.here())

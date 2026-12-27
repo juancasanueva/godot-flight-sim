@@ -4,6 +4,7 @@ const Systems := preload("res://flight/cockpit/viper_systems.gd")
 const FlightPanel := preload("res://flight/cockpit/panel.gd")
 const Avionics := preload("res://flight/cockpit/avionics.gd")
 const Field := preload("res://flight/gunnery/range.gd")
+const Bandit := preload("res://flight/dogfight/bandit.gd")
 const NAMES := {"AIM9X": "AIM-9X", "AIM120": "AIM-120", "AGM65": "AGM-65"}
 enum { TRAFFIC, ALLY, HOSTILE, SURFACE, MISSILE }
 
@@ -127,7 +128,7 @@ func _sweep(game: Node, cannon: Node, duel) -> void:
 			contact.label = String(item.get_meta("contact_name", ["BOARD", "SHIP", "DRONE", "TANK", "SITE", "RADAR"][item.kind])).to_upper()
 			if "velocity" in item:
 				contact.speed = (item.velocity as Vector3).length()
-			contact.hunting = duel != null and item in duel.bandits and item.locking > item.level.lock * .3
+			contact.hunting = duel != null and item is Bandit and item in duel.bandits and item.locking > item.level.lock * .3
 			if i == _chosen:
 				contact.locked = true
 				target = contact
