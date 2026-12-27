@@ -456,7 +456,7 @@ func check_mirror(pit: Node3D) -> void:
 	for title in ["Left", "Right"]:
 		check(not pit.optics.get_node(title).visible, "And none at the side: " + title)
 	var glass: MeshInstance3D = pit.optics.get_node("Left/Glass")
-	pit.select_aircraft("Widow")
+	pit.select_aircraft("Plain") # No model of its own: the common cockpit.
 	check(not crown.visible and (glass.mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS) and pit.optics.get_node("Left").visible
 		and glass.material_override.get_shader_parameter("cut") == 1.0, "The shared mirrors come back whole")
 

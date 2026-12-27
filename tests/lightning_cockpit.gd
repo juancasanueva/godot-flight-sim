@@ -450,5 +450,5 @@ func check_start(pit: Node3D) -> void:
 		for i in 60:
 			game.move_camera(.05)
 	check(not bank.cold and pit.panel.powered and pages(pit.dashboard) == Displays.FIRST, "Ready to go, the pages as they were")
-	pit.select_aircraft("Widow")
-	check(pit.optics.get_node("Left").is_visible_in_tree() and pit.panel.digital, "The next jet has its mirrors")
+	pit.select_aircraft("Plain") # No model of its own: the common cockpit.
+	check(pit.optics.get_node("Left").is_visible_in_tree(), "The next jet has its mirrors")

@@ -89,7 +89,7 @@ func test() -> void:
 	await shot("widow-flight")
 	key(KEY_H)
 	key(KEY_I)
-	check(game.panel.dashboard.name == "Widow" and game.panel.panel.digital, "YF-23 digital cockpit")
+	check(game.panel.dashboard.name == "Widow" and game.panel.dashboard.has_node("CentreDisplay"), "Cockpit of the YF-23")
 	await shot("widow-cockpit")
 	key(KEY_I)
 	key(KEY_TAB)

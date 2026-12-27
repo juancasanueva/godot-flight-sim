@@ -3,6 +3,7 @@ extends "res://tests/controls.gd"
 
 ## Hundredths below the eye where the cockpit begins one metre ahead: above that the window may show.
 var ahead := 50
+var rails := 46 # And beside the seat, half a metre from its middle.
 
 
 func shift(code: int) -> void:
@@ -223,9 +224,9 @@ func check_takeoff_roll() -> void:
 	check(turn > deg_to_rad(.01) and turn < deg_to_rad(.12), "Faint tremor: %.3f degrees" % rad_to_deg(turn))
 
 
-# Jets without switches of their own keep the rail.
+# A jet without a cockpit of its own would have the rail.
 func check_rail() -> void:
-	game.panel.select_aircraft("Widow")
+	game.panel.select_aircraft("Plain")
 	game.panel.switches.enter(game, true)
 	var bank = game.panel.switches
 	bank.camera = game.camera
@@ -351,7 +352,7 @@ func check_closed(dash: Node3D) -> void:
 	for eye in [Vector3.ZERO, Vector3(-.04, .02, 0), Vector3(.04, .02, 0)]:
 		var shell := drawn_from(dash, eye, 1000)
 		var spots: Array[Vector3] = []
-		for down in range(46, 92, 3):
+		for down in range(rails, 92, 3):
 			for back in range(-30, 52, 2): # Both side walls,
 				for side in [-.505, .505]:
 					spots.append(Vector3(side, down * -.01, back * .01))

@@ -46,7 +46,7 @@ func test() -> void:
 	check_start(pit)
 	pit.select_aircraft("Falcon")
 	check(not pit.optics.get_node("Left").visible, "No mirrors in the F-16")
-	pit.select_aircraft("Widow")
+	pit.select_aircraft("Plain") # No model of its own: the common cockpit.
 	check(pit.optics.get_node("Left").visible
 		and pit.optics.get_node("Right").position.is_equal_approx(pit.optics.PLACE), "The shared mirrors go back to their place")
 	print("A-10C cockpit: ", "FAILED" if failed else "OK")
