@@ -19,6 +19,7 @@ Branch `feat/flagon-cockpit` from main 6fcc42a. Delivery `ask-on-risk`, forecast
 - [x] T4 (S4) Baked light, tuning against the photographs, overlap check, final bake. Route: inline.
 - [x] T5 (S1, S5) Tests, and the tests that use the Flagon as sample of the common cockpit. Route: inline.
 - [x] T6 (S5) Docs, frame time, whole suite, assessment. Route: inline.
+- [x] T7 (S4) Close the corners beside the seat: arch, wall, their light and a test. Route: inline. Evidence: L13, L14.
 
 ## Log
 
@@ -34,3 +35,6 @@ Branch `feat/flagon-cockpit` from main 6fcc42a. Delivery `ask-on-risk`, forecast
 - L10 (2026-12-26) The YF-23 is now the sample of the common cockpit in the tests, since the Su-15 no longer has it. The rows of the Flagon in `dashboard.gd` and `trim_kit.gd` are gone; dumps of the meshes of the other two jets there are the same as before.
 - L11 (2026-12-26) Final light at 40 samples and 2048 pixels. Checks: `flagon_cockpit`, `flagon_light`, the 14 tests of the other cockpits and the shared code pass. Frame time at 1920x1080: 15.1-16.8 ms, beside 16.7-17.1 ms of the Mirage 2000 and 13.9-15.5 ms of the MiG-29. The shared change for one display (item 3) was read and probed by an independent verifier: every claim holds; it asked for a test that the lent page comes back, which is in `check_start`.
 - L12 (2026-12-26) Whole suite: 290 of 290 tests passed in 15 min 56 s. Commits: 1203d9e (one display), 03db0d8 (models and light, T2 and T4), ec75ada (station and tests, T3 and T5), 0c0b7db (docs, T6). Native assessment of 6fcc42a..0c0b7db: medium, no review due (`under_budget`). Open: push and merge, for the user to decide.
+- L13 (2026-12-27, user, with a picture of the corner behind the right shoulder): "in the back, we can see through the cockpit and it does not look right". Reproduced on both sides. Cause: the wall of the seat ended in a closed circle, which turns inward below its middle, while the arch of the canopy turned outward to the sill, so the ground showed between them. The arch also narrowed to a point beside the rail instead of joining it, and the tests looked for gaps only inside the circle and from 46 cm below the eyes.
+- L14 (2026-12-27) One line now serves both models (`rear_path()` of the canopy, `arch_line()` of the seat): a circle down to 100 degrees, straight on, and a fillet out to the rail, of one width. The wall and its bolted ring follow it, a beam carries the feet of the ring, and an angle is bolted over the joint of arch and rail. The torn-looking patches of paint around the neck of the seat are finer and calmer. New test `check_corners`: 110 to 149 open directions from each of five places of the head before, none after.
+- L15 (2026-12-27) Final light of the seat, the canopy and the sides baked again at 40 samples and 2048 pixels; the front is out of sight of the corners and keeps its own. `flagon_cockpit` and `flagon_light` pass; seen at full turn of the head to both sides, at noon and in low sun.

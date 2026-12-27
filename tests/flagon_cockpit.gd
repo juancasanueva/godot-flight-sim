@@ -42,6 +42,7 @@ func test() -> void:
 	check_planes(dash)
 	check_bow(dash)
 	check_wall(dash)
+	check_corners(dash)
 	check_glasses(dash)
 	check_sight(dash)
 	check_scope(dash)
@@ -105,6 +106,25 @@ func check_wall(dash: Node3D) -> void:
 				var spot := Vector3(sin(deg_to_rad(i)) * mm * .001, AXIS + cos(deg_to_rad(i)) * mm * .001, .515)
 				open += int(shell.intersect_ray(eye * 1000, (spot - eye).normalized()).is_empty())
 		check(open == 0, "A wall closes the arch behind the seat: open at %d places seen from %s" % [open, eye])
+
+
+# Below its middle the arch behind the seat runs down and out to the sills, and the wall goes with it: right
+# of the headrest and left of it nothing is open, up to where the glass begins.
+func check_corners(dash: Node3D) -> void:
+	const EDGE := [[75, 300], [127, 295], [171, 288], [200, 287], [230, 304], [260, 325], [288, 386], [330, 380], [460, 380]] # Down and across, mm: the arch, then the sill.
+	const SWAY := .012 # The head is never quite still.
+	for eye: Vector3 in [Vector3.ZERO, Vector3(-SWAY, SWAY, 0), Vector3(SWAY, SWAY, 0), Vector3(-.10, .04, -.04), Vector3(.10, .04, -.04)]:
+		var shell := drawn_from(dash, eye, 1000)
+		var open := []
+		for k in EDGE.size() - 1:
+			for down in range(EDGE[k][0], EDGE[k + 1][0], 6):
+				var far := lerpf(EDGE[k][1], EDGE[k + 1][1], inverse_lerp(EDGE[k][0], EDGE[k + 1][0], down))
+				for side in [-1, 1]:
+					for across in range(140, int(far), 6):
+						var spot := Vector3(side * across, -down, 515) * .001
+						if shell.intersect_ray(eye * 1000, (spot - eye).normalized()).is_empty():
+							open.append(spot)
+		check(open.is_empty(), "The corners beside the seat are closed: open at %d places seen from %s, as at %s" % [open.size(), eye, open[0] if open else null])
 
 
 # The live pictures lie on the glass of the model: what is around them must not cover a part of them.

@@ -1264,7 +1264,7 @@ def bolster(x0, x1, y, z, outline, coat, soft=((0,.72),(5,.9),(12,1))):
 def neck():
     back_y = -474
     with ahead(0,back_y,0):
-        patched([(-150,-330),(150,-330),(150,-70),(-150,-70)],chipped(.03,9,.6,8),(sage_deep,sage,soil),(.1,.62),13,flat=True)
+        patched([(-150,-330),(150,-330),(150,-70),(-150,-70)],chipped(.03,9,.6,8),(sage,sage_deep,soil),(.5,.95),8,flat=True)
         for u,w in ((-128,-100),(128,-100),(-128,-190),(128,-190),(-128,-262),(128,-262),(-30,-196),(30,-196)):
             hexbolt(u,w,3.6,.2,sage_pale)
         for s in (-1,1): # Bushings with their small levers.
@@ -1334,8 +1334,8 @@ def seat_frame():
             patched([(0,-640),(wide,-640),(wide,-80),(0,-80)],fade,(shell,soil_blue,sage),(-.8,.3),14,turn)
         for q in (-12,12):
             edge = [Vector(at(q,z,.3)) for z in (-640,-80)]
-            worn(edge,46,bared,(.4,1.2),(4,36))
-            worn(edge,18,steel,(.3,.8),(3,20))
+            worn(edge,26,bared,(.25,.7),(4,30))
+            worn(edge,8,steel,(.2,.5),(3,16))
         quad([at(-12,-80,-62),at(12,-80,-62),at(12,-80,0),at(-12,-80,0)],sage_pale,(0,0,1))
         for z in range(-600,-90,38):
             with laid(at(0,z,.1),(-1,0,0),(0,-.148,1)):
@@ -1344,7 +1344,7 @@ def seat_frame():
         with ahead(s*182,-428,0):
             plate_ = ccw(rounded([(-42,-352),(42,-352),(42,-88),(30,-76),(-30,-76),(-42,-88)],4,3))
             solid(plate_,-44,5,sage_deep,2)
-            patched(inset(plate_,2),chipped(.03,s*13,.5,4),(sage_deep,sage,sage_pale),(.0,.7),11,lambda u,w: (u,w,5.2))
+            patched(inset(plate_,2),chipped(.03,s*13,.8,3),(sage,sage_deep,primer),(.55,.95),5,lambda u,w: (u,w,5.2))
             for u in (-25,25):
                 for w in (-110,-178,-246):
                     hexbolt(u,w,4.4,5.2,sage_pale)
@@ -1469,7 +1469,7 @@ def side_plates():
         inner, outer = s*173.4, s*182.6
         lo, hi = min(inner,outer), max(inner,outer)
         with kept():
-            carved(outline,lo,hi,chipped(.02,s*21,.7,4),(sage,sage_pale,primer),(.5,1.0),19,sage_pale,2.6)
+            carved(outline,lo,hi,chipped(.02,s*21,.7,3),(sage,sage_pale,primer),(.6,1.1),8,sage_pale,2.6)
         front = [(y,z) for y,z in outline if y > HEAD-50 and z > -70]
         front.sort(key=lambda p: atan2(p[1]-10,p[0]-(HEAD-80)))
         tube([(s*178,y,z) for y,z in front],5.2,sage,10)
@@ -1527,51 +1527,69 @@ def words(x):
 
 
 # --- Behind the seat -----------------------------------------------------------------------------------------------
-def around(r, y, far=135.8, n=76):
-    """Circle of the rear arch from the pilot's left to the right."""
-    return [Vector((r*sin(radians(-far+2*far*i/n)),y,-75+r*cos(radians(-far+2*far*i/n)))) for i in range(n+1)]
+def arch_line(off, y=0, end=None):
+    """The arch of the canopy, `off` mm inside its inner edge, from the pilot's left to the right: a circle down to
+    100 degrees, straight on, then a fillet out to the sills. The same line as rear_path() of flagon_canopy.py.
+    With an `end` it leaves out the fillet and goes down to that height."""
+    a, r, bend, foot = radians(10), 300, 100, -288
+    down = (-foot-bend*(1+sin(a))-75-r*sin(a))/cos(a)
+    x, z = r*cos(a)-down*sin(a)+bend*cos(a), foot+bend
+    places = [(r*sin(t),-75+r*cos(t),sin(t),cos(t)) for t in (radians(2*i) for i in range(51))]
+    places += [(r*cos(a)-down*k*sin(a),-75-r*sin(a)-down*k*cos(a),cos(a),-sin(a)) for k in (.33,.67)]
+    if end is None:
+        places += [(x-bend*cos(t),z-bend*sin(t),cos(t),sin(t)) for t in (radians(-10+100*i/16) for i in range(17))]
+        places.append((396,foot,0,1))
+    half = [Vector((px-nx*off,y,pz-nz*off)) for px,pz,nx,nz in places]
+    if end is not None:
+        half += [Vector((half[-1].x-2,y,w)) for w in (-200,-240,-290,end) if w >= end]
+    return [Vector((-p.x,p.y,p.z)) for p in half[:0:-1]]+half
 
 
 def bulkhead_():
-    arch = [(-p.x,p.z) for p in around(303,0)]
-    outline = [(-486,FLOOR-6),(486,FLOOR-6),(486,-287)]+[(u,z) for u,z in arch]+[(-486,-287)]
+    arch = [(-p.x,p.z) for p in arch_line(-16)]
+    outline = [(-486,FLOOR-6),(486,FLOOR-6),(486,-302),(402,-302)]+arch+[(-402,-302),(-486,-302)] # Outside the sills it stays below them.
     with ahead(0,BACK,0):
         with kept():
             patched(outline,lambda u,w,d: .5*fbm(u,w,.007,3)+.4*fbm(u,w,.035,5)+.5*exp(-abs(w+610)/60)*fbm(u,w,.02,8),(wall,wall_worn),(.62,),34,flat=True)
     with kept():
         plank([(-u,BACK-9,w) for u,w in ccw(outline)][::-1],wall_deep)
-    # Ring of the arch: an angle with a bright inner edge and its bolts.
-    rows = []
-    for r,y in ((302,BACK),(302,BACK+13),(299,BACK+16),(268,BACK+16),(265,BACK+13),(265,BACK+5),(258,BACK+3),(257,BACK)):
-        rows.append(around(r,y))
-    band(rows,hoop,open_=True)
-    seal = around(303.5,BACK+8)
-    tube(seal,5.4,rubber,8)
-    for lo,hi in ((-130,-96),(-88,-30),(-22,34),(44,92),(100,131)):
-        run = [Vector((267*sin(radians(a)),BACK+15.2,-75+267*cos(radians(a)))) for a in range(lo,hi,3)]
-        worn(run,26,hoop_worn,(.4,1.2),(6,30)); worn(run,8,bared,(.3,.7),(3,14))
-    for i in range(33):
-        a = radians(-132+264*i/32)
-        with laid((283*sin(a),BACK+16,-75+283*cos(a)),(-1,0,0),(0,0,1)):
+    # Ring of the arch: an angle with a bright inner edge and its bolts. Its feet run out to the sills.
+    with kept():
+        band([arch_line(off,y) for off,y in ((-2,BACK),(-2,BACK+13),(1,BACK+16),(32,BACK+16),(35,BACK+13),(35,BACK+5),(42,BACK+3),(43,BACK))],hoop,open_=True)
+        tube(arch_line(-3.5,BACK+8),5.4,rubber,8)
+    lip_, middle_ = arch_line(33,BACK+15.4), arch_line(17,BACK+16)
+    n = len(lip_)
+    for lo,hi in ((0,18),(22,50),(54,82),(88,108),(113,n)):
+        worn(lip_[lo:hi],26,hoop_worn,(.4,1.2),(6,30)); worn(lip_[lo:hi],8,bared,(.3,.7),(3,14))
+    marks = [0]
+    for p,q in zip(middle_,middle_[1:]):
+        marks.append(marks[-1]+(q-p).length)
+    count = 41
+    for i in range(count):
+        d = 12+(marks[-1]-24)*i/(count-1)
+        k = next(k for k in range(1,n) if marks[k] >= d)
+        p = middle_[k-1].lerp(middle_[k],(d-marks[k-1])/(marks[k]-marks[k-1]))
+        with laid(p,(-1,0,0),(0,0,1)):
             if i%2:
                 hexbolt(0,0,5.2,0,cast_low)
             else:
                 turned(0,0,[(7.6,-.2),(7.6,1.4),(5,3.6)],hoop_worn,16); cap(0,0,3.6,5,cast_low,14)
+    # Beam on which the feet of the ring stand.
+    with ahead(0,BACK,0):
+        with kept():
+            solid(ccw(pill(0,-353,972,38,3,2)),-1,15,hoop,3)
+        for k in range(30):
+            rivet(-464+k*32,-344,15,4.2,hoop_worn,2,10); rivet(-448+k*32,-363,15,3,hoop_worn,1.6,8)
+        chips(pill(0,-353,966,32,3,2),15,40,hoop_worn,(.5,1.4),(6,30))
     for s in (-1,1):
-        # The foot of the ring runs out to the sill.
-        with ahead(s*343,BACK,0):
-            solid(ccw(pill(0,-309,290,40,4,2)),-1,15,hoop,3)
-            for k in range(9):
-                rivet(-128+k*32,-300,15,4.2,hoop_worn,2,10); rivet(-128+k*32,-319,15,3,hoop_worn,1.6,8)
-            chips(pill(0,-309,284,34,3,2),15,18,hoop_worn,(.5,1.4),(6,30))
         # Ribs of the wall below.
         for x in (246,330,398,462):
             with ahead(s*x,BACK,0):
-                solid(ccw(pill(0,-612,44,566,3,2)),-1,2.4,wall_deep,.8)
-                solid(ccw(pill(0,-612,20,566,3,2)),1,17,wall,2.6)
-                for k in range(13):
+                solid(ccw(pill(0,-633,44,522,3,2)),-1,2.4,wall_deep,.8)
+                solid(ccw(pill(0,-633,20,522,3,2)),1,17,wall,2.6)
+                for k in range(12):
                     for u in (-16,16):
-                        rivet(u,-350-k*42,2.4,3,wall_pale if (k*5+u)%7 else bared,1.6)
+                        rivet(u,-390-k*42,2.4,3,wall_pale if (k*5+u)%7 else bared,1.6)
         for w in (-452,-664):
             with ahead(s*356,BACK,0):
                 solid(ccw(pill(0,w,262,30,3,2)),-1,9,wall_deep,3)
@@ -1613,9 +1631,18 @@ def rails():
         for u in (-68,68):
             hexbolt(u,150,4.6,2)
         chips(rounded([(-120,130),(120,130),(120,151),(77,168),(-77,168),(-120,151)],5,3),2,24,primer,(.5,1.4),(4,24))
-    # Loom that follows the ring; its clips.
-    for k,(r,q,coat) in enumerate(((243,5.4,rubber),(233,3.8,olive_sleeve),(226,3,cable))):
-        tube([Vector((r*sin(radians(a)),BACK+8+k,-75+r*cos(radians(a))+1.6*sin(a*.2+k))) for a in range(-112,113,7)],q,coat,9)
+    # Loom that follows the ring and goes down over the beam; its clips.
+    for k,(off,q,coat) in enumerate(((57,5.4,rubber),(67,3.8,olive_sleeve),(74,3,cable))):
+        run = arch_line(off,BACK+8+k,-290)
+        run = [p+Vector((0,0,1.6*sin(i*.4+k))) for i,p in enumerate(run)][::3]
+        for s,i in ((-1,0),(1,len(run))): # Behind the lower wall's pipes it ends in the dark.
+            x = abs(run[0 if s < 0 else -1].x)
+            tail = [Vector((s*x,BACK+22,-332)),Vector((s*x,BACK+22,-376)),Vector((s*(x-4),BACK+12,-420)),Vector((s*(x-6),BACK+10,-640))]
+            run[i:i] = tail[::-1] if s < 0 else tail
+        tube(run,q,coat,9)
+    for s in (-1,1):
+        with ahead(s*232,BACK+15,-353):
+            box(0,0,13,44,11,3,cast_grey,1); hexbolt(-17,0,3,14.4); hexbolt(17,0,3,14.4)
     for a in (-84,-60,-31,-10,14,33,58,86):
         d = Vector((sin(radians(a)),0,cos(radians(a))))
         with laid(Vector((0,BACK+12,-75))+d*235,Vector((-d.z,0,d.x)),d):
@@ -1666,7 +1693,7 @@ def hollow_beside():
         collar(p,q,((-6,6,r*.8,rubber),(6,18,r,fitting),(18,40,r+4,cast_low)))
     for k in range(6): # Loom along the right wall.
         x = 300-k*9
-        tube(arc([(x,BACK+16,-880),(x+4,BACK+20,-720),(x-3,BACK+17,-560),(x+5,BACK+19,-430),(x-6-k*3,BACK+14,-330)],6),(5,3.4,4.2,3,4.6,2.8)[k],(rubber,cable,tan_sleeve,blue_line,rubber,olive_sleeve)[k],9)
+        tube(arc([(x,BACK+16,-880),(x+4,BACK+20,-720),(x-3,BACK+17,-560),(x+5,BACK+19,-430),(x-k*3,BACK+8,-368)],6),(5,3.4,4.2,3,4.6,2.8)[k],(rubber,cable,tan_sleeve,blue_line,rubber,olive_sleeve)[k],9)
     for z in (-400,-560,-760):
         with ahead(278,BACK+20,z):
             box(0,0,6,70,12,3,cast_grey,2); hexbolt(-30,0,3,6); hexbolt(30,0,3,6)

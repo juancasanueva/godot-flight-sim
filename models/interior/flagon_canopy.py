@@ -277,24 +277,49 @@ def spine():
     rubbed([at(x,z+y,26) for x,y in grip],.8,(1,5),(.3,1.2),scratch)
 
 
+def rear_path(off=0, bend=100, foot=288, middle=75, r_=300):
+    """The arch at the end of the canopy, `off` mm outside its inner edge: a circle down to 100 degrees, then
+    straight on, and round a fillet out to the rail on the sill. The seat's rear wall follows the same line."""
+    a = radians(10)
+    down = (foot-bend*(1+sin(a))-middle-r_*sin(a))/cos(a) # Length of the straight part.
+    x, y = r_*cos(a)-down*sin(a)+bend*cos(a), foot-bend
+    places = [(r_*sin(t),middle-r_*cos(t),sin(t),-cos(t)) for t in (radians(2*i) for i in range(51))]
+    places += [(r_*cos(a)-down*k*sin(a),middle+r_*sin(a)+down*k*cos(a),cos(a),sin(a)) for k in (.33,.67)]
+    places += [(x-bend*cos(t),y+bend*sin(t),cos(t),-sin(t)) for t in (radians(-10+100*i/16) for i in range(17))]
+    places.append((406,foot,0,-1)) # Under the edge of the rail.
+    law = off if callable(off) else lambda k: off # Of the way down, for an edge that changes its distance.
+    return [(px+nx*law(i/(len(places)-1)),py+ny*law(i/(len(places)-1))) for i,(px,py,nx,ny) in enumerate(places)]
+
+
 def rear():
-    """Arch at the end of the canopy. The wall inside it belongs to the seat."""
-    base = V((0,75,0))
-    path = [base+V((r_*sin(radians(a)),-r_*cos(radians(a)),0)) for r_,a in ((1,q) for q in range(0,105,3))]
-    def line_(s, r, z):
-        ring_ = [base+(p-base)*r for p in path]
-        end = ring_[-1]
-        tail = smooth([ring_[-2],end,V((end.x+7,205,0)),V((end.x+30,246,0)),V((max(end.x+62,372),SILL-4,0))],6)[6:]
-        return flip(s,[V((p.x,p.y,z)) for p in ring_+tail[1:]])
+    """Arch at the end of the canopy, of one width down to the rails it is bolted to. The wall inside it
+    belongs to the seat."""
     for s in (-1,1):
-        skin([line_(s,300,-523),line_(s,300,-500),line_(s,302,-497),line_(s,330,-496),line_(s,334,-499),line_(s,334,-523)],dark_)
-        skin([line_(s,334,-499),line_(s,348,-506)],seal)
-        skin([line_(s,300,-521),line_(s,348,-521)],seal,False,V((0,0,-1)))
-        face_ = line_(s,316,-496)
-        for i in range(1 if s > 0 else 2,len(face_)-4,3):
-            with_washer(face_[i],V((0,0,1)),4.6)
-        rubbed(line_(s,301.4,-496.4),.36)
-        rubbed(line_(s,331,-495.6),.3)
+        line_ = lambda off, z: flip(s,[V((x,y,z)) for x,y in rear_path(off)])
+        skin([line_(0,-523),line_(0,-500),line_(2,-497),line_(30,-496),line_(34,-499),line_(34,-523)],dark_)
+        rubber = lambda k: 48-13*ease((k-.76)/.2) # It ends level with the rail.
+        skin([line_(34,-499),line_(rubber,-506)],seal)
+        skin([line_(0,-521),line_(rubber,-521)],seal,False,V((0,0,-1)))
+        face_ = [p for p,_ in spaced(line_(16,-496),46,20 if s > 0 else 66)]
+        for p in face_:
+            if abs(p.x) < 318:
+                with_washer(p,V((0,0,1)),4.6)
+        rubbed(line_(1.4,-496.4),.36)
+        rubbed(line_(31,-495.6),.3)
+        # Corner: an angle bolted to the arch and to the rail.
+        low, high = rear_path(5)[-10:], rear_path(29)[-10:]
+        sheet_ = [(x,y) for x,y in low if x < 385]+[(386,low[-1][1]),(386,high[-1][1])]+[(x,y) for x,y in high[::-1] if x < 385]
+        solid([flip(s,[V((x,y,z)) for x,y in sheet_]) for z in (-497,-492.6)],dark_)
+        side_ = [(284,-494),(258.6,-494),(258.6,-424),(264,-414),(278,-414),(284,-424)]
+        solid([flip(s,[V((x,y,z)) for y,z in side_]) for x in (391,386.4)],dark_)
+        tube(flip(s,[V((386.6,y,-492.8)) for y in (258.8,271,283.8)]),1.8,dark_,8)
+        rubbed(flip(s,[V((x,y,-492.2)) for x,y in sheet_]),.8,(1,5),(.2,.8))
+        rubbed(flip(s,[V((386,y,z)) for y,z in side_]),.8,(1,5),(.2,.8))
+        for x in (332,368):
+            y = min(high,key=lambda p: abs(p[0]-x))[1]
+            with_washer(V((s*x,y+12,-492.4)),V((0,0,1)),4.2)
+        for z in (-474,-434):
+            with_washer(V((s*386,271.3,z)),V((-s,0,0)),4.2)
 
 
 # --- Windscreen ------------------------------------------------------------------------------------------------
