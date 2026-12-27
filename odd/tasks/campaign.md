@@ -31,7 +31,7 @@ Branch `feat/campaign` from main 8e7c7ee. Delivery `ask-on-risk`, forecast ~7000
 - [x] T6 (S3, S6, S7) Weapons against ground: anti-radiation missile, guided bomb, reconnaissance camera. Route: inline. GREEN: `campaign_tasks`, `gun_range`.
 - [x] T7 (S1, S7) Debriefing, pilot's logbook, medal, end of the war. Route: inline. GREEN: `campaign_sortie`, `campaign_tasks`.
 - [x] T8 (S1-S12) Balance, frame time, docs, suite, assessment. Route: inline. Whole suite: 296 of 296.
-- [x] T9 (S13, S14, S15) What the first flights of the user asked for. Route: inline. RED: `campaign_sortie`, `campaign_exit`, `campaign_screen` before the code; GREEN: the same, and the tests of the other missions, the flight map and the joystick. Commits c419e7a and the one after it.
+- [x] T9 (S13, S14, S15) What the first flights of the user asked for. Route: inline. RED: `campaign_sortie`, `campaign_exit`, `campaign_screen` before the code; GREEN: the same, and the tests of the other missions, the flight map and the joystick. Commits c419e7a, 77f12c7. The pages on the ground are pixel for pixel as before.
 
 ## Log
 
