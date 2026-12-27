@@ -35,7 +35,7 @@ LOBES = {'up': (0,0,1), 'left': (-1,0,0), 'right': (1,0,0), 'front': (0,1,0), 'r
 # For each jet: the top of its dark skin, which is the height of its sills, and its floodlights:
 # right, forward, up, what each points at, and its power. Every light has a twin on the left,
 # which may point at a place of its own.
-RIMS = {'fulcrum': -.262, 'viper': -.42, 'warthog': -.365, 'strike': -.47, 'tomcat': -.42, 'eagle': -.47, 'hornet': -.35, 'flanker': -.262, 'kurnass': -.355, 'raptor': -.25, 'typhoon': -.30, 'gripen': -.30, 'lightning': -.42, 'felon': -.262, 'mirage': -.49, 'flagon': -.30}
+RIMS = {'fulcrum': -.262, 'viper': -.42, 'warthog': -.365, 'strike': -.47, 'tomcat': -.42, 'eagle': -.47, 'hornet': -.35, 'flanker': -.262, 'kurnass': -.355, 'raptor': -.25, 'typhoon': -.30, 'gripen': -.30, 'lightning': -.42, 'felon': -.262, 'mirage': -.49, 'flagon': -.30, 'widow': -.56}
 FLOODS = {
     'fulcrum': [((.17,.60,-.115),(.12,.70,-.42),1.,(-.10,.70,-.42)),((.40,.20,-.24),(.36,.02,-.5),.8),((.40,-.15,-.24),(.36,-.2,-.5),.6)],
     'viper': [((.27,.59,-.15),(.20,.74,-.40),1.),((.10,.64,-.36),(.0,.72,-.60),.35),((.43,.33,-.41),(.42,.40,-.66),.8),((.45,-.02,-.42),(.40,.02,-.70),.8)],
@@ -52,13 +52,14 @@ FLOODS = {
     'lightning': [((.22,.57,-.185),(.20,.70,-.42),1.),((.12,.50,-.40),(.0,.63,-.60),.4),((.44,.42,-.50),(.38,.50,-.66),.8),((.445,.02,-.43),(.38,.06,-.68),.8)],
     'felon': [((.27,.385,-.225),(-.06,.62,-.42),.8),((.24,.50,-.085),(.20,.66,-.30),1.),((.43,.30,-.285),(.37,.36,-.56),.8),((.43,-.02,-.285),(.36,-.06,-.59),.8)],
     'mirage': [((.255,.50,-.30),(.17,.64,-.42),1.),((.10,.50,-.40),(.0,.60,-.62),.35),((.385,.42,-.565),(.33,.50,-.66),.8),((.392,.04,-.555),(.33,.04,-.69),.8)],
+    'widow': [((.26,.63,-.19),(.22,.72,-.35),1.),((.13,.60,-.42),(.0,.68,-.62),.35),((.50,.42,-.67),(.42,.50,-.85),.8),((.51,.02,-.66),(.42,.04,-.85),.8)],
     'flagon': [((.255,.47,-.08),(.18,.60,-.32),1.),((.13,.47,-.40),(.04,.60,-.62),.35),((.345,.44,-.36),(.35,.54,-.62),.8),((.345,.04,-.36),(.36,.06,-.62),.8)],
 }
 # Handles that spend the flight away from where they are modelled, and how far they turn.
 TURNED = {'viper': {'Handle GEAR': -.34}, 'warthog': {'Handle GEAR': -.34}, 'strike': {'Handle GEAR': -.34}, 'tomcat': {'Handle GEAR': -.34}, 'eagle': {'Handle GEAR': -.34},
     'hornet': {'Handle GEAR': -.34, 'Handle HOOK': -.34}, 'flanker': {'Handle GEAR': -.34}, 'kurnass': {'Handle GEAR': -.34},
     'raptor': {'Handle GEAR': -.34, 'Handle HOOK': -.34}, 'typhoon': {'Handle GEAR': -.34}, 'gripen': {'Handle GEAR': -.34},
-    'lightning': {'Handle GEAR': -.34}, 'felon': {'Handle GEAR': -.34}, 'mirage': {'Handle GEAR': -.34}, 'flagon': {'Handle GEAR': -.34}}
+    'lightning': {'Handle GEAR': -.34}, 'felon': {'Handle GEAR': -.34}, 'mirage': {'Handle GEAR': -.34}, 'flagon': {'Handle GEAR': -.34}, 'widow': {'Handle GEAR': -.34}}
 # The brightest place of a part under the lamps counts as 1. Little of their light falls on the
 # floor of the F-14 and the cushions of the Gripen, whose pale color would shine: how far below 1 its brightest place stays.
 FAINT = {('tomcat','seat'): .25, ('gripen','seat'): .5}
@@ -72,7 +73,8 @@ LIFT = {('flanker','front'): (4,.12), ('flanker','sides'): (6.5,.16), ('flanker'
         ('lightning','front'): (5,.14), ('lightning','sides'): (5.5,.16), ('lightning','seat'): (5.5,.15), ('lightning','canopy'): (6,.16),
         ('felon','front'): (5,.14), ('felon','sides'): (5.5,.16), ('felon','seat'): (5.5,.15), ('felon','canopy'): (3.5,.13),
         ('mirage','front'): (5,.14), ('mirage','sides'): (5.5,.16), ('mirage','seat'): (5.5,.15), ('mirage','canopy'): (5,.15),
-        ('flagon','front'): (8,.17), ('flagon','sides'): (5.5,.16), ('flagon','seat'): (5.5,.15), ('flagon','canopy'): (6.5,.16)}
+        ('flagon','front'): (8,.17), ('flagon','sides'): (5.5,.16), ('flagon','seat'): (5.5,.15), ('flagon','canopy'): (6.5,.16),
+        ('widow','front'): (5,.14), ('widow','sides'): (5.5,.16), ('widow','seat'): (5.5,.15), ('widow','canopy'): (5,.15)}
 CLEAR = {'Combiner', 'Glass edge', 'Clear lid', 'Smoked glass'}
 ROUND = .0013 # Radius of the edges, metres.
 BASE = .44 # Mean of the paint textures that multiply a tint.
