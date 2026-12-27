@@ -131,7 +131,9 @@ static func where(flight: Pieces.Flight, time: float) -> Vector3:
 			var before := route[i - 1]
 			var w: float = (time - before.time - before.stay) / (point.time - before.time - before.stay)
 			at = before.at.lerp(at, w)
-			return Vector3(at.x, lerpf(before.height, point.height, smoothstep(0, .35, w)), at.y)
+			# To the new height at once, but down to the field only at the end.
+			var turn := smoothstep(.6, 1, w) if i == route.size() - 1 else smoothstep(0, .35, w)
+			return Vector3(at.x, lerpf(before.height, point.height, turn), at.y)
 	return Vector3(route[-1].at.x, 0, route[-1].at.y)
 
 

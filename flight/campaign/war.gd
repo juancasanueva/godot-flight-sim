@@ -313,7 +313,7 @@ func run(seconds: float) -> bool:
 	_rest += seconds
 	while _rest >= TICK and over == RUNNING:
 		var flight := mine()
-		if flight and clock + TICK > flight.leave:
+		if flight and clock + TICK >= flight.leave:
 			var home := squadron(flight.squadron)
 			if open_field(home.base) and home.ready > 0:
 				_rest = 0

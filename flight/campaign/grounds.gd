@@ -47,11 +47,12 @@ static func along(from: int, to: int, gone: float) -> Vector2:
 
 
 ## One spot per vehicle of a unit: x, z and heading. Without a heading it is on a bridge
-## or a boat and cannot be seen.
-static func stand(war, unit: Pieces.Unit) -> PackedVector3Array:
+## or a boat and cannot be seen. More spots than vehicles for whoever keeps the gaps of the lost.
+static func stand(war, unit: Pieces.Unit, spots := 0) -> PackedVector3Array:
 	var out := PackedVector3Array()
+	var count := maxi(spots, unit.vehicles.size())
 	if unit is Pieces.Battery:
-		for i in unit.vehicles.size():
+		for i in count:
 			var at: Vector2 = unit.spot
 			if unit.kind == "Fleet":
 				out.append(Vector3(at.x + 420 * i, at.y + 260 * (i % 2), unit.course))
@@ -68,7 +69,7 @@ static func stand(war, unit: Pieces.Unit) -> PackedVector3Array:
 		var points := lane(unit.at, unit.next)
 		var forth: bool = unit.at < unit.next
 		var head := int(clampf(unit.gone if forth else 1 - unit.gone, 0, 1) * (points.size() - 1))
-		for i in unit.vehicles.size():
+		for i in count:
 			var k := clampi(head - (i * 3 / 2 if forth else -i * 3 / 2), 0, points.size() - 1)
 			var point := points[k]
 			out.append(point if forth else Vector3(point.x, point.y, point.z + PI))
@@ -79,6 +80,6 @@ static func stand(war, unit: Pieces.Unit) -> PackedVector3Array:
 			break
 		rank += int(other.at == unit.at and other.next < 0)
 	var posts: Array = _load().places[unit.at].posts
-	for i in unit.vehicles.size():
+	for i in count:
 		out.append(posts[(rank * SQUAD + i) % posts.size()])
 	return out
