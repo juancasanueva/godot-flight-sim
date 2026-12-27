@@ -41,10 +41,10 @@ func restore(game: Node) -> void:
 			us_artwork.Warthog = int(legacy)
 		if Warthog.valid(us.get("WarthogStations")):
 			us_artwork.WarthogStations = int(us.WarthogStations)
-		if Loadout.Gripen.valid(us.get("Gripen")):
-			us_artwork.Gripen = int(us.Gripen)
-		if Loadout.Typhoon.valid(us.get("Typhoon")):
-			us_artwork.Typhoon = int(us.Typhoon)
+		for stores in Loadout.STATIONED:
+			var name: String = stores.KIT.name
+			if stores.valid(us.get(name)):
+				us_artwork[name] = int(us[name])
 		# Only an explicit zero means Clean. Missing or invalid masks keep the native stores.
 		for kit in Loadout.NATIVE:
 			var raw = us.get(kit.name)
@@ -126,10 +126,10 @@ func remember_artwork(mask: int, tomcat := tomcat_artwork, flanker := flanker_ar
 	if Warthog.valid(selections.get("WarthogStations")):
 		if selections.WarthogStations != Warthog.from_legacy(us.get("Warthog", 63)):
 			us.WarthogStations = selections.WarthogStations
-	if Loadout.Gripen.valid(selections.get("Gripen")):
-		us.Gripen = selections.Gripen
-	if Loadout.Typhoon.valid(selections.get("Typhoon")):
-		us.Typhoon = selections.Typhoon
+	for stores in Loadout.STATIONED:
+		var name: String = stores.KIT.name
+		if stores.valid(selections.get(name)):
+			us[name] = selections[name]
 	for kit in Loadout.NATIVE:
 		if selections.get(kit.name, kit.full) != kit.full:
 			us[kit.name] = selections[kit.name]

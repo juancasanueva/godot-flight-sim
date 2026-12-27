@@ -266,6 +266,8 @@ func _ready() -> void:
 		wing_parts = preload("res://flight/airframe/typhoon_stores.gd").KIT.parts
 	elif airframe == "Gripen":
 		wing_parts = preload("res://flight/airframe/gripen_stores.gd").KIT.parts
+	elif airframe == "Mirage":
+		wing_parts = preload("res://flight/airframe/mirage_stores.gd").KIT.parts
 	elif airframe == "Warthog":
 		wing_parts = preload("res://flight/airframe/warthog_stores.gd").KIT.parts
 	for part in jet.get_children():

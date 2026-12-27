@@ -299,8 +299,12 @@ On the Israeli **F-4E Kurnass**, choose one inner pair: **Q** GBU-15
 second Walleye pair on the outer pylons independently. **0** clears
 all stores but leaves the pylons in place. These choices are visual only.
 
-The **M-2000 Mirage 2000** flies unarmed. Its eight original pylons are empty,
-so no loadout editor appears. **Z** reports “Mirage unarmed”.
+On the **M-2000 Mirage 2000**, click one of nine stations or use **[** and **]**:
+two under each wing, four around the belly and one on the centreline. It
+starts with two Magic 2, four MICA and two SAMP Type 25 bombs, and also takes
+GBU-12, GBU-24, both JDAM sizes, AGM-65 and a targeting pod where they fit.
+**C** empties one station, **0** clears the jet and **R** restores the default.
+These choices are visual only.
 
 On the **EF-2000 Typhoon**, click any of the 13 stations or use **[** and **]**.
 Only compatible stores appear. **C** empties one station, **0** clears the jet,

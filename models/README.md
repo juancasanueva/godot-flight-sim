@@ -382,8 +382,9 @@ extends the nose strut and adds the bundled pilot. It writes
 
 ## Local Dassault Mirage 2000
 
-The bundled `models/local/mirage.glb` keeps all eight original pylons
-empty. To rebuild it from the download, run from the project root:
+The bundled `models/local/mirage.glb` has all eight original pylons. The
+hangar adds the stores separately. To rebuild it from the download, run
+from the project root:
 
 ```sh
 blender -b --factory-startup --offline-mode --disable-autoexec \
@@ -399,6 +400,30 @@ the original [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0
 license (**noncommercial, share alike**). The converter aligns the airframe,
 fits the pilot and rigs the canopy, elevons, rudder, landing gear and
 lights. It leaves the download unchanged.
+
+`models/local/mirage_stores.glb` holds its own weapons: the SAMP Type 25
+bomb, the MICA, the Magic 2 and the pylon of the centreline. To rebuild it
+from both downloads, in this order:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_mirage_stores.py -- \
+  "$HOME/Downloads/mirage_2000-5f_with_samp_type_25.glb" \
+  "$HOME/Downloads/dassault_mirage-5f.glb"
+godot --headless --import
+godot --headless -s tests/mirage_loadout.gd
+```
+
+Sources: the bomb and the pylon from [Mirage 2000-5F with SAMP type 25](https://sketchfab.com/3d-models/mirage-2000-5f-with-samp-type-25-02586a14267a4ddb9bf3e16cb5a7239c)
+by [Jeyhun1985](https://sketchfab.com/Jeyhun1985),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); both missiles from
+[Dassault Mirage-5F](https://sketchfab.com/3d-models/dassault-mirage-5f-3327b63338eb4a93bd5892d565f5f5b3)
+by [OUTPISTON](https://sketchfab.com/outpiston),
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+The combined file keeps the second license (**noncommercial, share alike**).
+The converter takes one of each, levels it, puts it on its own axis and
+leaves both downloads unchanged. GBU, JDAM, AGM-65 and the targeting pod come
+from the packs the other jets use.
 
 ## Local Eurofighter Typhoon
 

@@ -88,6 +88,21 @@ pauses the live flight.
     and the [Sniper integration](https://news.lockheedmartin.com/2016-09-28-Lockheed-Martins-Sniper-Advanced-Targeting-Pod-Continues-Platform-Expansion-with-Eurofighter-Typhoon),
     not a certified configuration for a particular operator. The small JDAM
     stands in for the GBU-54 family. Artwork comes from the same three packs as the Gripen.
+  - Mirage 2000: click one of nine stations or step with **[** and **]**.
+    **C** empties the selected station, **0** clears all nine and **R**
+    restores the default. Only installed stores appear.
+    - **Outer wings:** **Q** Magic 2 (default), **W** MICA, **E** SAMP Type 25,
+      **S** GBU-12 or **Z** small JDAM.
+    - **Inner wings:** SAMP Type 25 (default), **A** AGM-65, GBU-12, **D** large
+      JDAM, small JDAM or **X** GBU-24.
+    - **Four around the belly:** MICA (default), SAMP Type 25 or small JDAM.
+      The right front one also takes **M**, the targeting pod.
+    - **Centre:** empty at first; SAMP Type 25, either JDAM or GBU-24, on a
+      pylon that comes and goes with them.
+
+    [Its own three weapons](../../models/README.md#local-dassault-mirage-2000) are bundled;
+    the guided ones come from the same packs as those of the Gripen. This is a
+    game layout, not a certified loadout.
   - A-10 Thunderbolt II with the [A-10 collection](../../models/README.md#a-10-weapon-collection):
     select one pylon by clicking its tile or stepping with **[** and **]**.
     The row follows the nose-on view, with the pilot's left on screen right.

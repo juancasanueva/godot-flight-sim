@@ -72,6 +72,8 @@ const Warthog := preload("res://flight/airframe/warthog_stores.gd")
 const Pylons := preload("res://flight/director/warthog_panel.gd")
 const Gripen := preload("res://flight/airframe/gripen_stores.gd")
 const Typhoon := preload("res://flight/airframe/typhoon_stores.gd")
+const Mirage := preload("res://flight/airframe/mirage_stores.gd")
+const STATIONED := [Gripen, Typhoon, Mirage] ## One store of its choice at every station.
 const Stations := preload("res://flight/airframe/station_stores.gd")
 const StationPanel := preload("res://flight/director/gripen_panel.gd")
 const NATIVE := [BARAK, FLAGON, KURNASS]
@@ -141,6 +143,8 @@ func preview(jet: Node3D) -> void:
 		station %= kit.parts.size()
 	elif jet.has_node("TyphoonBody"):
 		kit = Typhoon.kit_for(jet)
+	elif jet.has_node("MirageBody"):
+		kit = Mirage.kit_for(jet)
 	elif jet.has_node("WarthogBody"):
 		kit = Warthog.KIT
 		if masks.has(kit.name):
@@ -167,7 +171,7 @@ func preview(jet: Node3D) -> void:
 		if kit.name == "Hornet":
 			kit.headings = US.headings.duplicate()
 			kit.headings[0] = "WINGTIP"
-	if previous != kit.name and Typhoon.KIT.name in [previous, kit.name]:
+	if previous != kit.name and [Typhoon, Mirage].any(func(stores): return stores.KIT.name in [previous, kit.name]):
 		station = 0
 	# Station defaults depend on installed artwork. Merely browsing the
 	# hangar must not turn a partial set of assets into a saved selection.

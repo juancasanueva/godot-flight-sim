@@ -72,13 +72,14 @@ static func _targeting_pod() -> MeshInstance3D:
 	return pod
 
 
-static func mount(jet: Node3D, layout: Dictionary, stations: Array, seats: Array, tips := []) -> bool:
+## Meshes in `own` are weapons of this aircraft alone, by code, with their middle on the axis.
+static func mount(jet: Node3D, layout: Dictionary, stations: Array, seats: Array, tips := [], own := {}) -> bool:
 	if not jet.has_node(layout.name + "Body") or jet.has_node(layout.parts[0]):
 		return false
 	var pod := _targeting_pod()
 	var pack := Pack.available()
 	var collection := Warthog.available()
-	if not (pod or pack or collection):
+	if not (pod or pack or collection or own):
 		return false
 	for i in layout.parts.size():
 		var pylon := Node3D.new()
@@ -89,7 +90,10 @@ static func mount(jet: Node3D, layout: Dictionary, stations: Array, seats: Array
 		jet.add_child(pylon)
 		for code in stations[i]:
 			var store: MeshInstance3D
-			if code == POD and pod:
+			if own.has(code):
+				store = MeshInstance3D.new()
+				store.mesh = own[code]
+			elif code == POD and pod:
 				store = pod
 			elif pack and code in US:
 				store = Pack.item(US[code])
@@ -99,7 +103,8 @@ static func mount(jet: Node3D, layout: Dictionary, stations: Array, seats: Array
 				continue
 			store.name = layout.labels[code].trim_suffix("*")
 			store.set_meta("store_code", code)
-			store.position = -(store.basis * store.get_aabb().get_center())
+			if not own.has(code):
+				store.position = -(store.basis * store.get_aabb().get_center())
 			if i not in tips:
 				store.position.y -= DROP[code]
 			pylon.add_child(store)

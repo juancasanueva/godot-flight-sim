@@ -62,6 +62,8 @@ static func create(prefix := "Falcon") -> Node3D:
 				preload("res://flight/airframe/typhoon_stores.gd").fit(model)
 			elif prefix == "Gripen":
 				preload("res://flight/airframe/gripen_stores.gd").fit(model)
+			elif prefix == "Mirage":
+				preload("res://flight/airframe/mirage_stores.gd").fit(model)
 			elif prefix == "Warthog":
 				preload("res://flight/airframe/warthog_stores.gd").fit(model)
 			return model

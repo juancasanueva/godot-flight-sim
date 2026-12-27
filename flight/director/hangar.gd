@@ -221,7 +221,7 @@ func _select(index: int) -> void:
 	walk.active = false
 	view = index
 	angles = ANGLES[view]
-	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle", "Warthog", "Kurnass", "Gripen", "Typhoon"] and view == loadout.VIEW:
+	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle", "Warthog", "Kurnass", "Gripen", "Typhoon", "Mirage"] and view == loadout.VIEW:
 		angles.x = -3.02
 	if effects.trim.airframe == "Kurnass" and view == 2:
 		angles.x = -1.0 # See the strut from inboard, clear of the mechanic and pylons.
@@ -404,7 +404,9 @@ func advance(dt: float) -> void:
 			distance *= .90
 	elif effects.trim.airframe == "Mirage":
 		canopy = Vector3(0,.61,-3.15)
-		focus = [FOCUS[0],canopy,Vector3(1.67,-1.13,1.81),Vector3(0,.347,7.17)][view]
+		focus = [FOCUS[0],canopy,Vector3(1.67,-1.13,1.81),Vector3(0,.347,7.17),Vector3(0,-.62,1.1)][view]
+		if view == loadout.VIEW:
+			distance *= .82
 	elif effects.trim.airframe == "Gripen":
 		canopy = Vector3(0,.41,-3.04)
 		focus = [FOCUS[0],canopy,Vector3(1.35,-1.15,2),Vector3(0,.071,7.61),Vector3(0,-.66,1.6)][view]
