@@ -299,6 +299,30 @@ func advance(seconds: float) -> void:
 		_tick()
 
 
+## The flight in which the player has a seat and that has not left yet.
+func mine() -> Pieces.Flight:
+	for flight in flights:
+		if flight.seat >= 0 and flight.status < Skies.OUT:
+			return flight
+	return null
+
+
+## Runs the clock for the campaign screen, but never past the player's own take-off.
+## True when it is time to go.
+func run(seconds: float) -> bool:
+	_rest += seconds
+	while _rest >= TICK and over == RUNNING:
+		var flight := mine()
+		if flight and clock + TICK > flight.leave:
+			var home := squadron(flight.squadron)
+			if open_field(home.base) and home.ready > 0:
+				_rest = 0
+				return true
+		_rest -= TICK
+		_tick()
+	return false
+
+
 func _tick() -> void:
 	clock += TICK
 	var minute := fmod(clock, 60) < TICK

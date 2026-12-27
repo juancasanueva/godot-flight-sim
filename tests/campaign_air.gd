@@ -8,6 +8,7 @@ const Pieces := preload("res://flight/campaign/pieces.gd")
 const Staff := preload("res://flight/campaign/staff.gd")
 const Skies := preload("res://flight/campaign/skies.gd")
 const Intel := preload("res://flight/campaign/intel.gd")
+const Archive := preload("res://flight/campaign/archive.gd")
 const Task := Roster.Task
 var failed := false
 
@@ -50,6 +51,7 @@ func _initialize() -> void:
 	closed_field()
 	knowledge()
 	orders()
+	waiting()
 	saving()
 	day()
 	print("CAMPAIGN AIR: ", "FAILED" if failed else "OK")
@@ -251,6 +253,22 @@ func orders() -> void:
 	var round_: Array = Array(way).map(func(at): return {"at": at})
 	var crossed := Intel.threats(war, Theatre.BLUE, round_)
 	check(crossed.is_empty() or crossed[0].inside < 6000, "The staff looks for a way round it")
+
+
+func waiting() -> void:
+	var war := fresh()
+	var flight: Pieces.Flight = war.flights.filter(func(f): return f.side == Theatre.BLUE and f.leave > 1000 and f.leave < 6000)[0]
+	flight.seat = 1
+	check(war.mine() == flight and not war.run(600), "Time runs until the player's flight leaves")
+	check(war.run(20000) and war.clock <= flight.leave and war.clock > flight.leave - 16, "And stops there")
+	check(war.run(20000) and flight.status == Skies.TAXI, "For as long as it takes")
+	Archive.path = "user://test-campaign-%d.war" % Time.get_ticks_usec()
+	check(Archive.fetch() == null and Archive.store(war) and Archive.store(war), "The war goes to disk")
+	check(Archive.fetch().save() == war.save(), "And comes back")
+	FileAccess.open(Archive.path, FileAccess.WRITE).store_string("not a war at all")
+	check(Archive.fetch() == null, "A broken file is no war")
+	Archive.discard()
+	check(not Archive.exists(), "And can be thrown away")
 
 
 func saving() -> void:
