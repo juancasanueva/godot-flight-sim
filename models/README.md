@@ -195,6 +195,37 @@ where they are, because `service.gd` turns them and seats the driver there.
   comes from [ambientCG](https://ambientcg.com) scans,
   [CC0](https://docs.ambientcg.com/license/).
 
+## Campaign
+
+`models/campaign/` holds what fights and what is fought for in TOTAL WAR: about thirty
+vehicles and installations, each with its burnt wreck or ruin. All of it is bundled,
+original and built by scripts, so change the scripts instead of the GLBs.
+
+| File | What it holds | Scripts |
+|---|---|---|
+| `red_air` | Air defence of the invader: launchers, radars, guns, command post | `red_air*.py` |
+| `red_army` | Tank, carriers, howitzer, rockets and trucks of the invader | `red_army*.py` |
+| `blue` | Vehicles and missile batteries of the defenders | `blue*.py` |
+| `site` | Shelters, hangars, tower, tanks, depots, radar mast, bunkers | `site*.py` |
+
+Each family is one GLB with one sheet of 4096 (`.webp`, `_normal.webp`, `_orm.webp`).
+Set `B`, `WORK` and `SCANS` as for the [hangar vehicles](#vehicles-ladder-and-chocks), then:
+
+```sh
+for name in red_air red_army site; do $B models/campaign/$name.py -- mesh bake look; done
+$B models/campaign/blue.py -- mesh bake
+$B models/campaign/blue.py -- look
+```
+
+Run `mesh` and `bake` together, then `look`: cutting the bodies does not give the
+same sheet twice. The game finds things by node name: `<Name>` stands on the
+ground and faces -Z, `<Name>Turret` or `<Name>Dish` turns about its own Y axis, and
+`<Name>Wreck` takes the place of both. `flight/campaign/roster.gd` lists the names.
+
+The wear comes from [ambientCG](https://ambientcg.com) scans,
+[CC0](https://docs.ambientcg.com/license/): those of `hangar/vehicles_surface.py` and
+of `COLOURS` in `site_paint.py`.
+
 ## Bundled range models
 
 The three GLBs in `models/range/` include their textures and import with the
