@@ -2,11 +2,12 @@ extends RefCounted
 ## One designation shared by the gun sight and the missile acquisition ring.
 const Missiles := preload("res://flight/gunnery/missiles.gd")
 const RangeField := preload("res://flight/gunnery/range.gd")
-const NAMES := ["BOARD", "SHIP", "DRONE", "TANK"]
+const NAMES := ["BOARD", "SHIP", "DRONE", "TANK", "SITE", "RADAR"]
 const Stroke := preload("res://flight/gunnery/stroke.gd")
 const CALM := Color("50ff70")
 const LOCKED := Color("ff4a35")
 const LOCK_SIZE := 32.0
+const CROWD := 14 # Symbols of surface targets at once, the nearest ones.
 
 class Contact:
 	var id: int
@@ -82,9 +83,11 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 	contacts.clear()
 	for i in field.targets.size():
 		var target := field.targets[i]
-		if not field.visible or target.destroyed <= time or not target.visible:
+		if not field.visible or target.destroyed <= time or not target.visible or target.friend:
 			continue
 		if missile and target.kind not in missile.kinds:
+			continue
+		if aircraft.distance_to(target.global_position) > target.sight:
 			continue
 		var box := _project(target, camera, Rect2(Vector2.ZERO, size), scale_ui)
 		if not box.has_area():
@@ -132,12 +135,21 @@ func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 		for axis: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 			pen.line(ring_center + axis * radius, ring_center + axis * (radius - 10 * scale_ui))
 		pen.flush(hud, Color(ink, .8), scale_ui, 1.4)
+	var crowd := 0
+	var written := [_selection.box.get_center()] if _selection else []
 	for contact in contacts:
 		if contact == _selection:
 			continue
+		if contact.kind != RangeField.DRONE:
+			crowd += 1
+			if crowd > CROWD:
+				continue
 		_container(pen, contact, .62)
-		if contact.distance < 4000:
-			pen.text(contact.box.get_center() + Vector2(15, 4) * scale_ui, contact.label.to_upper(), 8 * scale_ui)
+		var spot := contact.box.get_center()
+		if contact.distance < 4000 and not written.any(func(at: Vector2) -> bool:
+				return absf(at.y - spot.y) < 11 * scale_ui and absf(at.x - spot.x) < 90 * scale_ui):
+			written.append(spot)
+			pen.text(spot + Vector2(15, 4) * scale_ui, contact.label.to_upper(), 8 * scale_ui)
 	pen.flush(hud, Color(CALM, .6), scale_ui, 1.2)
 	if not _selection:
 		return

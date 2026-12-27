@@ -16,6 +16,8 @@ const SEPARATION := 130.0
 const PLAYER := AABB(Vector3(-5, -1.4, -7.5), Vector3(10, 3, 15))
 
 var level: Pilots.Level
+var lowest := FLOOR # Metres above the ground and above the sea this pilot keeps to.
+var highest := CEILING
 var mode := HOLD
 var mode_time := 0.0
 var speed := 210.0
@@ -216,15 +218,15 @@ func _safe(arena: Arena, wish: Vector3) -> Vector3:
 	_urgent = false
 	for ahead in [0.0, 1.6, 3.2, 5.0]:
 		var next: Vector3 = p + velocity * ahead
-		if next.y < arena.height_at(next) + FLOOR or (ahead > 0 and arena.solid(next)):
+		if next.y < arena.height_at(next) + lowest or (ahead > 0 and arena.solid(next)):
 			_urgent = true
 			return _level(wish, .8 if ahead < 2 else (.6 if ahead < 4 else .45))
 	# Level off before the ceiling: a steep climb takes seconds to stop.
-	var highest := (CEILING - p.y - 3 * maxf(0, velocity.y)) / 450
-	_urgent = highest < -.3 and velocity.y > 0
+	var rise := (highest - p.y - 3 * maxf(0, velocity.y)) / 450
+	_urgent = rise < -.3 and velocity.y > 0
 	# Do not chase the player into the ground: flatten dives early.
-	var room := p.y - arena.height_at(p) - FLOOR
-	return _level(wish, maxf(minf(wish.y, clampf(highest, -.5, .9)), -clampf(room / 900, 0, .9)))
+	var room := p.y - arena.height_at(p) - lowest
+	return _level(wish, maxf(minf(wish.y, clampf(rise, -.5, .9)), -clampf(room / 900, 0, .9)))
 
 
 # Head for a wish at this slope. The space between the ground and the clouds is too

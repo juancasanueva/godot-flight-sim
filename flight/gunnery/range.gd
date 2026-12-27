@@ -5,10 +5,14 @@ const Models := preload("res://flight/gunnery/range_models.gd")
 const ORIGIN := Vector3(13000, 0, 16600)
 const START := ORIGIN + Vector3.UP * 30
 const DRONE_Z_SPEED := 35.2
-enum { BOARD, SHIP, DRONE, TANK }
+enum { BOARD, SHIP, DRONE, TANK, STRUCTURE, RADAR }
+const PATCH := 256.0 # Side of the squares in which things on the ground are looked up.
 var field: Texture2D
 var targets: Array[Target] = []
 var _standard: Array[Target] = []
+var _patches := {} # Square -> ids of what stands there, once something is enrolled.
+var _aloft: Array[int] = [] # Ids of everything else.
+var fresh: Array[int] = [] # Ids of what was destroyed since somebody last looked.
 
 
 class Target extends MeshInstance3D:
@@ -20,6 +24,8 @@ class Target extends MeshInstance3D:
 	var destroyed := INF
 	var hull: TriangleMesh
 	var lock_center: Vector3
+	var friend := false # Shells hit it all the same, but no seeker takes it.
+	var sight := INF # Metres from which a seeker picks it out.
 	var fire := MultiMeshInstance3D.new()
 	var glow := OmniLight3D.new()
 
@@ -72,12 +78,13 @@ func _place(kind: int, offset: Vector3, crossing: float, armor: int, model: Mesh
 func _mount(target: Target) -> void:
 	var model := target.mesh
 	var kind := target.kind
-	target.hull = model.generate_triangle_mesh()
+	if not target.hull:
+		target.hull = model.generate_triangle_mesh()
 	target.lock_center = model.get_aabb().get_center()
 	targets.append(target)
 	add_child(target)
 	target.add_child(target.fire)
-	target.fire.position.y = [26, 12, 0, 7][kind]
+	target.fire.position.y = [26, 12, 0, 7, 9, 7][kind]
 	if kind == SHIP and model.resource_name == "T-22":
 		# The tall mast puts the bounding-box center in open air between funnels.
 		target.lock_center = Vector3(0, 2, 0)
@@ -160,7 +167,68 @@ func deploy(group: Array[Target]) -> void:
 	show_time(0)
 
 
+## One more target while the others stay as they are. Things on the ground are looked up
+## by square, so that a whole army costs a shell no more than what it passes.
+func enroll(target: Target, grounded: bool) -> int:
+	var id := targets.size()
+	if _patches.is_empty() and _aloft.is_empty():
+		_aloft.assign(range(id))
+	if grounded:
+		target.lock_center = target.mesh.get_aabb().get_center()
+		targets.append(target)
+		add_child(target)
+		settle(id)
+		return id
+	_mount(target)
+	var board := _standard[0]
+	target.fire.multimesh = board.fire.multimesh
+	target.fire.material_override = board.fire.material_override
+	_aloft.append(id)
+	return id
+
+
+## Notes in which squares a target stands; from where it was before.
+func settle(id: int, before := Vector3.INF) -> void:
+	var target := targets[id]
+	var room := target.mesh.get_aabb().size.length() * .5 + 20
+	if before.is_finite():
+		for square in _squares(before, room):
+			_patches[square].erase(id)
+	for square in _squares(target.station, room):
+		if not _patches.has(square):
+			_patches[square] = []
+		_patches[square].append(id)
+
+
+func _squares(at: Vector3, room: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for x in range(floori((at.x - room) / PATCH), floori((at.x + room) / PATCH) + 1):
+		for z in range(floori((at.z - room) / PATCH), floori((at.z + room) / PATCH) + 1):
+			out.append(Vector2i(x, z))
+	return out
+
+
+## A target that has left: it keeps its id, but nothing can hit it any more.
+func dismiss(id: int) -> void:
+	_aloft.erase(id)
+	targets[id].hide()
+
+
+func _near(a: Vector3, b: Vector3) -> Array:
+	var here := Vector2i(floori(a.x / PATCH), floori(a.z / PATCH))
+	var there := Vector2i(floori(b.x / PATCH), floori(b.z / PATCH))
+	var out: Array = _aloft + _patches.get(here, [])
+	if there != here:
+		for id in _patches.get(there, []):
+			if id not in out:
+				out.append(id)
+	return out
+
+
 func reset() -> void:
+	_patches.clear()
+	_aloft.clear()
+	fresh.clear()
 	if not _standard.is_empty():
 		for target in targets:
 			target.free()
@@ -216,6 +284,7 @@ func strike(id: int, t: float) -> bool:
 	if target.hits.size() < target.armor:
 		return false
 	target.destroyed = t
+	fresh.append(id)
 	return true
 
 
@@ -223,7 +292,8 @@ func trace(a: Vector3, b: Vector3, start: float, end: float = start) -> Dictiona
 	var hit := {}
 	if a == b and start == end:
 		return hit
-	for i in targets.size():
+	var candidates: Variant = targets.size() if _aloft.is_empty() and _patches.is_empty() else _near(a, b)
+	for i: int in candidates:
 		var target := targets[i]
 		# Mission flights travel beyond the standard patrol envelope.
 		var margin := 270.0 if _standard.is_empty() else INF

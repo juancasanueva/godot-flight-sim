@@ -140,5 +140,71 @@ func run() -> void:
 		"Crossing vessel takes rounds through the hull")
 	check(course.trace(entry + Vector3(0, 7, -1850), entry + Vector3(0, 7, -1950), 5.5).is_empty(),
 		"Rounds between the funnels pass over the deck")
+	armies(course)
 	course.free()
 	quit(1 if failed else 0)
+
+
+func soldier(at: Vector3) -> RangeScene.Target:
+	var out := RangeScene.Target.new()
+	out.kind = RangeScene.TANK
+	out.fire.free() # As the armies of the campaign do: their fires are lit elsewhere.
+	out.glow.free()
+	out.armor = 1
+	out.mesh = BoxMesh.new()
+	out.mesh.size = Vector3(4, 3, 8)
+	out.hull = out.mesh.generate_triangle_mesh()
+	out.station = at
+	out.position = at
+	return out
+
+
+## Targets that join while the others stay: found where they stand, and by a seeker only
+## when they are enemies within its sight.
+func armies(course: RangeScene) -> void:
+	course.reset()
+	var known := course.total()
+	var leader := RangeScene.Target.new()
+	leader.kind = RangeScene.TANK
+	leader.mesh = BoxMesh.new()
+	leader.mesh.size = Vector3(4, 3, 8)
+	leader.station = RangeScene.ORIGIN + Vector3(0, 900, 0)
+	var flight: Array[RangeScene.Target] = [leader]
+	course.deploy(flight)
+	var place := RangeScene.ORIGIN + Vector3(6000, 5, 3000)
+	var first := soldier(place)
+	var id := course.enroll(first, true)
+	check(id == 1 and course.targets[id] == first and course.total() == 2, "It gets the next number")
+	var over := Vector3.UP * 20
+	check(course.trace(place + over, place - over, 1).get("target_id") == id, "Hit where it stands")
+	check(course.trace(place + over + Vector3.RIGHT * 9, place - over + Vector3.RIGHT * 9, 1).is_empty(), "Not beside it")
+	var there := flight[0].station
+	check(course.trace(there + over, there - over, 1).get("target_id") == 0, "Whoever came before is hit as well")
+	var before := first.station
+	first.station += Vector3(700, 0, 0)
+	course.settle(id, before)
+	check(course.trace(place + over, place - over, 1).is_empty(), "Gone from there")
+	check(course.trace(first.station + over, first.station - over, 1).get("target_id") == id, "Hit where it has moved to")
+	check(course.strike(id, 2) and course.fresh == [id], "Its loss is news")
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	eye.make_current()
+	eye.position = place + Vector3(0, 50, 3000)
+	eye.look_at(place)
+	var other := soldier(place)
+	var next := course.enroll(other, true)
+	var lock := preload("res://flight/gunnery/target_lock.gd").new()
+	var store := preload("res://flight/gunnery/missiles.gd").Profile.new("AGM65", "AGM-65", 6, .15, [RangeScene.TANK])
+	for row in [[INF, false, true], [2900.0, false, false], [3100.0, false, true], [INF, true, false]]:
+		other.sight = row[0]
+		other.friend = row[1]
+		lock.clear()
+		lock.update(course, eye, eye.position, 3, root.get_visible_rect().size, 1, store)
+		check((lock.locked == next) == row[2], "Sight %.0f m, friend %s: %s" % [row[0], row[1], "seen" if row[2] else "not seen"])
+	course.dismiss(next)
+	check(not other.visible, "Dismissed")
+	eye.free()
+	course.reset()
+	check(course.total() == known and course.fresh.is_empty(), "A fresh range without them")
+	var lane := RangeScene.ORIGIN + Vector3.UP * 26
+	check(course.trace(lane + Vector3.FORWARD * 990, lane + Vector3.FORWARD * 1010, 1).get("surface") == "metal", "With all its boards")

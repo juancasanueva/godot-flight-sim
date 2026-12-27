@@ -15,10 +15,11 @@ var lens := preload("res://flight/gunnery/shot_camera.gd").new()
 var sight := preload("res://flight/gunnery/sight.gd").new()
 var missiles := Missiles.new()
 var combat := preload("res://flight/gunnery/combat_hud.gd").new()
+static var MAVERICK := Missiles.Profile.new("AGM65", "AGM-65", 6, .15, [Field.TANK, Field.SHIP])
 var _profiles := {
 	Weapon.SHORT: Missiles.Profile.new("AIM9X", "AA-S", 3, .15, [Field.DRONE]),
 	Weapon.LONG: Missiles.Profile.new("AIM120", "AA-L", 9, .18, [Field.DRONE]),
-	Weapon.MAVERICK: Missiles.Profile.new("AGM65", "AGM-65", 6, .15, [Field.TANK, Field.SHIP]),
+	Weapon.MAVERICK: MAVERICK,
 }
 var mode := Weapon.SAFE:
 	# Combat missions select a weapon directly, bypassing cycle_weapon().
@@ -51,6 +52,7 @@ func _ready() -> void:
 func reset(model: String, on_range: bool) -> void:
 	mode = Weapon.SAFE
 	stock.clear()
+	carry(MAVERICK)
 	missiles.reset()
 	release()
 	lens.clear()
@@ -65,6 +67,10 @@ func reset(model: String, on_range: bool) -> void:
 func profile(weapon: Weapon) -> Missiles.Profile:
 	return _profiles.get(weapon)
 
+## The weapon against ground targets for this flight.
+func carry(store: Missiles.Profile) -> void:
+	_profiles[Weapon.MAVERICK] = store
+
 func fitted() -> bool:
 	if rounds.unarmed:
 		return false
@@ -77,7 +83,7 @@ func cycle_weapon() -> String:
 	mode = (mode + 1) % Weapon.size()
 	if mode != Weapon.LONG:
 		sight.targets.clear()
-	return WEAPON_NOTICES[mode]
+	return WEAPON_NOTICES[mode] if mode != Weapon.MAVERICK or missile == MAVERICK else missile.label.get_slice("   ", 0)
 
 func cycle_target() -> void:
 	if armed and training.visible and (missile_range > 0 or fitted()):

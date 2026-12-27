@@ -90,27 +90,8 @@ func begin(game: Node, choice: int) -> void:
 	_gun.mode = Cannon.Weapon.LONG
 	_gun.training.show()
 	_gun.training.reset()
-	arena.bounds = game.flight_bounds
-	arena.ground = game.bay.height_at
-	arena.blocked = game._contact
-	arena.alive = true
-	hull = Hull.new()
-	threats.reset()
-	threats.prepare()
-	decoys.reset()
-	for escape in escapes:
-		escape.clear()
-	flares = STOCK
-	chaff = STOCK
-	_dispensed = -INF
-	_answered.clear()
 	_gun.stock = {Cannon.Weapon.SHORT: RAILS, Cannon.Weapon.LONG: RAILS}
-	_launched = GRACE
-	_times.clear()
-	_tails.clear()
-	_before = Transform3D(game.plane.attitude(), game.plane.position)
-	show()
-	bandits.clear()
+	_fresh(game)
 	var level := Pilots.LEVELS[skill]
 	var jet := Fighter.mesh(level.airframe)
 	var draw := seed if seed else randi_range(1, 1 << 20) * 4
@@ -141,6 +122,30 @@ func begin(game: Node, choice: int) -> void:
 	var roster: Array[Field.Target] = []
 	roster.assign(bandits)
 	_gun.training.deploy(roster)
+
+
+# A whole jet with full dispensers and an empty sky.
+func _fresh(game: Node) -> void:
+	arena.bounds = game.flight_bounds
+	arena.ground = game.bay.height_at
+	arena.blocked = game._contact
+	arena.alive = true
+	hull = Hull.new()
+	threats.reset()
+	threats.prepare()
+	decoys.reset()
+	for escape in escapes:
+		escape.clear()
+	flares = STOCK
+	chaff = STOCK
+	_dispensed = -INF
+	_answered.clear()
+	_launched = GRACE
+	_times.clear()
+	_tails.clear()
+	_before = Transform3D(game.plane.attitude(), game.plane.position)
+	show()
+	bandits.clear()
 
 
 func clear() -> void:
@@ -291,14 +296,23 @@ func _bail_out(bandit: Bandit, wind: Vector3) -> void:
 	var frame := bandit.pose(now)
 	var velocity := (bandit.pose(now + .02).origin - frame.origin) / .02
 	var pilot := bandit.get_node_or_null("Pilot") as Node3D
-	escapes[bandits.find(bandit)].launch(frame * Transform3D(Basis.IDENTITY, pilot.position if pilot else SEAT), velocity, now,
+	_seat(bandit).launch(frame * Transform3D(Basis.IDENTITY, pilot.position if pilot else SEAT), velocity, now,
 		arena.height_at, arena.solid, wind)
+
+
+func _seat(bandit: Bandit) -> Escape:
+	return escapes[bandits.find(bandit)]
 
 
 func _ram(bandit: Bandit) -> void:
 	hull.hit(Hull.FULL, arena.now)
 	bandit.destroyed = arena.now
 	bandit.fall(arena)
+
+
+## Whether the jet has gone up with this weapon at all.
+func carries(mode: int) -> bool:
+	return mode != Cannon.Weapon.MAVERICK # Nothing on the ground to use it on.
 
 
 ## The jet blew up in the air.
@@ -328,28 +342,36 @@ func _bandit_state(t: float, bandit: Bandit) -> Vector2:
 
 
 func present(game: Node, t: float) -> void:
-	var camera: Camera3D = game.camera
 	var night: float = game.weather.night_amount
 	var live: bool = game.state == game.FLYING and not game.cinema.photo and not game.cinema.replay
-	threats.present(t, camera)
+	threats.present(t, game.camera)
 	decoys.present(t, night)
 	_wake.begin(night)
-	var whole: bool = game.state != game.CRASH or game.cinema.replay or game.ejection.active
-	if _times.size() > 1 and hull.levels.size() > 1 and whole and t < game.ejection.wreck:
-		_wake.trail(t, _tail, _state)
+	_own_trail(game, t)
 	for i in bandits.size():
 		var bandit := bandits[i]
 		escapes[i].seek(t, night)
 		if bandit.has_node("Pilot"):
 			bandit.get_node("Pilot").visible = t < escapes[i].start
-		_flashes[i].present(bandit.rounds, t, bandit.pose(t), camera, false, night, live)
+		_flashes[i].present(bandit.rounds, t, bandit.pose(t), game.camera, false, night, live)
 		if not bandit.hits.is_empty():
 			_wake.trail(t, _bandit_tail.bind(bandit), _bandit_state.bind(bandit))
 	_wake.finish()
+	_feel(game, t, live)
+
+
+func _own_trail(game: Node, t: float) -> void:
+	var whole: bool = game.state != game.CRASH or game.cinema.replay or game.ejection.active
+	if _times.size() > 1 and hull.levels.size() > 1 and whole and t < game.ejection.wreck:
+		_wake.trail(t, _tail, _state)
+
+
+# Warning tones, and the knock of a hit.
+func _feel(game: Node, t: float, live: bool) -> void:
 	alarms.sound(warning() if live else QUIET, _urgency(), live and hull.burning(t))
 	var shock := t - hull.struck
 	if live and shock >= 0 and shock < .5 and not game.cinema.tracking:
-		game.panel.jolt(camera, Vector3(sin(97 * t), cos(131 * t), 0) * .5 * (1 - shock * 2)
+		game.panel.jolt(game.camera, Vector3(sin(97 * t), cos(131 * t), 0) * .5 * (1 - shock * 2)
 			* (.06 if game.instruments else 1.0))
 
 

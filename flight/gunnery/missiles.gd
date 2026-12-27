@@ -11,6 +11,7 @@ class Profile:
 	var reach: float
 	var ring_scale: float
 	var kinds: Array
+	var speed := 3000.0
 
 	func _init(model: String, name: String, km: int, scale: float, targets: Array) -> void:
 		code = model
@@ -52,6 +53,7 @@ class Shot:
 		return origin.lerp(bend, u).lerp(bend.lerp(goal, u), u)
 
 var shots: Array[Shot] = []
+var allied := false # Not the player's own: the sight does not count these hits.
 var plume := ImmediateMesh.new()
 var sound := AudioStreamPlayer.new()
 
@@ -95,7 +97,7 @@ func launch(target: Field.Target, t: float, jet: Transform3D, profile: Profile) 
 	var side := -1 if shots.size() % 2 == 0 else 1
 	shot.origin = jet * Vector3(3.2 * side, -.95, -.8)
 	var distance := shot.origin.distance_to(shot.destination(t))
-	shot.end = t + 1.1 + distance / 3000.0
+	shot.end = t + 1.1 + distance / profile.speed
 	shot.bend = shot.origin + jet.basis * Vector3(side * 20, -6, -minf(distance * .4, 540))
 	if target.kind != Field.DRONE:
 		# Keep the arcade arc and exhaust visible above the water on a low pass.
@@ -128,6 +130,8 @@ func advance(rounds: Rounds, field: Field) -> void:
 		rounds.hits.append({"surface": "explosion", "time": now, "target_id": id,
 			"position": shot.destination(now), "normal": Vector3.UP,
 			"velocity": shot.point(shot.end) - shot.point(shot.end - .01)})
+		if allied:
+			rounds.hits[-1].enemy = true
 	while not shots.is_empty() and rounds.elapsed - shots[0].end > Rounds.RETAIN:
 		shots.pop_front().model.queue_free()
 
