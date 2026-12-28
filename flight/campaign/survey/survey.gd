@@ -2,18 +2,22 @@ extends SceneTree
 ## Looks over the real ground of a theatre for places to stand on: dry, level and clear
 ## of buildings, bridges and runways. Writes theatres/<city>.dat, which the war and the
 ## sortie use.
-##     godot --headless --path . -s flight/campaign/survey/survey.gd -- bay|york [places|lanes|roofs]
+##     godot --headless --path . -s flight/campaign/survey/survey.gd -- bay|york|cape [places|lanes|roofs|hills]
 ## With the last word only that part is done again.
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Land := preload("res://flight/campaign/survey/land.gd")
+const Grounds := preload("res://flight/campaign/grounds.gd")
 const CITIES := {
 	"bay": ["res://flight.tscn", "res://flight/campaign/survey/bay.gd"],
 	"york": ["res://flight/destinations/new_york.tscn", "res://flight/campaign/survey/regional.gd"],
+	"cape": ["res://flight/destinations/cape.tscn", "res://flight/campaign/survey/cape.gd"],
 }
 const PACE := 20.0 # Metres between the points a column drives along.
 ## Metres around the middle that have to be free and level.
 const ROOM := {"Shelter": 24.0, "Hangar": 29.0, "FuelTank": 20.0, "Bunker": 16.0, "Tower": 9.0, "SiteRadar": 15.0, "Command": 17.0,
 	"Tents": 25.0, "Depot": 24.0, "Power": 20.0}
+const HILLS := 250.0 # Side of the squares that know how high the ground is,
+const LOOK := 25.0 # and metres between the points that are looked at.
 const APRON := 34.0 # Metres from a shelter to the jets in front of it.
 var game: Node
 var land: Land
@@ -50,6 +54,8 @@ func survey(city: String, part: String) -> void:
 		var roofs := land.roofs()
 		if roofs:
 			out.roofs = roofs
+	if part in ["", "hills"] and Theatre.plan.mountains:
+		out.hills = _hills()
 	var file := FileAccess.open(Theatre.plan.grounds, FileAccess.WRITE)
 	file.store_var(out)
 	print("%d kB" % (file.get_length() / 1024))
@@ -228,3 +234,23 @@ func _lanes() -> Dictionary:
 			out[Vector2i(i, j)] = points
 			print("%s to %s: %d points, %d on dry ground" % [Theatre.PLACES[i].title, Theatre.PLACES[j].title, steps, dry])
 	return out
+
+
+## The highest and the usual ground in every square of the board. See grounds.gd.
+func _hills() -> Dictionary:
+	var size := Vector2i((Theatre.BOUNDS.size / HILLS).ceil())
+	var high := PackedByteArray()
+	var mean := PackedByteArray()
+	var looks := int(HILLS / LOOK)
+	for y in size.y:
+		for x in size.x:
+			var top := 0.0
+			var sum := 0.0
+			for k in looks * looks:
+				var p := Theatre.BOUNDS.position + Vector2(x, y) * HILLS + Vector2(k % looks + .5, k / looks + .5) * LOOK
+				var h := maxf(0, _height(p))
+				top = maxf(top, h)
+				sum += h
+			high.append(mini(255, ceili(top / Grounds.STEP)))
+			mean.append(mini(255, roundi(sum / looks / looks / Grounds.STEP)))
+	return {"side": HILLS, "wide": size.x, "high": high, "mean": mean}

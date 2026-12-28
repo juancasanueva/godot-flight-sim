@@ -62,7 +62,7 @@ func _ready() -> void:
 func _theatre() -> String:
 	if not game.regional_city:
 		return "bay"
-	return "york" if game.nyc else ""
+	return "york" if game.nyc else ("cape" if game.cape else "")
 
 
 # Each earned tier is a permanent marker. A new award never modifies older ones.

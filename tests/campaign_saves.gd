@@ -114,13 +114,14 @@ func there_and_back() -> void:
 		war.advance(3600 * 3)
 		first[city] = seen(war)
 	check(first.bay[2] != first.york[2] and first.bay[3] != first.york[3] and first.bay[6] == 0 and first.york[6] > 300, "Two different wars")
-	for city: String in ["bay", "york", "bay"]:
+	var cities := Theatre.CITIES.keys()
+	for city: String in cities + ["bay"]:
 		go(city)
 		var war := War.new()
 		war.begin(2, "Eagle", 77)
 		war.advance(3600)
 		var data := war.save()
-		go("york" if city == "bay" else "bay")
+		go(cities[(cities.find(city) + 1) % cities.size()])
 		var guest := War.new()
 		guest.begin(0, "Falcon", 3)
 		guest.advance(900)

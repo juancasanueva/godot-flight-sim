@@ -158,6 +158,8 @@ func map(city: String) -> void:
 
 
 func words(city: String) -> void:
+	# The light of the game is the same everywhere: long days and an early sun.
+	check(War.stamp(0) == "21 %s 0540" % ("Dec" if city == "cape" else "Jun"), "%s begins at midsummer: %s" % [city, War.stamp(0)])
 	for text in TEXTS:
 		check(Theatre.plan.get(text) != "", "%s: a word for %s" % [city, text])
 	for title in Theatre.plan.short:

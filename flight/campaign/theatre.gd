@@ -10,6 +10,7 @@ const RED := Plan.RED
 const CITIES := {
 	"bay": preload("res://flight/campaign/theatres/bay.gd"),
 	"york": preload("res://flight/campaign/theatres/york.gd"),
+	"cape": preload("res://flight/campaign/theatres/cape.gd"),
 }
 const KIND_NAMES := ["Town", "Airfield", "Radar site", "Fuel depot", "Port", "Headquarters", "Power station"]
 

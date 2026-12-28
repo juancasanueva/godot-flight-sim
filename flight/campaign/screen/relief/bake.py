@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Bakes the relief of the campaign map: shaded heights and the distance to the coast.
 
-    bake.py bay|york near|wide TILES [OUT]
-    bake.py york streets TILES [OUT]
+    bake.py bay|york|cape near|wide TILES [OUT]
+    bake.py york|cape streets TILES [OUT]
 
 near is the theatre at 15 m per pixel, wide the country around it at 60 m. TILES is a
 directory for the height tiles, which are fetched when they are missing: Terrain Tiles by
 Mapzen on AWS, the same source as the ground of the game (see scenery/README.md). OUT is the
 folder of the city beside this script unless given. Needs numpy, curl and ImageMagick. The
-rectangles that it prints go into theatres/<city>.gd. New York needs what ground.gd has put
-into TILES first: its water, and its streets, which the Bay has in scenery/region/glow.png.
+rectangles that it prints go into theatres/<city>.gd. All but the Bay need what ground.gd has
+put into TILES first: water and streets. The Bay has its streets in scenery/region/glow.png.
 """
 import os
 import subprocess
@@ -42,7 +42,15 @@ class York:
 	GROUND = (-22260, -22260, 51940, 44520) # What ground.gd knows: corner and size.
 
 
-CITIES = {"bay": Bay, "york": York}
+class Cape:
+	PIXEL, LEFT, TOP = 8117 / 256, 2259 * 256, 2459 * 256 # See scenery/cape/geo.gd.
+	MAPS = {"near": (13, (-27500, 27500, -26500, 26500), 480.0, 2), "wide": (11, (-86000, 86000, -62000, 62000), 1920.0, 1)}
+	RUNWAYS = []
+	POLDER = None
+	GROUND = (-24351, -24351, 48702, 48702)
+
+
+CITIES = {"bay": Bay, "york": York, "cape": Cape}
 
 
 def tile(tiles, z, x, y):

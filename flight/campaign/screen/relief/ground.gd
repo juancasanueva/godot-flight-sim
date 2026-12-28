@@ -1,10 +1,11 @@
 extends SceneTree
 ## Hands the water and the streets of a city that comes district by district to bake.py,
 ## since the heights alone show rivers and marshes as land.
-##     godot --headless --path . -s flight/campaign/screen/relief/ground.gd -- york TILES
-## Writes TILES/york_water.png, bright afloat, and TILES/york_streets.bin: five floats for
+##     godot --headless --path . -s flight/campaign/screen/relief/ground.gd -- york|cape TILES
+## Writes TILES/<city>_water.png, bright afloat, and TILES/<city>_streets.bin: five floats for
 ## each piece of street, its ends in metres and half its width.
-const CITIES := {"york": ["res://scenery/nyc/geo.gd", "res://scenery/nyc/terrain/", ["blocks.res", "south.res"]]}
+const CITIES := {"york": ["res://scenery/nyc/geo.gd", "res://scenery/nyc/terrain/", ["blocks.res", "south.res"]],
+	"cape": ["res://scenery/cape/geo.gd", "res://scenery/cape/terrain/", ["blocks.res"]]}
 const River := preload("res://scenery/paris/terrain/river.gd")
 
 
@@ -13,7 +14,10 @@ func _initialize() -> void:
 	var geo: GDScript = load(CITIES[asked[0]][0])
 	var pack: String = CITIES[asked[0]][1]
 	var out := asked[1].path_join(asked[0])
-	River.new(load(pack + "shore.res").get_meta("fields"), geo).texture().get_image().save_png(out + "_water.png")
+	var water := _sea(load(pack + "blocks.res").get_meta("terrain"), geo.TILES.size * 256)
+	if ResourceLoader.exists(pack + "shore.res"):
+		water = River.new(load(pack + "shore.res").get_meta("fields"), geo).texture().get_image()
+	water.save_png(out + "_water.png")
 	var pieces := PackedFloat32Array()
 	for part: String in CITIES[asked[0]][2]:
 		var cells: Dictionary = load(pack + part).get_meta("cells")
@@ -32,3 +36,12 @@ func _initialize() -> void:
 	FileAccess.open(out + "_streets.bin", FileAccess.WRITE).store_buffer(pieces.to_byte_array())
 	print("%d pieces of street" % (pieces.size() / 5))
 	quit()
+
+
+# Without a shoreline of its own the sea is where the ground lies below 0. See Heights.
+func _sea(terrain: PackedByteArray, size: Vector2i) -> Image:
+	var out := PackedByteArray()
+	out.resize(size.x * size.y)
+	for i in out.size():
+		out[i] = 255 if terrain[i * 4] * 256 + terrain[i * 4 + 1] < 16 * 16 else 0
+	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_L8, out)

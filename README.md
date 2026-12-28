@@ -126,6 +126,8 @@ Upper Campus climbs the slope north-west of the stadium. The working harbour,
 the Cape Wheel, the Clock Tower and the silo museum line the waterfront. On fair
 afternoons the "tablecloth" cloud pours over Table Mountain.
 
+Cape Town has its own [TOTAL WAR](#total-war).
+
 **M → Tab** offers arrivals and departures at Cape Town International (FACT),
 Ysterplaat (FAYP) and two closed fields, [Wingfield and
 Youngsfield](scenery/cape/airports/README.md). **6 / 7** take you to the runway
@@ -144,8 +146,8 @@ the blocks; they are not surveyed buildings.
 Click **Missions** on the start screen or press **F3**. **Shift+M** also
 opens the board if you have reassigned F3. Choose a briefing with **↑/↓**,
 then press **Enter** to launch or open the TOTAL WAR campaign. All six are unlocked.
-The Dogfight is available in all five cities, TOTAL WAR in San Francisco and New York,
-the others in San Francisco.
+The Dogfight is available in all five cities, TOTAL WAR in San Francisco, New York
+and Cape Town, the others in San Francisco.
 
 | Mission | Objective |
 | --- | --- |
@@ -154,7 +156,7 @@ the others in San Francisco.
 | Guardian | Escort the commuter for 60 seconds. Spend at least 40 seconds within 550 m as it turns across the Bay. |
 | Ravine Marin | Fly through eight gates in order, crossing each below 120 m above the valley floor. |
 | Dogfight | Shoot down four enemy fighters that hunt you and fire back. |
-| TOTAL WAR | Win a persistent war for San Francisco Bay or New York, one sortie at a time. |
+| TOTAL WAR | Win a persistent war for San Francisco Bay, New York or Cape Town, one sortie at a time. |
 
 ### TOTAL WAR
 
@@ -169,6 +171,10 @@ the invasion and it is won. Each city has its own war and its own save. See
   most of Queens and Brooklyn with Kennedy and LaGuardia. The East River and its
   bridges are the front. Manhattan, the Bronx and New Jersey stand. Lose Newark
   and the war is over.
+- **Cape Town:** the invasion has landed on False Bay and Robben Island, and holds the
+  Cape Flats with Cape Town International and Youngsfield. The city, the harbour and the
+  mountains stand. No radar sees through Table Mountain, so stay low behind it. Lose
+  Ysterplaat and the war is over.
 
 Pick the difficulty and the aircraft of your squadron. The campaign opens on the
 map: **Space** stops and starts the clock, and **2** to **5** run it at 1x to 120x. The tasking order

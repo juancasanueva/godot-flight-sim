@@ -7,6 +7,7 @@ const JOINT := 12.0 # Metres. Streets that come this close to each other meet.
 const PLACE := 1 << 30 # The points of the places come after all others.
 const AROUND := 900.0 # Metres beyond the nearest street within which others will do as well.
 const OFFROAD := 3.0
+const SHORE := 500.0 # Metres between the end of a crossing and its street.
 const KEEP := 40 # Districts in memory at the same time.
 const ROOF := 400.0 # Side of the squares that know their highest roof.
 var walls := {} # Sides of the buildings, like the other two.
@@ -16,6 +17,7 @@ var _known := {} # Districts whose walls and streets are here,
 var _planted := {} # and those whose trees are.
 var _net := AStar2D.new()
 var _joints := {} # Square of the net -> its point.
+var _stages := 0
 
 
 func open() -> void:
@@ -26,10 +28,20 @@ func open() -> void:
 	for key: Vector2i in _city._survey:
 		_connect(key)
 	for ends: Array in Theatre.plan.crossings:
-		_net.connect_points(_net.get_closest_point(ends[0]), _net.get_closest_point(ends[1]))
+		_net.connect_points(_landing(ends[0]), _landing(ends[1]))
 	_whole()
 	for i in Theatre.PLACES.size():
 		_join(i)
+
+
+# The street at the end of a crossing. An island without any has a landing stage.
+func _landing(at: Vector2) -> int:
+	var id := _net.get_closest_point(at)
+	if _net.get_point_position(id).distance_to(at) > SHORE:
+		id = PLACE - 1 - _stages
+		_stages += 1
+		_net.add_point(id, at, 1.0)
+	return id
 
 
 # Streets that lead nowhere else, as within an airport, are of no use.
