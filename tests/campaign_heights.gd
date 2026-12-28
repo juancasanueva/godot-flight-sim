@@ -33,6 +33,7 @@ func _run() -> void:
 	Theatre.use("cape")
 	dragged()
 	anywhere()
+	turned()
 	drawn()
 	waiting()
 	new_year()
@@ -96,17 +97,45 @@ func anywhere() -> void:
 	war.advance(1800)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
-	var home: Vector2 = Theatre.place("fayp").at
-	for n in 300:
+	var turn := Vector2(-23700, -15300)
+	for n in 480:
+		var home: Vector2 = Theatre.place(["fayp", "wing", "fact", "young"][n % 4]).at
 		var flight := Pieces.Flight.new()
 		flight.route = Staff._points(war, Theatre.BLUE, [Task.STRIKE, Task.CAS, Task.RECON][n % 3], home, Theatre.PLACES[rng.randi() % Theatre.PLACES.size()].at)
 		for i in flight.route.size():
 			if Ways.turn(flight.route, i) and rng.randf() < .5:
 				Ways.put(flight.route, i, Vector2(rng.randf_range(-23000, 23000), rng.randf_range(-23000, 23000)))
+		if n < 4: # From the edge of the map the way down is long, and goes beside the mountain.
+			flight.route = [Staff.point("Take-off", home, 0.0), Staff.point("Target", home + Vector2(9000, 0), 350.0),
+				Staff.point("Way home", home, 130.0), Staff.point("Landing", home, 0.0)]
+			Ways.put(flight.route, 2, turn)
 		Ways.time(flight.route, 4000)
 		if under(flight) > 0:
 			check(false, "%d m under the ground: %s" % [under(flight), flight.route.map(func(p): return [p.name, p.at, p.height])])
 			return
+
+
+# Whoever turns home at any place gets there above the ground.
+func turned() -> void:
+	var war := fresh()
+	war.advance(1800)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6
+	var squadron: Pieces.Squadron = war.squadrons[0]
+	for n in 400:
+		var flight := Pieces.Flight.new()
+		flight.squadron = squadron.id
+		squadron.base = Theatre.index(["fayp", "wing", "fact", "young"][n % 4])
+		flight.at = Vector2(rng.randf_range(-23000, 23000), rng.randf_range(-23000, 23000))
+		flight.height = Grounds.ground(flight.at) + 130
+		Skies.turn_home(war, flight)
+		var home: Vector2 = flight.route[-1].at
+		for t in range(flight.route[0].time + 1, flight.home, 2):
+			var p := Skies.where(flight, t)
+			var at := Vector2(p.x, p.z)
+			if at.distance_to(home) > FIELD and p.y < Grounds.ground(at):
+				check(false, "Home from %s to %s, %d m under the ground" % [flight.route[0].at, home, Grounds.ground(at) - p.y])
+				return
 
 
 # The briefing shows the ground under the way, so its line has to be the way that is flown.

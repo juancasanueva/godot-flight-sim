@@ -15,6 +15,8 @@ const VALLEY := 700.0 # The same between mountains.
 const FORMING := 50.0 # Seconds between the brakes and the first leg.
 const OVER := 80.0 # Metres that a route keeps above the roofs.
 const TRACK := 5000.0 # Length of a racetrack pattern.
+const CLEAR := 20.0 # Metres over the ground at the least while climbing or coming down.
+const APPROACH := 2500.0 # Metres around a field where everybody may be low.
 const CLIMB := 250.0 # Metres of climb that count as much as the way itself.
 const MEMORY := 200 # Views of batteries that are kept.
 const HEIGHTS := {Task.AWACS: 1250.0, Task.TANKER: 1200.0, Task.CAP: 1100.0, Task.ESCORT: 1050.0, Task.SWEEP: 1100.0, Task.CAS: 700.0, Task.SEAD: 850.0}
@@ -225,8 +227,8 @@ static func _points(war, side: int, task: int, home: Vector2, target: Vector2) -
 
 
 ## Puts the points of a way high enough: both legs of a point lead over the roofs and the
-## mountains, and so does the track that somebody flies there. A point that was lifted keeps the
-## height it was meant to have, for the day when it is moved to lower ground.
+## mountains, and so do the climb, the way down and the track that somebody flies. A point
+## that was lifted keeps the height it was meant to have, for when it is moved to lower ground.
 static func lift(route: Array, first := 1) -> void:
 	for i in range(first, route.size() - 1):
 		var point: Dictionary = route[i]
@@ -234,11 +236,39 @@ static func lift(route: Array, first := 1) -> void:
 		var over := maxf(_top(route[i - 1].at, point.at), _top(point.at, route[i + 1].at))
 		if point.stay:
 			over = maxf(over, Grounds.ridge(point.at, point.at + point.track * TRACK))
-		point.height = maxf(meant, over + OVER)
+		over += OVER
+		if i == 1:
+			over = maxf(over, _slope(route, 1, true))
+		if i == route.size() - 2:
+			over = maxf(over, descent(route))
+		point.height = maxf(meant, over)
 		if point.height > meant:
 			point.meant = meant
 		else:
 			point.erase("meant")
+
+
+## How high the last point before the landing has to be, so that the way down clears the ground.
+static func descent(route: Array) -> float:
+	return _slope(route, route.size() - 1, false)
+
+
+# The height of the point in the air at one end of a leg, with a field at the other end.
+static func _slope(route: Array, i: int, up: bool) -> float:
+	var out := 0.0
+	if not Grounds.hilly():
+		return out
+	var from: Vector2 = route[i - 1].at
+	var to: Vector2 = route[i].at
+	var steps := int(from.distance_to(to) / 50)
+	for k in range(1, steps):
+		var w := float(k) / steps
+		var at := from.lerp(to, w)
+		var share := Pieces.change(route, i, w)
+		share = share if up else 1 - share
+		if share < 1 and at.distance_to(from if up else to) > APPROACH:
+			out = maxf(out, (Grounds.ground(at) + CLEAR) / share)
+	return out
 
 
 static func _top(from: Vector2, to: Vector2) -> float:

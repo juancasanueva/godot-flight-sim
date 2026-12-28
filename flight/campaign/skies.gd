@@ -171,6 +171,7 @@ static func turn_home(war, flight: Pieces.Flight) -> void:
 	flight.home = war.clock + far / Roster.CRUISE + 60
 	var over := Grounds.ridge(flight.at, base)
 	flight.route = [Staff.point("Turning home", flight.at, maxf(flight.height, over + Staff.OVER if over > 0 else 60.0), war.clock), Staff.point("Landing", base, 0.0, flight.home)]
+	flight.route[0].height = maxf(flight.route[0].height, Staff.descent(flight.route))
 
 
 static func land(war, flight: Pieces.Flight) -> void:
