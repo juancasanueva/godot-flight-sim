@@ -24,7 +24,7 @@ Source: the proposals the user accepted (L1). Quoted words are from them. (A) ma
 - [x] T3 (S1, S3, S5) Fights: shots, kills, warnings, AWACS, cockpit voice. Inline. b80ea53, ba2ad94, 73a1dc9.
 - [x] T4 (S2, S3) Campaign: wingmen, other flights, AWACS on station. Inline. b80ea53, ba2ad94, 73a1dc9.
 - [x] T5 (S4, S6) Tower, carrier, airport chatter. Inline. ba2ad94, 73a1dc9.
-- [ ] T6 (S1-S8) Docs, whole suite, assessment. Inline.
+- [x] T6 (S1-S8) Docs, whole suite, assessment. Inline. 0b703d3, cf56d94, 827b8d3.
 
 ## Log
 
@@ -36,3 +36,6 @@ Source: the proposals the user accepted (L1). Quoted words are from them. (A) ma
 - L6 T2: over the engine the voices are 13 dB louder in the cockpit and 8 dB outside. The radio costs 0.01 ms a frame; a bank loads in 1 ms.
 - L7 T3-T5: a robot flew a dogfight in the F-16 and the F-15E and a strike in TOTAL WAR; the calls were read through in order. Changed after it: a missile right behind another is a short "Another one!", and nobody talks about the fire of a lost jet.
 - L8 Independent check of the shared code (item 3) and of S1-S8: no regression. Found and fixed with tests in 73a1dc9: the tower named the wrong one of two parallel runways, no "Pull up!" on a shallow way into the water, the controller saw a parachute without being there; also the score after switching the radio off, the own kill lost behind a long report, a tower in the middle of a dogfight, no second clearance after a low go-around, bombs announced by a wingman out of range, flares asked for when there are none.
+- L9 Recheck: everything closed but the two runways of Santos Dumont, 2 to 49 m apart on the approach; that and a deck crew gone silent in a dogfight are fixed in cf56d94. Accepted: whoever circles low through an approach is cleared again on every lap.
+- L10 Whole suite: 301 of 302. `campaign_forces` had left no enemy for the player, because the wingmen were faster; the test now stops at the last one (827b8d3). It passed three times after that. The seven tests that the last fixes touch passed again. Assessment of the branch: medium, no review due.
+- Risk: item 3 (missiles, threats, sortie, deck, settings and soundscape are shared); one independent check, no regression.
