@@ -148,6 +148,7 @@ func check_dials(dash: Node3D) -> void:
 	var panel = dash.faces.panel
 	var jet: Systems = see.systems
 	see.speed = 1000 / 3.6
+	see.indicated = see.speed
 	see.position.y = 2750
 	panel.climb = 50.0
 	panel.clearance_ft = 200 / .3048
