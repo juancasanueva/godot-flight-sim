@@ -269,6 +269,25 @@ func dogfight() -> void:
 		gun.training.strike(gun.training.targets.find(fight.bandits[0]), gun.rounds.elapsed)
 	fly(.1)
 	check("Splash one!" in heard(12), "The pilot's own kill is not lost behind a report")
+	# A site that switches off its radar has no decoys.
+	const Range := preload("res://flight/gunnery/range.gd")
+	for kind in [Range.DRONE, Range.RADAR]:
+		var lost := preload("res://flight/gunnery/missiles.gd").Shot.new()
+		lost.target = Range.Target.new()
+		lost.target.kind = kind
+		lost.start = gun.rounds.elapsed - 5
+		lost.end = gun.rounds.elapsed
+		lost.lured = lost.end - 1
+		lost.resolved = true
+		radio.clear()
+		radio._over = -10
+		gun.missiles.shots.append(lost)
+		radio.fight._own(game, lost.end - .1, lost.end + .1)
+		words = heard(3)
+		check(words.is_empty() == (kind == Range.RADAR), "Decoys of target kind %d: %s" % [kind, words])
+		gun.missiles.shots.erase(lost)
+		for node in [lost.model, lost.target.fire, lost.target.glow, lost.target]:
+			node.free()
 	# A dogfight above an airport is nobody's approach.
 	fight = duel()
 	alone(fight)
@@ -416,6 +435,18 @@ func every_runway() -> void:
 				var found: Dictionary = fields._final(game, strip.at - strip.way * far)
 				check(found and found.code == strip.code and found.name == strip.name, "%s %s from %d m, not %s" % [strip.code, strip.name, far, found.get("name")])
 	check(ends > 60, "All the ends: %d" % ends)
+	# The two at Santos Dumont are close together. Changing over is noticed all the same.
+	fields._strips = []
+	for site in towns.rio:
+		for strip in site.strips:
+			fields._strip(site.code, strip)
+	for pair in [["20L", "20R"], ["20R", "20L"]]:
+		var other: Dictionary = fields._strips.filter(func(strip) -> bool: return strip.code == "SBRJ" and strip.name == pair[1])[0]
+		game.clearance = 60
+		game.plane.yaw = atan2(-other.way.x, -other.way.y)
+		fields._cleared = "SBRJ" + pair[0]
+		check(fields._final(game, other.at - other.way * 800).name == pair[1], "From %s over to %s" % pair)
+	fields._cleared = ""
 	# Between two of them the tower does not change its mind at every gust.
 	fields._strips = own
 	var left: Dictionary = own.filter(func(strip) -> bool: return strip.name == "28L")[0]
@@ -424,7 +455,7 @@ func every_runway() -> void:
 	var gap: float = (left.at - right.at).dot(left.way.orthogonal())
 	for name in ["28L", "28R"]:
 		fields._cleared = "SFO" + name
-		for off in [-20, 20]:
+		for off in [-8, 8]:
 			var at: Vector2 = left.at - left.way * 3000 - left.way.orthogonal() * (gap * .5 + off)
 			check(fields._final(game, at).name == name, "Halfway, %d m off: %s stays" % [off, name])
 
@@ -472,6 +503,16 @@ func carrier() -> void:
 	check(game.deck.landed and "Call the ball." in words and "Roger ball." in words, "The approach: %s" % words)
 	check("the %s wire" % ["one", "two", "three", "four"][game.deck.wire] in words, "Wire %d: %s" % [game.deck.wire + 1, words])
 	check("Tower" not in words, "The towers have nothing to do with it")
+	# The crew of the deck is there in a dogfight too.
+	alone(duel())
+	fly(.1)
+	heard(12)
+	var end: float = game.deck.AIM + 900
+	game.plane.position = game.deck.CENTER + Vector3(game.deck.lane(end), game.deck.FLOOR + 55, end)
+	game.plane.yaw = game.deck.angle
+	fly(.4)
+	words = "\n".join(said()) + heard(9)
+	check("Call the ball." in words, "The ship in a dogfight: %s" % words)
 	# Too far right, and too low.
 	for row in [[Vector3(18, 40, 700), ["ome left", "Left for"]], [Vector3(-18, 40, 700), ["ome right", "Right for"]], [Vector3(0, 20, 800), ["low"]]]:
 		game.start(game.RECOVERY, game.FLYING)

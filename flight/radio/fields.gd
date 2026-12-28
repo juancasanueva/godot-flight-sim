@@ -8,7 +8,7 @@ const KNOT := .514444
 const FINAL := Vector2(350, 5200) # Metres before the threshold where a pilot wants a clearance,
 const BESIDE := .16 # this far off the centerline for each of them,
 const HIGH := 520.0 # and up to this height.
-const STAY := 60.0 # Metres that a parallel runway has to be nearer than the one cleared.
+const STAY := 20.0 # Metres that a parallel runway has to be nearer than the one cleared.
 const AGAIN := 25.0 # Seconds off the approach; then the next one needs its own clearance.
 const CLEAR := 45.0 # Metres after the take-off.
 const EARSHOT := 9200.0 # Of the airliners.
@@ -60,12 +60,11 @@ func _strip(code: String, strip: Array) -> void:
 
 
 func listen(game: Node, _from: float, _to: float, dt: float) -> void:
-	if game.missions.id == game.missions.Board.DUEL:
-		return # Nobody comes to land in the middle of a dogfight.
 	_look -= dt
 	if _look <= 0:
 		_look = .25
-		if not _afloat(game):
+		# The towers have no time for a jet in a dogfight.
+		if not _afloat(game) and game.missions.id != game.missions.Board.DUEL:
 			_runway(game)
 		_chatter(game)
 
