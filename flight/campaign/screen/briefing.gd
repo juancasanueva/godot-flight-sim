@@ -190,8 +190,12 @@ func _about(package: Pieces.Package) -> Array:
 		return ["Unknown"]
 	if package.what == "work":
 		var site := war.places[package.target]
+		var pictures := "Last pictures %s." % Facts.ago(maxf(0, war.clock - site.scouted))
+		# A place without buildings has no damage to tell.
+		if site.works:
+			pictures = "%s. %s" % [Facts.damage(war, package.target), pictures]
 		return ["%s, %s." % [Theatre.PLACES[package.target].title, Theatre.KIND_NAMES[Theatre.PLACES[package.target].kind].to_lower()],
-			["%s. Last pictures %s." % [Facts.damage(war, package.target), Facts.ago(maxf(0, war.clock - site.scouted))], Look.SOFT]]
+			[pictures, Look.SOFT]]
 	if package.what == "unit":
 		var unit := war.unit(package.target)
 		if unit == null or not Facts.knows(war, unit):

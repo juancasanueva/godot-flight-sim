@@ -3,6 +3,7 @@ extends Control
 const Look := preload("res://flight/campaign/screen/look.gd")
 const Strength := preload("res://flight/campaign/screen/strength.gd")
 const Debrief := preload("res://flight/campaign/screen/debrief.gd")
+const Facts := preload("res://flight/campaign/screen/facts.gd")
 const War := preload("res://flight/campaign/war.gd")
 const Theatre := preload("res://flight/campaign/theatre.gd")
 
@@ -57,7 +58,7 @@ func _draw() -> void:
 	Look.write(self, Vector2(x, 128), "Victory" if won else "Defeat", 66, Look.BLUE if won else Look.RED, Look.BOLD)
 	Look.write(self, Vector2(x, 160), War.stamp(war.clock), 20, Look.MUTED, Look.MONO)
 	var days := war.clock / 86400
-	var time := "%d hours" % roundi(war.clock / 3600) if days < 2 else "%d days" % roundi(days)
+	var time := Facts.many(maxi(1, roundi(war.clock / 3600)), "hour") if days < 2 else "%d days" % roundi(days)
 	var words := (Theatre.plan.victory if won else Theatre.plan.defeat) % time
 	var y := 200 + Look.lines(self, Vector2(x, 200), words, 350, 21, Look.SOFT)
 	Look.write(self, Vector2(x, y + 20), "%d of %d places are ours" % [war.held(Theatre.BLUE), Theatre.PLACES.size()], 20, Look.WHITE, Look.BOLD)

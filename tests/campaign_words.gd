@@ -1,10 +1,13 @@
 extends SceneTree
 ## What the pages of the campaign say in New York: nothing of the Bay, and no carrier. Read in
 ## New York after a visit to the Bay. The same reading finds the Bay in the Bay.
+## Also whether single numbers and missing words read well.
 const War := preload("res://flight/campaign/war.gd")
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Roster := preload("res://flight/campaign/roster.gd")
 const Archive := preload("res://flight/campaign/archive.gd")
+const Staff := preload("res://flight/campaign/staff.gd")
+const Pieces := preload("res://flight/campaign/pieces.gd")
 const SCREEN := "res://flight/campaign/screen/"
 const BAY := ["alameda", "san francisco", "the bay", "oakland", "enterprise", "carrier", "catapult", "travis", "marin ", "montara", "san bruno", "richmond", "sausalito", "kngz", "ksfo"]
 var Look: GDScript
@@ -66,6 +69,40 @@ func page(name: String) -> void:
 	check(found.is_empty(), "%s: %s" % [name, found])
 
 
+# Pictures of a place, with and without buildings. A town without buildings has no damage to tell.
+func pictures() -> void:
+	var war := War.new()
+	war.begin(0, "Falcon", 9)
+	var squadron: Pieces.Squadron = war.squadrons.filter(func(s): return s.side == Theatre.BLUE and Roster.fitness(s.type, Roster.Task.RECON) > 0)[0]
+	for bare: bool in [true, false]:
+		var place := range(Theatre.PLACES.size()).filter(func(i): return war.places[i].side == Theatre.RED and war.places[i].works.is_empty() == bare)
+		check(not place.is_empty(), "A place of theirs, without buildings: %s" % bare)
+		var package = Staff.order(war, {"task": Roster.Task.RECON, "what": "work", "target": place[0], "squadron": squadron.id, "jets": 1,
+			"leave": 2400.0, "helpers": [], "ours": true})
+		check(package is Pieces.Package, "An order: %s" % [package])
+		screen.open(war)
+		await settle()
+		screen.brief(package.flights[0])
+		await settle(2)
+		var said := Array((await written()).split("\n")).filter(func(line): return "Last pictures" in line)
+		check(said.size() == 1, "The age of the pictures: %s" % [said])
+		if said:
+			check(said[0].begins_with("Last pictures ") if bare else said[0].find(". Last pictures ") > 0, "Pictures of %s: %s" % [Theatre.PLACES[place[0]].title, said[0]])
+
+
+# How long the war took, in the words of its end.
+func length() -> void:
+	for row: Array in [[1200, "1 hour"], [3600, "1 hour"], [7200, "2 hours"], [3600 * 47, "47 hours"], [3600 * 72, "3 days"]]:
+		var war := War.new()
+		war.begin(1, "Falcon", 3)
+		war.places[Theatre.index(Theatre.plan.home)].side = Theatre.RED
+		war.judge()
+		war.clock = row[0]
+		screen.open(war)
+		await settle()
+		check(Theatre.plan.defeat % row[1] in await written(), "Lost after %s" % row[1])
+
+
 func _run() -> void:
 	Look = load(SCREEN + "look.gd")
 	Archive.path = "user://test-words-%d.war" % Time.get_ticks_usec()
@@ -123,6 +160,8 @@ func _run() -> void:
 		screen.open(war)
 		await settle()
 		await page("won" if won else "lost")
+	await pictures()
+	await length()
 	Archive.discard()
 	Theatre.use("bay")
 	print("CAMPAIGN WORDS: ", "FAILED" if failed else "OK")
