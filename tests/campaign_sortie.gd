@@ -138,6 +138,9 @@ func departure() -> void:
 		loaded[row[0]] = row[1]
 	print("stores ", flight.stores, " stock ", game.cannon.stock, " ", game.cannon.profile(game.cannon.Weapon.MAVERICK).label)
 	check(game.cannon.stock[game.cannon.Weapon.MAVERICK] > 0, "Bombs for the strike")
+	game.cannon.combat._stores(game.cannon, sortie)
+	check(game.cannon.combat.rows.slice(1, 4).map(func(row): return row[0]) == flight.stores.map(func(row): return row[0].to_upper()),
+		"The HUD names what the briefing names: %s" % [game.cannon.combat.rows])
 	await process_frame
 	game._process(DT)
 	print("targets ", game.cannon.training.targets.size(), " units ", sortie.ground.units.size(), " sites ", sortie.ground.sites.keys())

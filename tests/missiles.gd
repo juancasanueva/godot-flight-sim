@@ -291,7 +291,7 @@ func _mixed() -> void:
 			game.orbit.y = -.14
 		key(KEY_Z)
 		ticks(1)
-		check(c.sight.missile_label == ["", "AA-S   3 KM", "AA-L   9 KM"][i], "Original gun and air-to-air labels")
+		check(c.sight.missile_label == ["", "AIM-9X   3 KM", "AIM-120   9 KM"][i], "Each missile by its name")
 	var drone: int = lock.locked
 	space(true)
 	space(false)

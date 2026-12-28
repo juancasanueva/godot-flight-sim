@@ -50,7 +50,8 @@ Hold **Space** or **left mouse** for gunfire. Amber ticks flash on contact. It c
 take several hits to destroy a target. A wreck counts once, even if you
 shoot it again. The tally lasts for the sortie, not the logbook.
 
-Short-range (3 km) and long-range (9 km) missiles select drones only.
+Short-range (3 km) and long-range (9 km) missiles select drones only. The HUD
+names them by jet: AIM-9X and AIM-120 on the F-16, R-73 and R-77 on the Su-35.
 The **AGM-65 Maverick** (6 km) selects tanks and ships only. Practice
 boards fade if they block the Maverick sight’s view of the selected target.
 

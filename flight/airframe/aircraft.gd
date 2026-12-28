@@ -31,11 +31,19 @@ const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Stri
 	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C", "Fulcrum": "MiG-29", "Flagon": "Su-15TM",
 	"Warthog": "A-10", "Raptor": "F-22", "Felon": "Su-57", "Lightning": "F-35", "Widow": "YF-23",
 	"Kurnass": "F-4E", "Gripen": "JAS 39", "Typhoon": "EF-2000", "Mirage": "M-2000"}
+## Air-to-air missiles by the names of the jet: the heat seeker and the long one.
+const MISSILES := {"Barak": ["AIM-9", "AIM-120"], "Typhoon": ["AIM-9", "AIM-120"], "Warthog": ["AIM-9M", "AIM-120"],
+	"Tomcat": ["AIM-9", "AIM-54"], "Kurnass": ["AIM-9", "AIM-7"], "Mirage": ["Magic 2", "MICA"],
+	"Flanker": ["R-73", "R-77"], "Fulcrum": ["R-73", "R-27R"], "Felon": ["R-74M2", "R-77M"], "Flagon": ["R-60", "R-98"]}
 const LEGS := ["Nose", "Port", "Starboard"]
 const GEAR_PARTS := ["Gear", "Wheel", "Door"]
 
 # Retain only the shared meshes and their pivots, not a second airframe.
 static var _strike_gear := {}
+
+
+static func missiles(model: String) -> Array:
+	return MISSILES.get(model, ["AIM-9X", "AIM-120"])
 
 
 static func available() -> Array[String]:

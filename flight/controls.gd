@@ -17,7 +17,7 @@ const FLIGHT := [
 	["W / S", "Throttle up / down"],
 	["W + ↓", "Runway takeoff • Hold W on deck"],
 	["Hold S", "Assist landing and brake"],
-	["Z", "Guns → AA-S → AA-L → AGM → Safe"],
+	["Z", "Guns → short → long → AGM → Safe"],
 	["Space / left mouse", "Hold for guns • Tap for missile"],
 	["T", "Next range target when armed"],
 	["Hold Backspace", "Eject"],

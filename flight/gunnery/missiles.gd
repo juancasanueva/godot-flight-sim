@@ -7,15 +7,17 @@ const SMOKE_LIFE := 1.65
 
 class Profile:
 	var code: String
-	var label: String
+	var name: String
+	var label: String:
+		get: return "%s   %d KM" % [name, roundi(reach / 1000)]
 	var reach: float
 	var ring_scale: float
 	var kinds: Array
 	var speed := 3000.0
 
-	func _init(model: String, name: String, km: int, scale: float, targets: Array) -> void:
+	func _init(model: String, title: String, km: int, scale: float, targets: Array) -> void:
 		code = model
-		label = "%s   %d KM" % [name, km]
+		name = title
 		reach = km * 1000.0
 		ring_scale = scale
 		kinds = targets

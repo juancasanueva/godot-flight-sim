@@ -11,6 +11,7 @@ const Intel := preload("res://flight/campaign/intel.gd")
 const Archive := preload("res://flight/campaign/archive.gd")
 const Start := preload("res://flight/campaign/screen/start.gd")
 const Facts := preload("res://flight/campaign/screen/facts.gd")
+const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Task := Roster.Task
 var failed := false
 
@@ -113,6 +114,8 @@ func arms() -> void:
 		for task in Roster.TASKS.size():
 			for row in Roster.stores(type, task, Theatre.BLUE):
 				check(Facts.STORES.has(row[0]), "A word for " + row[0])
+		if Roster.fitness(type, Task.CAP) > 0:
+			check(Roster.stores(type, Task.CAP, Theatre.BLUE).map(func(row): return row[0]) == Aircraft.missiles(type), "The missiles of the %s" % type)
 
 
 func strikes() -> void:

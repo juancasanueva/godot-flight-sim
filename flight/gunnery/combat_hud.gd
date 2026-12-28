@@ -123,8 +123,7 @@ func _stores(cannon: Node, duel) -> void:
 	for mode in [cannon.Weapon.SHORT, cannon.Weapon.LONG, cannon.Weapon.MAVERICK]:
 		if duel and not duel.carries(mode):
 			continue
-		var name: String = cannon.profile(mode).label.get_slice(" ", 0).get_slice("-65", 0)
-		rows.append([name, str(cannon.stock[mode]) if cannon.stock.has(mode) else "∞", cannon.mode == mode])
+		rows.append([cannon.profile(mode).name.to_upper(), str(cannon.stock[mode]) if cannon.stock.has(mode) else "∞", cannon.mode == mode])
 	if duel:
 		rows.append(["FLR", str(duel.flares), false])
 		rows.append(["CHF", str(duel.chaff), false])

@@ -231,10 +231,11 @@ Selecting a weapon with **Z** replaces the flight instruments with a combat HUD.
 The radar at the lower left covers 8 km ahead: triangles are aircraft and show
 where they are heading, squares are surface targets, and anything farther waits
 at the rim. In a mission with enemies the radar stays on with weapons safe.
-At the lower right are your weapons, flares, chaff and damage. Squares in the
-sky mark aircraft and hexagons surface targets; the selected one turns red
-with a diamond and **SHOOT** when a missile can take it, and stays red while your
-missile flies. The whole HUD turns red when an enemy locks on, and chevrons
+At the lower right are your weapons by name, such as AIM-9X and AIM-120 on the
+F-16 or Magic 2 and MICA on the Mirage, then flares, chaff and damage. Squares
+in the sky mark aircraft and hexagons surface targets; the selected one turns
+red with a diamond and **SHOOT** when a missile can take it, and stays red while
+your missile flies. The whole HUD turns red when an enemy locks on, and chevrons
 point to each missile in the air.
 
 ### Progress and retries

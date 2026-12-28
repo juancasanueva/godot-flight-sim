@@ -7,6 +7,7 @@ const WEAPON_NOTICES := ["Weapons safe", "Guns armed", "Short-range missiles", "
 const Missiles := preload("res://flight/gunnery/missiles.gd")
 const Field := preload("res://flight/gunnery/range.gd")
 const World := preload("res://flight/gunnery/world.gd")
+const Aircraft := preload("res://flight/airframe/aircraft.gd")
 var rounds := preload("res://flight/gunnery/rounds.gd").new()
 var flash := preload("res://flight/gunnery/flash.gd").new()
 var impacts := preload("res://flight/gunnery/impacts.gd").new()
@@ -16,9 +17,9 @@ var sight := preload("res://flight/gunnery/sight.gd").new()
 var missiles := Missiles.new()
 var combat := preload("res://flight/gunnery/combat_hud.gd").new()
 static var MAVERICK := Missiles.Profile.new("AGM65", "AGM-65", 6, .15, [Field.TANK, Field.SHIP])
-var _profiles := {
-	Weapon.SHORT: Missiles.Profile.new("AIM9X", "AA-S", 3, .15, [Field.DRONE]),
-	Weapon.LONG: Missiles.Profile.new("AIM120", "AA-L", 9, .18, [Field.DRONE]),
+var _profiles := { # The missiles get the names of the jet.
+	Weapon.SHORT: Missiles.Profile.new("AIM9X", "AIM-9X", 3, .15, [Field.DRONE]),
+	Weapon.LONG: Missiles.Profile.new("AIM120", "AIM-120", 9, .18, [Field.DRONE]),
 	Weapon.MAVERICK: MAVERICK,
 }
 var mode := Weapon.SAFE
@@ -51,6 +52,7 @@ func reset(model: String, on_range: bool) -> void:
 	mode = Weapon.SAFE
 	stock.clear()
 	carry(MAVERICK)
+	christen(Aircraft.missiles(model))
 	missiles.reset()
 	release()
 	lens.clear()
@@ -69,6 +71,11 @@ func profile(weapon: Weapon) -> Missiles.Profile:
 func carry(store: Missiles.Profile) -> void:
 	_profiles[Weapon.MAVERICK] = store
 
+## What the pilot calls the heat seeker and the long missile.
+func christen(names: Array) -> void:
+	for i in 2:
+		_profiles[[Weapon.SHORT, Weapon.LONG][i]].name = names[i]
+
 func fitted() -> bool:
 	return rounds.model != "Flagon" or get_parent().jet.get_node("FlagonGunPods").visible
 
@@ -77,7 +84,7 @@ func cycle_weapon() -> String:
 	mode = (mode + 1) % Weapon.size()
 	if mode != Weapon.LONG:
 		sight.targets.clear()
-	return WEAPON_NOTICES[mode] if mode != Weapon.MAVERICK or missile == MAVERICK else missile.label.get_slice("   ", 0)
+	return WEAPON_NOTICES[mode] if mode != Weapon.MAVERICK or missile == MAVERICK else missile.name
 
 func cycle_target() -> void:
 	if armed and training.visible and (missile_range > 0 or fitted()):

@@ -172,7 +172,9 @@ func _arm(game: Node) -> void:
 			_gun.carry(STORES[row[0]])
 			_gun.stock[Cannon.Weapon.MAVERICK] = row[1]
 		elif row[0] != "Camera pod":
-			_gun.stock[[Cannon.Weapon.SHORT, Cannon.Weapon.LONG][mini(slot, 1)]] = row[1]
+			var mode: int = [Cannon.Weapon.SHORT, Cannon.Weapon.LONG][mini(slot, 1)]
+			_gun.stock[mode] = row[1]
+			_gun.profile(mode).name = row[0] # As in the briefing.
 			slot += 1
 	_loaded = _gun.stock.duplicate()
 	_gun.mode = Cannon.Weapon.SAFE

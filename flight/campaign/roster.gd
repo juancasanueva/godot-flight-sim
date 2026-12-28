@@ -145,20 +145,6 @@ const KNOTS := 7.0 # Metres per second.
 
 ## Weapons by task: anti-aircraft and against the ground, as the tasking order prints them.
 static func stores(type: String, task: int, side: int) -> Array:
-	var short := "AIM-9X"
-	var long := "AIM-120"
-	if side == Theatre.RED or type in ["Flanker", "Fulcrum", "Felon", "Flagon"]:
-		short = "R-73"
-		long = "R-77"
-	elif type in ["Typhoon"]:
-		short = "ASRAAM"
-		long = "Meteor"
-	elif type == "Gripen":
-		short = "IRIS-T"
-		long = "Meteor"
-	elif type == "Mirage":
-		short = "Magic 2"
-		long = "MICA"
 	if type in ["E-2D", "KC-135", "A-50"]:
 		return []
 	var heavy := {Task.SEAD: ["AGM-88", 4], Task.STRIKE: ["GBU-24", 4], Task.OCA: ["GBU-24", 4], Task.CAS: ["AGM-65", 6],
@@ -166,7 +152,8 @@ static func stores(type: String, task: int, side: int) -> Array:
 	if side == Theatre.RED:
 		heavy = {Task.SEAD: ["Kh-31P", 2], Task.STRIKE: ["KAB-500", 4], Task.OCA: ["KAB-500", 4], Task.CAS: ["Kh-29", 4],
 			Task.INTERDICT: ["Kh-29", 4], Task.SHIPS: ["Kh-31A", 2]}
-	var list := [[short, 4], [long, 4]] if task in FIGHTERS else [[short, 2], [long, 2]]
+	var each := 4 if task in FIGHTERS else 2
+	var list := Aircraft.missiles(type).map(func(missile: String) -> Array: return [missile, each])
 	if heavy.has(task):
 		list.append(heavy[task])
 	elif task == Task.RECON:

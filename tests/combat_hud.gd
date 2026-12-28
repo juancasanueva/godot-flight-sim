@@ -1,7 +1,13 @@
 extends "res://tests/controls.gd"
 ## The HUD that replaces the flight instruments while a weapon is selected.
 const Stroke := preload("res://flight/gunnery/stroke.gd")
+const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const DT := 1.0 / 60
+## What the HUD calls the heat seeker and the long missile of each jet; every other jet has the first pair.
+const PAIRS := {"": ["AIM-9X", "AIM-120"], "Barak": ["AIM-9", "AIM-120"], "Typhoon": ["AIM-9", "AIM-120"],
+	"Warthog": ["AIM-9M", "AIM-120"], "Tomcat": ["AIM-9", "AIM-54"], "Kurnass": ["AIM-9", "AIM-7"],
+	"Mirage": ["MAGIC 2", "MICA"], "Flanker": ["R-73", "R-77"], "Fulcrum": ["R-73", "R-27R"],
+	"Felon": ["R-74M2", "R-77M"], "Flagon": ["R-60", "R-98"]}
 
 var combat
 var duel
@@ -34,23 +40,41 @@ func test() -> void:
 	key(KEY_Z)
 	fly(.1)
 	check(combat.visible and row("GUN") == ["GUN", "4800", true], "Guns selected: %s" % [combat.rows])
-	check(row("AA-S")[1] == "∞" and not row("AA-S")[2], "Unlimited missiles in free flight")
+	check(not row("AIM-9X").is_empty() and row("AIM-9X")[1] == "∞" and not row("AIM-9X")[2], "Unlimited missiles in free flight")
+	check(not row("AGM-65").is_empty(), "The Maverick by its name: %s" % [combat.rows])
 	check(row("FLR").is_empty() and row("DMG").is_empty() and combat.blips.is_empty(), "Nothing to fight")
 	for i in 4:
 		key(KEY_Z)
 	game._process(0)
 	check(not combat.visible, "Safe again")
+	_names()
 	_radar()
 	_warnings()
 	_messages()
 	_views()
 	_range()
-	for text in ["TIME SCORE TARGET SPEED ALT GUN AA-S AA-L AGM FLR CHF DMG 0123456789 % : . - + / > < ∞",
+	for text in ["TIME SCORE TARGET SPEED ALT GUN AGM GBU FLR CHF DMG 0123456789 % : . - + / > < ∞",
 			"MISSILE ALERT WARNING SHOOT HIT DESTROYED MISSED ENGINE FIRE THROTTLE IDLE BANDITS SU-57 MIG-29 KM"]:
 		for i in text.length():
 			check(text[i] == " " or Stroke.GLYPHS.has(text[i]), "The stroke font draws '%s'" % text[i])
 	print("Combat HUD: ", "FAILED" if failed else "OK")
 	quit(int(failed))
+
+
+## Every jet names its own missiles, in letters that the font has and the column holds.
+func _names() -> void:
+	var cannon = game.cannon
+	for model in Aircraft.LABELS:
+		cannon.reset(model, false)
+		cannon.rounds.model = "Falcon" # The jet on screen has no gun pods of the Su-15.
+		combat._stores(cannon, null)
+		var names: Array = combat.rows.map(func(item): return item[0])
+		check(names == ["GUN"] + PAIRS.get(model, PAIRS[""]) + ["AGM-65"], "Weapons of %s: %s" % [model, names])
+		for item in combat.rows:
+			check(Stroke.width(item[0], 13) + Stroke.width("  6000" if item[0] == "GUN" else "  4", 13) < 148, "Room for " + item[0])
+			for letter in item[0]:
+				check(letter == " " or Stroke.GLYPHS.has(letter), "The stroke font draws '%s'" % letter)
+	cannon.reset(game.effects.trim.airframe, false)
 
 
 func _radar() -> void:
@@ -97,7 +121,7 @@ func _warnings() -> void:
 	duel.bandits[0].locking = 0
 	game._process(0)
 	check(combat.alert == "" and combat.incoming.is_empty(), "Decoyed: no longer a threat")
-	check(row("FLR")[1] == "12" and row("CHF")[1] == "12" and row("AA-L")[1] == "4", "Stores: %s" % [combat.rows])
+	check(row("FLR")[1] == "12" and row("CHF")[1] == "12" and row("AIM-120")[1] == "4", "Stores: %s" % [combat.rows])
 	duel.hull.hit(38, game.cannon.rounds.elapsed)
 	game._process(0)
 	check(row("DMG")[1] == "38%", "Damage: %s" % [row("DMG")])
