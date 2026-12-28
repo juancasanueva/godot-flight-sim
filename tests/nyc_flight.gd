@@ -42,9 +42,9 @@ func test() -> void:
 		for j in i:
 			check(map.pin(i).distance_to(map.pin(j)) > 32, "Separate pins %d and %d" % [i,j])
 	key(KEY_TAB)
-	check(map.regional and map.airport_routes.size() == 6, "Three airports, two starts each")
-	for i in 3:
-		var code: String = ["KJFK","KLGA","KEWR"][i]
+	check(map.regional and map.airport_routes.size() == 10, "Five airports, two starts each")
+	for i in 5:
+		var code: String = ["KJFK","KLGA","KEWR","KNOP","KTEB"][i]
 		for j in 2:
 			var id: int = map.airport_routes[i*2+j]
 			check(game.start_name(id).begins_with(code), "Airport card")

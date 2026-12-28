@@ -56,8 +56,8 @@ func _test() -> void:
 				var frame := view.get_texture().get_image()
 				_check_treads(frame, strip.mesh.size.x, count, end)
 		field.free()
-	if count != 36:
-		push_error("Expected 36 runways, found %d" % count)
+	if count != 40:
+		push_error("Expected 40 runways, found %d" % count)
 		failed = true
 	view.free()
 	print("Runway wear: ", count, " runways, ", "FAILED" if failed else "OK")

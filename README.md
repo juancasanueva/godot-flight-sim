@@ -43,7 +43,7 @@ Choose **New York → Continue** for a Liberty Island flyby facing Manhattan.
 **M** opens the local flight chart: pick a route or click to place your own
 start, then press **Enter**. Try **O** for the Hudson and East River tours,
 **5** for the Brooklyn Bridge, or **8** for Central Park. Use **M → Tab** for
-departures and approaches at [JFK, LaGuardia and Newark](scenery/nyc/airports/README.md).
+departures and approaches at [JFK, LaGuardia, Newark, Teterboro and Floyd Bennett Field](scenery/nyc/airports/README.md).
 **6 / 7** start on the runway or on final at JFK; **0** starts a rainy arrival at dusk.
 Fly over the terminal loop to see the TWA Flight Center, illuminated taxiways
 and parked jets at the [mapped JFK gates](scenery/nyc/airports/JFK.md).

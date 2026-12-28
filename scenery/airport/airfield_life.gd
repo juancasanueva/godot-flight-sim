@@ -7,6 +7,8 @@ const Buildings := preload("res://scenery/airport/regional/buildings.gd")
 const Aircraft := preload("res://scenery/airport/regional/aircraft.gd")
 const Circuit := preload("res://scenery/airport/regional/circuit.gd")
 
+const FLIGHT_LINES := [-60.0, 72.0] # Metres from the middle of a naval ramp, towards the runway.
+
 var _ramp := Node3D.new()
 var _walls := ShaderMaterial.new()
 var _paint := ShaderMaterial.new()
@@ -30,12 +32,12 @@ func setup(site: Dictionary) -> void:
 
 	var gates: int = site.get("gates", 10 if site.code == "KOAK" else 0)
 	var airline := gates > 0
-	var naval: bool = site.code == "KNGZ"
+	var naval: bool = site.get("naval", site.code == "KNGZ")
 	var width := 50.0 * gates if airline else (124.0 if naval else 64.0)
 	var face: float = -site.size.y * (0.25 if airline else 0.22)
 	var buildings := MeshInstance3D.new()
 	buildings.name = "Buildings"
-	var template: String = "KOAK" if airline else site.code
+	var template: String = "KOAK" if airline else ("KNGZ" if naval else site.code)
 	buildings.mesh = Buildings.new().campus(template, site.size, width, face)
 	buildings.material_override = _walls
 	buildings.visibility_range_end = 6000
@@ -70,7 +72,7 @@ func setup(site: Dictionary) -> void:
 				fighter = strike
 		if not fighter:
 			mesh = Aircraft.new().aircraft(naval)
-		_park(mesh, naval, site.size.x, strike if strike else fighter)
+		_park(mesh, naval, site.size.x, strike if strike else fighter, site.get("rows", FLIGHT_LINES))
 		if strike and strike != fighter:
 			strike.free()
 
@@ -117,7 +119,7 @@ func _gate_markings(width: float, face: float, gates: int) -> void:
 	_ramp.add_child(ground)
 
 
-func _park(mesh: Mesh, naval: bool, width: float, fighter: Node3D) -> void:
+func _park(mesh: Mesh, naval: bool, width: float, fighter: Node3D, rows: Array) -> void:
 	var parked := Node3D.new()
 	parked.name = "Parked"
 	_ramp.add_child(parked)
@@ -127,7 +129,7 @@ func _park(mesh: Mesh, naval: bool, width: float, fighter: Node3D) -> void:
 	var poses: Array[Transform3D] = []
 	for i in total:
 		var x := (i % count - (count - 1) / 2.0) * width * 0.88 / count
-		var z := (-60.0 if i < count else 72.0) if naval else -8.0
+		var z: float = rows[i / count] if naval else -8.0
 		var yaw := PI + (0.32 if i % 2 else -0.32)
 		poses.append(Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0, z)))
 		lines.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(x, 0.04, z)))

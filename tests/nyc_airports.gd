@@ -31,18 +31,21 @@ func _test() -> void:
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.current = true
-	check(not field.has_node("KSFO") and field.satellites.size() == 3, "NYC not Bay Area")
+	check(not field.has_node("KSFO") and field.satellites.size() == 5, "NYC not Bay Area")
 	check(not runway.near_field(Vector3(8200, 6, 22000)), "No phantom SFO proximity")
 	var ground := Ground.new(sites)
 	var count := 0
-	for i in 3:
+	for i in 5:
 		var site: Dictionary = sites[i]
-		check(site.code == ["KJFK", "KLGA", "KEWR"][i], "Chart order")
-		check(site.strips.size() == [4, 2, 3][i], site.code + " runway count")
+		check(site.code == ["KJFK", "KLGA", "KEWR", "KNOP", "KTEB"][i], "Chart order")
+		check(site.strips.size() == [4, 2, 3, 2, 2][i], site.code + " runway count")
 		var surface = field.get_node(site.code)
 		for strip in site.strips:
-			var length_ft: int = [14511, 10000, 12079, 8400, 7002, 7002, 11000, 9999, 6725][count]
-			check(absf(strip[0].distance_to(strip[1]) - length_ft * 0.3048) < 10, "Survey length")
+			var length_ft: int = [14511, 10000, 12079, 8400, 7002, 7002, 11000, 9999, 6725,
+				7000, 6000, 6014, 6997][count]
+			# The map stretches by half a percent at its northern edge.
+			var stretch := 1.005 if site.code == "KTEB" else 1.0
+			check(absf(strip[0].distance_to(strip[1]) - length_ft * 0.3048 * stretch) < 10, "Survey length")
 			for end in [0, 1]:
 				check(Geo.BOUNDS.has_point(strip[end]), "Outside bundled area")
 				check(ground.zones.any(func(zone): return zone.distance_to(strip[end]) < 0), "Graded")
@@ -66,10 +69,12 @@ func _test() -> void:
 				"JFK mapped taxiways and lights")
 			if surface.has_node("Airside"):
 				_check_apron(field, surface.get_node("Airside"), gates, life, site)
-		else:
+		elif site.has("gates"):
 			check(gates.multimesh.instance_count == [0, 10, 12][i], site.code + " airliner stands")
 		var jet = life.get_node("Traffic")
-		check(jet.mesh == gates.multimesh.mesh and jet.visible, "Uses passenger model")
+		check(jet.visible, site.code + " traffic")
+		if site.code != "KNOP": # Fighters are scenes of many parts.
+			check(jet.mesh == gates.multimesh.mesh, "Flies the aircraft of the ramp")
 		var pos: Vector3 = jet.position
 		field._process(2)
 		check(jet.position.distance_to(pos) > 10, "Air traffic moves")
@@ -88,7 +93,7 @@ func _test() -> void:
 
 
 func _circuit(life: Node3D, site: Dictionary) -> void:
-	var traffic := life.find_children("Traffic*", "MeshInstance3D", false, false)
+	var traffic := life.find_children("Traffic*", "Node3D", false, false)
 	var strip: Array = site.strips[1]
 	var forward: Vector2 = strip[0].direction_to(strip[1])
 	var closest := INF

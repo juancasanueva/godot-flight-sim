@@ -27,7 +27,8 @@ The survey for New York itself lives in [scenery/nyc/city](../city); the
 scripts in this directory are the base it shares with Paris, Rio and Cape
 Town. The compiler clips building parts to tile boundaries and keeps the
 ground of every [landmark model](../landmarks/reserves.gd), bridge deck and
-[airport grading zone](../airports/sites.gd) clear. It stores 1,538,573
+[airport grading zone](../airports/sites.gd) clear; airfields added later
+are [cleared at load time](../airports/README.md#fields-added-after-the-survey). It stores 1,538,573
 parts, not that many unique buildings. Where a building is mapped part by
 part its outline is dropped. Heights and base offsets come from the vector
 tiles; unknown heights default to 8 m. Towers of 44 m or more that are known

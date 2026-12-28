@@ -50,7 +50,7 @@ zone. From a distance, individual tracks blend into a broader rubber stain.
 Taxiways and aprons skip this pass.
 
 With a display, run `godot --path . -s tests/runway_wear.gd` to check both
-ends of all 36 runways in the Bay Area, New York, Paris and Rio de Janeiro.
+ends of all 40 runways in the Bay Area, New York, Paris and Rio de Janeiro.
 
 ## Rebuild the airport models
 
@@ -150,6 +150,9 @@ Half Moon Bay has a beacon instead of a tower. Both smaller fields use
 single-engine trainers. Traffic is decorative and shares the strip with
 the player at single-runway fields. Stand markings and ground support
 vehicles are visual details, not a ground handling simulation.
+
+A site of another city gets Alameda's kit with `"naval": true`. `"rows"` moves
+its two lines of parked fighters, in metres from the middle of the ramp.
 
 Run `godot --headless -s tests/airfield_life.gd` to check the campus meshes,
 lighting, parked fleets and traffic circuits.

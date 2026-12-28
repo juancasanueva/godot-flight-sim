@@ -224,11 +224,13 @@ func _regional_services(day: bool) -> void:
 		var site: Dictionary = _fields[i]
 		var distance := eye.distance_squared_to(world(site.ramp,4))
 		satellites[i].visible = distance < 18000.0 * 18000.0
-		var radius := 6000.0 if _include_sfo else 15000.0
+		var naval: bool = site.get("naval", site.code == "KNGZ")
+		# The fighters are heavy scenes and end at 6 km anyway.
+		var radius := 6000.0 if _include_sfo or naval else 15000.0
 		if distance >= radius * radius:
 			if _details.has(i):
 				_details[i].visible = false
-			elif site.code == "KNGZ" and distance < 10000.0 * 10000.0 and _incoming_eagles.is_empty():
+			elif naval and distance < 10000.0 * 10000.0 and _incoming_eagles.is_empty():
 				# Give the two large scenes 4 km of lead time on approach.
 				for path in [Fleet.STRIKE, Fleet.EAGLE]:
 					if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK:
@@ -237,7 +239,7 @@ func _regional_services(day: bool) -> void:
 		if not _details.has(i):
 			# Keep the loader cache alive through the aircraft factory calls.
 			var _scenes: Array[Resource]
-			if site.code == "KNGZ":
+			if naval:
 				_scenes = _collect_eagles()
 			var life: Life = site.get("life_type", Life).new()
 			life.name = "Details"

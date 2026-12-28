@@ -17,13 +17,13 @@ func test() -> void:
 		check(game.chart.hit(game.chart.row(i).get_center()) == i, "Route row %d" % i)
 		check(game.plane.position.distance_to(game.chart.starts[i]) < 0.1, "Chart start %d" % i)
 	game.chart._switch_page()
-	for i in 6:
+	for i in 10:
 		var route = game.chart.hit(game.chart.row(i).get_center())
 		check(route == game.chart.airport_routes[i], "Airport row %d" % i)
 		game.chart.selected = route
 		game.chart.launch()
 		var site: int = i / 2
-		var code: String = ["KJFK", "KLGA", "KEWR"][site]
+		var code: String = ["KJFK", "KLGA", "KEWR", "KNOP", "KTEB"][site]
 		check(game.runway.code == code and game.runway.arrival == bool(i % 2), code)
 		if i % 2 == 0:
 			check_traffic(game.airport, site)
