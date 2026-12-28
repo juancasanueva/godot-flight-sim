@@ -484,7 +484,7 @@ func restore(data: Variant) -> bool:
 		if not data.has(key):
 			return false
 	# Wars from before there was a second city are wars for the Bay.
-	if data.get("city", "bay") != Theatre.plan.city or data.places.size() != Theatre.PLACES.size():
+	if str(data.get("city", "bay")) != Theatre.plan.city or data.places.size() != Theatre.PLACES.size():
 		return false
 	for key in VALUES:
 		var old = get(key)

@@ -165,7 +165,7 @@ the invasion and it is won. Each city has its own war and its own save. See
   South San Francisco, and Marin and Richmond across the water. San Francisco,
   Oakland and Alameda stand. Lose NAS Alameda and the war is over.
 - **New York:** the invasion has landed on Coney Island and the Rockaways, and holds
-  Queens and most of Brooklyn with Kennedy and LaGuardia. The East River and its
+  most of Queens and Brooklyn with Kennedy and LaGuardia. The East River and its
   bridges are the front. Manhattan, the Bronx and New Jersey stand. Lose Newark
   and the war is over.
 

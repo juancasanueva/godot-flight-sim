@@ -7,7 +7,7 @@ Whichever city you fly in is the one that **F3** opens.
 
 | | San Francisco Bay | New York |
 | --- | --- | --- |
-| The invasion holds | The peninsula, Marin and Richmond | Queens, most of Brooklyn and a bridgehead on Staten Island |
+| The invasion holds | The peninsula, Marin and Richmond | Most of Queens and Brooklyn, and a bridgehead on Staten Island |
 | The front | Hills and towns south of San Francisco | The East River and its bridges, and the Narrows |
 | Your home | NAS Alameda | Newark Liberty |
 | Airfields to take | San Francisco, Half Moon Bay, San Carlos | Kennedy, LaGuardia, Floyd Bennett Field |
@@ -33,7 +33,7 @@ Whichever city you fly in is the one that **F3** opens.
   fade after three hours and are gone after eight. Buildings look as they did on
   the last pictures. Reconnaissance brings new ones.
 - **The end.** Hold every airfield of the invasion and the war is won, with the medal of
-  its difficulty. Lose the field of your squadron and it is lost.
+  its difficulty, which counts for both cities. Lose the field of your squadron and it is lost.
 
 Weapons keep their real names but not their real reach: the maps are about 50 km
 across, so distances and speeds of missiles are scaled to them.
@@ -67,7 +67,8 @@ godot --headless --path . -s flight/campaign/survey/survey.gd -- york
 The map pictures come from `screen/relief/bake.py`, which explains itself. New York
 needs `screen/relief/ground.gd` first, for its water and streets.
 
-Tests: `campaign_theatres` holds every city to what the war expects of it.
+Tests: `campaign_theatres` holds every city to what the war expects of it,
+`campaign_saves` keeps their wars apart, and `campaign_words` reads the pages of New York.
 `campaign_land`, `campaign_air`, `campaign_screen`, `campaign_sortie` and
 `campaign_tasks` play the Bay, `newyork_sortie` flies over New York. Run them with
 `python3 tests/run.py`. The models are described in

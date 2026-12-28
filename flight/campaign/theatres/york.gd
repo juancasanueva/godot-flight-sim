@@ -1,5 +1,5 @@
 extends "res://flight/campaign/theatres/plan.gd"
-## New York, in the frame of scenery/nyc/geo.gd: the invasion holds Queens and most of
+## New York, in the frame of scenery/nyc/geo.gd: the invasion holds most of Queens and
 ## Brooklyn. The East River is the front; both sides want the bridges.
 const Sites := preload("res://scenery/nyc/airports/sites.gd")
 const Geo := preload("res://scenery/nyc/geo.gd")
@@ -37,10 +37,10 @@ func _init() -> void:
 		crossings.append([Geo.project(ends[0], ends[1]), Geo.project(ends[2], ends[3])])
 	name = "New York"
 	title = "War for New York"
-	story = "In the night an invasion fleet has landed on Coney Island and the Rockaways. By morning its army holds Queens and most of Brooklyn with Kennedy and LaGuardia, and has crossed the Narrows to Staten Island. Manhattan, the Bronx and New Jersey stand.\n\nThe war goes on by the clock, with or without you. Take a seat in any flight, or plan a mission of your own. Take their airfields and New York is free. Lose Newark and it is over."
+	story = "In the night an invasion fleet has landed on Coney Island and the Rockaways. By morning its army holds most of Queens and Brooklyn with Kennedy and LaGuardia, and has crossed the Narrows to Staten Island. Manhattan, the Bronx and New Jersey stand.\n\nThe war goes on by the clock, with or without you. Take a seat in any flight, or plan a mission of your own. Take their airfields and New York is free. Lose Newark and it is over."
 	summary = "One long war for New York, with or without you.\nTake a seat in any flight, or plan a mission of your own."
 	order = "Capture every airfield of the invasion. Never lose Newark."
-	opening = "The invasion holds Queens and most of Brooklyn. Manhattan, the Bronx and New Jersey stand."
+	opening = "The invasion holds most of Queens and Brooklyn. Manhattan, the Bronx and New Jersey stand."
 	lost = "Newark Liberty has fallen. The war for New York is lost."
 	won = "The last airfield of the invasion is ours. The war for New York is won."
 	defeat = "Newark Liberty has fallen after %s. Nothing holds the invasion any longer, and New York is lost."
