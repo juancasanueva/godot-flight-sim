@@ -26,7 +26,7 @@ Quoted words are from the user or from the proposal they accepted (L1, L2). (A) 
 - [x] T4 (S7) Map: relief, coast and streets. Inline. Commit 4f1c9fc.
 - [x] T5 (S1, S8) Missions, sorties, traffic and texts in Cape Town. Inline. Commit 9b21cba, 95d12c3, 4f1c9fc.
 - [x] T6 (S9) Voices of the towers. Inline. Commit 35df5e0.
-- [ ] T7 (S1-S9) Docs, whole suite, independent check, assessment.
+- [x] T7 (S1-S9) Docs, whole suite, independent check, assessment. Commits e5abcbb, ab39852.
 
 ## Log
 
@@ -47,3 +47,4 @@ Quoted words are from the user or from the proposal they accepted (L1, L2). (A) 
 - L15 (T7) Both fixed in e5abcbb. `Staff.lift` is the one place that puts a way high enough: for the staff, for turns dragged on the plan, on the map and in the air, and for the tracks of helpers that wait beside a mountain. A turn comes down again when it is moved to low ground; the height it was meant to have is kept as `meant` in its point. `Pieces.height` is the one answer to how high a way is, for the war, the briefing and the threats. This reaches the other cities too: a turn dragged over Midtown climbs over the towers, and their briefings draw the way home as it is flown. Their wars are unchanged, 9 of 9 fingerprints each, and so is Cape Town's, so L8 holds. `tests/campaign_heights.gd` failed before and passes now; 15 of 15 tests of the campaign, the sorties and the radio pass.
 - L16 Left as it is, all of it older than this branch or small: patrols on their track get no warning in the briefing; the red area on the map ends at the first ridge; columns look fast on roads with a detour (Cape Town International to Belhar, 3.6 times the straight way); the map point of Table Bay Harbour lies 280 m out in the water, like two airfields of the Bay.
 - L17 (T7) Recheck of e5abcbb: S7 closed, S2 holds, S8 closed for the case found, with a small gap left: on a long last leg the way down began too early and could cut a slope for 1 to 3 s, also when turning home. Closed in ab39852: `Staff.lift` also asks how high a jet has to be for its climb and its descent. The script of the recheck, 4,624 turns around each of the four fields, finds none in the ground (47 were more than 30 m deep before). Wars unchanged in all three cities, 15 of 15 tests pass.
+- L18 (T7) Native review: the whole branch is larger than its context, so it read e7ed1ca..73d0039 (63 files, lens reliability), with the user's consent. Approved, no blocker. Its two remarks: in the air the point behind the jet keeps its height, so the leg that is being flown can be drawn through a slope after a drag (the player flies it by hand); and the map tool builds the sea of New York only to throw it away (its files for New York are the same as on main, to the byte).
