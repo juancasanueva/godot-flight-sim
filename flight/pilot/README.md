@@ -56,9 +56,7 @@ than the low exhaust layer, which swells behind the jet. The pitch drops
 as it passes. In the cockpit both engine and wind are quieter. The bass
 loop is synthesized locally from filtered noise and beating harmonics.
 The afterburner also shakes the cockpit view a little, with a kick as it lights.
-Runway rumble uses a slower filtered loop. N toggles airport chatter
-within 9.2 km of SFO. The four short, deliberately indistinct synthetic
-clips are generated locally by radio.py (Python standard library); no
-live audio, recorded transmissions or speech services are involved.
+Runway rumble uses a slower filtered loop. N switches the
+[radio](../radio/README.md) off and on.
 Run `godot --headless -s tests/pilot.gd` and
 `godot --headless -s tests/showflight.gd` after import.

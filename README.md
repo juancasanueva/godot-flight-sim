@@ -226,6 +226,16 @@ with the right mouse button to look around, **P** for a photo and **L** to
 replay the escape. In a mission it ends the sortie without a medal. Enemy
 pilots get out of their burning jets too.
 
+### Radio
+
+Wingmen, the AWACS controller, the tower, the landing signal officer of the
+carrier and the back seat of a two-seat jet speak to you, with subtitles.
+"Break left!" means now. The cockpit says "Pull up!" before you hit the ground.
+In a dogfight the controller gives you the bearing and distance of the enemy; in
+TOTAL WAR that takes an AWACS flight on station. The towers of all five cities
+clear you for take-off and landing. **N** switches the radio off and on. See
+[who says what](flight/radio/README.md).
+
 ### Combat HUD
 
 Selecting a weapon with **Z** replaces the flight instruments with a combat HUD.
@@ -459,6 +469,7 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
   Turns build as you roll into a bank. Pitch follows the wings, so in a right bank
   **↓** or pulling back tightens the turn. Use opposite input to level out. Choose **Auto-level**
   to return to level flight on release.
+- **Radio** plays the voices with subtitles (default), without them, or not at all.
 - **Flight model** chooses between **Arcade** (default) and **Realistic**, also
   in the middle of a flight. See [Realistic flight](#realistic-flight).
 - **Mouse Stick** in **F2 → Flight controls** turns the white circle into a
@@ -546,7 +557,7 @@ click **Close**, to return to the previous view.
 | M | Flight map, carrier launches and approaches, records or custom starts; in a TOTAL WAR sortie the map of the war |
 | Tab in flight map | Switch between the route list and regional airports |
 | K | Cycle graphics presets |
-| N | Toggle synthetic airport radio near SFO |
+| N | Radio off / on |
 | Left / Right or A / D | Bank and turn; F2 changes how release works |
 | Down / Up | Pull up / dive |
 | Q / E | Turn left / right without banking |
@@ -733,6 +744,8 @@ hills and Pacific.
   The chase camera reacts to speed and bank, with wind noise and fading wingtip vapor.
   Watch the background behind the engines from the side: above 70% throttle
   the reheat wake lengthens and ripples more strongly. The A-10 has only dry exhaust shimmer.
+- [Voices](flight/radio/README.md) on the radio: synthetic speech, recorded in advance and
+  put together from pieces in flight. No live audio, no network.
 - The sky integrates single scattering through exponential molecular and aerosol
   density layers. Two moving cloud decks share a [weather system](sky/README.md) with sun shafts, rain and lightning. A second pass
   shows their tops from altitude. Look away from the low sun during rain
@@ -753,7 +766,8 @@ hills and Pacific.
 ## Verification
 
 The dogfight is covered by `tests/dogfight.gd`, `bandit_flight.gd`, `bandit_weapons.gd`,
-`countermeasures.gd`, `combat_hud.gd` and `ejection.gd`.
+`countermeasures.gd`, `combat_hud.gd` and `ejection.gd`, the voices by `radio.gd` and
+`radio_war.gd`.
 
 Run `godot --headless --path . -s tests/cape_flight.gd` for Cape Town selection,
 map routes, vessel clearance, airport traffic, takeoffs and landings. The
