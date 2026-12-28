@@ -25,7 +25,7 @@ func _init() -> void:
 		["Surface group", [Vector2(-8300, 15500), Vector2(-7600, 19500), Vector2(-8900, 22500), Vector2(-9100, 18000)]]]
 	archive = "user://campaign.war"
 	grounds = "res://flight/campaign/theatres/bay.dat"
-	relief = "res://flight/campaign/screen/relief/"
+	relief = "res://flight/campaign/screen/relief/bay/"
 	near = Vector4(-12999.81, -20007.22, 43006.17, 57995.68) # As relief/bake.py made them.
 	wide = Vector4(-69984.11, -39993.24, 156023.78, 99990.47)
 	streets = "res://scenery/region/glow.png"
@@ -77,6 +77,12 @@ func _init() -> void:
 		["koak", "Oakland International", Kind.AIRFIELD, Vector2(22000, 11300), BLUE, 2.2, ["oakland", "kngz", "leandro"], "KOAK"],
 		["leandro", "San Leandro", Kind.TOWN, Vector2(25600, 13000), BLUE, 1.0, ["koak"]],
 	]
+	reserves = [
+		[["1-161st Infantry", "Rifle"], ["1-303rd Cavalry", "Tank"], ["2-162nd Infantry", "Rifle"], ["1-82nd Cavalry", "Tank"],
+			["1-206th Field Artillery", "Guns"], ["1-221st Cavalry", "Tank"], ["1-294th Infantry", "Rifle"], ["1-163rd Cavalry", "Tank"]],
+		[["155th Naval Infantry", "Rifle"], ["59th Guards Tank", "Tank"], ["57th Motor Rifle", "Rifle"], ["218th Tank", "Tank"],
+			["305th Artillery", "Guns"], ["60th Motor Rifle", "Rifle"], ["39th Motor Rifle", "Rifle"], ["5th Guards Tank", "Tank"],
+			["64th Motor Rifle", "Rifle"], ["70th Motor Rifle", "Rifle"]]]
 
 
 func squadrons(skill: int) -> Array:

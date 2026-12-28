@@ -79,13 +79,6 @@ const SKILL_NOTES := ["The invasion is thin and its pilots are green.", "An even
 const NUMBERS := ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"]
 
 
-## Fresh units that arrive as the war goes on.
-const RESERVES := [
-	[["1-161st Infantry", "Rifle"], ["1-303rd Cavalry", "Tank"], ["2-162nd Infantry", "Rifle"], ["1-82nd Cavalry", "Tank"],
-		["1-206th Field Artillery", "Guns"], ["1-221st Cavalry", "Tank"], ["1-294th Infantry", "Rifle"], ["1-163rd Cavalry", "Tank"]],
-	[["155th Naval Infantry", "Rifle"], ["59th Guards Tank", "Tank"], ["57th Motor Rifle", "Rifle"], ["218th Tank", "Tank"],
-		["305th Artillery", "Guns"], ["60th Motor Rifle", "Rifle"], ["39th Motor Rifle", "Rifle"], ["5th Guards Tank", "Tank"],
-		["64th Motor Rifle", "Rifle"], ["70th Motor Rifle", "Rifle"]]]
 const RESERVE_PAUSE := [[9.0, 13.0], [9.0, 10.0], [9.0, 7.5]] # Hours between them, by skill: ours, theirs.
 
 

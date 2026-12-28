@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsr7ye0afnjgo"
-path="res://.godot/imported/near.png-90fb0a2d52a153c480752e7e59ff2208.ctex"
+path="res://.godot/imported/near.png-4d3e4e088a37f2c37260fa9fbaa60aea.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://flight/campaign/screen/relief/near.png"
-dest_files=["res://.godot/imported/near.png-90fb0a2d52a153c480752e7e59ff2208.ctex"]
+source_file="res://flight/campaign/screen/relief/bay/near.png"
+dest_files=["res://.godot/imported/near.png-4d3e4e088a37f2c37260fa9fbaa60aea.ctex"]
 
 [params]
 

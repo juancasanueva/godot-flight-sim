@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Bakes the relief of the campaign map: shaded heights and the distance to the coast.
 
-    bake.py near|wide TILES [OUT]
+    bake.py bay|york near|wide TILES [OUT]
+    bake.py york streets TILES [OUT]
 
 near is the theatre at 15 m per pixel, wide the country around it at 60 m. TILES is a
 directory for the height tiles, which are fetched when they are missing: Terrain Tiles by
-Mapzen on AWS, the same source as the ground of the game (see scenery/README.md). OUT is this
-directory unless given. Needs numpy, curl and ImageMagick. The rectangles that it prints go
-into map.gd.
+Mapzen on AWS, the same source as the ground of the game (see scenery/README.md). OUT is the
+folder of the city beside this script unless given. Needs numpy, curl and ImageMagick. The
+rectangles that it prints go into theatres/<city>.gd. New York needs what ground.gd has put
+into TILES first: its water, and its streets, which the Bay has in scenery/region/glow.png.
 """
 import os
 import subprocess
@@ -17,14 +19,30 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/%d/%d/%d.png"
-# The game's origin on the pixels of zoom 12, and the metres of one of them.
-PIXEL, LEFT, TOP = 30.19036, 653 * 256 + .293824 * 1280, 1580 * 256 + .508361092 * 1280
-# Zoom, area in metres of the game, reach of the distance to the coast, its scale.
-MAPS = {"near": (13, (-13000, 30000, -20000, 38000), 480.0, 2), "wide": (11, (-70000, 86000, -40000, 60000), 1920.0, 1)}
-# Runways on fills that the heights show as water: ends in metres.
-RUNWAYS = [((10652.54, 22940.07), (7464.87, 21252.11)), ((10546.40, 23141.88), (7490.02, 21523.46)), ((8384.68, 23566.14), (9468.05, 21503.70)),
-	((8550.79, 23739.86), (9776.35, 21407.11)), ((20769.1, 11106.3), (23218.7, 13170.4)), ((12983, 3276), (15092, 3219)), ((13184, 2865), (14271, 4644)),
-	((19851, 33923), (20383, 34515.9))]
+
+
+class Bay:
+	# The game's origin on the pixels of zoom 12, and the metres of one of them.
+	PIXEL, LEFT, TOP = 30.19036, 653 * 256 + .293824 * 1280, 1580 * 256 + .508361092 * 1280
+	# Zoom, area in metres of the game, reach of the distance to the coast, its scale.
+	MAPS = {"near": (13, (-13000, 30000, -20000, 38000), 480.0, 2), "wide": (11, (-70000, 86000, -40000, 60000), 1920.0, 1)}
+	# Runways on fills that the heights show as water: ends in metres.
+	RUNWAYS = [((10652.54, 22940.07), (7464.87, 21252.11)), ((10546.40, 23141.88), (7490.02, 21523.46)), ((8384.68, 23566.14), (9468.05, 21503.70)),
+		((8550.79, 23739.86), (9776.35, 21407.11)), ((20769.1, 11106.3), (23218.7, 13170.4)), ((12983, 3276), (15092, 3219)), ((13184, 2865), (14271, 4644)),
+		((19851, 33923), (20383, 34515.9))]
+	POLDER = 43000 # East of this the farmland of the Delta lies below the sea.
+	GROUND = None
+
+
+class York:
+	PIXEL, LEFT, TOP = 7420 / 256, 1206 * 256, 1540 * 256 # See scenery/nyc/geo.gd.
+	MAPS = {"near": (13, (-24500, 31500, -21500, 24500), 480.0, 2), "wide": (11, (-80000, 90000, -62000, 62000), 1920.0, 1)}
+	RUNWAYS = []
+	POLDER = None
+	GROUND = (-22260, -22260, 51940, 44520) # What ground.gd knows: corner and size.
+
+
+CITIES = {"bay": Bay, "york": York}
 
 
 def tile(tiles, z, x, y):
@@ -38,13 +56,13 @@ def tile(tiles, z, x, y):
 	return a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
 
 
-def heights(tiles, z, west, east, north, south):
+def heights(city, tiles, z, west, east, north, south):
 	"""One height per pixel of the zoom, the metres of a pixel, and the rectangle covered."""
 	k = 2.0 ** (z - 12)
-	m = PIXEL / k
-	a = round((LEFT + west / PIXEL) * k)
+	m = city.PIXEL / k
+	a = round((city.LEFT + west / city.PIXEL) * k)
 	b = a + round((east - west) / m)
-	c = round((TOP + north / PIXEL) * k)
+	c = round((city.TOP + north / city.PIXEL) * k)
 	d = c + round((south - north) / m)
 	xs, ys = range(a // 256, (b - 1) // 256 + 1), range(c // 256, (d - 1) // 256 + 1)
 	big = np.zeros((len(ys) * 256, len(xs) * 256), np.float32)
@@ -55,7 +73,7 @@ def heights(tiles, z, west, east, north, south):
 	with ThreadPoolExecutor(12) as pool:
 		list(pool.map(put, [(i, x, j, y) for i, x in enumerate(xs) for j, y in enumerate(ys)]))
 	x, y = a - xs[0] * 256, c - ys[0] * 256
-	return big[y:y + d - c, x:x + b - a], m, ((a / k - LEFT) * PIXEL, (c / k - TOP) * PIXEL, (b - a) * m, (d - c) * m)
+	return big[y:y + d - c, x:x + b - a], m, ((a / k - city.LEFT) * city.PIXEL, (c / k - city.TOP) * city.PIXEL, (b - a) * m, (d - c) * m)
 
 
 def blur(a, size):
@@ -87,20 +105,36 @@ def relief(h, m, near):
 	return .38 * np.power(np.clip(v, .12, 2.2), 1.15) + .10 * np.clip(land / 700, 0, 1)
 
 
-def coast(h, m, rect, near):
+def gray(path):
+	w, h = map(int, subprocess.run(["magick", "identify", "-format", "%w %h", path], capture_output=True, check=True).stdout.split())
+	return np.frombuffer(subprocess.run(["magick", path, "-depth", "8", "gray:-"], capture_output=True, check=True).stdout, np.uint8).reshape(h, w)
+
+
+def shore(city, water, land, xs, ys):
+	"""Land and water as in the scenery of the city, as far as it goes."""
+	(x, y, w, h), pitch = city.GROUND, city.GROUND[2] / water.shape[1]
+	step = max(1, int(round((xs[1] - xs[0]) / pitch))) # The mean of what falls into a pixel.
+	dry = blur((water <= 128).astype(np.float32), step / 2)
+	i, j = np.flatnonzero((xs > x) & (xs < x + w)), np.flatnonzero((ys > y) & (ys < y + h))
+	land[np.ix_(j, i)] = dry[np.ix_(((ys[j] - y) / pitch).astype(int), ((xs[i] - x) / pitch).astype(int))]
+
+
+def coast(city, h, m, rect, near, water):
 	"""Where there is land."""
 	land = (h > .35).astype(np.float32)
 	xs, ys = rect[0] + (np.arange(h.shape[1]) + .5) * m, rect[1] + (np.arange(h.shape[0]) + .5) * m
+	if water is not None:
+		shore(city, water, land, xs, ys)
 	if near:
 		x, y = np.meshgrid(xs, ys)
-		for a, b in RUNWAYS:
+		for a, b in city.RUNWAYS:
 			a, b = np.array(a), np.array(b)
 			long = np.linalg.norm(b - a)
 			d = (b - a) / long
 			u, v = (x - a[0]) * d[0] + (y - a[1]) * d[1], np.abs((x - a[0]) * d[1] - (y - a[1]) * d[0])
 			land[(u > -130) & (u < long + 130) & (v < 110)] = 1
-	else:
-		land[(xs[None, :] > 43000) & (h > -9)] = 1 # The farmland of the Delta lies below the sea.
+	elif city.POLDER:
+		land[(xs[None, :] > city.POLDER) & (h > -9)] = 1
 	land = blur(land, 3 if near else 1) > .5
 	# Without ponds and rocks too small to tell apart on a map.
 	for value, least in ((True, 45), (False, 90)):
@@ -162,15 +196,45 @@ def save(path, a):
 	subprocess.run(["magick", "-size", "%dx%d" % (w, h), "-depth", "8", "gray:-", path], input=np.clip(a, 0, 255).astype(np.uint8).tobytes(), check=True)
 
 
+def streets(city, pieces):
+	"""Lines as bright as their streets are wide, like scenery/region/bake_cover.py draws them."""
+	x, y, w, h = city.GROUND
+	m = w / 7168
+	out = np.zeros((int(round(h / m)) + 2, 7168 + 2), np.float32)
+	long = np.hypot(pieces[:, 2] - pieces[:, 0], pieces[:, 3] - pieces[:, 1])
+	steps = np.maximum(1, np.ceil(long / m * 3)).astype(int)
+	which = np.repeat(np.arange(len(pieces)), steps)
+	t = (np.arange(len(which)) - np.repeat(np.cumsum(steps) - steps, steps) + .5) / steps[which]
+	half = pieces[which, 4]
+	weight = np.where(half > 4.9, .52, .32) * np.minimum(half * 2 / m, 1.4) * (long / m / steps)[which]
+	u = (pieces[which, 0] * (1 - t) + pieces[which, 2] * t - x) / m + .5
+	v = (pieces[which, 1] * (1 - t) + pieces[which, 3] * t - y) / m + .5
+	inside = (u >= 0) & (v >= 0) & (u < out.shape[1] - 1) & (v < out.shape[0] - 1)
+	u, v, weight = u[inside], v[inside], weight[inside]
+	i, j = u.astype(int), v.astype(int)
+	for di, dj, part in ((0, 0, (1 - u + i) * (1 - v + j)), (1, 0, (u - i) * (1 - v + j)), (0, 1, (1 - u + i) * (v - j)), (1, 1, (u - i) * (v - j))):
+		out += np.bincount((j + dj) * out.shape[1] + i + di, weight * part, out.size).reshape(out.shape)
+	return np.minimum(out[1:-1, 1:-1], .94)
+
+
 def main():
-	name, tiles = sys.argv[1:3]
-	out = sys.argv[3] if len(sys.argv) > 3 else os.path.dirname(os.path.abspath(__file__))
-	z, area, reach, half = MAPS[name]
+	city, name, tiles = sys.argv[1:4]
+	ground = os.path.join(tiles, city)
+	out = sys.argv[4] if len(sys.argv) > 4 else os.path.join(os.path.dirname(os.path.abspath(__file__)), city)
+	city = CITIES[city]
+	if name == "streets":
+		print(name, "Vector4(%.2f, %.2f, %.2f, %.2f)" % city.GROUND)
+		lines = streets(city, np.fromfile(ground + "_streets.bin", np.float32).reshape(-1, 5))
+		save(os.path.join(out, name + ".png"), np.round(lines * 15) * 17) # Sixteen shades are enough, and half the file.
+		return
+	z, area, reach, half = city.MAPS[name]
 	os.makedirs(tiles, exist_ok=True)
-	h, m, rect = heights(tiles, z, *area)
+	os.makedirs(out, exist_ok=True)
+	h, m, rect = heights(city, tiles, z, *area)
 	print(name, h.shape, "Vector4(%.2f, %.2f, %.2f, %.2f)" % rect)
 	save(os.path.join(out, name + ".png"), np.clip(relief(h, m, name == "near"), 0, 1) * 255)
-	d = distance(coast(h, m, rect, name == "near"), m, reach)
+	water = gray(ground + "_water.png") if city.GROUND else None
+	d = distance(coast(city, h, m, rect, name == "near", water), m, reach)
 	if half == 2: # A distance is smooth: half the size will do.
 		h, w = d.shape[0] // 2 * 2, d.shape[1] // 2 * 2
 		d = (d[:h:2, :w:2] + d[1:h:2, :w:2] + d[:h:2, 1:w:2] + d[1:h:2, 1:w:2]) / 4

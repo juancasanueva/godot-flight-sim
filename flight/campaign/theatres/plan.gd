@@ -34,6 +34,8 @@ var stations := [[], []]
 var sweeps: Array[Vector2] = []
 ## Warships: title and the round they sail.
 var fleets := []
+## Ground units by side that arrive as the war goes on: title, kind.
+var reserves := [[], []]
 
 
 ## Squadrons by side: title, aircraft, base, jets. The player's own comes on top. A base is
@@ -55,7 +57,9 @@ func batteries(_skill: int) -> Array:
 # -- The ground -----------------------------------------------------------------------
 
 var archive: String ## The save.
-var grounds: String ## What survey.gd has found.
+var grounds: String ## What survey/survey.gd has found.
+## Crossings that are not among the streets of the scenery, for survey/regional.gd: both ends.
+var crossings := []
 
 
 ## The runways of an airfield: both ends first. The first one is the player's.

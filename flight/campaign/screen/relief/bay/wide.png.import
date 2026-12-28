@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://f73b6ffrxvxh"
-path="res://.godot/imported/wide_coast.png-bd0131de86bd61382e5146707b402b9a.ctex"
+uid="uid://ct8f307cgma67"
+path="res://.godot/imported/wide.png-26bb15a1e60f1704d06312ba54dfc76c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://flight/campaign/screen/relief/wide_coast.png"
-dest_files=["res://.godot/imported/wide_coast.png-bd0131de86bd61382e5146707b402b9a.ctex"]
+source_file="res://flight/campaign/screen/relief/bay/wide.png"
+dest_files=["res://.godot/imported/wide.png-26bb15a1e60f1704d06312ba54dfc76c.ctex"]
 
 [params]
 

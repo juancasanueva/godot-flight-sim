@@ -376,7 +376,7 @@ static func _ready_for(war, side: int, place: int) -> Array:
 
 static func _reserve(war, side: int) -> void:
 	var n: int = war.plans.reserve[side]
-	if n >= Roster.RESERVES[side].size():
+	if n >= Theatre.plan.reserves[side].size():
 		return
 	var entry := -1
 	for id in Theatre.plan.entries[side]:
@@ -387,7 +387,7 @@ static func _reserve(war, side: int) -> void:
 	if entry < 0:
 		return
 	war.plans.reserve[side] += 1
-	var row: Array = Roster.RESERVES[side][n]
+	var row: Array = Theatre.plan.reserves[side][n]
 	war.raise(row[0], row[1], side, entry)
 	war.tell("%s arrives at %s." % [row[0], Theatre.PLACES[entry].title], side, Theatre.PLACES[entry].at)
 

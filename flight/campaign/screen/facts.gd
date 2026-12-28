@@ -367,7 +367,7 @@ static func _titles(side: int) -> Array:
 		_city = Theatre.plan.city
 		_names = [[], []]
 	if _names[side].is_empty():
-		for list in [Theatre.plan.battalions(2), Theatre.plan.batteries(2), Roster.RESERVES, Theatre.plan.squadrons(2)]:
+		for list in [Theatre.plan.battalions(2), Theatre.plan.batteries(2), Theatre.plan.reserves, Theatre.plan.squadrons(2)]:
 			for row in list[side]:
 				_names[side].append(row[0])
 		if side == Theatre.RED:

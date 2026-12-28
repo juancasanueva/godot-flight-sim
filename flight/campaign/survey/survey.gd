@@ -1,55 +1,65 @@
 extends SceneTree
-## Looks over the real ground of the theatre for places to stand on: dry, level and clear
-## of buildings, bridges and runways. Writes theatres/<city>.dat, which the war and the sortie use.
-##     godot --headless --path . -s flight/campaign/survey.gd
+## Looks over the real ground of a theatre for places to stand on: dry, level and clear
+## of buildings, bridges and runways. Writes theatres/<city>.dat, which the war and the
+## sortie use.
+##     godot --headless --path . -s flight/campaign/survey/survey.gd -- bay|york [places|lanes]
+## With the last word only that half is done again.
 const Theatre := preload("res://flight/campaign/theatre.gd")
-const Field := preload("res://scenery/airport/field.gd")
-const Sites := preload("res://scenery/airport/sites.gd")
-const SQUARE := 100.0 # Of the grid the columns find their way on,
-const PACE := 20.0 # and between the points they drive along.
+const Land := preload("res://flight/campaign/survey/land.gd")
+const CITIES := {
+	"bay": ["res://flight.tscn", "res://flight/campaign/survey/bay.gd"],
+	"york": ["res://flight/destinations/new_york.tscn", "res://flight/campaign/survey/regional.gd"],
+}
+const PACE := 20.0 # Metres between the points a column drives along.
 ## Metres around the middle that have to be free and level.
 const ROOM := {"Shelter": 24.0, "Hangar": 29.0, "FuelTank": 20.0, "Bunker": 16.0, "Tower": 9.0, "SiteRadar": 15.0, "Command": 17.0,
 	"Tents": 25.0, "Depot": 24.0, "Power": 20.0}
 const APRON := 34.0 # Metres from a shelter to the jets in front of it.
-const HASH := 32.0 # Side of the squares in which trees and pavement are looked up.
-const Trees := preload("res://scenery/region/trees.gd")
-const Region := preload("res://scenery/region/region.gd")
-const Roads := preload("res://scenery/region/roads.res")
 var game: Node
-var _woods := {} # Square -> where trees stand.
-var _tar := {} # Square -> pieces of road: both ends and half the width.
-var _grown := {} # Squares of the regional forest read so far.
+var land: Land
 var rng := RandomNumberGenerator.new()
 var strips := []
 var ramps := []
 
 
 func _initialize() -> void:
-	call_deferred("survey")
+	var asked := OS.get_cmdline_user_args()
+	survey.call_deferred(asked[0], asked[1] if asked.size() > 1 else "")
 
 
-func survey() -> void:
-	game = load("res://flight.tscn").instantiate()
+func survey(city: String, half: String) -> void:
+	Theatre.use(city)
+	game = load(CITIES[city][0]).instantiate()
 	root.add_child(game)
 	await process_frame
-	for strip in Field.STRIPS:
-		strips.append([strip[0], strip[1], 60.0])
-	for site in Sites.FIELDS:
+	land = load(CITIES[city][1]).new(game)
+	if city == "bay":
+		for strip in Theatre.plan.strips("KSFO"):
+			strips.append([strip[0], strip[1], 60.0])
+	for site in game.regional_fields:
 		for strip in site.strips:
 			strips.append([strip[0], strip[1], strip[2] * .5 + absf(strip[5])])
 		ramps.append([site.ramp, maxf(site.size.x, site.size.y) * .5])
-	_map()
+	land.open()
+	var out: Dictionary = FileAccess.open(Theatre.plan.grounds, FileAccess.READ).get_var() if half else {}
+	if half != "lanes":
+		out.places = _places()
+	if half != "places":
+		out.lanes = _lanes()
+	var file := FileAccess.open(Theatre.plan.grounds, FileAccess.WRITE)
+	file.store_var(out)
+	print("%d kB" % (file.get_length() / 1024))
+	file.close()
+	quit()
+
+
+func _places() -> Array:
 	rng.seed = 20260621
 	var out := []
 	for i in Theatre.PLACES.size():
 		out.append(_place(i))
 		print(Theatre.PLACES[i].title, "   works ", out[i].works.size(), "   posts ", out[i].posts.size(), "   batteries ", out[i].batteries.size())
-	var lanes := _lanes()
-	var file := FileAccess.open(Theatre.plan.grounds, FileAccess.WRITE)
-	file.store_var({"places": out, "lanes": lanes})
-	print("%d kB" % (file.get_length() / 1024))
-	file.close()
-	quit()
+	return out
 
 
 func _height(p: Vector2) -> float:
@@ -67,81 +77,13 @@ func _free(p: Vector2, room: float, slope := .12) -> bool:
 		var h := _height(p + Vector2.from_angle(k * TAU / 8) * room)
 		if h < 1.2 or absf(h - middle) > room * slope + .4:
 			return false
-	for x in range(floori((p.x - room) / 128), floori((p.x + room) / 128) + 1):
-		for y in range(floori((p.y - room) / 128), floori((p.y + room) / 128) + 1):
-			for entry in game.obstacles.near(Vector2i(x, y)):
-				var box: AABB = entry[0]
-				if box.end.y > middle + .5 and Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(room).has_point(p):
-					return false
+	if land.built(p, room, middle):
+		return false
 	for y in [2.5, 9.0]:
 		for k in 4:
 			var q := p + Vector2.from_angle(k * TAU / 4) * room * .6
 			if game._contact(Vector3(q.x, middle + y, q.y)):
 				return false
-	return true
-
-
-# -- Trees and roads ------------------------------------------------------------------
-
-# What the scenery has planted and paved around the two detailed districts, and every road
-# outside them.
-func _map() -> void:
-	for wood: MultiMeshInstance3D in game.bay.find_children("*", "MultiMeshInstance3D", true, false):
-		if not Trees.Detail.SPECIES.any(func(species: String) -> bool: return wood.name.begins_with(species)):
-			continue
-		for i in wood.multimesh.instance_count:
-			var at := wood.global_transform * wood.multimesh.get_instance_transform(i).origin
-			_note(_woods, Vector2(at.x, at.z), Vector2(at.x, at.z))
-	for road in ["CityFreeway", "AirportFreeway"]:
-		var deck := game.bay.find_child(road, true, false) as MeshInstance3D
-		var faces := deck.mesh.get_faces()
-		for i in range(0, faces.size(), 3):
-			var middle := deck.global_transform * ((faces[i] + faces[i + 1] + faces[i + 2]) / 3)
-			for k in 3:
-				var corner := deck.global_transform * faces[i + k]
-				_pave(Vector2(middle.x, middle.z), Vector2(corner.x, corner.z), 3)
-	for cell in Roads.get_meta("cells").values():
-		var paths: PackedVector2Array = cell
-		var start := 0
-		while start < paths.size():
-			var end := start + int(paths[start].x)
-			for i in range(start + 1, end):
-				_pave(paths[i], paths[i + 1], absf(paths[start].y))
-			start = end + 1
-
-
-func _pave(a: Vector2, b: Vector2, half: float) -> void:
-	_note(_tar, a, b, half)
-
-
-func _note(into: Dictionary, a: Vector2, b: Vector2, half := 0.0) -> void:
-	var low := (a.min(b) / HASH).floor()
-	var high := (a.max(b) / HASH).floor()
-	for x in range(int(low.x), int(high.x) + 1):
-		for y in range(int(low.y), int(high.y) + 1):
-			var key := Vector2i(x, y)
-			if not into.has(key):
-				into[key] = []
-			into[key].append([a, b, half])
-
-
-## No crown and, unless they do not matter, no pavement within this circle.
-func _open(p: Vector2, room: float, roads := true) -> bool:
-	var step := Trees.STEP
-	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		var cell := Vector2i(((p + corner * room + Trees.ORIGIN) / step).floor())
-		if not _grown.has(cell) and Region.BOUNDS.has_point(cell):
-			_grown[cell] = true
-			var stands = game.bay._region.trees.build(cell, game.bay.height_at)
-			for row: PackedFloat32Array in stands if stands else []:
-				for i in range(0, row.size(), 16):
-					_note(_woods, Vector2(row[i + 3], row[i + 11]), Vector2(row[i + 3], row[i + 11]))
-	for map in [_woods, _tar] if roads else [_woods]:
-		for x in range(floori((p.x - room - 12) / HASH), floori((p.x + room + 12) / HASH) + 1):
-			for y in range(floori((p.y - room - 12) / HASH), floori((p.y + room + 12) / HASH) + 1):
-				for piece in map.get(Vector2i(x, y), []):
-					if Geometry2D.get_closest_point_to_segment(p, piece[0], piece[1]).distance_to(p) < room + piece[2] + 2.5:
-						return false
 	return true
 
 
@@ -161,7 +103,7 @@ func _seek(middle: Vector2, near: float, far: float, room: float, taken: Array, 
 			continue
 		if taken.any(func(t): return t[0].distance_to(p) < t[1] + room):
 			continue
-		if _free(p, room, slope) and (felled or _open(p, room)):
+		if _free(p, room, slope) and (felled or land.clear(p, room)):
 			taken.append([p, room])
 			return p
 	return Vector2.INF
@@ -240,7 +182,7 @@ func _place(i: int) -> Dictionary:
 
 func _apron(door: Vector2, turn: float, taken: Array) -> bool:
 	var p := door - Vector2(sin(turn), cos(turn)) * APRON
-	return _off_strips(p, 0) and _free(p, 17) and _open(p, 17, false) \
+	return _off_strips(p, 0) and _free(p, 17) and land.clear(p, 17, false) \
 		and not taken.slice(0, -1).any(func(t: Array) -> bool: return t[0].distance_to(p) < t[1] + 17)
 
 
@@ -251,28 +193,13 @@ func _bearing(way: Vector2) -> float:
 
 ## The way every column takes, a point every 20 metres; water and what is built are left out.
 func _lanes() -> Dictionary:
-	var size := Vector2i((Theatre.BOUNDS.size / SQUARE).floor())
-	var grid := AStarGrid2D.new()
-	grid.region = Rect2i(Vector2i.ZERO, size)
-	grid.update()
-	for y in size.y:
-		for x in size.x:
-			var p := Theatre.BOUNDS.position + (Vector2(x, y) + Vector2(.5, .5)) * SQUARE
-			var h := _height(p)
-			var steep := maxf(absf(_height(p + Vector2(50, 0)) - h), absf(_height(p + Vector2(0, 50)) - h))
-			grid.set_point_weight_scale(Vector2i(x, y), 45.0 if h < 1.2 else 1 + steep * .25)
 	var out := {}
 	for i in Theatre.PLACES.size():
 		for id in Theatre.PLACES[i].ways:
 			var j := Theatre.index(id)
 			if j < i:
 				continue
-			var cells := grid.get_id_path(_cell(Theatre.PLACES[i].at, size), _cell(Theatre.PLACES[j].at, size))
-			var way := Curve2D.new()
-			for k in range(0, cells.size(), 3):
-				way.add_point(Theatre.BOUNDS.position + (Vector2(cells[k]) + Vector2(.5, .5)) * SQUARE)
-			way.add_point(Theatre.PLACES[j].at)
-			var line := way.tessellate()
+			var line := land.way(i, j)
 			for turn in 3:
 				for k in range(1, line.size() - 1):
 					line[k] = (line[k - 1] + line[k] * 2 + line[k + 1]) / 4
@@ -287,7 +214,7 @@ func _lanes() -> Dictionary:
 				var ahead := walked.sample_baked(k * PACE + 8) - walked.sample_baked(maxf(0, k * PACE - 8))
 				var spot := p
 				for n in 40:
-					if _free(spot, 5, .5) and _open(spot, 4, false) and _off_strips(spot, -40):
+					if _free(spot, 5, .5) and land.passable(spot) and _off_strips(spot, -40):
 						break
 					spot = p + Vector2.from_angle(n * 2.4) * (4 + n * 1.4)
 				var good := _free(spot, 5, .5)
@@ -297,7 +224,3 @@ func _lanes() -> Dictionary:
 			out[Vector2i(i, j)] = points
 			print("%s to %s: %d points, %d on dry ground" % [Theatre.PLACES[i].title, Theatre.PLACES[j].title, steps, dry])
 	return out
-
-
-func _cell(at: Vector2, size: Vector2i) -> Vector2i:
-	return Vector2i(((at - Theatre.BOUNDS.position) / SQUARE).floor()).clamp(Vector2i.ZERO, size - Vector2i.ONE)
