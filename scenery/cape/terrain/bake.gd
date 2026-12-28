@@ -250,7 +250,7 @@ class CapeSurvey extends Survey:
 
 func _init() -> void:
 	geo = Cape
-	fields = Airports.fields()
+	fields = Airports.fields().slice(0, Airports.SURVEYED) # The city makes room for the others.
 	output = "res://scenery/cape/terrain/"
 
 

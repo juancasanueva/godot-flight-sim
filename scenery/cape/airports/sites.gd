@@ -1,12 +1,17 @@
 extends RefCounted
 ## Physical runway ends, identifiers and widths from OurAirports (public domain).
+## Wingfield and Youngsfield are closed: see README.md for what is known of them.
 ## First strip is the player start. Last strip carries the scheduled circuit.
+## Append new fields: the numbers of the starts follow the order.
 
 const Geo := preload("res://scenery/cape/geo.gd")
 const Ground := preload("res://scenery/airport/airfield_ground.gd")
 const FINAL := 1750.0
 const CHART := Rect2(-1280, -1792, 2304, 3584)
 const PLAN := preload("res://scenery/cape/airports/fact.json")
+## The survey was compiled around the first fields only. The city makes room for the others as it loads.
+## Keep it so: the bake drops whole roads that touch a zone, and the M5 and the N7 pass close by.
+const SURVEYED := 2
 
 
 static func fields() -> Array:
@@ -28,12 +33,25 @@ static func fields() -> Array:
 		"strips": [
 			[Geo.project(18.498833, -33.908528), Geo.project(18.497500, -33.894167), 23, "02", "20", 115],
 		]},
+		# Two of the four runways of 1945. The traffic lands on 23 to stay clear of Ysterplaat's.
+		{"code": "FAWF", "title": "Wingfield", "naval": true, "rows": [-25.0, 35.0],
+		"ramp": Geo.project(18.527615, -33.906589), "size": Vector2(480, 250),
+		"strips": [
+			[Geo.project(18.530645, -33.911600), Geo.project(18.530523, -33.899932), 27, "02", "20", 90],
+			[Geo.project(18.533150, -33.904768), Geo.project(18.529256, -33.912768), 27, "23", "05", -90],
+		]},
+		# Nothing is documented of its runway. This one follows the open ground beside the M5.
+		{"code": "FAYF", "title": "Youngsfield",
+		"ramp": Geo.project(18.487461, -34.008497), "size": Vector2(420, 170),
+		"strips": [
+			[Geo.project(18.490254, -34.012068), Geo.project(18.488742, -34.003164), 23, "02", "20", 46],
+		]},
 	]
 
 
-static func approach_zones() -> Array[Ground.Zone]:
+static func approach_zones(sites := fields().slice(0, SURVEYED)) -> Array[Ground.Zone]:
 	var zones: Array[Ground.Zone] = []
-	for site in fields():
+	for site in sites:
 		for strip in site.strips:
 			for end in 2:
 				var p: Vector2 = strip[end]
@@ -42,18 +60,19 @@ static func approach_zones() -> Array[Ground.Zone]:
 	return zones
 
 
-# Bake only. Clamp high ground below the shallowest traffic glide path (6%).
+# Clamp high ground below the shallowest traffic glide path (6%).
 # Widen the shoulders around the whole field to avoid cliffs at taxiway edges.
-static func grade_approaches(image: Image) -> void:
-	for zone in Ground.new(fields()).zones:
-		_lower(image, zone, false)
-	for zone in approach_zones():
-		_lower(image, zone, true)
+# The bake does this for the surveyed fields, the city for the others.
+static func grade_approaches(image: Image, sites := fields().slice(0, SURVEYED), reach := 900.0) -> void:
+	for zone in Ground.new(sites).zones:
+		_lower(image, zone, false, reach)
+	for zone in approach_zones(sites):
+		_lower(image, zone, true, reach)
 
 
-static func _lower(image: Image, zone: Ground.Zone, approach: bool) -> void:
+static func _lower(image: Image, zone: Ground.Zone, approach: bool, reach: float) -> void:
 	var spacing := Geo.WIDTH / 256.0
-	var bounds := zone.bounds.grow(900)
+	var bounds := zone.bounds.grow(reach)
 	var start := Vector2i(((bounds.position - Geo.BOUNDS.position) / spacing).floor()).max(Vector2i.ZERO)
 	var end := Vector2i(((bounds.end - Geo.BOUNDS.position) / spacing).ceil()).min(image.get_size())
 	for y in range(start.y, end.y):

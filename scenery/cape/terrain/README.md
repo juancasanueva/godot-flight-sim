@@ -56,6 +56,8 @@ foundations and cableway crest. This also removes Newlands Stadium from the
 relief, where its roofs had been recorded as a 20 m hill. Tree placement uses mapped cover plus the
 satellite image, excluding sand, exposed high ground and obstructed sites.
 Gardens and the UCT terraces add trees of their own. The bake drops roots more than a metre above the visible terrain triangles.
+Airfields added after the survey are
+[graded and cleared at load time](../airports/README.md#fields-added-after-the-survey).
 
 ## Rebuild
 

@@ -5,6 +5,9 @@ const Highways := preload("res://scenery/rio/terrain/highways.gd")
 const MappedTerrain := preload("res://scenery/airport/mapped_terrain.gd")
 const BOXES := preload("res://scenery/cape/airports/fact_bounds.json")
 const MASK := preload("res://scenery/cape/airports/road_mask.res")
+const Sites := preload("res://scenery/cape/airports/sites.gd")
+const Clearing := preload("res://scenery/nyc/airports/clearing.gd")
+const SHOULDER := 260.0 # Metres. A shoulder has climbed 33 m by then, above all ground around the added fields.
 
 var _approaches: Dictionary
 var _airport: MappedTerrain
@@ -26,6 +29,11 @@ func _ready() -> void:
 		# Airport grading replaces affected records; never change the cached pack.
 		_survey = _survey.duplicate()
 		_airport = MappedTerrain.new(self, fields[0], MASK, BOXES.data)
+		var added := fields.slice(Sites.SURVEYED)
+		if not added.is_empty():
+			Sites.grade_approaches(_heights.image, added, SHOULDER)
+			elevation.update(_heights.image)
+			Clearing.apply(self, added, true)
 	_approaches = Highways.bridge_grades(_survey, _side)
 
 

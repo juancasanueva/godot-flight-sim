@@ -50,7 +50,8 @@ zone. From a distance, individual tracks blend into a broader rubber stain.
 Taxiways and aprons skip this pass.
 
 With a display, run `godot --path . -s tests/runway_wear.gd` to check both
-ends of all 40 runways in the Bay Area, New York, Paris and Rio de Janeiro.
+ends of all 40 runways in the Bay Area, New York, Paris and Rio de Janeiro,
+and of the three at Wingfield and Youngsfield in Cape Town.
 
 ## Rebuild the airport models
 

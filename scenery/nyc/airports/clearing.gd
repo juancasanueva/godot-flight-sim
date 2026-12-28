@@ -2,7 +2,7 @@ extends RefCounted
 ## Make room for airfields that the survey was compiled without. The packs
 ## stay as they are: buildings, streets, woods and trees go from the city's
 ## own copy before the first district is streamed. After a new survey there
-## is little left to remove.
+## is little left to remove. New York and Cape Town use it.
 
 const Ground := preload("res://scenery/airport/airfield_ground.gd")
 const Clearance := preload("res://scenery/airport/mapped_clearance.gd")
@@ -12,7 +12,9 @@ const SHORE := 38.0 # Metres from the water within which the mapped shoreline is
 const BANK := 0.12 # Top of the shore above the ground, as in shore.gd.
 
 
-static func apply(city: Node3D, fields: Array) -> void:
+## With `open_ends` no building stays within the overruns either, as where the
+## bake has reserved the approaches.
+static func apply(city: Node3D, fields: Array, open_ends := false) -> void:
 	var zones := Ground.new(fields).zones
 	var overruns: Array[Ground.Zone] = []
 	for site in fields:
@@ -20,9 +22,12 @@ static func apply(city: Node3D, fields: Array) -> void:
 			for end in 2:
 				var outward: Vector2 = strip[1 - end].direction_to(strip[end])
 				overruns.append(Ground.Zone.new(strip[end] + outward * OVERRUN * 0.5, outward, Vector2(OVERRUN, strip[2])))
-	_coast(city, zones)
+	# Only New York has a mapped shoreline and street trees.
+	var mapped := "_planted" in city
+	if mapped:
+		_coast(city, zones)
+		city._planted = city._planted.duplicate()
 	var side: float = city._side
-	city._planted = city._planted.duplicate()
 	for key: Vector2i in city._survey:
 		var origin: Vector2 = city._bounds.position + Vector2(key) * side
 		# A building or a street reaches over the edge of its district.
@@ -33,15 +38,16 @@ static func apply(city: Node3D, fields: Array) -> void:
 			continue
 		open.append_array(inside)
 		var records: Array = city._survey[key].duplicate()
-		if not inside.is_empty():
+		var solid := open if open_ends else inside
+		if not solid.is_empty():
 			var remap := {}
-			records[0] = Clearance._buildings(records[0], origin, inside, remap, false)
+			records[0] = Clearance._buildings(records[0], origin, solid, remap, false)
 			records[1] = _streets(records[1], origin, inside)
-			records[4] = Clearance._buildings(records[4], origin, inside, remap, true)
+			records[4] = Clearance._buildings(records[4], origin, solid, remap, true)
 			records[5] = Clearance._bins(records[5], remap)
 		records[2] = Clearance._cover(records[2], origin, open, side)
 		city._survey[key] = records
-		if city._planted.has(key):
+		if mapped and city._planted.has(key):
 			city._planted[key] = _trees(city._planted[key], origin, open)
 
 

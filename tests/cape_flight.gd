@@ -43,9 +43,9 @@ func test() -> void:
 		for j in i:
 			check(map.pin(i).distance_to(map.pin(j)) > 32, "Separate pins %d and %d" % [i,j])
 	key(KEY_TAB)
-	check(map.regional and map.airport_routes.size() == 4, "All airports")
-	for i in 4:
-		var code: String = ["FACT","FAYP"][i / 2]
+	check(map.regional and map.airport_routes.size() == 8, "All airports")
+	for i in 8:
+		var code: String = ["FACT","FAYP","FAWF","FAYF"][i / 2]
 		map.selected = map.hit(map.row(i).get_center())
 		map.launch()
 		check(game.runway.code == code and game.runway.arrival == bool(i % 2), "Playable " + code)

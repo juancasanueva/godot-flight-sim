@@ -126,9 +126,10 @@ Upper Campus climbs the slope north-west of the stadium. The working harbour,
 the Cape Wheel, the Clock Tower and the silo museum line the waterfront. On fair
 afternoons the "tablecloth" cloud pours over Table Mountain.
 
-**M → Tab** offers arrivals and departures at Cape Town International (FACT)
-and Ysterplaat (FAYP). **6 / 7** take you to the runway or final approach at
-FACT. Try **0** for a rainy arrival at dusk.
+**M → Tab** offers arrivals and departures at Cape Town International (FACT),
+Ysterplaat (FAYP) and two closed fields, [Wingfield and
+Youngsfield](scenery/cape/airports/README.md). **6 / 7** take you to the runway
+or final approach at FACT. Try **0** for a rainy arrival at dusk.
 
 **F2 → Cape Town only** requires no network. The 48.7 km square survey uses
 2026 Sentinel-2 imagery, terrain relief and OpenStreetMap features. Switch to
@@ -778,8 +779,8 @@ The dogfight is covered by `tests/dogfight.gd`, `bandit_flight.gd`, `bandit_weap
 
 Run `godot --headless --path . -s tests/cape_flight.gd` for Cape Town selection,
 map routes, vessel clearance, airport traffic, takeoffs and landings. The
-`cape_geo`, `cape_terrain`, `cape_airports`, `cape_landmarks`, `cape_navigation`
-and `cape_activity` tests in
+`cape_geo`, `cape_terrain`, `cape_airports`, `cape_fields`, `cape_landmarks`,
+`cape_navigation` and `cape_activity` tests in
 the same directory check the survey, streaming boundary and local assets.
 
 Run `godot --headless --path . -s tests/rio_flight.gd` for the Rio flight and harbor checks,

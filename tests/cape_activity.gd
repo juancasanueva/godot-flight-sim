@@ -16,7 +16,7 @@ func test() -> void:
 	for lane in game.harbor.routes:
 		var p: Vector3 = lane.sample(20).origin
 		check(p.distance_to(lane.sample(40).origin) > 50 and game.bay.height_at(p.x, p.z) == 0, "Ship at sea")
-	for site in 2:
+	for site in 4:
 		game.start(game.REGIONAL + site * 2)
 		game.airport.set_hour(12)
 		var jets = game.airport._details[site]._flights

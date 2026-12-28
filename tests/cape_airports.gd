@@ -13,6 +13,9 @@ const SURVEY := [
 	["01", "19", 18.60445, -33.97375, 3201],
 	["16", "34", 18.60395, -33.96685, 1701],
 	["02", "20", 18.49816, -33.90135, 1585],
+	["02", "20", 18.53058, -33.90580, 1298],
+	["23", "05", 18.53120, -33.90877, 960],
+	["02", "20", 18.48950, -34.00762, 1001],
 ]
 var failed := false
 
@@ -41,11 +44,11 @@ func _test() -> void:
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.current = true
-	check(field.satellites.size() == 2, "Both Cape airports")
+	check(field.satellites.size() == 4, "All four Cape airports")
 	var index := 0
-	for i in 2:
+	for i in 4:
 		var site: Dictionary = sites[i]
-		check(site.code == ["FACT", "FAYP"][i], "Field order")
+		check(site.code == ["FACT", "FAYP", "FAWF", "FAYF"][i], "Field order")
 		var surface := field.get_node(site.code)
 		for strip in site.strips:
 			var row: Array = SURVEY[index]
@@ -61,7 +64,7 @@ func _test() -> void:
 		check(surface.lights.visible and surface.lights.multimesh.instance_count > 80, site.code + " lights")
 		var life := surface.get_node("Details")
 		var parked := life.get_node("Apron/Parked").get_child(0)
-		check(parked.multimesh.instance_count == [16, 18][i], site.code + " parked aircraft")
+		check(parked.multimesh.instance_count == [16, 18, 28, 18][i], site.code + " parked aircraft")
 		check(life.get_node("Apron/Buildings").is_visible_in_tree(), site.code + " buildings")
 		check(life.get_node("Apron/Service").multimesh.instance_count > 0, site.code + " service vehicles")
 		if i == 0:
@@ -78,7 +81,7 @@ func _test() -> void:
 		field.set_hour(1)
 		check(not surface.lights.visible and not jet.visible, site.code + " curfew")
 		_fly(runway, i, site)
-	check(index == 3, "All three strips")
+	check(index == 6, "All six strips")
 	field.set_hour(8)
 	var clearance := INF
 	for second in 360:
@@ -93,7 +96,7 @@ func _test() -> void:
 
 
 func _circuit(life: Node3D, site: Dictionary, city: City) -> void:
-	var traffic := life.find_children("Traffic*", "MeshInstance3D", false, false)
+	var traffic := life.find_children("Traffic*", "Node3D", false, false)
 	var strip: Array = site.strips[-1]
 	var left: Vector2 = strip[0].direction_to(strip[1]).orthogonal()
 	var taxi := false
@@ -111,7 +114,7 @@ func _circuit(life: Node3D, site: Dictionary, city: City) -> void:
 		landing = landing or (p.y > 50 and jet.rotation.x < -0.02)
 		for i in range(1, traffic.size()):
 			separation = minf(separation, p.distance_to(traffic[i].position))
-	var count := 2 if site.code == "FAYP" else 5
+	var count: int = {"FACT": 5, "FAYP": 2, "FAWF": 4, "FAYF": 2}[site.code]
 	check(traffic.size() == count and separation > 50, site.code + " separated flights")
 	check(taxi and climb and landing, site.code + " taxi, takeoff and descent")
 
