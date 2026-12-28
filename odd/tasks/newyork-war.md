@@ -25,7 +25,7 @@ Quoted words are from the user or from the proposal they accepted (L1, L2). (A) 
 - [x] T4 (S5) Map: relief, coast and streets; limits and layout by theatre. Inline, b16f663 and e52986a.
 - [x] T5 (S1, S6) Missions, sorties, traffic and texts in New York. Inline, 1fb266e.
 - [x] T6 (S7) Voices of the towers. Inline, 9479561.
-- [ ] T7 (S1-S8) Docs, whole suite, independent check, assessment.
+- [x] T7 (S1-S8) Docs, whole suite, independent check, assessment. Inline, check delegated, 9ab6e84 and 3c71671.
 
 ## Log
 
@@ -43,3 +43,4 @@ Quoted words are from the user or from the proposal they accepted (L1, L2). (A) 
 - L12 (T7) Independent check of 9ab6e84 against f3f9da8: no blockers. 12 wars of the Bay on all skills go on alike in both versions, saves from before included; 98 checks of damaged and foreign files; 0 of 130 works and 0 of 2,783 posts on water; 290 orders of the player flown, none stuck. Fixed from its advice: a save whose city is no text is refused without a script error, and the texts say "most of Queens and Brooklyn", since Long Island City stands. Its two tests are kept as `campaign_saves` and `campaign_words`.
 - L13 (T7) Correction of L8, whose runs stopped as soon as one side had only a few places left: played to the end, Recruit is won after 53 to 89 h (5 of 5), Veteran is open after 96 h with 16 to 33 of 39 places ours, and Ace is lost in three of five.
 - L14 Left as it is: the time of a column depends on the straight distance between two places, so it looks fast where the road makes a detour (Rockaway to Kennedy, 2.3 times as long). A change would alter the war of the Bay.
+- L15 (T7) Whole suite: 305 of 305 on 9ab6e84, then the campaign, radio and sortie tests again on the final version, 14 of 14. The war adds up to 2 ms of processor time per frame over New York and nothing measurable on the graphics card (11 to 18 ms at 1080p, as in free flight). Native assessment: high, because `bake.py` runs programs; the review did not start, since the branch is larger than its context (`lens_context_budget_exceeded`).
