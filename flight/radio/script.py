@@ -242,9 +242,10 @@ BAY = tower({"SFO": "San Francisco Tower,", "KOAK": "Oakland Tower,", "KNGZ": "A
              "KHAF": "Half Moon Bay,", "KSQL": "San Carlos Tower,"},
             "28R 10L 28L 10R 01L 19R 01R 19L 12 30 15 33 07 25 13 31",
             ["welcome back. Exit when able.", "nice landing. Welcome to the Bay."], zero=False, flights=True)
-YORK = tower({"KJFK": "Kennedy Tower,", "KLGA": "La Guardia Tower,|La Gwardia Tower,", "KEWR": "Newark Tower,|New-erk Tower,"},
-             "31L 13R 13L 31R 04L 22R 04R 22L 31 13 04 22 11 29",
-             ["welcome to New York. Exit when able.", "nice landing. Welcome to New York."], zero=False)
+YORK = tower({"KJFK": "Kennedy Tower,", "KLGA": "La Guardia Tower,|La Gwardia Tower,", "KEWR": "Newark Tower,|New-erk Tower,",
+              "KNOP": "Floyd Bennett Tower,", "KTEB": "Teterboro Tower,|Teeterburrow Tower,"},
+             "31L 13R 13L 31R 04L 22R 04R 22L 31 13 04 22 11 29 06 24 01 19",
+             ["welcome to New York. Exit when able.", "nice landing. Welcome to New York."], zero=False, flights=True)
 PARIS = tower({"LFPG": "De Gaulle Tower,|Duh Gawl Tower,", "LFPO": "Orly Tower,", "LFPB": "Le Bourget Tower,|Luh Boorzhay Tower,"},
               "08L 26R 08R 26L 09L 27R 09R 27L 06 24 07 25 02 20 03 21 09 27",
               ["welcome to Paris. Vacate when able.", "bonjour, and welcome to Paris."])
