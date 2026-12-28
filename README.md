@@ -508,9 +508,11 @@ mode, on the runway, on the carrier, in all missions and in TOTAL WAR.
 - **Throttle.** The last fifth is the afterburner. At idle the airbrake opens.
 - **The HUD** shows Mach and g beside the airspeed, which is what the gauges of a
   real jet show: high up it reads far less than your speed over the ground.
-- **Take-off** needs a pull at rotation speed. On approach, flaps come out by
-  themselves; a hard landing breaks the jet. Holding **S** still engages the
-  landing assist.
+- **Take-off** needs a pull at rotation speed; then the nose comes up by itself for
+  three seconds. On approach, flaps come out by themselves; a hard landing breaks
+  the jet. Holding **S** still engages the landing assist, which flares by itself.
+- **Auto-level and Mouse Aim** keep their hands off a stall: with the stick let go
+  the nose drops until the jet has its speed back.
 - At Mach 2 you cross the area in about a minute and a half. **TURN BACK** warns
   you before the edge.
 
