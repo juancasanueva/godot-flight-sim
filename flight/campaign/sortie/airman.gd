@@ -15,7 +15,9 @@ const SINK := .055 # and its slope.
 const TOUCH := 160.0 # Metres behind the threshold where the wheels touch.
 const FASTEST := 340.0
 const ROOFS := 60.0 # Metres that it stays above the towers of a city.
-const AHEAD := 5.0 # Seconds that it looks ahead for them.
+const AHEAD := 5.0 # Seconds that it looks ahead for them,
+const CLIFF := 12.0 # and for a mountain, which takes longer to climb.
+const HILL := 60.0 # Metres. What is lower than that is no mountain.
 const KEEP := 30.0 # Seconds of flight kept for the replay.
 
 var side := 0
@@ -75,11 +77,17 @@ func hunt(target: Arena, jet: Node3D) -> void:
 		_choose(HUNT)
 
 
-# The highest roof on the next stretch, above the ground here. Looks ahead miss a slim tower.
+# The highest roof on the next stretch, above the ground here. Looks ahead miss a slim tower,
+# and see a mountain too late: whoever flies towards one climbs first.
 func _safe(arena: Arena, wish: Vector3) -> Vector3:
 	var low := lowest
 	var from := Vector2(frame.origin.x, frame.origin.z)
-	var roof := Grounds.roof(from, from + Vector2(velocity.x, velocity.z) * AHEAD)
+	var way := Vector2(velocity.x, velocity.z)
+	var ridge := Grounds.ridge(from, from + way * CLIFF)
+	if frame.origin.y < ridge + low and ridge > arena.height_at(frame.origin) + HILL:
+		_urgent = true
+		return _level(wish, .8)
+	var roof := Grounds.roof(from, from + way * AHEAD)
 	if roof > 0:
 		lowest = maxf(low, roof - arena.height_at(frame.origin) + ROOFS)
 	var out := super(arena, wish)

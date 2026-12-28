@@ -22,6 +22,7 @@ const STEPS := [Vector3(-32, 1, 34), Vector3(36, 3, 42), Vector3(74, -2, 80)] # 
 const EYES := 8500.0 # How far a fighter pilot finds an opponent,
 const TEMPER := 3200.0 # and how close one has to come to anybody else.
 const LOSE := 12500.0
+const TRACK := 5.0 # From the middle of a jet to the edge of the runway, at least.
 const BEFORE := 45.0 # Seconds before the landing when the flight turns in.
 
 var war: RefCounted
@@ -121,8 +122,21 @@ func escort(flight: Pieces.Flight, strip_in_use: PackedVector2Array, now: float)
 		if jet.envelope:
 			jet.highest = INF # They go where the leader goes.
 		if strip_in_use:
-			jet.line_up(strip_in_use, [34.0, 34.0, 10.0][i], [-18.0, 18.0, -18.0][i], Airport.PAVEMENT, 1e9)
+			var room := _room(strip_in_use[0])
+			if room < 18: # Not wide enough for two side by side.
+				jet.line_up(strip_in_use, [36.0, 19.0, 2.0][i], [-room, room, -room][i], Airport.PAVEMENT, 1e9)
+			else:
+				jet.line_up(strip_in_use, [34.0, 34.0, 10.0][i], [-18.0, 18.0, -18.0][i], Airport.PAVEMENT, 1e9)
 			jet.appear(now)
+
+
+# How far from the middle of a runway a jet stands with all its wheels on it.
+func _room(threshold: Vector2) -> float:
+	for site in game.regional_fields:
+		for strip in site.strips:
+			if threshold.distance_to(strip[0]) < 5 or threshold.distance_to(strip[1]) < 5:
+				return strip[2] * .5 - TRACK
+	return INF
 
 
 func _station(i: int) -> Transform3D:
@@ -157,10 +171,12 @@ func tick(now: float) -> void:
 			crews.erase(id)
 
 
-# How low a jet may go: so far above the ground there, and clear of the towers on the way.
+# How low a jet may go: so far above the ground there, and clear of the mountains and the
+# towers on the way.
 func _above(from: Vector3, to: Vector3, clear: float) -> float:
-	var out: float = maxf(0, game.bay.height_at(to.x, to.z)) + clear
-	var roof := Grounds.roof(Vector2(from.x, from.z), Vector2(to.x, to.z))
+	var ends := [Vector2(from.x, from.z), Vector2(to.x, to.z)]
+	var out: float = maxf(maxf(0, game.bay.height_at(to.x, to.z)), Grounds.ridge(ends[0], ends[1])) + clear
+	var roof := Grounds.roof(ends[0], ends[1])
 	return maxf(out, roof + Airman.ROOFS + 20) if roof > 0 else out
 
 
@@ -197,7 +213,8 @@ func _wake_up(flight: Pieces.Flight, now: float) -> void:
 		var basis := Basis(Vector3.UP, heading)
 		var jet := _create(flight, i, Transform3D(basis, here + basis * PLACES[i % 4]), now)
 		if fresh:
-			jet.line_up(strip(base), 40 + 34 * (flight.jets - 1 - i), -15.0 if i % 2 else 15.0, Airport.PAVEMENT, 3.5 * i)
+			var side := minf(15, _room(strip(base)[0]))
+			jet.line_up(strip(base), 40 + 34 * (flight.jets - 1 - i), -side if i % 2 else side, Airport.PAVEMENT, 3.5 * i)
 			jet.appear(now)
 		crew.append(jet)
 	crews[flight.id] = crew
