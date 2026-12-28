@@ -44,6 +44,9 @@ func test() -> void:
 	await gauges(plane)
 	await cues(plane)
 	heights(plane)
+	await menus(plane)
+	mouse(plane)
+	drone(plane)
 	await strain(plane)
 	DirAccess.remove_absolute(game.settings.path)
 	print("Realistic: ", "FAILED" if failed else "OK")
@@ -147,18 +150,84 @@ func heights(plane) -> void:
 	var tile: MeshInstance3D = game.bay._south[0]
 	var near: float = tile.visibility_range_end
 	check(near > 0, "the south is drawn up to a distance")
-	for height in [5790, 14000, 3000]:
+	for height in [5790, 6490, 14000, 3000]:
 		plane.position = Vector3(8000, height, 9000)
 		plane.speed = 250
 		plane.aero.settle(plane)
 		game.place_jet()
 		game._process(DT)
-		var high: bool = height > 6000
+		var high: bool = height > 6500
 		check((clouds.get_shader_parameter("aloft") > .5) == high and (high or clouds.get_shader_parameter("aloft") == 0),
 			"the clouds know how high the eye is: %d m" % height)
-		check(tile.visibility_range_end == (0.0 if high else near), "ground right below at any height: %d m" % height)
+		check(tile.visibility_range_end == (0.0 if height > game.bay.LOFTY else near), "ground right below at any height: %d m" % height)
 	var area: Vector4 = clouds.get_shader_parameter("survey")
 	check(is_equal_approx(area.x * 1000, game.flight_bounds.position.x) and is_equal_approx(area.w * 1000, game.flight_bounds.end.y), "and where the map ends")
+
+
+## A menu over a stall is silent, and H clears the words with the rest of the display.
+func menus(plane) -> void:
+	game.start(0, game.FLYING)
+	plane.position = Vector3(0, 3000, 0)
+	var words := func() -> void:
+		plane.speed = 45
+		plane.aero.slow = true
+		for i in 30:
+			game.strain.present(game, DT)
+	words.call()
+	check(game.strain.horn.playing and game.strain.message == "STALL", "a stall is heard and read")
+	for menu in [game.settings, game.controls, game.chart]:
+		menu.visible = true
+		game._process(DT)
+		check(not game.strain.horn.playing and not game.strain.visible, "silence under %s" % menu.name)
+		menu.visible = false
+		words.call()
+		check(game.strain.horn.playing and game.strain.visible, "and the stall goes on after it")
+	game.show_hud = false
+	words.call()
+	check(game.strain.message.is_empty() and game.strain.horn.playing, "no words on a clear screen")
+	game.show_hud = true
+	fly(6, [KEY_W])
+	await settle()
+
+
+## Mouse Aim leads the path of the jet, not its raised nose.
+func mouse(plane) -> void:
+	var mode: int = game.settings.values[game.settings.TITLES.find("Flight controls")]
+	game.settings.values[game.settings.TITLES.find("Flight controls")] = game.settings.CONTROL_MODES.find("Mouse Aim")
+	check(game.settings.mouse_aim, "Mouse Aim is on")
+	game.start(0, game.FLYING)
+	plane.position = Vector3(0, 2000, 0)
+	plane.speed = 120
+	plane.aero.settle(plane)
+	game.mouse_aim.reset()
+	var heading: float = plane.yaw
+	fly(20)
+	check(game.mouse_aim.direction != Vector3.ZERO and absf(plane.position.y - 2000) < 15 and absf(angle_difference(plane.yaw, heading)) < .02,
+		"Mouse Aim flies straight on: %.0f m" % plane.position.y)
+	game.settings.values[game.settings.TITLES.find("Flight controls")] = mode
+
+
+## The photo drone starts beside the jet, wherever that is.
+func drone(plane) -> void:
+	var camera := Camera3D.new()
+	camera.position = Vector3(0, 15000, 0)
+	game.cinema.drive(camera, game.bay, Vector3.ZERO, false, DT, game.flight_bounds, 21500.0)
+	check(camera.position.y == 15000, "the drone stays high")
+	game.cinema.drive(camera, game.bay, Vector3.ZERO, false, DT, game.flight_bounds)
+	check(camera.position.y == 6500, "and has its old ceiling in Arcade")
+	camera.free()
+	game.start(0, game.FLYING)
+	plane.position = Vector3(0, 15000, 0)
+	plane.speed = 280
+	plane.aero.settle(plane)
+	fly(DT)
+	game._process(DT)
+	key(KEY_P)
+	game.cinema.drone = true
+	for i in 5:
+		game._process(DT)
+	check(game.cinema.photo and game.camera.position.y > 14000, "a photo high up stays high: %.0f m" % game.camera.position.y)
+	key(KEY_P)
 
 
 func strain(plane) -> void:

@@ -786,9 +786,11 @@ func _process(dt: float) -> void:
 		benchmark.step(self,Time.get_ticks_usec())
 		dt = 1.0/60
 	if hangar and hangar.visible:
+		strain.quiet()
 		hangar.advance(dt)
 		return
 	if missions.modal or chart.visible or controls.visible or settings.visible:
+		strain.quiet()
 		return
 	sync_lights()
 	var playing := cinema.replay
@@ -892,7 +894,7 @@ func move_camera(dt: float) -> void:
 			return
 		if cinema.photo and cinema.drone:
 			var axes := Vector3(held(KEY_D)-held(KEY_A),held(KEY_E)-held(KEY_Q),held(KEY_S)-held(KEY_W))
-			cinema.drive(camera,bay,axes,held(KEY_SHIFT)>0,dt,flight_bounds)
+			cinema.drive(camera,bay,axes,held(KEY_SHIFT)>0,dt,flight_bounds,21500.0 if plane.aero else 6500.0)
 		if cinema.replay and cannon.lens.frame(camera,cinema.gun_time,bay):
 			cinema.focus_lens(camera)
 			return

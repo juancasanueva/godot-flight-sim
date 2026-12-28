@@ -52,14 +52,14 @@ func _body(pen: Look.Stroke) -> void:
 	var speed := see.speed * 3.6
 	for i in 3:
 		var y := 432 + i * 25
-		var row: Array = [["VT", str(roundi(speed))], ["VI", str(roundi(speed * sqrt(_density())))], ["M", "%.2f" % see.systems.mach]][i]
+		var row: Array = [["VT", str(roundi(speed))], ["VI", str(roundi(_indicated()))], ["M", "%.2f" % see.systems.mach]][i]
 		print_(pen, Vector2(10, y), row[0], 17)
 		_box(pen, Rect2(38, y - 20, 76, 23), row[1], 17)
 	print_(pen, Vector2(396, 432), "H", 19)
 	_box(pen, Rect2(420, 410, 86, 27), str(roundi(see.position.y)), 19)
 	print_(pen, Vector2(396, 460), "HR", 16)
 	_box(pen, Rect2(430, 442, 76, 22), str(roundi(see.panel.clearance_ft * .3048)) if see.panel.clearance_ft < 4900 else "----", 16)
-	_dial(pen, Vector2(104, 584), 88, 12, 1, speed * sqrt(_density()) / 100, -1.0, "VI", 12)
+	_dial(pen, Vector2(104, 584), 88, 12, 1, _indicated() / 100, -1.0, "VI", 12)
 	_dial(pen, Vector2(408, 584), 88, 10, 1, fposmod(see.position.y, 1000) / 100, fposmod(see.position.y, 10000) / 1000, "H", 10)
 	_course(pen, Vector2(256, 632), 78)
 	print_(pen, Vector2(504, 700), "760.0 MM", 15, 1)
@@ -72,6 +72,11 @@ func _body(pen: Look.Stroke) -> void:
 
 
 # Share of the sea level density, for the indicated speed.
+# As the head-up display shows it, in km/h.
+func _indicated() -> float:
+	return see.indicated * 3.6 if see.realistic else see.speed * 3.6 * sqrt(_density())
+
+
 func _density() -> float:
 	return pow(maxf(.1, 1 - 2.2558e-5 * see.position.y), 4.256)
 

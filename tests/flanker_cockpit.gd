@@ -62,6 +62,17 @@ func check_readings(dash: Node3D) -> void:
 	check(Station.FlankerPage.way_to(see, own + Vector2(3000, 0)).is_equal_approx(Vector2(90, 3000)), "East is at 90 degrees")
 	check(Station.FlankerPage.goal(see) != Vector2.INF, "Without a route the nearest runway is the destination")
 	check(Station.FlankerPage.clock(3725) == "01:02:05", "Time")
+	var gauges = dash.displays.screens[Wide.FLIGHT]
+	var high: float = see.position.y
+	see.position.y = 9000
+	check(gauges._indicated() < see.speed * 3.6 * .7, "The indicated speed of the display falls behind with height")
+	var before := [see.realistic, see.indicated]
+	see.realistic = true
+	see.indicated = 100.0
+	check(is_equal_approx(gauges._indicated(), 360), "With real forces it agrees with the head-up display")
+	see.realistic = before[0]
+	see.indicated = before[1]
+	see.position.y = high
 	var rows: Array = dash.faces.entry()
 	check(rows.size() == 6 and rows[4][1] == "G: %.1f" % jet.load, "Text of the up-front panel")
 	for row in rows:

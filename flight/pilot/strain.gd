@@ -39,8 +39,7 @@ func present(game: Node, dt: float) -> void:
 		and not game.panel.switches.cold and not game.missions.modal
 	visible = live
 	if not live:
-		_slow = 0
-		horn.stop()
+		quiet()
 		return
 	_clock += dt
 	var dark: float = aero.blackout()
@@ -62,9 +61,18 @@ func present(game: Node, dt: float) -> void:
 		text = "TURN BACK    /    %d S TO THE EDGE" % ceili(to_edge(game))
 	if game.instruments and not game.profile_view and stalling:
 		text = "" # The horn and the shaking say it inside the cockpit.
+	if not game.show_hud:
+		text = ""
 	if text != message or not text.is_empty():
 		message = text
 		queue_redraw()
+
+
+## No horn and no words: a menu covers the flight.
+func quiet() -> void:
+	_slow = 0
+	horn.stop()
+	hide()
 
 
 ## Seconds until the jet leaves the area on its present course.

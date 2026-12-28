@@ -211,13 +211,13 @@ func drag(camera: Camera3D, delta: Vector2) -> void:
 		orbit.x -= delta.x*0.006
 		orbit.y = clampf(orbit.y+delta.y*0.005,-1.35,1.35)
 
-func drive(camera: Camera3D, bay: Node3D, input: Vector3, fast: bool, dt: float, bounds := Rect2(-9900,-16000,36400,50900)) -> void:
+func drive(camera: Camera3D, bay: Node3D, input: Vector3, fast: bool, dt: float, bounds := Rect2(-9900,-16000,36400,50900), top := 6500.0) -> void:
 	var motion := camera.basis.x*input.x + Vector3.UP*input.y + camera.basis.z*input.z
 	var p := camera.position + motion.normalized()*(150.0 if fast else 24.0)*dt
 	if not bay.stream:
 		p.x = clampf(p.x,bounds.position.x,bounds.end.x)
 		p.z = clampf(p.z,bounds.position.y,bounds.end.y)
-	p.y = clampf(p.y,bay.height_at(p.x,p.z)+1.4,6500)
+	p.y = clampf(p.y,bay.height_at(p.x,p.z)+1.4,top)
 	camera.position = p
 
 var spots: Array = []

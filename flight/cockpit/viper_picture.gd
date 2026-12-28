@@ -34,6 +34,7 @@ var frame := Basis.IDENTITY
 var heading := 0.0 # Radians, clockwise from north.
 var speed := 0.0
 var indicated := 0.0 # The speed on the gauges, which falls behind with height in the realistic model.
+var realistic := false # The speeds come from the force model.
 var braking := false # The airbrake is out.
 var path := Vector3.FORWARD # Flight path in the aircraft frame.
 var throttle := 0.0
@@ -66,6 +67,7 @@ func gather(game: Node, dt: float, spool: float) -> void:
 	heading = -plane.yaw
 	speed = plane.speed
 	indicated = plane.indicated
+	realistic = plane.aero != null
 	braking = plane.braking
 	eye = game.panel.eye
 	slip = plane.seat_acceleration.x / 9.81 if plane.rate_flight or plane.aero else 0.0

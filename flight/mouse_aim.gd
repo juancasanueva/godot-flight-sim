@@ -70,14 +70,18 @@ func move_pointer(game: Node, delta: Vector2) -> void:
 	if Rect2(Vector2.ZERO, size).has_point(point):
 		ray = game.camera.project_ray_normal((point + offset).clamp(size * .04, size * .96))
 	else:
-		ray = direction if direction != Vector3.ZERO else -game.plane.attitude().z
+		ray = direction if direction != Vector3.ZERO else _ahead(game.plane)
 		turn = offset * deg_to_rad(game.camera.fov) / size.y
 	var pitch := clampf(asin(clampf(ray.y, -1, 1)) - turn.y, -MAX_PITCH, MAX_PITCH)
 	direction = -Basis.from_euler(Vector3(pitch, atan2(-ray.x, -ray.z) - turn.x, 0)).z
 
+# With real forces a jet does not fly where its nose points.
+func _ahead(plane: RefCounted) -> Vector3:
+	return plane.path() if plane.aero else -plane.attitude().z
+
 func _aim_point(game: Node) -> Vector2:
 	var camera: Camera3D = game.camera
-	var ray: Vector3 = direction if direction != Vector3.ZERO else -game.plane.attitude().z
+	var ray: Vector3 = direction if direction != Vector3.ZERO else _ahead(game.plane)
 	if ray.dot(-camera.global_basis.z) <= 0:
 		return Vector2.INF
 	return camera.unproject_position(camera.global_position + ray * 1000.0)
@@ -87,8 +91,12 @@ func _follow_direction(game: Node) -> Vector3:
 	if direction == Vector3.ZERO:
 		if game.runway.assist or game.deck.assist or plane.launched:
 			return Vector3.ZERO
-		direction = -plane.attitude().z
-	var error := angle_difference(plane.yaw, atan2(-direction.x, -direction.z))
+		direction = _ahead(plane)
+	var heading: float = plane.yaw
+	if plane.aero:
+		var way: Vector3 = plane.path()
+		heading = atan2(-way.x, -way.z)
+	var error := angle_difference(heading, atan2(-direction.x, -direction.z))
 	# Ease out of bank before crossing the desired heading.
 	var bank := clampf(2.65 * error - .28 * sin(plane.roll), -MAX_BANK, MAX_BANK)
 	var pitch := clampf(asin(clampf(direction.y, -1, 1)), -MAX_PITCH, MAX_PITCH)
