@@ -253,9 +253,10 @@ RIO = tower({"SBGL": "Galeão Tower,|Gallay-ow Tower,", "SBRJ": "Santos Dumont T
              "SBJR": "Jacarepaguá Tower,|Zhackareh-pa-gwah Tower,"},
             "10 28 15 33 02L 20R 02R 20L 03 21",
             ["welcome to Rio. Vacate when able.", "nice landing. Welcome to Rio."])
-CAPE = tower({"FACT": "Cape Town Tower,", "FAYP": "Ysterplaat Tower,|Ayster-plot Tower,"},
-             "01 19 16 34 02 20",
-             ["welcome to Cape Town. Vacate when able.", "lovely landing. Welcome to Cape Town."])
+CAPE = tower({"FACT": "Cape Town Tower,", "FAYP": "Ysterplaat Tower,|Ayster-plot Tower,", "FAWF": "Wingfield Tower,",
+              "FAYF": "Youngsfield Tower,"},
+             "01 19 16 34 02 20 05 23",
+             ["welcome to Cape Town. Vacate when able.", "lovely landing. Welcome to Cape Town."], flights=True)
 
 # What the others say to each other near an airport: a tower and a crew of an invented airline.
 CHATTER = {
