@@ -3,6 +3,7 @@ extends "res://flight/dogfight/bandit.gd"
 ## fights whoever it is given and lands again. In a fight it is a bandit like any other.
 const Skies := preload("res://flight/campaign/skies.gd")
 const Flash := preload("res://flight/gunnery/flash.gd")
+const Grounds := preload("res://flight/campaign/grounds.gd")
 
 enum Duty { ROLL, ROUTE, FORM, LAND }
 
@@ -13,6 +14,8 @@ const GLIDE := 3200.0 # Metres before the threshold where the approach begins,
 const SINK := .055 # and its slope.
 const TOUCH := 160.0 # Metres behind the threshold where the wheels touch.
 const FASTEST := 340.0
+const ROOFS := 60.0 # Metres that it stays above the towers of a city.
+const AHEAD := 5.0 # Seconds that it looks ahead for them.
 const KEEP := 30.0 # Seconds of flight kept for the replay.
 
 var side := 0
@@ -70,6 +73,18 @@ func hunt(target: Arena, jet: Node3D) -> void:
 	locking = 0
 	if foe:
 		_choose(HUNT)
+
+
+# The highest roof on the next stretch, above the ground here. Looks ahead miss a slim tower.
+func _safe(arena: Arena, wish: Vector3) -> Vector3:
+	var low := lowest
+	var from := Vector2(frame.origin.x, frame.origin.z)
+	var roof := Grounds.roof(from, from + Vector2(velocity.x, velocity.z) * AHEAD)
+	if roof > 0:
+		lowest = maxf(low, roof - arena.height_at(frame.origin) + ROOFS)
+	var out := super(arena, wish)
+	lowest = low
+	return out
 
 
 # -- Without an enemy -----------------------------------------------------------------

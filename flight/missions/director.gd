@@ -5,6 +5,7 @@ const Course := preload("res://flight/missions/course.gd")
 const Combat := preload("res://flight/missions/combat.gd")
 const Duel := preload("res://flight/dogfight/duel.gd")
 const Campaign := preload("res://flight/campaign/command.gd")
+const Theatre := preload("res://flight/campaign/theatre.gd")
 const RECORDS := ["breakaway", "iron-valley", "guardian", "ravine", "total-war", "dogfight"]
 const EJECTED := "Ejected safely"
 const LOST := "Aircraft lost"
@@ -15,7 +16,7 @@ var board := Board.new()
 var course := Course.new()
 var combat := Combat.new()
 var duel := Duel.new()
-var campaign: Campaign # Only over San Francisco Bay.
+var campaign: Campaign # Only in a city that has a war, see campaign/theatre.gd.
 var id := -1
 var selected := 0
 var finished := false
@@ -40,10 +41,12 @@ func _ready() -> void:
 	add_child(duel)
 	add_child(board)
 	board.hints = game.settings.hints
+	var city := _theatre()
 	if game.regional_city:
-		board.choices = [Board.DUEL]
+		board.choices = [Board.DUEL, Board.WAR] if city else [Board.DUEL]
 		selected = Board.DUEL
-	if not game.regional_city:
+	if city:
+		Theatre.use(city)
 		campaign = Campaign.new()
 		campaign.game = game
 		add_child(campaign)
@@ -53,6 +56,13 @@ func _ready() -> void:
 	board.launch.connect(_briefed)
 	board.leave.connect(_leave)
 	load_medals()
+
+
+# The name of the city among the theatres of the war, or nothing.
+func _theatre() -> String:
+	if not game.regional_city:
+		return "bay"
+	return "york" if game.nyc else ""
 
 
 # Each earned tier is a permanent marker. A new award never modifies older ones.
@@ -109,7 +119,7 @@ func open() -> void:
 	game.prepare_overlay()
 	game.hud.hide()
 	board.flying = sortied
-	if not game.regional_city:
+	if campaign:
 		board.standing = campaign.standing()
 	board.show_board(selected, bests)
 

@@ -8,6 +8,7 @@ const PLACE := 1 << 30 # The points of the places come after all others.
 const AROUND := 900.0 # Metres beyond the nearest street within which others will do as well.
 const OFFROAD := 3.0
 const KEEP := 40 # Districts in memory at the same time.
+const ROOF := 400.0 # Side of the squares that know their highest roof.
 var walls := {} # Sides of the buildings, like the other two.
 var _city: Node3D
 var _rails: Array
@@ -180,3 +181,47 @@ func passable(_p: Vector2) -> bool:
 
 func way(from: int, to: int) -> PackedVector2Array:
 	return _net.get_point_path(PLACE + from, PLACE + to)
+
+
+func roofs() -> Dictionary:
+	var size := Vector2i((Theatre.BOUNDS.size / ROOF).ceil())
+	var high := PackedInt32Array()
+	high.resize(size.x * size.y)
+	var raise := func(area: Rect2, top: float) -> void:
+		var low := Vector2i(((area.position - Theatre.BOUNDS.position) / ROOF).floor()).max(Vector2i.ZERO)
+		var far := Vector2i(((area.end - Theatre.BOUNDS.position) / ROOF).floor()).min(size - Vector2i.ONE)
+		for y in range(low.y, far.y + 1):
+			for x in range(low.x, far.x + 1):
+				high[y * size.x + x] = maxi(high[y * size.x + x], ceili(top))
+	for key: Vector2i in _city._survey:
+		var origin := _corner(key)
+		for shapes: PackedVector3Array in [_city._survey[key][0], _city._survey[key][4]]:
+			var i := 0
+			while i < shapes.size():
+				var area := Rect2(origin + Vector2(shapes[i + 1].x, shapes[i + 1].y), Vector2.ZERO)
+				var ground := 0.0
+				for k in int(shapes[i].x):
+					var p := origin + Vector2(shapes[i + 1 + k].x, shapes[i + 1 + k].y)
+					area = area.expand(p)
+					ground = maxf(ground, _city._heights.sample(p.x, p.y))
+				raise.call(area, ground + shapes[i].y)
+				i += int(shapes[i].x) + 1
+	# The landmarks are models of their own.
+	for box: AABB in _landmarks():
+		raise.call(Rect2(box.position.x, box.position.z, box.size.x, box.size.z), box.end.y)
+	return {"side": ROOF, "wide": size.x, "high": high}
+
+
+func _landmarks() -> Array[AABB]:
+	var out: Array[AABB] = []
+	for shape: Array in game.landmarks._shapes:
+		out.append(shape[0].global_transform * shape[1])
+	for site: Node3D in game.landmarks._sites:
+		var data: Dictionary = site.get_meta("extras")
+		if data.has("site"):
+			out.append(AABB(site.global_position, Vector3(0, data.site[3], 0)))
+	for span: Node3D in game.landmarks._bridges:
+		var data: Dictionary = span.get_meta("extras")
+		for tower: float in data.towers:
+			out.append(AABB(span.to_global(Vector3(tower, 0, 0)), Vector3(0, data.height, 0)))
+	return out

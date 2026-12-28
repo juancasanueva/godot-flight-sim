@@ -2,8 +2,8 @@ extends SceneTree
 ## Looks over the real ground of a theatre for places to stand on: dry, level and clear
 ## of buildings, bridges and runways. Writes theatres/<city>.dat, which the war and the
 ## sortie use.
-##     godot --headless --path . -s flight/campaign/survey/survey.gd -- bay|york [places|lanes]
-## With the last word only that half is done again.
+##     godot --headless --path . -s flight/campaign/survey/survey.gd -- bay|york [places|lanes|roofs]
+## With the last word only that part is done again.
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Land := preload("res://flight/campaign/survey/land.gd")
 const CITIES := {
@@ -27,7 +27,7 @@ func _initialize() -> void:
 	survey.call_deferred(asked[0], asked[1] if asked.size() > 1 else "")
 
 
-func survey(city: String, half: String) -> void:
+func survey(city: String, part: String) -> void:
 	Theatre.use(city)
 	game = load(CITIES[city][0]).instantiate()
 	root.add_child(game)
@@ -41,11 +41,15 @@ func survey(city: String, half: String) -> void:
 			strips.append([strip[0], strip[1], strip[2] * .5 + absf(strip[5])])
 		ramps.append([site.ramp, maxf(site.size.x, site.size.y) * .5])
 	land.open()
-	var out: Dictionary = FileAccess.open(Theatre.plan.grounds, FileAccess.READ).get_var() if half else {}
-	if half != "lanes":
+	var out: Dictionary = FileAccess.open(Theatre.plan.grounds, FileAccess.READ).get_var() if part else {}
+	if part in ["", "places"]:
 		out.places = _places()
-	if half != "places":
+	if part in ["", "lanes"]:
 		out.lanes = _lanes()
+	if part in ["", "roofs"]:
+		var roofs := land.roofs()
+		if roofs:
+			out.roofs = roofs
 	var file := FileAccess.open(Theatre.plan.grounds, FileAccess.WRITE)
 	file.store_var(out)
 	print("%d kB" % (file.get_length() / 1024))

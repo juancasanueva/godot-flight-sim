@@ -7,6 +7,7 @@ const Theatre := preload("res://flight/campaign/theatre.gd")
 const Roster := preload("res://flight/campaign/roster.gd")
 const Pieces := preload("res://flight/campaign/pieces.gd")
 const Skies := preload("res://flight/campaign/skies.gd")
+const Grounds := preload("res://flight/campaign/grounds.gd")
 const Pilots := preload("res://flight/dogfight/pilots.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Arena := preload("res://flight/dogfight/arena.gd")
@@ -156,6 +157,13 @@ func tick(now: float) -> void:
 			crews.erase(id)
 
 
+# How low a jet may go: so far above the ground there, and clear of the towers on the way.
+func _above(from: Vector3, to: Vector3, clear: float) -> float:
+	var out: float = maxf(0, game.bay.height_at(to.x, to.z)) + clear
+	var roof := Grounds.roof(Vector2(from.x, from.z), Vector2(to.x, to.z))
+	return maxf(out, roof + Airman.ROOFS + 20) if roof > 0 else out
+
+
 func crowd() -> int:
 	return flying().size() - mates.size()
 
@@ -182,7 +190,7 @@ func _wake_up(flight: Pieces.Flight, now: float) -> void:
 	var here := Vector3(flight.at.x, flight.height, flight.at.y) if chasing else Skies.where(flight, time)
 	var ahead := Skies.where(flight, time + 4)
 	var heading := atan2(here.x - ahead.x, here.z - ahead.z) if not Vector2(here.x - ahead.x, here.z - ahead.z).is_zero_approx() else 0.0
-	here.y = clampf(here.y, maxf(0, game.bay.height_at(here.x, here.z)) + 190, 1200)
+	here.y = clampf(here.y, _above(here, here, 190), 1200)
 	var base: int = war.squadron(flight.squadron).base
 	var fresh: bool = flight.status == Skies.OUT and time - flight.route[0].time < 32 and base >= 0
 	for i in flight.jets:
@@ -313,7 +321,7 @@ func steer(jet: Airman, now: float, dt: float) -> void:
 		goal += basis * PLACES[jet.number % 4]
 		pace = clampf(goal.distance_to(jet.frame.origin) / 7, 130, 330)
 	jet.lowest = 95.0 if goal.y < 200 else 170.0
-	goal.y = clampf(goal.y, maxf(0, game.bay.height_at(goal.x, goal.z)) + jet.lowest + 20, 1200)
+	goal.y = clampf(goal.y, _above(jet.frame.origin, goal, jet.lowest + 20), 1200)
 	jet.cruise(goal, pace, now, dt)
 
 
@@ -327,7 +335,7 @@ func _follow(jet: Airman, now: float, dt: float) -> void:
 	var ahead := gap.dot(jet.nose())
 	var lead := clampf(gap.length() / 220, 2.2, 6)
 	var goal: Vector3 = place + player.velocity * lead
-	goal.y = maxf(goal.y, maxf(0, game.bay.height_at(goal.x, goal.z)) + 70)
+	goal.y = maxf(goal.y, _above(jet.frame.origin, goal, 70))
 	jet.cruise(goal, clampf(plane.speed + ahead * .22, 100, INF if jet.envelope else Airman.FASTEST), now, dt)
 
 

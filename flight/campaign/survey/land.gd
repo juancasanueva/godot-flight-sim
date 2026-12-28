@@ -34,6 +34,12 @@ func way(_from: int, _to: int) -> PackedVector2Array:
 	return PackedVector2Array()
 
 
+## The highest roof in every square of the board, in metres above the sea, for a city whose
+## towers reach up to where the jets fly; empty for any other.
+func roofs() -> Dictionary:
+	return {}
+
+
 ## No crown and, unless they do not matter, no pavement within this circle.
 func clear(p: Vector2, room: float, roads := true) -> bool:
 	reach(p, room)

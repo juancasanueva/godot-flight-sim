@@ -47,6 +47,25 @@ static func along(from: int, to: int, gone: float) -> Vector2:
 	return Vector2(points[i].x, points[i].y).lerp(Vector2(points[i + 1].x, points[i + 1].y), u - i)
 
 
+## The highest roof along a line, in metres above the sea. 0 where no tower reaches up to
+## where the jets fly.
+static func roof(from: Vector2, to: Vector2) -> float:
+	var roofs: Dictionary = _load().get("roofs", {})
+	if roofs.is_empty():
+		return 0.0
+	var side: float = roofs.side
+	var high: PackedInt32Array = roofs.high
+	var wide: int = roofs.wide
+	var steps := maxi(1, ceili(from.distance_to(to) / side))
+	var out := 0
+	for i in steps + 1:
+		var cell := Vector2i(((from.lerp(to, float(i) / steps) - Theatre.BOUNDS.position) / side).floor())
+		for y in range(maxi(0, cell.y - 1), mini(high.size() / wide, cell.y + 2)):
+			for x in range(maxi(0, cell.x - 1), mini(wide, cell.x + 2)):
+				out = maxi(out, high[y * wide + x])
+	return out
+
+
 ## One spot per vehicle of a unit: x, z and heading. Without a heading it is on a bridge
 ## or a boat and cannot be seen. More spots than vehicles for whoever keeps the gaps of the lost.
 static func stand(war, unit: Pieces.Unit, spots := 0) -> PackedVector3Array:

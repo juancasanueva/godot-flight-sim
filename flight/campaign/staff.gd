@@ -5,12 +5,14 @@ const Theatre := preload("res://flight/campaign/theatre.gd")
 const Roster := preload("res://flight/campaign/roster.gd")
 const Pieces := preload("res://flight/campaign/pieces.gd")
 const Intel := preload("res://flight/campaign/intel.gd")
+const Grounds := preload("res://flight/campaign/grounds.gd")
 const Task := Roster.Task
 
 const PAUSE := 300.0
 const LIMIT := [[4, 4, 4], [2, 3, 4]] # Attacks a side prepares at the same time, by skill.
 const CELL := 1400.0
 const FORMING := 50.0 # Seconds between the brakes and the first leg.
+const OVER := 80.0 # Metres that a route keeps above the roofs.
 const HEIGHTS := {Task.AWACS: 1250.0, Task.TANKER: 1200.0, Task.CAP: 1100.0, Task.ESCORT: 1050.0, Task.SWEEP: 1100.0, Task.CAS: 700.0, Task.SEAD: 850.0}
 const OFFENSIVE := [Task.SWEEP, Task.SEAD, Task.STRIKE, Task.OCA, Task.CAS, Task.INTERDICT, Task.SHIPS, Task.RECON]
 
@@ -160,6 +162,8 @@ static func _points(war, side: int, task: int, home: Vector2, target: Vector2) -
 	for i in range(1, back.size() - 1):
 		points.append(point("Way home %d" % i if back.size() > 3 else "Way home", back[i], 130.0 if low else height))
 	points.append(point("Landing", home, 0.0))
+	for i in range(1, points.size() - 1): # Both legs of a point lead over the roofs.
+		points[i].height = maxf(points[i].height, maxf(Grounds.roof(points[i - 1].at, points[i].at), Grounds.roof(points[i].at, points[i + 1].at)) + OVER)
 	return points
 
 
