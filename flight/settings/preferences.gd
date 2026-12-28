@@ -17,12 +17,14 @@ const FLIGHT_CONTROLS := 10
 const MOUSE_SENSITIVITY := 11
 const WORLD := 12
 const DRAW_DISTANCE := 13
+const FLIGHT_MODEL := 14
+const FLIGHT_MODELS := ["Arcade", "Realistic"]
 const DISTANCE_SCALES := [1.0, 1.5, 2.0, 3.0]
 enum FlightMode { RATE, LEVEL, MOUSE_STICK, MOUSE_AIM }
 const CONTROL_MODES := ["Rate-based", "Auto-level", "Mouse Stick", "Mouse Aim"]
-const DEFAULTS := [1,10,1,0,10,1,264,0,0,1,0,10,0,0]
+const DEFAULTS := [1,10,1,0,10,1,264,0,0,1,0,10,0,0,0]
 const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365],[0,3],[0,2],[1,2],
-	[FlightMode.RATE, FlightMode.MOUSE_AIM],[3,20],[0,2],[0,3]]
+	[FlightMode.RATE, FlightMode.MOUSE_AIM],[3,20],[0,2],[0,3],[0,1]]
 var path := "user://bay-settings.json"
 var values := DEFAULTS.duplicate()
 var keys := ACTIONS.keys()
@@ -34,6 +36,8 @@ var sensitivity: float:
 	get: return values[4]*0.1
 var rate_based: bool:
 	get: return values[FLIGHT_CONTROLS] == FlightMode.RATE
+var realistic: bool:
+	get: return values[FLIGHT_MODEL] == 1
 var mouse_controls: bool:
 	get: return values[FLIGHT_CONTROLS] in [FlightMode.MOUSE_STICK, FlightMode.MOUSE_AIM]
 var mouse_aim: bool:
@@ -108,6 +112,7 @@ func restore() -> void:
 				_restore_light_and_target(bindings.has(str(KEY_U)))
 	apply()
 	apply_scenery()
+	get_parent().sync_flight_model()
 
 func apply_scenery() -> void:
 	# Don't expand a live download window while the user is browsing options.

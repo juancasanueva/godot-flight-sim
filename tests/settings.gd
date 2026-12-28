@@ -32,7 +32,7 @@ func test() -> void:
 	check(menu.target == 60, "reset enables 60 FPS adaptation")
 	menu.restore()
 	check(menu.target == 0, "saved Off overrides the default")
-	if menu.TITLES.size() != 14:
+	if menu.TITLES.size() != 15:
 		check(false, "Missing Scenery draw distance in Flight & graphics")
 		quit(1)
 		return
@@ -169,7 +169,9 @@ func draw_distance(menu: Control) -> void:
 	check(bay.distance_scale == 1.0, "Default distance")
 	key(KEY_F2)
 	key(KEY_UP)
-	check(menu.focus == index and menu.row(index).end.y < 735, "Last row clears the hint")
+	check(menu.focus == menu.FLIGHT_MODEL and menu.row(menu.focus).end.y < 735, "Last row clears the hint")
+	key(KEY_UP)
+	check(menu.focus == index, "Draw distance is above it")
 	key(KEY_LEFT)
 	check(menu.values[index] == 3 and bay.distance_scale == 1.0, "No extra downloads before Apply")
 	key(KEY_ESCAPE)
@@ -197,6 +199,7 @@ func draw_distance(menu: Control) -> void:
 		menu.restore()
 		check(bay.distance_scale == scale, "Restore saved distance")
 	key(KEY_F2)
+	key(KEY_UP)
 	key(KEY_UP)
 	key(KEY_LEFT)
 	key(KEY_UP)

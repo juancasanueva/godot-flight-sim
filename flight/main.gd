@@ -297,6 +297,17 @@ func _switch_aircraft(airframe: String) -> void:
 	cinema.clear_recording()
 	contrails.clear()
 	cannon.reset(effects.trim.airframe, not regional_city and route == RANGE)
+	sync_flight_model()
+
+
+## The jet flies by the model chosen in the settings.
+func sync_flight_model() -> void:
+	plane.fly(effects.trim.airframe if settings.realistic else "")
+	if state == READY and plane.speed > 0:
+		if runway.arrival or (not regional_city and route == RECOVERY):
+			plane.arrive(-.07)
+		else:
+			plane.cruise()
 
 
 ## Another jet for the player, in the dress chosen for it.
@@ -695,6 +706,8 @@ func _physics_process(dt: float) -> void:
 	if missions.fight:
 		stick = missions.fight.handle(plane, stick)
 	effects.trim.pedals = move_toward(effects.trim.pedals, stick.z, dt * 5.0)
+	if plane.aero:
+		plane.aero.gear = move_toward(plane.aero.gear, float(effects.gear_down), dt * .4)
 	var previous := plane.position
 	var wind := Wind.new(weather, previous)
 	if regional_city or not deck.drive(plane, dt, stick, throttle):
