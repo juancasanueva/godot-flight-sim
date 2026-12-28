@@ -41,6 +41,7 @@ var flight_bounds := Rect2(-9900, -16000, 36400, 50900)
 var landmarks: Node3D
 var pad := preload("res://flight/pilot/controller.gd").new()
 var audio := preload("res://flight/pilot/soundscape.gd").new()
+var radio := preload("res://flight/radio/radio.gd").new()
 var book := preload("res://flight/activity/logbook.gd").new()
 var beacon := preload("res://flight/activity/beacon.gd").new()
 var chart := preload("res://flight/activity/chart.gd").new()
@@ -148,6 +149,7 @@ func _ready() -> void:
 	add_child(camera)
 	add_child(panel)
 	add_child(hud)
+	add_child(radio)
 	add_child(cannon)
 	add_child(mouse_aim)
 	add_child(strain)
@@ -237,6 +239,7 @@ func start(index: int, mode := READY, mission := -1) -> void:
 	profile_view = false
 	place_jet()
 	move_camera(0)
+	radio.begin(self)
 
 func toggle() -> void:
 	cannon.release()
@@ -264,6 +267,7 @@ func prepare_overlay() -> void:
 	dragging = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	audio.reset()
+	radio.hold()
 	effects.wind.stop()
 	effects.sound.stop()
 
@@ -553,6 +557,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if missions.id == missions.Board.WAR:
 				if state == FLYING:
 					cinema.notice(missions.campaign.sortie.command(event.keycode == KEY_COMMA))
+					radio.war.order(missions.campaign.sortie.answer)
 			elif missions.id == missions.Board.DUEL:
 				cinema.notice(missions.Board.TITLES[missions.id] + "    /    No wingmen available")
 			elif state == FLYING:
@@ -654,8 +659,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			life.set_quality(quality)
 			cinema.notice(["Performance","Balanced","Ultra"][quality])
 		KEY_N:
-			audio.enabled = not audio.enabled
-			cinema.notice("Airport radio on" if audio.enabled else "Airport radio off")
+			radio.enabled = not radio.enabled
+			cinema.notice("Radio on" if radio.enabled else "Radio off")
 		KEY_F11:
 			var win := get_window()
 			win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
@@ -787,10 +792,12 @@ func _process(dt: float) -> void:
 		dt = 1.0/60
 	if hangar and hangar.visible:
 		strain.quiet()
+		radio.hold()
 		hangar.advance(dt)
 		return
 	if missions.modal or chart.visible or controls.visible or settings.visible:
 		strain.quiet()
+		radio.hold()
 		return
 	sync_lights()
 	var playing := cinema.replay
@@ -861,6 +868,7 @@ func _process(dt: float) -> void:
 	if beacon.visible:
 		beacon.refresh(book,camera.position)
 	missions.present()
+	radio.advance(self, dt)
 	hud.queue_redraw()
 
 func sortie_time() -> float:

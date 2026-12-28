@@ -100,10 +100,10 @@ func check_hats() -> void:
 	game.move_camera(1)
 	check(game.panel.reading, "Left hat up leans in to the instruments")
 	tap(4)
-	var radio: bool = game.audio.enabled
+	var radio: bool = game.radio.enabled
 	var night: bool = game.panel.optics.goggles.visible
 	tap(6)
-	check(game.panel.optics.goggles.visible != night and game.audio.enabled == radio, "Left hat down is Shift + N: night vision, not the radio")
+	check(game.panel.optics.goggles.visible != night and game.radio.enabled == radio, "Left hat down is Shift + N: night vision, not the radio")
 	tap(6)
 	check(game.panel.optics.goggles.visible == night, "And again to leave it")
 

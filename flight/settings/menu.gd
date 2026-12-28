@@ -12,7 +12,7 @@ const APPLY := Rect2(475,782,246,60)
 const RESET := Rect2(50,782,184,60)
 const CANCEL := Rect2(246,782,206,60)
 const PANEL := Rect2(0,0,770,900)
-const TITLES := ["Graphics preset","3D resolution","Adaptive target","Performance overlay","Stick sensitivity","Airport radio","Sun date  /  PST",
+const TITLES := ["Graphics preset","3D resolution","Adaptive target","Performance overlay","Stick sensitivity","Radio","Sun date  /  PST",
 	"Aircraft paint","Cinematic focus","Photo resolution","Flight controls","Mouse sensitivity","World scenery",
 	"Scenery draw distance","Flight model"]
 const TABS := ["Flight & graphics", "Keyboard", "Joystick"]
@@ -44,7 +44,7 @@ func open() -> void:
 	was_hud = game.hud.visible
 	game.hud.hide()
 	values[0] = game.presentation.quality
-	values[5] = int(game.audio.enabled)
+	values[5] = game.radio.mode
 	values[6] = game.weather.day_of_year
 	values[7] = game.effects.livery
 	values[8] = game.cinema.dof
@@ -225,7 +225,7 @@ func _draw() -> void:
 			draw_rect(Rect2(box.position,Vector2(3,box.size.y)),GOLD)
 		label(box.position+Vector2(22,35),TABS[i],20,GOLD if active else INFO,true)
 	var names := [QUALITY[values[0]], "%d%%" % (10*values[1]), "%d FPS" % target if target else "Off",
-		"On" if metrics else "Off", "%d%%" % (10*values[4]), "On" if values[5] else "Off", date_label(),
+		"On" if metrics else "Off", "%d%%" % (10*values[4]), RADIO[values[5]], date_label(),
 		get_parent().effects.livery_name(values[7]), ["Off","Soft","Shallow"][values[8]],
 		"Native" if values[9] == 1 else "2× dimensions", CONTROL_MODES[values[FLIGHT_CONTROLS]],
 		"%d%%" % (10 * values[MOUSE_SENSITIVITY]), [_region() + " only","Cache only","Online"][values[WORLD]],

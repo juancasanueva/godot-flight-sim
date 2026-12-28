@@ -6,7 +6,7 @@ const ACTIONS := {
 	KEY_Q:"Yaw left", KEY_E:"Yaw right", KEY_C:"Cycle view", KEY_I:"Cockpit", KEY_V:"Side view",
 	KEY_G:"Flyby", KEY_H:"Instruments", KEY_L:"Replay", KEY_P:"Photo mode", KEY_J:"Save photo or replay",
 	KEY_T:"Cycle range target", KEY_Y:"Time lapse", KEY_B:"Weather", KEY_F:"Fog", KEY_K:"Graphics quality",
-	KEY_N:"Airport radio", KEY_M:"Flight map", KEY_O:"Sightseeing", KEY_R:"Retry",
+	KEY_N:"Radio", KEY_M:"Flight map", KEY_O:"Sightseeing", KEY_R:"Retry",
 	KEY_BRACKETLEFT:"Earlier", KEY_BRACKETRIGHT:"Later", KEY_X:"Spotting camera",
 	KEY_Z:"Cycle weapons", KEY_U:"Lighting",
 }
@@ -19,11 +19,12 @@ const WORLD := 12
 const DRAW_DISTANCE := 13
 const FLIGHT_MODEL := 14
 const FLIGHT_MODELS := ["Arcade", "Realistic"]
+const RADIO := ["Off", "Voices + text", "Voices only"]
 const DISTANCE_SCALES := [1.0, 1.5, 2.0, 3.0]
 enum FlightMode { RATE, LEVEL, MOUSE_STICK, MOUSE_AIM }
 const CONTROL_MODES := ["Rate-based", "Auto-level", "Mouse Stick", "Mouse Aim"]
 const DEFAULTS := [1,10,1,0,10,1,264,0,0,1,0,10,0,0,0]
-const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,1],[1,365],[0,3],[0,2],[1,2],
+const RANGES := [[0,2],[6,10],[0,5],[0,1],[3,20],[0,2],[1,365],[0,3],[0,2],[1,2],
 	[FlightMode.RATE, FlightMode.MOUSE_AIM],[3,20],[0,2],[0,3],[0,1]]
 var path := "user://bay-settings.json"
 var values := DEFAULTS.duplicate()
@@ -148,7 +149,7 @@ func apply() -> void:
 	var game := get_parent()
 	for layer in [game.presentation,game.bay,game.life]:
 		layer.set_quality(values[0])
-	game.audio.enabled = values[5] == 1
+	game.radio.mode = values[5]
 	if game.weather.day_of_year != values[6]:
 		game.weather.set_day(values[6])
 		game.sync_lights()

@@ -34,7 +34,7 @@ const GROUPS := [
 	["COCKPIT & SKY", {
 		KEY_MINUS: "Left display page", KEY_EQUAL: "Right display page", SHIFT | KEY_I: "Cockpit switches",
 		SHIFT | KEY_N: "Night vision", KEY_U: "Lighting", KEY_Y: "Time lapse", KEY_BRACKETLEFT: "Earlier",
-		KEY_BRACKETRIGHT: "Later", KEY_B: "Weather", KEY_F: "Fog", KEY_N: "Airport radio", KEY_K: "Graphics quality",
+		KEY_BRACKETRIGHT: "Later", KEY_B: "Weather", KEY_F: "Fog", KEY_N: "Radio", KEY_K: "Graphics quality",
 	}],
 	["SCREENS", {
 		SELECT: "Start / select", MENU_UP: "Menu up", MENU_DOWN: "Menu down", MENU_LEFT: "Menu left",

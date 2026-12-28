@@ -64,7 +64,7 @@ const DISPLAY := [
 	["F3 / Shift + M", "Missions and medals"],
 	["F1", "Show or hide this guide"],
 	["K", "Cycle graphics quality"],
-	["N", "Toggle airport radio"],
+	["N", "Radio on / off"],
 	["F11", "Toggle fullscreen"],
 	["F2", "Settings and keybindings"],
 	["Tab", "Hangar: ←/→ jet • 5 kit • U: crew • Y fold"],

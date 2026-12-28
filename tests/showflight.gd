@@ -78,7 +78,7 @@ func _test() -> void:
 	game.add_child(sound)
 	plane.spawn(Vector3(0, 250, 0), 0)
 	if not game.effects.sound.stream:
-		game.effects.sound.stream = sound.CALLS[0]
+		game.effects.sound.stream = preload("res://flight/dogfight/alarms.gd").clip(.2, true, func(t: float) -> float: return sin(TAU * 200 * t))
 	game.camera.position = plane.position + Vector3.FORWARD * 850
 	sound.update(game, plane, true, 0, 0.1)
 	var roar := sound.get_node_or_null("Roar") as AudioStreamPlayer
