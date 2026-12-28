@@ -9,11 +9,6 @@ const Task := Roster.Task
 
 const PAUSE := 300.0
 const LIMIT := [[4, 4, 4], [2, 3, 4]] # Attacks a side prepares at the same time, by skill.
-## Patrols and radar planes that are always up: task, place, seconds they stay.
-const STATIONS := [
-	[[Task.CAP, Vector2(9500, 11500), 1500.0], [Task.CAP, Vector2(8000, -5500), 1500.0], [Task.AWACS, Vector2(23000, -4500), 9000.0],
-		[Task.TANKER, Vector2(24000, 5000), 7200.0]],
-	[[Task.CAP, Vector2(7500, 27000), 1500.0], [Task.CAP, Vector2(-3500, -10500), 1500.0], [Task.AWACS, Vector2(-7500, 33000), 9000.0]]]
 const CELL := 1400.0
 const FORMING := 50.0 # Seconds between the brakes and the first leg.
 const HEIGHTS := {Task.AWACS: 1250.0, Task.TANKER: 1200.0, Task.CAP: 1100.0, Task.ESCORT: 1050.0, Task.SWEEP: 1100.0, Task.CAS: 700.0, Task.SEAD: 850.0}
@@ -339,8 +334,8 @@ static func scramble(war, side: int, prey: Pieces.Flight) -> bool:
 # -- The tasking order ----------------------------------------------------------------
 
 static func _stations(war, side: int) -> void:
-	for n in STATIONS[side].size():
-		var row: Array = STATIONS[side][n]
+	for n in Theatre.plan.stations[side].size():
+		var row: Array = Theatre.plan.stations[side][n]
 		if side == Theatre.RED and war.skill == 0 and n == 1:
 			continue
 		var end := -1.0
@@ -396,7 +391,7 @@ static func ideas(war, side: int) -> Array[Dictionary]:
 		if war.reach(battery) == 0 and side == Theatre.RED:
 			value *= .3
 		out.append(_idea(Task.SHIPS if battery.kind == "Fleet" else Task.SEAD, "unit", battery.id, Intel.spot(war, side, battery), value))
-	out.append(_idea(Task.SWEEP, "area", -1, Vector2(9000, 24000) if side == Theatre.BLUE else Vector2(9000, 4000), .9))
+	out.append(_idea(Task.SWEEP, "area", -1, Theatre.plan.sweeps[side], .9))
 	return out
 
 
@@ -474,6 +469,6 @@ static func _own(war, soonest: float, latest: float) -> void:
 		if due >= 2 or available(war, squadron) < 2:
 			continue
 		if not _launch(war, squadron.side, ideas(war, squadron.side), squadron, soonest, latest) and Roster.fitness(squadron.type, Task.CAP) > 0:
-			var row: Array = STATIONS[squadron.side][war.rng.randi_range(0, 1)]
+			var row: Array = Theatre.plan.stations[squadron.side][war.rng.randi_range(0, 1)]
 			order(war, {"task": Task.CAP, "what": "area", "target": -1, "at": row[1] + Vector2(1500, 1500), "squadron": squadron.id, "jets": 2,
 				"leave": war.clock + war.rng.randf_range(soonest, latest), "helpers": []})

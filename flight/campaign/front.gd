@@ -4,12 +4,17 @@ extends RefCounted
 const Theatre := preload("res://flight/campaign/theatre.gd")
 
 const CELL := 600.0
-const SIZE := Vector2i(62, 86)
 const REACH := 5200.0 # The line is drawn no farther than this from any place.
 
 var lines: Array[PackedVector2Array] = [] # Their ground lies to the left of the way they run.
 var image: Image
+var size := cells()
 var _field := PackedFloat32Array()
+
+
+## How many corners the field has: enough to cover the board.
+static func cells() -> Vector2i:
+	return Vector2i((Theatre.BOUNDS.size / CELL).ceil()) + Vector2i.ONE
 
 
 func trace(war) -> void:
@@ -22,11 +27,11 @@ func trace(war) -> void:
 		if unit.next >= 0 and war.places[unit.next].side != unit.side:
 			var at: Vector2 = war.spot(unit)
 			spots.append(Vector3(at.x, at.y, .25 if unit.side == Theatre.RED else -.25))
-	_field.resize(SIZE.x * SIZE.y)
+	_field.resize(size.x * size.y)
 	var bytes := PackedByteArray()
-	bytes.resize(SIZE.x * SIZE.y)
-	for y in SIZE.y:
-		for x in SIZE.x:
+	bytes.resize(size.x * size.y)
+	for y in size.y:
+		for x in size.x:
 			var px := Theatre.BOUNDS.position.x + x * CELL
 			var py := Theatre.BOUNDS.position.y + y * CELL
 			var red := 0.0
@@ -38,31 +43,31 @@ func trace(war) -> void:
 				else:
 					blue -= s.z / (d * d)
 			var value := (red - blue) / (red + blue)
-			_field[y * SIZE.x + x] = value
-			bytes[y * SIZE.x + x] = roundi((value * .5 + .5) * 255)
-	image = Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_R8, bytes)
+			_field[y * size.x + x] = value
+			bytes[y * size.x + x] = roundi((value * .5 + .5) * 255)
+	image = Image.create_from_data(size.x, size.y, false, Image.FORMAT_R8, bytes)
 	_contour()
 
 
 ## The field at a point of the map, 0 on the line.
 func at(point: Vector2) -> float:
 	var p := (point - Theatre.BOUNDS.position) / CELL
-	p = p.clamp(Vector2.ZERO, Vector2(SIZE) - Vector2.ONE * 1.001)
+	p = p.clamp(Vector2.ZERO, Vector2(size) - Vector2.ONE * 1.001)
 	var x := int(p.x)
 	var y := int(p.y)
-	var i := y * SIZE.x + x
-	return lerpf(lerpf(_field[i], _field[i + 1], p.x - x), lerpf(_field[i + SIZE.x], _field[i + SIZE.x + 1], p.x - x), p.y - y)
+	var i := y * size.x + x
+	return lerpf(lerpf(_field[i], _field[i + 1], p.x - x), lerpf(_field[i + size.x], _field[i + size.x + 1], p.x - x), p.y - y)
 
 
 # Marching squares: one or two segments per cell, joined end to end.
 func _contour() -> void:
 	var next := {} # Edge to edge; an edge is its first corner times two, plus one when it goes down.
 	var points := {}
-	for y in SIZE.y - 1:
-		for x in SIZE.x - 1:
-			var i := y * SIZE.x + x
-			var corners := [i, i + 1, i + 1 + SIZE.x, i + SIZE.x]
-			var edges := [i * 2, (i + 1) * 2 + 1, (i + SIZE.x) * 2, i * 2 + 1]
+	for y in size.y - 1:
+		for x in size.x - 1:
+			var i := y * size.x + x
+			var corners := [i, i + 1, i + 1 + size.x, i + size.x]
+			var edges := [i * 2, (i + 1) * 2 + 1, (i + size.x) * 2, i * 2 + 1]
 			var ends := []
 			for k in 4:
 				var a := _field[corners[k]]
@@ -121,4 +126,4 @@ static func near(point: Vector2) -> bool:
 
 
 func _corner(i: int) -> Vector2:
-	return Theatre.BOUNDS.position + Vector2(i % SIZE.x, i / SIZE.x) * CELL
+	return Theatre.BOUNDS.position + Vector2(i % size.x, i / size.x) * CELL

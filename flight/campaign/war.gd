@@ -58,27 +58,27 @@ func begin(difficulty: int, own: String, seed := 0) -> void:
 		site.side = plan.side
 		site.works = Grounds.works(i)
 		places.append(site)
-	base("Skyline Squadron", own, Theatre.BLUE, "kngz", 12).own = true
-	var lists := Roster.squadrons(skill)
+	base("Skyline Squadron", own, Theatre.BLUE, Theatre.plan.home, 12).own = true
+	var lists := Theatre.plan.squadrons(skill)
 	for side in 2:
 		for row in lists[side]:
 			base(row[0], row[1], side, row[2], row[3])
-	lists = Roster.battalions(skill)
+	lists = Theatre.plan.battalions(skill)
 	for side in 2:
 		for row in lists[side]:
 			raise(row[0], row[1], side, Theatre.index(row[2]))
-	lists = Roster.batteries(skill)
+	lists = Theatre.plan.batteries(skill)
 	for side in 2:
 		for row in lists[side]:
 			emplace(row[0], row[1], side, Theatre.index(row[2]))
-	for row in Roster.FLEETS:
-		var fleet := emplace(row[0], "Fleet", Theatre.RED, Theatre.index("montara"))
+	for row in Theatre.plan.fleets:
+		var fleet := emplace(row[0], "Fleet", Theatre.RED, Theatre.index(Theatre.plan.fleet_home))
 		fleet.round_trip = PackedVector2Array(row[1])
 		fleet.spot = row[1][0]
 	Land.settle(self)
 	Intel.settle(self)
 	Staff.settle(self)
-	tell("The invasion holds the peninsula and Marin. San Francisco and the East Bay stand.", -1)
+	tell(Theatre.plan.opening, -1)
 	_survey()
 
 
@@ -213,7 +213,7 @@ func airfields(side: int) -> Array[int]:
 
 ## Where a squadron goes that loses its field.
 func refuge(side: int, lost: int) -> int:
-	var best := CARRIER if side == Theatre.BLUE else AWAY
+	var best := CARRIER if side == Theatre.BLUE and Theatre.plan.carrier.is_finite() else AWAY
 	var crowd := 1e9
 	for i in airfields(side):
 		var here := squadrons.filter(func(s): return s.base == i).size() + (0 if open_field(i) else 9)
@@ -225,12 +225,12 @@ func refuge(side: int, lost: int) -> int:
 
 func base_at(place: int, side: int) -> Vector2:
 	if place == CARRIER:
-		return Theatre.CARRIER
-	return Theatre.PLACES[place].at if place >= 0 else (Vector2(26300, -9000) if side == Theatre.BLUE else Vector2(-9800, 34300))
+		return Theatre.plan.carrier
+	return Theatre.PLACES[place].at if place >= 0 else Theatre.plan.away[side]
 
 
 func base_title(place: int) -> String:
-	return "USS Enterprise" if place == CARRIER else ("Travis" if place == AWAY else Theatre.PLACES[place].title)
+	return "USS Enterprise" if place == CARRIER else (Theatre.plan.away_title if place == AWAY else Theatre.PLACES[place].title)
 
 
 ## How well a place does its work, 0 to 1.
@@ -428,13 +428,13 @@ func _survey() -> void:
 func judge() -> void:
 	if over != RUNNING:
 		return
-	var home := Theatre.index(Theatre.HOME)
+	var home := Theatre.index(Theatre.plan.home)
 	if places[home].side == Theatre.RED:
 		over = DEFEAT
-		tell("NAS Alameda has fallen. The war for the Bay is lost.", Theatre.RED, Theatre.PLACES[home].at)
+		tell(Theatre.plan.lost, Theatre.RED, Theatre.PLACES[home].at)
 	elif airfields(Theatre.RED).is_empty():
 		over = VICTORY
-		tell("The last airfield of the invasion is ours. The war for the Bay is won.", Theatre.BLUE)
+		tell(Theatre.plan.won, Theatre.BLUE)
 
 
 # -- Words ----------------------------------------------------------------------------
@@ -468,7 +468,7 @@ const VALUES := ["clock", "skill", "serial", "over", "diary", "scars", "history"
 
 
 func save() -> Dictionary:
-	var data := {"version": VERSION, "seed": rng.seed, "state": rng.state}
+	var data := {"version": VERSION, "city": Theatre.plan.city, "seed": rng.seed, "state": rng.state}
 	for key in VALUES:
 		var value = get(key)
 		data[key] = value.duplicate(true) if value is Array or value is Dictionary else value
@@ -483,7 +483,8 @@ func restore(data: Variant) -> bool:
 	for key in VALUES + LISTS.keys() + ["seed", "state"]:
 		if not data.has(key):
 			return false
-	if data.places.size() != Theatre.PLACES.size():
+	# Wars from before there was a second city are wars for the Bay.
+	if data.get("city", "bay") != Theatre.plan.city or data.places.size() != Theatre.PLACES.size():
 		return false
 	for key in VALUES:
 		var old = get(key)

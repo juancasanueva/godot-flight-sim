@@ -379,7 +379,7 @@ static func _reserve(war, side: int) -> void:
 	if n >= Roster.RESERVES[side].size():
 		return
 	var entry := -1
-	for id in Theatre.ENTRIES[side]:
+	for id in Theatre.plan.entries[side]:
 		var place := Theatre.index(id)
 		if war.places[place].side == side and not contested(war, place):
 			if entry < 0 or _inside(war, place).size() < _inside(war, entry).size():

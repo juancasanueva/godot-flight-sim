@@ -4,6 +4,7 @@ signal launch(id: int)
 signal leave
 
 const Title := preload("res://flight/title.gd")
+const Theatre := preload("res://flight/campaign/theatre.gd")
 const WAR := 4
 const DUEL := 5
 const TITLES := ["Breakaway", "Iron Valley", "Guardian", "Ravine Marin", "TOTAL WAR", "Dogfight"]
@@ -19,12 +20,12 @@ const ORDERS := [
 	"Destroy four tanks before time runs out.\nFire your Mavericks when the sight reads SHOOT.",
 	"Escort the commuter for the full 60 seconds.\nStay within 550 m for at least 40 seconds in total.",
 	"Fly through all eight gates in order.\nCross each gate below 120 m above the terrain.",
-	"One long war for San Francisco Bay, with or without you.\nTake a seat in any flight, or plan a mission of your own.",
+	"", # The campaign and its tip depend on the city.
 	"Shoot down four enemy fighters that hunt you.\nBetter pilots turn harder and earn a better medal."
 ]
 const FIRE := "Space   Fire       T   Next target       Z   Change weapon"
 const TIPS := [FIRE, FIRE, "Match the commuter’s speed to hold formation.",
-	"Follow the marker to the next gate.", "Capture every airfield of the invasion. Never lose Alameda.",
+	"Follow the marker to the next gate.", "",
 	"X   Flares       Shift + X   Chaff       Hold Backspace   Eject"]
 const SKILLS := [{title = "Rookies", label = "MiG-29"}, {title = "Veterans", label = "Su-35"}, {title = "Aces", label = "Su-57"}]
 const Hud := preload("res://flight/hud.gd")
@@ -226,10 +227,10 @@ func _brief() -> void:
 	_label(467,240,TITLES[_id],40,WHITE,true)
 	if _id != WAR:
 		_label(912,184,_time_limit(LIMITS[_id])+"   LIMIT",16,TEAL,true)
-	var lines: PackedStringArray = ORDERS[_id].split("\n")
+	var lines: PackedStringArray = (Theatre.plan.summary if _id == WAR else ORDERS[_id]).split("\n")
 	for i in lines.size():
 		_label(468,286+30*i,lines[i],21)
-	var tip: String = TIPS[_id]
+	var tip: String = Theatre.plan.order if _id == WAR else TIPS[_id]
 	if hints.is_valid():
 		tip = hints.call(tip)
 	_label(468,360,tip,17,AMBER,true)
@@ -238,7 +239,7 @@ func _brief() -> void:
 		_pilots()
 		return
 	if _id == WAR:
-		_label(468,427,"THE WAR FOR THE BAY",14,DIM,true)
+		_label(468,427,"THE " + Theatre.plan.title.to_upper(),14,DIM,true)
 		_label(468,466,standing,17,WHITE,true)
 		_label(468,500,"Victory earns the medal of its difficulty.",16,DIM)
 		return

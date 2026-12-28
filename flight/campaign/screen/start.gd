@@ -9,7 +9,6 @@ const Roster := preload("res://flight/campaign/roster.gd")
 const Archive := preload("res://flight/campaign/archive.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const JETS := "res://flight/campaign/screen/jets/"
-const STORY := "In the night an invasion fleet has landed at Montara. By morning its army holds the peninsula with San Francisco International, and Marin and Richmond across the water. San Francisco, Oakland and Alameda stand.\n\nThe war goes on by the clock, with or without you. Take a seat in any flight, or plan a mission of your own. Take their airfields and the Bay is free. Lose Alameda and it is over."
 
 signal begun(skill: int, type: String)
 signal resumed
@@ -134,9 +133,9 @@ func _draw() -> void:
 	draw_line(Vector2(420.5, 0), Vector2(420.5, size.y), Look.LINE)
 	draw_line(Vector2(x - .5, 0), Vector2(x - .5, size.y), Look.LINE)
 	draw_rect(Rect2(28, 44, 44, 3), Look.AMBER)
-	Look.write(self, Vector2(28, 98), "War for the Bay", 50, Look.WHITE, Look.BOLD)
+	Look.write(self, Vector2(28, 98), Theatre.plan.title, 50, Look.WHITE, Look.BOLD)
 	Look.write(self, Vector2(28, 128), War.stamp(0).insert(6, ","), 19, Look.AMBER, Look.MONO)
-	Look.lines(self, Vector2(28, 166), STORY, 364, 20, Look.SOFT)
+	Look.lines(self, Vector2(28, 166), Theatre.plan.story, 364, 20, Look.SOFT)
 	Look.write(self, Vector2(28, size.y - 412), "How strong is the invasion", 20, Look.MUTED)
 	Look.write(self, Vector2(x + 24, 46), "Your squadron flies", 20, Look.MUTED)
 	Look.write(self, Vector2(x + 24, 72), "%s  %s" % [Aircraft.LABELS[type], Aircraft.NAMES[type]], 25, Look.AMBER, Look.BOLD)

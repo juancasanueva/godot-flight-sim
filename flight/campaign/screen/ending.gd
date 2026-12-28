@@ -58,8 +58,7 @@ func _draw() -> void:
 	Look.write(self, Vector2(x, 160), War.stamp(war.clock), 20, Look.MUTED, Look.MONO)
 	var days := war.clock / 86400
 	var time := "%d hours" % roundi(war.clock / 3600) if days < 2 else "%d days" % roundi(days)
-	var words := ("The invasion has lost its last airfield after %s. Its army has nowhere left to go, and the Bay is free." if won
-		else "NAS Alameda has fallen after %s. Nothing holds the invasion any longer, and the Bay is lost.") % time
+	var words := (Theatre.plan.victory if won else Theatre.plan.defeat) % time
 	var y := 200 + Look.lines(self, Vector2(x, 200), words, 350, 21, Look.SOFT)
 	Look.write(self, Vector2(x, y + 20), "%d of %d places are ours" % [war.held(Theatre.BLUE), Theatre.PLACES.size()], 20, Look.WHITE, Look.BOLD)
 	Debrief.logbook(self, Vector2(x, y + 68), 350, war)

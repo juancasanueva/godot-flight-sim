@@ -305,6 +305,11 @@ func saving() -> void:
 	check(war.flights.any(func(f): return f.status == Skies.OUT), "Somebody is in the air")
 	var twin := War.new()
 	check(twin.restore(bytes_to_var(var_to_bytes(war.save()))), "It opens again")
+	var old := war.save()
+	old.erase("city")
+	check(War.new().restore(old), "So does a war from before there was a second city")
+	old.city = "atlantis"
+	check(not War.new().restore(old), "But not the war of another city")
 	war.advance(3600 * 3)
 	twin.advance(3600 * 3)
 	check(twin.save() == war.save(), "The same war goes on")

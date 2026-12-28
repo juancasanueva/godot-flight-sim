@@ -1,10 +1,10 @@
 extends RefCounted
 ## Who fights: aircraft, ground units and missile batteries of both sides, what they can
-## do in the abstract war, and the order of battle of the first morning.
+## do in the abstract war. Who stands where on the first morning is in theatres/.
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 
-enum Task { CAP, SWEEP, ESCORT, SEAD, STRIKE, OCA, CAS, INTERDICT, SHIPS, RECON, INTERCEPT, AWACS, TANKER }
+const Task := Theatre.Plan.Task
 const TASKS := ["CAP", "SWEEP", "ESCORT", "SEAD", "STRIKE", "OCA", "CAS", "INTERDICT", "SHIPS", "RECON", "INTERCEPT", "AWACS", "TANKER"]
 const TASK_TITLES := ["Combat air patrol", "Fighter sweep", "Escort", "Suppression of air defences", "Strike",
 	"Airfield attack", "Close air support", "Interdiction", "Attack on ships", "Reconnaissance", "Interception",
@@ -79,39 +79,6 @@ const SKILL_NOTES := ["The invasion is thin and its pilots are green.", "An even
 const NUMBERS := ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"]
 
 
-## Squadrons: title, aircraft, base, jets. The player's own comes on top.
-static func squadrons(skill: int) -> Array:
-	var blue := [["VFA-41 Black Aces", "Hornet", "kngz", 12], ["194th Fighter Squadron", "Falcon", "kngz", 12],
-		["VF-31 Tomcatters", "Tomcat", "carrier", 10], ["391st Fighter Squadron", "Strike", "koak", 10],
-		["163rd Fighter Squadron", "Warthog", "koak", 10], ["90th Fighter Squadron", "Raptor", "koak", 6],
-		["VAW-117 Wallbangers", "E-2D", "away", 3], ["349th Refuelling Squadron", "KC-135", "away", 3]]
-	var red := [["23rd Fighter Regiment", "Flanker", "ksfo", 14], ["159th Fighter Regiment", "Flanker", "ksfo", 10],
-		["31st Guards Fighter Regiment", "Fulcrum", "ksql", 14], ["611th Fighter Regiment", "Flagon", "khaf", 10],
-		["2457th Early Warning Base", "A-50", "away", 3]]
-	if skill > 0:
-		red.append(["14th Guards Fighter Regiment", "Felon", "ksql", 6])
-	if skill > 1:
-		red.append(["47th Bomber Regiment", "Flanker", "khaf", 12])
-	return [blue, red]
-
-
-## Ground units: title, kind, place.
-static func battalions(skill: int) -> Array:
-	var blue := [["1-160th Infantry", "Rifle", "daly"], ["1-185th Armor", "Tank", "daly"], ["1-184th Infantry", "Rifle", "bruno"],
-		["1-143rd Field Artillery", "Guns", "mission"], ["1st Light Armored", "Rifle", "presidio"], ["2-198th Armor", "Tank", "hunters"],
-		["1-18th Cavalry", "Rifle", "cerrito"], ["3-116th Armor", "Tank", "berkeley"], ["1-144th Field Artillery", "Guns", "berkeley"],
-		["Harbor Defense Battalion", "Rifle", "kngz"], ["1-149th Armor", "Tank", "koak"]]
-	var red := [["336th Naval Infantry", "Rifle", "south"], ["1st Guards Tank", "Tank", "south"], ["61st Naval Infantry", "Rifle", "pacifica"],
-		["13th Tank", "Tank", "ksfo"], ["288th Artillery", "Guns", "ksfo"], ["27th Motor Rifle", "Rifle", "mateo"],
-		["810th Naval Infantry", "Rifle", "sausalito"], ["40th Naval Infantry", "Rifle", "valley"],
-		["15th Motor Rifle", "Rifle", "richmond"], ["6th Tank", "Tank", "rafael"], ["232nd Rocket Artillery", "Guns", "richmond"]]
-	if skill > 0:
-		red.append(["423rd Motor Rifle", "Rifle", "khaf"])
-	if skill > 1:
-		red.append(["12th Guards Tank", "Tank", "montara"])
-	return [blue, red]
-
-
 ## Fresh units that arrive as the war goes on.
 const RESERVES := [
 	[["1-161st Infantry", "Rifle"], ["1-303rd Cavalry", "Tank"], ["2-162nd Infantry", "Rifle"], ["1-82nd Cavalry", "Tank"],
@@ -122,25 +89,7 @@ const RESERVES := [
 const RESERVE_PAUSE := [[9.0, 13.0], [9.0, 10.0], [9.0, 7.5]] # Hours between them, by skill: ours, theirs.
 
 
-## Batteries: title, kind, place.
-static func batteries(skill: int) -> Array:
-	var blue := [["1st Bty, 1-43rd Air Defense", "Patriot", "kngz"], ["2nd Bty, 1-43rd Air Defense", "Patriot", "mission"],
-		["1-204th Air Defense", "Avenger", "daly"], ["2-204th Air Defense", "Avenger", "koak"]]
-	var red := [["1st Btn, 584th Guards", "Long", "burlingame"], ["531st Guards", "Medium", "ksfo"], ["1st Bty, 583rd", "Medium", "valley"],
-		["2nd Bty, 583rd", "Medium", "khaf"], ["1st Bty, 1096th", "Point", "mateo"], ["2nd Bty, 1096th", "Point", "south"],
-		["3rd Bty, 1096th", "Point", "richmond"], ["1st Bty, 933rd", "Flak", "ksfo"], ["2nd Bty, 933rd", "Flak", "sausalito"],
-		["3rd Bty, 933rd", "Flak", "pacifica"]]
-	if skill > 0:
-		red.append_array([["2nd Btn, 584th Guards", "Long", "rafael"], ["4th Bty, 1096th", "Point", "ksql"]])
-	if skill > 1:
-		red.append_array([["3rd Bty, 583rd", "Medium", "richmond"], ["5th Bty, 1096th", "Point", "ksfo"], ["4th Bty, 933rd", "Flak", "summit"]])
-	return [blue, red]
-
-
-## Warships: title and the round they sail.
-const FLEETS := [["Landing group", [Vector2(-6900, 27500), Vector2(-7900, 30500), Vector2(-7100, 33000), Vector2(-8600, 30200)]],
-	["Surface group", [Vector2(-8300, 15500), Vector2(-7600, 19500), Vector2(-8900, 22500), Vector2(-9100, 18000)]]]
-const KNOTS := 7.0 # Metres per second.
+const KNOTS := 7.0 # Metres per second of the warships.
 
 
 ## Weapons by task: anti-aircraft and against the ground, as the tasking order prints them.

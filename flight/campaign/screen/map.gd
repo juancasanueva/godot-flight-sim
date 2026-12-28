@@ -8,10 +8,6 @@ const Ways := preload("res://flight/campaign/screen/ways.gd")
 const War := preload("res://flight/campaign/war.gd")
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Front := preload("res://flight/campaign/front.gd")
-const HOME := "res://flight/campaign/screen/relief/"
-const NEAR := Vector4(-12999.81, -20007.22, 43006.17, 57995.68) # As relief/bake.py made them.
-const WIDE := Vector4(-69984.11, -39993.24, 156023.78, 99990.47)
-const STREETS := Vector4(-11354.435, -19644.94, 38643.66, 54101.12) # As in scenery/region/glow.gdshaderinc.
 const CLOSEST := 5.0 # Metres per unit.
 const RETRACE := 240.0 # Seconds of war between two looks at the front.
 const LAYERS := {"tint": "Ground held", "front": "Front line", "ways": "Roads", "names": "Names", "ground": "Ground units", "defences": "Air defences",
@@ -62,15 +58,16 @@ func _init() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_ARROW
 	for layer in LAYERS:
 		shown[layer] = true
+	var plan := Theatre.plan
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://flight/campaign/screen/relief.gdshader")
 	for part in ["near", "near_coast", "wide", "wide_coast"]:
-		paint.set_shader_parameter(part, load(HOME + part + ".png"))
-	paint.set_shader_parameter("streets", load("res://scenery/region/glow.png"))
-	paint.set_shader_parameter("near_rect", NEAR)
-	paint.set_shader_parameter("wide_rect", WIDE)
-	paint.set_shader_parameter("street_rect", STREETS)
-	var cells := Vector2(Front.SIZE) * Front.CELL
+		paint.set_shader_parameter(part, load(plan.relief + part + ".png"))
+	paint.set_shader_parameter("streets", load(plan.streets))
+	paint.set_shader_parameter("near_rect", plan.near)
+	paint.set_shader_parameter("wide_rect", plan.wide)
+	paint.set_shader_parameter("street_rect", plan.streets_rect)
+	var cells := Vector2(Front.cells()) * Front.CELL
 	var corner := Theatre.BOUNDS.position - Vector2.ONE * Front.CELL * .5
 	paint.set_shader_parameter("front_rect", Vector4(corner.x, corner.y, cells.x, cells.y))
 	paint.set_shader_parameter("tint", 0.0)
@@ -128,8 +125,7 @@ func _resized() -> void:
 ## The front and everything around it.
 func whole(at_once := false) -> void:
 	_fit = true
-	var all := Rect2(-9200, -15200, 35600, 50200)
-	look(all, at_once)
+	look(Theatre.plan.view, at_once)
 
 
 func look(area: Rect2, at_once := false) -> void:

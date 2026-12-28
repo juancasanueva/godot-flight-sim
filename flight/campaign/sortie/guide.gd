@@ -105,7 +105,7 @@ func advance(game: Node, now: float, dt: float) -> void:
 	var place: Vector3 = sortie.arena.position
 	var at := Vector2(place.x, place.z)
 	if not Theatre.BOUNDS.has_point(at) and _quiet < CALLS - 2:
-		game.cinema.notice("Turn back    /    You are leaving the Bay")
+		game.cinema.notice("Turn back    /    You are leaving %s" % Theatre.plan.name)
 		_quiet = CALLS
 	if leg < route.size():
 		var far := at.distance_to(route[leg].at)

@@ -3,7 +3,6 @@ extends Node3D
 ## jets with pilots, and go back into the tables when the player is far away again.
 const Field := preload("res://flight/gunnery/range.gd")
 const Airport := preload("res://scenery/airport/field.gd")
-const Sites := preload("res://scenery/airport/sites.gd")
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Roster := preload("res://flight/campaign/roster.gd")
 const Pieces := preload("res://flight/campaign/pieces.gd")
@@ -62,15 +61,11 @@ func enemies(side: int) -> Array[Airman]:
 	return jets.filter(func(j: Airman) -> bool: return j.side != side and j.here())
 
 
-static func strip(place: int, second := false) -> PackedVector2Array:
-	var code: String = Theatre.PLACES[place].code
-	if code == "KSFO":
-		return PackedVector2Array([Airport.STRIPS[0][0], Airport.STRIPS[0][1]])
-	for site in Sites.FIELDS:
-		if site.code == code:
-			var row: Array = site.strips[1 if second and site.strips.size() > 1 else 0]
-			return PackedVector2Array([row[0], row[1]])
-	return PackedVector2Array()
+## Where the others start and land at an airfield.
+static func strip(place: int) -> PackedVector2Array:
+	var code := Theatre.PLACES[place].code
+	var ends: Array = Theatre.plan.strips(code)[Theatre.plan.spare(code)]
+	return PackedVector2Array([ends[0], ends[1]])
 
 
 # -- Coming and going -----------------------------------------------------------------
@@ -194,7 +189,7 @@ func _wake_up(flight: Pieces.Flight, now: float) -> void:
 		var basis := Basis(Vector3.UP, heading)
 		var jet := _create(flight, i, Transform3D(basis, here + basis * PLACES[i % 4]), now)
 		if fresh:
-			jet.line_up(strip(base, true), 40 + 34 * (flight.jets - 1 - i), -15.0 if i % 2 else 15.0, Airport.PAVEMENT, 3.5 * i)
+			jet.line_up(strip(base), 40 + 34 * (flight.jets - 1 - i), -15.0 if i % 2 else 15.0, Airport.PAVEMENT, 3.5 * i)
 			jet.appear(now)
 		crew.append(jet)
 	crews[flight.id] = crew
@@ -341,7 +336,7 @@ func _landing(jet: Airman, flight: Pieces.Flight, now: float, dt: float) -> bool
 	var base: int = war.squadron(flight.squadron).base
 	if base < 0 or Theatre.PLACES[base].at.distance_to(Vector2(jet.frame.origin.x, jet.frame.origin.z)) > 9000:
 		return false
-	jet.approach(strip(base, true), Airport.PAVEMENT)
+	jet.approach(strip(base), Airport.PAVEMENT)
 	var gate := jet.gate()
 	# One behind the other, and round by the side when they come from the wrong end.
 	var out := (gate - Vector3(jet._strip[0].x, gate.y, jet._strip[0].y)).normalized()

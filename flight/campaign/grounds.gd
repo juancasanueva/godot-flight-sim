@@ -3,15 +3,16 @@ extends RefCounted
 ## and along every road, surveyed once from the scenery by survey.gd.
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Pieces := preload("res://flight/campaign/pieces.gd")
-const PATH := "res://flight/campaign/grounds.dat"
 const SQUAD := 16 # Spots a battalion takes up around a place.
 
 static var _data := {}
+static var _city := ""
 
 
 static func _load() -> Dictionary:
-	if _data.is_empty():
-		_data = FileAccess.open(PATH, FileAccess.READ).get_var()
+	if _city != Theatre.plan.city:
+		_city = Theatre.plan.city
+		_data = FileAccess.open(Theatre.plan.grounds, FileAccess.READ).get_var()
 	return _data
 
 

@@ -62,7 +62,8 @@ static func settle(war) -> void:
 
 ## Every minute: the troops at the front, the radars and the crews who look out.
 static func step(war) -> void:
-	var watch: bool = war.effect(Theatre.index("bruno")) > .3 and war.places[Theatre.index("bruno")].side == Theatre.BLUE
+	var coast := Theatre.index(Theatre.plan.watch)
+	var watch: bool = war.effect(coast) > .3 and war.places[coast].side == Theatre.BLUE
 	for i in war.places.size():
 		if war.places[i].side == Theatre.BLUE:
 			war.places[i].scouted = war.clock
@@ -84,7 +85,7 @@ static func step(war) -> void:
 			continue
 		if war.clock - battery.last < 90:
 			see(war, battery, .8)
-		elif battery.kind == "Fleet" and watch and battery.spot.distance_to(Theatre.place("bruno").at) < 24000:
+		elif battery.kind == "Fleet" and watch and battery.spot.distance_to(Theatre.PLACES[coast].at) < 24000:
 			see(war, battery, .7)
 	for flight in war.flights:
 		if flight.side == Theatre.BLUE and flight.status in [2, 3] and flight.height < 1200 and war.rng.randf() < .35:

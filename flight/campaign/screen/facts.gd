@@ -98,7 +98,7 @@ static func home(war: War, flight: Pieces.Flight) -> String:
 
 ## Short names for the lists.
 static func base(war: War, place: int) -> String:
-	return {"San Francisco International": "SF International", "Oakland International": "Oakland Intl"}.get(war.base_title(place), war.base_title(place))
+	return Theatre.plan.short.get(war.base_title(place), war.base_title(place))
 
 
 static func aircraft(flight: Pieces.Flight) -> String:
@@ -335,7 +335,7 @@ static func news(war: War, since := -1.0) -> Array[Dictionary]:
 
 
 static func tone(war: War, row: Dictionary) -> int:
-	if war.over == War.DEFEAT and row.text.begins_with("NAS Alameda has fallen"):
+	if war.over == War.DEFEAT and row.text == Theatre.plan.lost:
 		return -1
 	var who: String = row.text.get_slice(" ", 0)
 	var side := -1
@@ -359,13 +359,17 @@ static func tone(war: War, row: Dictionary) -> int:
 
 
 static var _names := [[], []]
+static var _city := ""
 
 # The titles of all units that can appear, longest first.
 static func _titles(side: int) -> Array:
+	if _city != Theatre.plan.city:
+		_city = Theatre.plan.city
+		_names = [[], []]
 	if _names[side].is_empty():
-		for list in [Roster.battalions(2), Roster.batteries(2), Roster.RESERVES, Roster.squadrons(2)]:
+		for list in [Theatre.plan.battalions(2), Theatre.plan.batteries(2), Roster.RESERVES, Theatre.plan.squadrons(2)]:
 			for row in list[side]:
 				_names[side].append(row[0])
 		if side == Theatre.RED:
-			_names[side].append_array(Roster.FLEETS.map(func(f): return f[0]))
+			_names[side].append_array(Theatre.plan.fleets.map(func(f): return f[0]))
 	return _names[side]

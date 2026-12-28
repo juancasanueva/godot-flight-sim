@@ -1,17 +1,21 @@
 extends RefCounted
-## The Bay as a board: the places both sides want, the ways between them and what
-## stands on each. Metres in the frame of scenery/bay.gd, +x east, +y south (world z).
-
-enum { BLUE, RED }
-enum Kind { TOWN, AIRFIELD, RADAR, DEPOT, PORT, HEADQUARTERS, POWER }
-
-const BOUNDS := Rect2(-9900, -16000, 36400, 50900)
+## The board of the war: the places both sides want, the ways between them and what
+## stands on each. What it holds depends on the city, see theatres/; `use` fills it in
+## before anything of the war is made. Metres in the frame of the city, +x east, +y south
+## (world z).
+const Plan := preload("res://flight/campaign/theatres/plan.gd")
+const Kind := Plan.Kind
+const BLUE := Plan.BLUE
+const RED := Plan.RED
+const CITIES := {
+	"bay": preload("res://flight/campaign/theatres/bay.gd"),
+}
 const KIND_NAMES := ["Town", "Airfield", "Radar site", "Fuel depot", "Port", "Headquarters", "Power station"]
-## Where the reinforcements of each side come in.
-const ENTRIES := [["leandro", "berkeley"], ["montara", "rafael"]]
-## The war is lost with this field, and won without the enemy on any.
-const HOME := "kngz"
-const CARRIER := Vector2(-7800, 3500)
+
+static var plan: Plan
+static var BOUNDS: Rect2
+static var PLACES: Array[Place]
+static var _index := {}
 
 
 class Place:
@@ -36,43 +40,6 @@ class Place:
 			code = values[7]
 
 
-static var PLACES: Array[Place] = [
-	# San Francisco.
-	Place.new(["presidio", "Presidio", Kind.TOWN, Vector2(1450, 2350), BLUE, 1.2, ["sausalito", "downtown", "sunset"]]),
-	Place.new(["downtown", "Downtown San Francisco", Kind.TOWN, Vector2(6885, 3300), BLUE, 3.0, ["presidio", "mission", "treasure"]]),
-	Place.new(["sunset", "Sunset", Kind.TOWN, Vector2(-1100, 7100), BLUE, 1.0, ["presidio", "mission", "daly"]]),
-	Place.new(["mission", "Mission", Kind.TOWN, Vector2(5215, 7000), BLUE, 1.2, ["downtown", "sunset", "hunters", "daly"]]),
-	Place.new(["hunters", "Hunters Point", Kind.PORT, Vector2(9000, 10250), BLUE, 1.4, ["mission", "south"]]),
-	Place.new(["daly", "Daly City", Kind.TOWN, Vector2(900, 14300), BLUE, 1.2, ["sunset", "mission", "pacifica", "south", "bruno"]]),
-	Place.new(["bruno", "San Bruno Mountain", Kind.RADAR, Vector2(3900, 14780), BLUE, 1.6, ["daly", "south"]]),
-	# The peninsula.
-	Place.new(["south", "South San Francisco", Kind.DEPOT, Vector2(7000, 18100), RED, 1.4, ["hunters", "daly", "bruno", "ksfo"]]),
-	Place.new(["pacifica", "Pacifica", Kind.TOWN, Vector2(-600, 22700), RED, 1.0, ["daly", "montara"]]),
-	Place.new(["ksfo", "San Francisco International", Kind.AIRFIELD, Vector2(10300, 21700), RED, 2.6, ["south", "burlingame"], "KSFO"]),
-	Place.new(["burlingame", "Burlingame", Kind.POWER, Vector2(10200, 26300), RED, 1.0, ["ksfo", "mateo"]]),
-	Place.new(["mateo", "San Mateo", Kind.HEADQUARTERS, Vector2(13600, 28700), RED, 1.8, ["burlingame", "ksql", "khaf"]]),
-	Place.new(["ksql", "San Carlos", Kind.AIRFIELD, Vector2(19900, 33900), RED, 1.8, ["mateo"], "KSQL"]),
-	Place.new(["summit", "Montara Mountain", Kind.RADAR, Vector2(300, 28280), RED, 1.4, ["montara"]]),
-	Place.new(["montara", "Montara beachhead", Kind.PORT, Vector2(-3300, 30500), RED, 1.8, ["pacifica", "khaf", "summit"]]),
-	Place.new(["khaf", "Half Moon Bay", Kind.AIRFIELD, Vector2(-1900, 33700), RED, 1.8, ["montara", "mateo"], "KHAF"]),
-	# Marin.
-	Place.new(["sausalito", "Sausalito", Kind.TOWN, Vector2(-750, -4500), RED, 1.2, ["presidio", "valley", "hill"]]),
-	Place.new(["hill", "Hill 88", Kind.RADAR, Vector2(-4700, -1050), RED, 1.4, ["sausalito"]]),
-	Place.new(["valley", "Mill Valley", Kind.TOWN, Vector2(-5400, -9300), RED, 1.0, ["sausalito", "rafael"]]),
-	Place.new(["rafael", "San Rafael", Kind.DEPOT, Vector2(-3700, -13800), RED, 1.4, ["valley", "richmond"]]),
-	# The east side.
-	Place.new(["richmond", "Richmond refinery", Kind.DEPOT, Vector2(9900, -12300), RED, 1.6, ["rafael", "cerrito"]]),
-	Place.new(["cerrito", "El Cerrito", Kind.TOWN, Vector2(14500, -10300), BLUE, 1.0, ["richmond", "berkeley"]]),
-	Place.new(["berkeley", "Berkeley", Kind.TOWN, Vector2(17900, -5700), BLUE, 1.2, ["cerrito", "emeryville"]]),
-	Place.new(["emeryville", "Emeryville", Kind.POWER, Vector2(16700, -1200), BLUE, 1.0, ["berkeley", "oakland", "port"]]),
-	Place.new(["oakland", "Oakland", Kind.HEADQUARTERS, Vector2(18400, 1900), BLUE, 2.4, ["emeryville", "port", "kngz", "koak"]]),
-	Place.new(["port", "Port of Oakland", Kind.PORT, Vector2(12800, 1650), BLUE, 1.6, ["emeryville", "oakland", "treasure"]]),
-	Place.new(["treasure", "Treasure Island", Kind.DEPOT, Vector2(9450, -450), BLUE, 1.2, ["downtown", "port"]]),
-	Place.new(["kngz", "NAS Alameda", Kind.AIRFIELD, Vector2(14100, 3600), BLUE, 3.0, ["oakland", "koak"], "KNGZ"]),
-	Place.new(["koak", "Oakland International", Kind.AIRFIELD, Vector2(22000, 11300), BLUE, 2.2, ["oakland", "kngz", "leandro"], "KOAK"]),
-	Place.new(["leandro", "San Leandro", Kind.TOWN, Vector2(25600, 13000), BLUE, 1.0, ["koak"]]),
-]
-
 ## What stands on a place of each kind: model, how many, how much of its value each holds.
 const WORKS := {
 	Kind.TOWN: [],
@@ -84,13 +51,24 @@ const WORKS := {
 	Kind.POWER: [["Power", 2, 1.0]],
 }
 
-static var _index := {}
+
+static func _static_init() -> void:
+	use("bay")
+
+
+## Another city, another war.
+static func use(city: String) -> void:
+	if plan and plan.city == city:
+		return
+	plan = CITIES[city].new()
+	BOUNDS = plan.bounds
+	PLACES.assign(plan.places.map(func(row: Array) -> Place: return Place.new(row)))
+	_index = {}
+	for i in PLACES.size():
+		_index[PLACES[i].id] = i
 
 
 static func index(id: String) -> int:
-	if _index.is_empty():
-		for i in PLACES.size():
-			_index[PLACES[i].id] = i
 	return _index[id]
 
 

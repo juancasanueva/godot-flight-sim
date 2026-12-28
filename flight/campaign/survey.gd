@@ -1,11 +1,10 @@
 extends SceneTree
 ## Looks over the real ground of the theatre for places to stand on: dry, level and clear
-## of buildings, bridges and runways. Writes grounds.dat, which the war and the sortie use.
+## of buildings, bridges and runways. Writes theatres/<city>.dat, which the war and the sortie use.
 ##     godot --headless --path . -s flight/campaign/survey.gd
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Field := preload("res://scenery/airport/field.gd")
 const Sites := preload("res://scenery/airport/sites.gd")
-const PATH := "res://flight/campaign/grounds.dat"
 const SQUARE := 100.0 # Of the grid the columns find their way on,
 const PACE := 20.0 # and between the points they drive along.
 ## Metres around the middle that have to be free and level.
@@ -46,7 +45,7 @@ func survey() -> void:
 		out.append(_place(i))
 		print(Theatre.PLACES[i].title, "   works ", out[i].works.size(), "   posts ", out[i].posts.size(), "   batteries ", out[i].batteries.size())
 	var lanes := _lanes()
-	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	var file := FileAccess.open(Theatre.plan.grounds, FileAccess.WRITE)
 	file.store_var({"places": out, "lanes": lanes})
 	print("%d kB" % (file.get_length() / 1024))
 	file.close()
@@ -176,7 +175,7 @@ func _place(i: int) -> Dictionary:
 	var airfield: bool = plan.kind == Theatre.Kind.AIRFIELD
 	var own := []
 	if airfield:
-		own = Field.STRIPS if plan.code == "KSFO" else Sites.FIELDS.filter(func(f): return f.code == plan.code)[0].strips
+		own = Theatre.plan.strips(plan.code)
 	var strip := 0
 	for row in Theatre.WORKS[plan.kind]:
 		for n in row[1]:

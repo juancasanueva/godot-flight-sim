@@ -34,10 +34,11 @@ so distances and speeds of missiles are scaled to it.
 | --- | --- |
 | `war.gd` | The whole state, the clock and repairs. Steps of 15 seconds, one seed, no nodes. |
 | `land.gd`, `staff.gd`, `skies.gd`, `intel.gd` | Ground war, tasking, flights and what our side knows. Functions only. |
-| `theatre.gd`, `roster.gd`, `pieces.gd` | Places and roads, units and weapons, the records. |
+| `theatre.gd`, `roster.gd`, `pieces.gd` | The board, units and weapons, the records. |
+| `theatres/` | What each city brings: places and roads, forces of the first morning, map pictures and words. `plan.gd` explains every field. |
 | `front.gd` | The front line, from who holds what. |
-| `grounds.gd`, `grounds.dat` | Where things stand: open, dry and level spots without trees or roads. |
-| `archive.gd` | The save, `user://campaign.war`. |
+| `grounds.gd`, `theatres/*.dat` | Where things stand: open, dry and level spots without trees or roads. |
+| `archive.gd` | The save, one per city: `user://campaign.war` is the Bay. |
 | `screen/` | Map, tasking order, planning, briefing, debriefing, and `aloft.gd`, the map for the pilot in the air. |
 | `sortie/` | What of the war is near the player: vehicles, batteries, jets, fires, the task and the report. |
 | `command.gd` | Connects screen, sortie and war with the game. |

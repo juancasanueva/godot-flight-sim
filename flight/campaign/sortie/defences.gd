@@ -175,7 +175,7 @@ func _eye(battery: Pieces.Battery) -> Vector3:
 func clear(from: Vector3, to: Vector3) -> bool:
 	for i in range(1, SIGHT):
 		var p := from.lerp(to, float(i) / SIGHT)
-		if p.y > 780: # Nothing around the Bay but one summit is higher.
+		if p.y > Theatre.plan.ridge:
 			return true
 		if game.bay.height_at(p.x, p.z) > p.y:
 			return false
