@@ -510,7 +510,8 @@ mode, on the runway, on the carrier, in all missions and in TOTAL WAR.
   real jet show: high up it reads far less than your speed over the ground.
 - **Take-off** needs a pull at rotation speed; then the nose comes up by itself for
   three seconds. On approach, flaps come out by themselves; a hard landing breaks
-  the jet. Holding **S** still engages the landing assist, which flares by itself.
+  the jet. Holding **S** still engages the landing assist, which flares by itself,
+  and brakes as hard as the runway that is left asks for.
 - **Auto-level and Mouse Aim** keep their hands off a stall: with the stick let go
   the nose drops until the jet has its speed back.
 - At Mach 2 you cross the area in about a minute and a half. **TURN BACK** warns
