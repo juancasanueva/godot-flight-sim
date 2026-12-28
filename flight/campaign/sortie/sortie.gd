@@ -51,7 +51,7 @@ var home := "" # Where.
 var answer := "" # What the wingmen say to the last command: a line of flight/radio.
 var _warm := false
 var _second := 0.0
-var _heard := 0 # Entries of the diary already passed on.
+var _heard := 0 # Entries of the diary already passed on, as war.told counts them.
 var _loaded := {} # Weapon -> how many at the take-off.
 
 
@@ -139,7 +139,7 @@ func begin(game: Node, _choice: int) -> void:
 	stopped = 0
 	home = ""
 	_second = 0
-	_heard = war.diary.size()
+	_heard = war.told
 	began = war.clock
 	_look(game, 1)
 	arena.velocity = Vector3.ZERO
@@ -517,12 +517,12 @@ func note(text: String) -> void:
 
 # The radio passes on what happens within earshot.
 func _listen() -> void:
-	for i in range(mini(_heard, war.diary.size()), war.diary.size()):
+	for i in range(maxi(war.diary.size() - (war.told - _heard), 0), war.diary.size()):
 		var news: Dictionary = war.diary[i]
 		if news.at.is_finite() and news.at.distance_to(Vector2(arena.position.x, arena.position.z)) < 9000 \
 				and not news.text.begins_with(mine.title) and not mine.title in news.text:
 			guide.radio(news.text)
-	_heard = war.diary.size()
+	_heard = war.told
 
 
 # Back on the ground and standing still, on a field or deck of our own.

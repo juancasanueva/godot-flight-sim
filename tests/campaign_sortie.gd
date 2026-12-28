@@ -97,6 +97,7 @@ func test() -> void:
 	batteries()
 	fighters()
 	await replay()
+	news()
 	landing()
 	parachute()
 	again()
@@ -408,6 +409,26 @@ func replay() -> void:
 	check(here != there, "Everybody flies again where they have been")
 	key(KEY_L)
 	check(not game.cinema.replay, "And back")
+
+
+## What happens nearby is passed on, also when the diary of a long war is full.
+func news() -> void:
+	var before: Array[Dictionary] = war.diary.duplicate()
+	var here := Vector2(sortie.arena.position.x, sortie.arena.position.z)
+	for i in war.NEWS:
+		war.tell("Old news", -1)
+	sortie._listen()
+	check(war.diary.size() == war.NEWS, "A full diary")
+	for text in ["A bridge is down", "The bridge is open again"]:
+		sortie.guide._calls.clear()
+		war.tell("Far away", -1, here + Vector2(20000, 0))
+		war.tell(text, -1, here + Vector2(500, 0))
+		sortie._listen()
+		check(sortie.guide._calls.size() == 1 and text in str(sortie.guide._calls[0]), "News from nearby: %s" % [sortie.guide._calls])
+	sortie.guide._calls.clear()
+	sortie._listen()
+	check(sortie.guide._calls.is_empty(), "Once")
+	war.diary = before
 
 
 ## Home again: the jet stands, and the war has its result.

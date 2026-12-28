@@ -32,6 +32,7 @@ var squadrons: Array[Pieces.Squadron] = []
 var packages: Array[Pieces.Package] = []
 var flights: Array[Pieces.Flight] = []
 var diary: Array[Dictionary] = [] # time, text, side it is good for (or -1), at
+var told := 0 # Entries since the game started; the diary keeps only the last ones.
 var scars: Array[Dictionary] = [] # model, at, turn, time
 var history: Array[Dictionary] = []
 var supply: Array[float] = [1.0, 1.0]
@@ -440,6 +441,7 @@ func judge() -> void:
 
 func tell(text: String, side: int, at := Vector2.INF) -> void:
 	diary.append({"time": clock, "text": text, "side": side, "at": at})
+	told += 1
 	if diary.size() > NEWS:
 		diary.pop_front()
 
