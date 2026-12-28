@@ -77,6 +77,10 @@ edges catch a silver lining that warms at sunset.
 Haze thins rapidly above the marine layer. Land, buildings and water fade toward
 the same haze color from 9.5 to 21.5 km in horizontal distance, before
 the survey boundary. This leaves nearby terrain clear even at altitude.
+Above 5.8 km, which only the realistic flight model reaches, both distances grow
+to almost twice that (`horizon_reach`), the haze thins to a band, the sky overhead
+darkens and the low deck closes past the flight area, so the end of the survey lies
+under a sea of clouds.
 Run `godot --display-driver wayland --path . -s tests/horizon.gd` to
 check the Paris terrain edge and the cloud transition at the far plane.
 Two procedural inland ridges

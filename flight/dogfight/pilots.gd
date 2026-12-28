@@ -1,6 +1,7 @@
 extends RefCounted
 ## Enemy pilots. Skill changes how they fly, shoot and defend; the aircraft follow
-## the same speed and turn limits as the player's.
+## the same speed and turn limits as the player's: those of the arcade flight model, or
+## those of their own type in the realistic one.
 
 enum { ROOKIE, VETERAN, ACE }
 

@@ -196,7 +196,8 @@ briefing with **←/→**: Rookies fly the MiG-29 and earn bronze, Veterans the
 Su-35 and silver, Aces the Su-57 and gold. Better pilots react sooner, hold
 harder turns and aim better. All of them turn away when you get behind them
 and turn square to your missiles, and they obey the same speed and turn limits
-as your jet. The fight starts below the clouds, and they stay there to keep in
+as your jet. In the [realistic flight model](#realistic-flight) they have the
+limits of their own type and lose speed in hard turns, like you. The fight starts below the clouds, and they stay there to keep in
 sight.
 
 They open fire with cannon at close range and launch missiles once you have
@@ -458,6 +459,8 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
   Turns build as you roll into a bank. Pitch follows the wings, so in a right bank
   **↓** or pulling back tightens the turn. Use opposite input to level out. Choose **Auto-level**
   to return to level flight on release.
+- **Flight model** chooses between **Arcade** (default) and **Realistic**, also
+  in the middle of a flight. See [Realistic flight](#realistic-flight).
 - **Mouse Stick** in **F2 → Flight controls** turns the white circle into a
   virtual joystick. Leave it to the right or left to keep turning. Move it
   farther out for a steeper bank, up to climb or down to descend. Bring it
@@ -485,6 +488,34 @@ immediately. **Apply & save** (Enter on the graphics panel) keeps them in
   **Enter**, and then press the key it should be or pick a function by name.
   Below, choose what each axis does and reverse it if it runs backward. Every
   controller keeps its own layout. **Reset stick** returns to the first one.
+
+### Realistic flight
+
+**F2 → Flight model → Realistic** gives each of the 18 jets its own weight,
+wings, engines and limits, close to public figures. An A-10 is slow and turns
+tightly low down; an F-22 climbs almost straight up. It works with every control
+mode, on the runway, on the carrier, in all missions and in TOTAL WAR.
+
+- **Speed is energy.** Climbs and hard turns cost it, a dive gives it back. The
+  engines weaken with height, and each jet stops at its own ceiling, between
+  13,700 m and 20,000 m.
+- **The wings stall.** Pull too hard or fly too slowly and the jet shakes, a horn
+  sounds and, outside the cockpit, **STALL** appears. Ease the stick forward and add power. Jets with
+  thrust vectoring, such as the Su-35, still point their nose where you want.
+- **Hard turns drain the pilot.** Above about 5 g the view narrows and turns grey,
+  then black, and your pull weakens. It comes back when you ease off. Pushing
+  hard turns it red.
+- **Throttle.** The last fifth is the afterburner. At idle the airbrake opens.
+- **The HUD** shows Mach and g beside the airspeed, which is what the gauges of a
+  real jet show: high up it reads far less than your speed over the ground.
+- **Take-off** needs a pull at rotation speed. On approach, flaps come out by
+  themselves; a hard landing breaks the jet. Holding **S** still engages the
+  landing assist.
+- At Mach 2 you cross the area in about a minute and a half. **TURN BACK** warns
+  you before the edge.
+
+Fuel, the weight of the weapons and spins are not simulated. Medals and best
+times are shared by both models.
 
 ## Controls
 
@@ -704,15 +735,17 @@ hills and Pacific.
   shows their tops from altitude. Look away from the low sun during rain
   for a rainbow. Sun direction drives the sky, shadows and
   ocean highlights. The model approximates weather, not live conditions.
-- Most flights start airborne. The simplified controls self-level and maintain a
-  minimum speed. The [instrument panel](flight/cockpit/README.md) reflects the
-  arcade simulation, not real avionics. Terrain, water, building footprints,
+- Most flights start airborne. In the default Arcade flight model the simplified
+  controls self-level and maintain a minimum speed; the
+  [Realistic one](#realistic-flight) computes lift, drag, thrust and weight for
+  each jet 120 times a second. The [instrument panel](flight/cockpit/README.md) reflects the
+  simulation, not real avionics. Terrain, water, building footprints,
   major waterfront structures, the bridge deck and main towers
   trigger contact; thin cables and trees do not. On a crash, the camera
   pulls back to show fire and smoke on land or spray and foam at sea.
   Press **Space** to retry immediately. Leaving the regional boundary in offline mode
   ends the flight without an explosion. At 5,800 m the aircraft levels off
-  automatically. You can keep flying, turn or descend, but can't climb higher.
+  automatically in Arcade. You can keep flying, turn or descend, but can't climb higher.
 
 ## Verification
 
@@ -732,6 +765,8 @@ charted routes, Seine navigation, airport traffic, landings and return to the gl
 The Paris terrain and model guides above cover survey and asset verification.
 
 After import, run `godot --headless -s tests/flight.gd` for motion,
+`godot --headless -s tests/flight_model.gd` for the realistic limits of every jet,
+`tests/realistic.gd` and `tests/campaign_forces.gd` for that model in the whole game,
 `godot --headless -s tests/wind.gd` for cloud turbulence and crosswind landings, and
 `godot --headless -s tests/scene.gd` for routes, elevation, camera modes,
 lighting, contact and recovery. Run `godot --headless -s tests/buildings.gd`

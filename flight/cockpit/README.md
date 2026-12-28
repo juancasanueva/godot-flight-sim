@@ -5,6 +5,10 @@ and lower console. The view stays where you leave it. Press **J** to lean in to 
 again to look forward from the seat.
 **H** hides the entire interior, including the canopy.
 
+In the realistic flight model the instruments show what the jet measures: indicated
+airspeed, Mach number, load, angle of attack and sideslip. The approach brackets sit at
+the angle of attack of the landing speed of that jet.
+
 The F-16C and Barak II share a Blender cockpit with an unobstructed bubble
 canopy, without a front frame or rear-view mirrors: a keypad under a wide head-up
 display, two color displays, round gauges on the pedestal and light grey consoles. Hold
