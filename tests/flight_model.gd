@@ -6,6 +6,7 @@ const Envelope := preload("res://flight/airframe/envelope.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Runway := preload("res://flight/runway.gd")
 const Deck := preload("res://flight/deck.gd")
+const Sites := preload("res://scenery/airport/sites.gd")
 const DT := 1.0 / 60
 var failed := false
 
@@ -53,6 +54,7 @@ func _init() -> void:
 		assisted(model)
 		levelled(model, jet)
 		afresh(model)
+	cities()
 	character()
 	heights()
 	blackout()
@@ -269,7 +271,7 @@ func leaving(model: String) -> void:
 		var pull := (clampf(ease * 8, -.6, 1) if not strip.rolling else 0.0) if left else 1.0
 		strip.step(plane, DT, plane.select_controls(Vector3.ZERO, Vector3(0, pull, 0), true), -1 if left else 1)
 		time += DT
-	check(left and strip.rolling and plane.speed == 0 and not strip.hard_contact, "%s gives up a take-off" % model)
+	check(left and strip.landed and plane.speed == 0 and not strip.hard_contact, "%s gives up a take-off" % model)
 
 
 ## The landing assists bring the jet down in one piece from wherever they take over.
@@ -296,6 +298,19 @@ func assisted(model: String) -> void:
 				time += DT
 			check(helped and strip.landed and plane.speed == 0 and climb > -5 and absf(aside) < 12,
 				"%s lands from %d m out at %d m, wind %.0f: %.1f m/s, %.1f m aside" % [model, spot[0], spot[1], wind.x, climb, aside])
+	# Every airfield of the hangar, down to the 797 m of San Carlos, and air that sinks.
+	for site in range(-1, Sites.FIELDS.size()):
+		for wind: Vector3 in [Vector3.ZERO, Vector3(0, -3, 0)]:
+			var plane := Motion.new()
+			plane.fly(model)
+			var strip := Runway.new()
+			strip.start(plane, true, site)
+			var time := 0.0
+			while time < 90 and not strip.hard_contact and not (strip.landed and plane.speed == 0):
+				strip.step(plane, DT, plane.select_controls(Vector3.ZERO, Vector3.ZERO, true), -1, wind)
+				time += DT
+			check(strip.landed and plane.speed == 0 and strip.strip_index(plane.position) >= 0,
+				"%s stops on the runway of %s, sinking air %.0f" % [model, strip.code, -wind.y])
 	for spot in [[2000, 143], [2000, 200], [1400, 143], [1400, 200], [1000, 100], [1000, 143], [700, 100]]:
 		var plane := Motion.new()
 		plane.fly(model)
@@ -328,6 +343,31 @@ func assisted(model: String) -> void:
 			plane.step(DT, Vector3.ZERO, 0)
 		deck.contact(plane, before)
 	check(deck.hard_contact, "%s breaks in a hard landing on the deck" % model)
+
+
+## The airfields of the other cities: off each runway, and back with the assist.
+func cities() -> void:
+	for city: String in ["nyc", "paris", "rio", "cape"]:
+		var fields: Array = load("res://scenery/%s/airports/sites.gd" % city).fields()
+		for site in fields.size():
+			for model: String in Aircraft.PATHS:
+				var plane := Motion.new()
+				plane.fly(model)
+				var strip := Runway.new()
+				strip.use_airports(fields)
+				strip.start(plane, false, site)
+				var time := 0.0
+				while time < 40 and not strip.hard_contact and plane.position.y < Runway.FLOOR + 60:
+					var pull := .6 if plane.speed > 60 else 0.0
+					strip.step(plane, DT, plane.select_controls(Vector3.ZERO, Vector3(0, pull, 0), true), 1)
+					time += DT
+				check(plane.position.y > Runway.FLOOR + 59 and not strip.hard_contact, "%s leaves %s" % [model, strip.code])
+				strip.start(plane, true, site)
+				time = 0
+				while time < 90 and not strip.hard_contact and not (strip.landed and plane.speed == 0):
+					strip.step(plane, DT, plane.select_controls(Vector3.ZERO, Vector3.ZERO, true), -1)
+					time += DT
+				check(strip.landed and plane.speed == 0, "%s stops on the runway of %s" % [model, strip.code])
 
 
 ## Out of a stall with the stick let go and little power, whatever flies the jet.

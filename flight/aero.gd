@@ -147,8 +147,8 @@ func step(plane: RefCounted, dt: float, stick: Vector3, lever: float) -> void:
 	_blood(dt)
 
 
-## On the wheels: the new speed after this tick.
-func roll(plane: RefCounted, dt: float, lever: float) -> float:
+## On the wheels: the new speed after this tick. A short runway asks for a certain braking.
+func roll(plane: RefCounted, dt: float, lever: float, braking := 0.0) -> float:
 	plane.throttle = clampf(plane.throttle + lever * dt * .65, 0, 1)
 	_answer(plane, dt)
 	_sense(plane.speed, plane.position.y)
@@ -163,7 +163,8 @@ func roll(plane: RefCounted, dt: float, lever: float) -> float:
 	_blood(dt)
 	if plane.speed == 0 and (drive < hold or plane.throttle < .06):
 		return 0.0
-	return maxf(0, plane.speed + (drive - hold) / jet.mass * dt)
+	var gain := (drive - hold) / jet.mass
+	return maxf(0, plane.speed + (minf(gain, -braking) if stopping else gain) * dt)
 
 
 ## True once the wings carry the jet at the angle it has.
@@ -310,11 +311,12 @@ func _autopilot(plane: RefCounted, velocity: Vector3, speed: float, easy: float,
 	if _feel.y > -.1 and _climbs_out(plane):
 		goal = maxf(goal, plane.climb_slope())
 	# Slow jets do not climb: keep the speed that carries them.
-	goal = minf(goal, lerpf(-.12, 1.2, smoothstep(1.1, 1.7, carry)))
+	goal = minf(goal, lerpf(-.12 + .06 * gear, 1.2, smoothstep(1.1, 1.7, carry)))
 	var bend := clampf((goal - slope) * 1.3, -.4, .5)
 	var needed := (cos(slope) + bend * speed / G) / maxf(.18, cos(plane.roll))
-	# Close to the stall only the pilot pulls that hard; hands off, speed comes first.
-	var share := lerpf(.5, 1, maxf(smoothstep(1.1, 1.7, carry), _feel.y))
+	# Close to the stall only the pilot pulls that hard; hands off, speed comes first. With
+	# the wheels down there is no height left to trade for it.
+	var share := lerpf(.5 + .45 * gear, 1, maxf(smoothstep(1.1, 1.7, carry), _feel.y))
 	needed = clampf(needed, Envelope.LOWEST * .6, minf(carry * share, _allowed()))
 	var angle := jet.angle_for(jet.weight * needed / _push(plane.position.y), mach, flaps)
 	if angle >= easy:

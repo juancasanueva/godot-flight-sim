@@ -8,6 +8,8 @@ const ROTATION := 0.17
 const ROTATION_RATE := 0.13
 const THRUST := 19.0
 const HARDEST := 7.5 # Metres per second into the ground, in the realistic model.
+const BRAKES := 14.0 # Metres per second squared, on a runway that leaves no more room.
+const SPARE := 40.0 # Metres of it that the brakes try to leave.
 const CLIMB_AWAY := .12 # Radians by which the nose of a realistic jet comes up by itself.
 const CLEAR := 10.0 # Metres. Below this a touch is still part of the take-off.
 const THRESHOLD: Vector2 = Field.STRIPS[0][0]
@@ -118,10 +120,26 @@ func _rotate(plane: RefCounted, dt: float, pull: float) -> bool:
 		return pull > .05 and plane.aero.carried(plane)
 	return pull > 0.05 and plane.speed >= LIFT_SPEED * sqrt((ROTATION + .08) / (plane.pitch + .08))
 
+# Metres from the jet to the end of the runway it rolls towards.
+func _room(plane: RefCounted) -> float:
+	var index := strip_index(plane.position)
+	if index < 0:
+		return 0.0
+	var strips: Array = Field.STRIPS.duplicate() if _include_sfo else []
+	for site in _fields:
+		strips.append_array(site.strips)
+	var way := -Vector2(sin(plane.yaw), cos(plane.yaw))
+	var here := Vector2(plane.position.x, plane.position.z)
+	return maxf(way.dot(strips[index][0] - here), way.dot(strips[index][1] - here))
+
 func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := Vector3.ZERO) -> void:
 	if rolling:
 		if plane.aero:
-			plane.speed = plane.aero.roll(plane, dt, thrust)
+			var needed: float = plane.speed * plane.speed / (2 * maxf(_room(plane) - SPARE, 10)) if thrust < 0 else 0.0
+			plane.speed = plane.aero.roll(plane, dt, thrust, minf(needed, BRAKES))
+			if _leaving and plane.throttle == 0: # A hop that ends with the engine at idle is a landing.
+				_leaving = false
+				landed = true
 		else:
 			plane.throttle = clampf(plane.throttle + thrust*dt*0.65,0,1)
 			plane.speed = move_toward(plane.speed,plane.throttle*145,dt*(26.0 if thrust < 0 else THRUST))
@@ -174,7 +192,7 @@ func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := V
 	if index < 0:
 		return
 	# A raised nose hangs the wheels lower, so they may brush the ground on the way up.
-	var brushing: bool = plane.aero != null and (plane.climb >= 0 or (_leaving and plane.aero.carried(plane)))
+	var brushing: bool = plane.aero != null and not assist and (plane.climb >= 0 or (_leaving and plane.aero.carried(plane)))
 	hard_contact = absf(plane.roll) > 0.38 or plane.pitch < -0.21 or (plane.speed > 174 and not brushing) \
 		or (plane.aero and plane.climb < -HARDEST)
 	if brushing and not hard_contact:
@@ -202,5 +220,6 @@ func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := V
 		plane.throttle = 0
 		rolling = true
 		landed = true
+		_leaving = false
 		arrival = false
 		assist = false
