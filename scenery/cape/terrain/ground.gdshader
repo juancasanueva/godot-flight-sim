@@ -159,5 +159,5 @@ void fragment() {
 	float ridge = smoothstep(15.0, 120.0, altitude) * clear_day * interior
 			* (1.0 - smoothstep(42000.0, 47000.0, range_m));
 	float ridge_range = 9500.0 + (clamp(range_m, 15500.0, 32000.0) - 15500.0) * 0.45;
-	haze_land(mix(range_m, min(range_m, ridge_range), ridge), ALBEDO, EMISSION, SPECULAR);
+	haze_land(mix(range_m, min(range_m, ridge_range * horizon_reach), ridge), ALBEDO, EMISSION, SPECULAR);
 }

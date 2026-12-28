@@ -24,6 +24,10 @@ textures/default_filters/anisotropic_filtering_level=3
 
 [shader_globals]
 
+horizon_reach={
+"type": "float",
+"value": 1.0
+}
 pit_sun={
 "type": "vec3",
 "value": Vector3(0, 0, 0)

@@ -5,13 +5,22 @@ uniform int samples = 30;
 uniform float flash;
 uniform vec3 strike;
 uniform float night = 0.0;
+uniform float aloft = 0.0; // 1 for an eye far above the clouds,
+uniform vec4 survey = vec4(-1000.0, -1000.0, 1000.0, 1000.0); // which sees where the map ends, in km.
 #include "res://sky/cover.gdshaderinc"
 
 float cover_bias(vec3 p) {
 	float coverage = noise3(vec3(p.x*0.19,3.8,p.z*0.19));
 	float band = front_strength(p.xz);
 	float rain = storm > 0.0 ? storm*mix(0.15,1.0,band)*rain_band(p.xz) : 0.0;
-	return (coverage-0.5)*0.38 + 0.12*(band-0.75) + 0.26*rain;
+	float bias = (coverage-0.5)*0.38 + 0.12*(band-0.75) + 0.26*rain;
+	if (aloft > 0.0) {
+		// A sea of clouds takes over where the survey ends.
+		vec2 q = p.xz - vec2(0.013*drift,0.0);
+		vec2 past = max(survey.xy-q,q-survey.zw);
+		bias += aloft*0.36*smoothstep(-3.0,0.5,max(past.x,past.y));
+	}
+	return bias;
 }
 
 float cloud_density(vec3 p, bool high, bool detail, float bias) {

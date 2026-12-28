@@ -77,6 +77,7 @@ func update(dt: float) -> void:
 	var sky = game.weather
 	var p: Vector3 = game.jet.global_position
 	var speed: float = game.cinema.proxy.speed if game.cinema.replay else game.plane.speed
+	sky.survey = game.flight_bounds if not game.bay.stream else Rect2(-1e6, -1e6, 2e6, 2e6)
 	sky.visibility_at(game.camera.global_position)
 	var rain: float = sky.local_rain_at(game.camera.global_position)
 	wind = Wind.new(sky,p).velocity

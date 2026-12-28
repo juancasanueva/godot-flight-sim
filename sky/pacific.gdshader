@@ -73,11 +73,14 @@ void sky() {
 		vec3 air = vec3(0.0);
 		if (d.y > 0.0 && night < 1.0) { air = scattering(d, max(0.0,eye.y)); }
 		float sunset = dusk * (0.25 + 0.75*mu*mu);
-		float haze = exp(-max(d.y,0.0)*6.8);
+		// Above most of the air the haze is a thin band and the sky overhead turns dark.
+		float loft = smoothstep(5.8,18.0,eye.y);
+		float haze = exp(-max(d.y,0.0)*mix(6.8,15.0,loft));
 		vec3 horizon = mix(vec3(0.49,0.64,0.82),vec3(1.65,0.50,0.15),sunset);
 		// Reduce multiple-scattering glare in the forward lobe before tone mapping.
 		air = air / (1.0 + air * 0.54);
 		air = mix(air * vec3(0.54,0.68,0.97),horizon,haze);
+		air *= mix(vec3(1.0),vec3(0.36,0.44,0.62),loft*smoothstep(0.0,0.5,d.y));
 		air += sunset * vec3(0.52,0.085,0.01)*pow(mu,18.0);
 		air += dusk * vec3(0.22,0.045,0.075) * exp(-abs(d.y-0.18)*6.0);
 		// Thin upper-level streaks remain overhead when flying above the deck.
@@ -85,6 +88,7 @@ void sky() {
 		float wisps = noise3(vec3(q,1.0))*0.54 + noise3(vec3(q*2.7,4.0))*0.31
 			+ noise3(vec3(q*7.0,8.0))*0.15;
 		wisps = smoothstep(0.48,0.8,wisps) * smoothstep(0.04,0.4,d.y);
+		wisps *= 1.0-smoothstep(5.8,7.6,eye.y); // They are at 8 km.
 		air = mix(air, mix(vec3(1.1),vec3(1.1,0.58,0.44),dusk),wisps*0.43);
 		if (night > 0.0) {
 			float glow = max(dot(d.xz,vec2(0.77,0.63)),0.0);
@@ -96,7 +100,7 @@ void sky() {
 		vec2 column = eye.xz + d.xz*min(10.0,1.6/max(0.01,d.y)) + vec2(drift*0.013,0.0);
 		float local = storm*mix(0.25,1.0,front_strength(column));
 		air = mix(air,vec3(0.14,0.19,0.26)*(1.0-0.91*night)*(0.64+0.36*haze),local);
-		float horizon_fog = mix(1.0-smoothstep(0.0,0.18,d.y),haze,night);
+		float horizon_fog = mix(1.0-smoothstep(0.0,mix(0.18,0.09,loft),d.y),haze,night);
 		// Geometry gets directional sun scatter from Forward+ fog, but
 		// the sky integrates its own haze. Match the forward lobe here.
 		vec3 lit_haze = distance_haze + sun_tint * (PI * sun_scatter * pow(mu,8.0));

@@ -20,7 +20,10 @@ void fragment() {
 	vec3 d = mat3(INV_VIEW_MATRIX)*normalize(hit.xyz);
 	float weight = z <= 0.0 ? 1.0-sky_cloud_weight(eye.y,d.y) : 1.0;
 	if (weight <= 0.0) { discard; }
-	float limit = min(32.0,0.001*length(hit.xyz)/max(hit.w,0.000001));
+	// From high up the banks go on farther and end in the haze, not at an edge.
+	float reach = mix(32.0,58.0,aloft);
+	float limit = min(reach,0.001*length(hit.xyz)/max(hit.w,0.000001));
+	weight *= 1.0 - aloft*smoothstep(0.45,1.0,(eye.y-2.9)/max(-d.y,0.001)/reach);
 	vec4 bank = clouds(distance_haze,eye,d,limit);
 	ALBEDO = bank.rgb / max(bank.a,0.0001);
 	ALPHA = bank.a * weight;

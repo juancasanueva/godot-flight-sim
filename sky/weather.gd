@@ -36,7 +36,9 @@ var warmth := 0.0
 var drift := 0.0
 var volume: Image
 const BASE_DENSITY := 0.000046
+const REACH := .9 # How much farther the view goes before it ends in the haze, from high up.
 var fair_air_density := BASE_DENSITY
+var survey := Rect2(-1e6, -1e6, 2e6, 2e6) # The mapped area.
 var haze_factor := 1.0
 var local_front := 1.0
 var front_cycle := Vector2.ZERO
@@ -420,6 +422,11 @@ func visibility_at(eye: Vector3) -> void:
 	var height := maxf(0,eye.y)
 	haze_factor = 0.19 + 0.58*exp(-height/2400) + 0.23*exp(-height/380)
 	cloud_amount = cloud_at(eye)
+	var aloft := smoothstep(5800, 16000, height)
+	RenderingServer.global_shader_parameter_set("horizon_reach", 1 + REACH * aloft)
+	cloud_tops.set_shader_parameter("aloft", aloft)
+	var far := survey.end * .001
+	cloud_tops.set_shader_parameter("survey", Vector4(survey.position.x * .001, survey.position.y * .001, far.x, far.y))
 	_apply_visibility()
 
 func _apply_visibility() -> void:

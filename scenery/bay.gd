@@ -42,6 +42,9 @@ var ground := ShaderMaterial.new()
 var peninsula := ShaderMaterial.new()
 var _tiles := Tiles.new()
 var _extensions: Array[MeshInstance3D] = []
+const LOFTY := 5900.0 # Just above the ceiling of the arcade flight model.
+var _south: Array[MeshInstance3D] = []
+var _lofty := false
 static var _relief := ReliefSampler.new(false)
 # Shared by the map and the sea: the bed runs up to the shore. Keep the original
 # photo UVs; only the peninsula mesh needs the additional approach rows.
@@ -255,6 +258,14 @@ func set_draw_distance(scale: float) -> void:
 	for node in _static_ranges:
 		if is_instance_valid(node):
 			node.visibility_range_end = _static_ranges[node] * scale
+	_open_view()
+
+
+# From above the ceiling of the arcade flight model the ground in the south would end
+# right below the jet: its range is a distance, not a width.
+func _open_view() -> void:
+	for tile in _south:
+		tile.visibility_range_end = 0 if _lofty else _static_ranges[tile] * distance_scale
 
 
 func set_world_mode(mode: int) -> void:
@@ -275,6 +286,9 @@ func set_aircraft_focus(world_position: Vector3) -> void:
 	for material in [ground, peninsula]:
 		material.set_shader_parameter("aircraft_focus", _aircraft)
 	road_focus.emit(_aircraft, _aircraft_scale)
+	if _lofty != (_aircraft.y > LOFTY):
+		_lofty = not _lofty
+		_open_view()
 
 
 func height_at(x: float, z: float) -> float:
@@ -395,6 +409,7 @@ func _peninsula() -> void:
 			tile.custom_aabb = AABB(Vector3(-1933,-16,-1933), Vector3(3866,900,3866))
 			tile.visibility_range_end = 21000
 			register_scenery(tile)
+			_south.append(tile)
 			add_child(tile)
 	for area: Rect2i in Airfields.EXTENSIONS:
 		var extension := PlaneMesh.new()
@@ -410,4 +425,5 @@ func _peninsula() -> void:
 		tile.visibility_range_end = 21000
 		register_scenery(tile)
 		_extensions.append(tile)
+		_south.append(tile)
 		add_child(tile)

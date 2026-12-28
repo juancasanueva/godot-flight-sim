@@ -43,6 +43,7 @@ func test() -> void:
 	starts(plane)
 	await gauges(plane)
 	await cues(plane)
+	heights(plane)
 	await strain(plane)
 	DirAccess.remove_absolute(game.settings.path)
 	print("Realistic: ", "FAILED" if failed else "OK")
@@ -137,6 +138,27 @@ func cues(plane) -> void:
 	plane.aero.settle(plane)
 	game.strain.present(game, DT)
 	check(game.strain.message.is_empty(), "none on the way in")
+
+
+## Above the ceiling of the arcade model the view opens up; below it nothing changes.
+func heights(plane) -> void:
+	game.start(0, game.FLYING)
+	var clouds: ShaderMaterial = game.weather.cloud_tops
+	var tile: MeshInstance3D = game.bay._south[0]
+	var near: float = tile.visibility_range_end
+	check(near > 0, "the south is drawn up to a distance")
+	for height in [5790, 14000, 3000]:
+		plane.position = Vector3(8000, height, 9000)
+		plane.speed = 250
+		plane.aero.settle(plane)
+		game.place_jet()
+		game._process(DT)
+		var high: bool = height > 6000
+		check((clouds.get_shader_parameter("aloft") > .5) == high and (high or clouds.get_shader_parameter("aloft") == 0),
+			"the clouds know how high the eye is: %d m" % height)
+		check(tile.visibility_range_end == (0.0 if high else near), "ground right below at any height: %d m" % height)
+	var area: Vector4 = clouds.get_shader_parameter("survey")
+	check(is_equal_approx(area.x * 1000, game.flight_bounds.position.x) and is_equal_approx(area.w * 1000, game.flight_bounds.end.y), "and where the map ends")
 
 
 func strain(plane) -> void:
