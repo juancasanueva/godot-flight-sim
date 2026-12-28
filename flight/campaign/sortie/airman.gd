@@ -78,8 +78,11 @@ func cruise(goal: Vector3, pace: float, now: float, dt: float) -> void:
 	mode_time += dt
 	var way := goal - frame.origin
 	_steer(_safe(calm, way.normalized() if way.length_squared() > 1 else nose()), dt)
-	var push := clampf((pace - speed) * .9, -30, 30)
-	speed = clampf(speed + push * dt, 95, FASTEST)
+	if envelope:
+		_power(pace, dt)
+	else:
+		var push := clampf((pace - speed) * .9, -30, 30)
+		speed = clampf(speed + push * dt, 95, FASTEST)
 	velocity = nose() * speed
 	frame.origin += velocity * dt
 	record(now + dt)

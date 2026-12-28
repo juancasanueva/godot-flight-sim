@@ -119,6 +119,13 @@ func opening() -> void:
 	check(war.squadrons[0].own and war.squadrons[0].type == "Falcon", "The own squadron flies what the player chose")
 
 
+## Away from the runway and level at 500 m.
+func climb_out() -> void:
+	game.plane.pitch = lerpf(game.plane.pitch, .12 if game.plane.position.y < 500 else 0.0, .05)
+	game.plane.roll = 0
+	game.plane.speed = minf(game.plane.speed, 230)
+
+
 func departure() -> void:
 	var flight := ordered(Task.STRIKE, "south")
 	var began := Time.get_ticks_msec()
@@ -154,9 +161,7 @@ func departure() -> void:
 			hold(KEY_DOWN, true)
 		if game.plane.position.y > 40:
 			hold(KEY_DOWN, false)
-			game.plane.pitch = lerpf(game.plane.pitch, .12 if game.plane.position.y < 500 else 0.0, .05)
-			game.plane.roll = 0
-			game.plane.speed = minf(game.plane.speed, 230)
+			climb_out()
 		game._physics_process(DT)
 	hold(KEY_W, false)
 	check(not game.runway.rolling and game.state == game.FLYING and game.plane.position.y > 200, "In the air: %s" % game.plane.position)
@@ -319,7 +324,8 @@ func batteries() -> void:
 
 
 ## A flight of the enemy leaves the tables near the player, fights and is gone for good.
-func fighters() -> void:
+## Two fighters of the other side on patrol near the player: the ones that fly here now.
+func patrol() -> Array:
 	sortie.threats.reset()
 	check(game.state == game.FLYING, "Still flying")
 	circle(Vector2(13000, 12000), 1500, 800, .1)
@@ -352,8 +358,15 @@ func fighters() -> void:
 	circle(Vector2(13000, 12000), 1500, 800, 1.5)
 	var crew: Array = sortie.traffic.crews.get(flight.id, [])
 	check(flight.live and crew.size() == 2, "They fly here now")
+	return crew
+
+
+func fighters() -> void:
+	var crew := patrol()
 	if crew.is_empty():
 		return
+	var flight := war.flight(crew[0].flight)
+	var red := war.squadron(flight.squadron)
 	var lost := red.lost
 	var turned := false
 	var chased := false

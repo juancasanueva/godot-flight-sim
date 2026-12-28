@@ -17,11 +17,11 @@ Source: the proposal the user accepted (L1). Quoted words are from it.
 
 ## Tasks
 
-- [ ] T1 (S2, S3) Performance table and force model behind `motion.gd`. Inline.
-- [ ] T2 (S1, S5) Setting, spawn in trim, runway, carrier, landing assist. Inline.
-- [ ] T3 (S4, S6) Pilot g effects, stall and g cues, buffet, vapour, airbrake. Inline.
-- [ ] T4 (S6) Cockpit gauges. Inline.
-- [ ] T5 (S5) Enemies and campaign jets, missions. Inline.
+- [x] T1 (S2, S3) Performance table and force model behind `motion.gd`. Inline. 58d5038; `tests/flight_model.gd` over all 18 jets.
+- [x] T2 (S1, S5) Setting, spawn in trim, runway, carrier, landing assist. Inline. 58d5038, 5ce5743; Arcade against main: 240,000 ticks, 0 different.
+- [x] T3 (S4, S6) Pilot g effects, stall and g cues, buffet, vapour, airbrake. Inline. daf0a7d; `tests/realistic.gd`.
+- [x] T4 (S6) Cockpit gauges. Inline. daf0a7d; the cockpit tests of all jets.
+- [x] T5 (S5) Enemies and campaign jets, missions. Inline. `tests/bandit_flight.gd`, `tests/mission_course.gd` (18 jets), `tests/campaign_forces.gd`.
 - [ ] T6 (S6) Sky, haze and area edge from high up. Inline.
 - [ ] T7 (S1-S6) Docs, differential check of Arcade, whole suite, independent verifier (high-risk item 3: `motion.gd` is shared).
 
@@ -30,3 +30,4 @@ Source: the proposal the user accepted (L1). Quoted words are from it.
 - L1 (2026-12-28) User, answering the proposal "Realistic flight model. Every jet currently levels itself, never stalls and stops climbing at 5,800 m. We could give each one its own climb, turn, stall and ceiling, plus blackout in hard turns. An A-10 would feel heavy and an F-22 would feel like a rocket. [...] I'd make the realistic flight model a setting, so you can still fly the way you do now. It's also the biggest risk on the list: enemy pilots, missions and carrier landings are all tuned to today's handling, so I'd have to retune and test them too. Shall I start with the flight model?": "yes, start with the flight model"
 - L2 Map of dependents: gauges take g, AoA and Mach from one place (`viper_systems.gd` `_air`); speed on displays comes from `panel.speed_kt` and `picture.speed`; bandits copy the player's turn limit; landing assists write pitch and yaw with throttle 0; cirrus mirrors above 8 km; the settings page has room for a 15th row only with a tighter pitch.
 - L3 Design: `motion.gd` keeps its interface and hands a tick to `flight/aero.gd` when one is attached. Rates come from an angle-of-attack command with limits, so the inner loop is stable at any tick rate; lift, drag and thrust are forces. Drag is solved from the published top speeds, so those hold by construction.
+- L4 (2026-12-28) T5: a robot pilot that never evades fought 5 seeds per level in the F-16. Lost in Arcade 2, 3 and 5 of 5 (rookies, veterans, aces), in Realistic 2, 3 and 5 of 5; guns only 5 of 5 in both. No retuning. The robot wins Breakaway in 11 s and Iron Valley in 14 to 15 s in both models.

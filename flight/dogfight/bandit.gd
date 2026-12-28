@@ -4,6 +4,7 @@ extends "res://flight/gunnery/range.gd".Target
 const Pilots := preload("res://flight/dogfight/pilots.gd")
 const Arena := preload("res://flight/dogfight/arena.gd")
 const Rounds := preload("res://flight/gunnery/rounds.gd")
+const Envelope := preload("res://flight/airframe/envelope.gd")
 
 ## HOLD waits out of reach until called in; the rest is the fight.
 enum { HOLD, HUNT, BREAK, EVADE, EXTEND }
@@ -13,9 +14,11 @@ const CEILING := 1130.0 # Leaves room to level off below the clouds, which start
 const EDGE := 1600.0
 const MUZZLE := 870.0
 const SEPARATION := 130.0
+const AIRBRAKE := 5.0 # Metres per second squared.
 const PLAYER := AABB(Vector3(-5, -1.4, -7.5), Vector3(10, 3, 15))
 
 var level: Pilots.Level
+var envelope: Envelope # The limits of its type, while the player flies by those of the own jet; or null.
 var lowest := FLOOR # Metres above the ground and above the sea this pilot keeps to.
 var highest := CEILING
 var mode := HOLD
@@ -260,9 +263,9 @@ func _steer(wish: Vector3, dt: float) -> void:
 	var step := clampf(roll, -level.roll * dt, level.roll * dt)
 	up = up.rotated(forward, step)
 	# A shot-up jet turns worse.
-	var limit := level.turn * (1 - .35 * hurt()) * minf(.52, 84.0 / maxf(speed, 1))
-	if _urgent:
-		limit = minf(.52, 84.0 / maxf(speed, 1))
+	var limit := _tightest()
+	if not _urgent:
+		limit *= level.turn * (1 - .35 * hurt())
 	var rate := minf(needed, limit) * maxf(0, cos(roll - step))
 	# Close small errors with the rudder instead of rolling back and forth.
 	turn_rate = minf(rate, angle / dt)
@@ -272,6 +275,23 @@ func _steer(wish: Vector3, dt: float) -> void:
 	else:
 		forward = forward.rotated(right, turn_rate * dt)
 	frame.basis = Basis.looking_at(forward, up)
+
+
+# The fastest turn that the jet can do, in radians per second: that of the player's jet.
+func _tightest() -> float:
+	if envelope:
+		return minf(.6, envelope.load_at(speed, frame.origin.y) * 9.81 / maxf(speed, 1))
+	return minf(.52, 84.0 / maxf(speed, 1))
+
+
+# Thrust against drag, with the drag that the present turn costs.
+func _power(pace: float, dt: float) -> void:
+	var height := frame.origin.y
+	var load := minf(maxf(1, turn_rate * speed / 9.81), envelope.load_at(speed, height))
+	var weight := 9.81 * nose().y
+	var most := envelope.surplus(speed, height, load, 1) - weight
+	var least := envelope.surplus(speed, height, load, 0) - weight - AIRBRAKE
+	speed = maxf(speed + clampf((pace - speed) * .8, least, most) * dt, 1.3 * envelope.stall(height))
 
 
 func fly(arena: Arena, dt: float, threat := Vector3.INF) -> void:
@@ -285,10 +305,13 @@ func fly(arena: Arena, dt: float, threat := Vector3.INF) -> void:
 		_choose(HUNT)
 	var goal := threat if threat.is_finite() else arena.position
 	_steer(_safe(arena, _heading(arena, goal)), dt)
-	# Climbs and hard turns cost speed; the engine wins it back.
-	var drag := 26.0 * turn_rate / .52 + 9.81 * nose().y
-	var thrust := clampf((_pace(arena) - speed) * .8, -38, 34)
-	speed = clampf(speed + (thrust - (drag if thrust > 0 else 0.0)) * dt, 105, 310)
+	if envelope:
+		_power(_pace(arena), dt)
+	else:
+		# Climbs and hard turns cost speed; the engine wins it back.
+		var drag := 26.0 * turn_rate / .52 + 9.81 * nose().y
+		var thrust := clampf((_pace(arena) - speed) * .8, -38, 34)
+		speed = clampf(speed + (thrust - (drag if thrust > 0 else 0.0)) * dt, 105, 310)
 	velocity = nose() * speed
 	frame.origin += velocity * dt
 	record(arena.now + dt)

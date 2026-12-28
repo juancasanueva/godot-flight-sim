@@ -7,6 +7,7 @@ const DT := 1.0 / 60
 const CLOUDS := 1350.0 # The bottom of the low deck in sky/clouds.gdshaderinc.
 
 var failed := false
+var forces := false # Bandits with the limits of their own type.
 
 
 func check(ok: bool, message: String, detail = "") -> void:
@@ -16,13 +17,16 @@ func check(ok: bool, message: String, detail = "") -> void:
 
 
 func _initialize() -> void:
-	_hunt()
-	_break()
-	_evade()
-	_ground()
-	_clouds()
-	_recording()
-	_friends()
+	for realistic in [false, true]:
+		forces = realistic
+		_hunt()
+		_break()
+		_evade()
+		_ground()
+		_clouds()
+		_recording()
+		_friends()
+	_energy()
 	print("Bandit flight: ", "FAILED" if failed else "OK")
 	quit(int(failed))
 
@@ -30,6 +34,8 @@ func _initialize() -> void:
 func enlist(skill: int, at: Vector3, heading := 0.0, seed := 3) -> Bandit:
 	var bandit := Bandit.new()
 	bandit.enlist(Pilots.LEVELS[skill], Transform3D(Basis(Vector3.UP, heading), at), seed)
+	if forces:
+		bandit.envelope = Bandit.Envelope.of(bandit.level.airframe)
 	bandit._choose(Bandit.HUNT)
 	return bandit
 
@@ -69,7 +75,10 @@ func _hunt() -> void:
 				if offset.length() < 1400 and bandit.nose().angle_to(bandit.aim(arena)) < .06:
 					time += DT
 					first = minf(first, arena.now)
-				check(bandit.turn_rate <= minf(.52, 84 / bandit.speed) + .03, "Turns like the player at most", bandit.turn_rate)
+				var most := minf(.52, 84 / bandit.speed)
+				if forces:
+					most = minf(.6, bandit.envelope.load_at(bandit.speed, bandit.frame.origin.y) * 9.81 / bandit.speed)
+				check(bandit.turn_rate <= most + .03, "Turns like the player at most", bandit.turn_rate)
 				if failed:
 					return
 			if turn == 0:
@@ -207,4 +216,27 @@ func _friends() -> void:
 				close = minf(close, arena.flight[a].frame.origin.distance_to(arena.flight[b].frame.origin))
 	check(close > 18, "Friends keep apart", close)
 	for bandit in arena.flight:
+		drop(bandit)
+
+
+# With the limits of its type a bandit pays for its turns, and gets back what its engine gives.
+func _energy() -> void:
+	forces = true
+	for skill in 3:
+		var bandit := enlist(skill, Vector3(0, 1000, 0))
+		var jet: Bandit.Envelope = bandit.envelope
+		bandit.speed = 240
+		bandit.turn_rate = 0
+		for i in 60:
+			bandit._power(400, DT)
+		var straight := bandit.speed - 240
+		check(straight > 3 and straight < 30, "Gains speed as its engine allows", [skill, straight])
+		bandit.speed = 240
+		for i in 60:
+			bandit.turn_rate = jet.load_at(bandit.speed, 1000) * 9.81 / bandit.speed
+			bandit._power(400, DT)
+		check(bandit.speed - 240 < straight - 5, "and pays for a hard turn", [skill, bandit.speed - 240, straight])
+		for i in 60 * 60:
+			bandit._power(0, DT)
+		check(bandit.speed > 1.25 * jet.stall(1000) and bandit.speed < 1.35 * jet.stall(1000), "but never stalls", bandit.speed)
 		drop(bandit)

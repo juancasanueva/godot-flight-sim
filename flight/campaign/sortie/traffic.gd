@@ -96,6 +96,8 @@ func _create(flight: Pieces.Flight, n: int, frame: Transform3D, now: float) -> A
 	jet.type = flight.type
 	jet.friend = flight.side == Theatre.BLUE
 	jet.highest = 1240
+	if game.plane.aero and Airman.Envelope.TABLE.has(flight.type):
+		jet.envelope = Airman.Envelope.of(flight.type)
 	jet.appear(now)
 	for arena: Arena in [jet.view, jet.calm]:
 		arena.bounds = player.bounds
@@ -120,6 +122,8 @@ func escort(flight: Pieces.Flight, strip_in_use: PackedVector2Array, now: float)
 			place.origin += Vector3.UP * 380 + place.basis.z * 900 # Those of the carrier wait overhead.
 		var jet := _create(flight, i + 1, place, now)
 		mates.append(jet)
+		if jet.envelope:
+			jet.highest = INF # They go where the leader goes.
 		if strip_in_use:
 			jet.line_up(strip_in_use, [34.0, 34.0, 10.0][i], [-18.0, 18.0, -18.0][i], Airport.PAVEMENT, 1e9)
 			jet.appear(now)
@@ -329,7 +333,7 @@ func _follow(jet: Airman, now: float, dt: float) -> void:
 	var lead := clampf(gap.length() / 220, 2.2, 6)
 	var goal: Vector3 = place + player.velocity * lead
 	goal.y = maxf(goal.y, maxf(0, game.bay.height_at(goal.x, goal.z)) + 70)
-	jet.cruise(goal, clampf(plane.speed + ahead * .22, 100, Airman.FASTEST), now, dt)
+	jet.cruise(goal, clampf(plane.speed + ahead * .22, 100, INF if jet.envelope else Airman.FASTEST), now, dt)
 
 
 # Turns in for the runway once its time has come. True while that takes the stick.

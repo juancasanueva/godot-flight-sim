@@ -107,6 +107,8 @@ func begin(game: Node, choice: int) -> void:
 		at.z = clampf(at.z, arena.bounds.position.y + 2000, arena.bounds.end.y - 2000)
 		at.y = maxf(minf(at.y, Bandit.CEILING), arena.height_at(at) + 2 * Bandit.FLOOR)
 		bandit.enlist(level, Transform3D(start.basis.rotated(Vector3.UP, PI), at), draw + i)
+		if game.plane.aero:
+			bandit.envelope = Bandit.Envelope.of(level.airframe)
 		bandit.mesh = jet
 		var pilot := Fighter.pilot(level.airframe)
 		if pilot:
