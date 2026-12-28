@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Aero := preload("res://flight/aero.gd")
+
 var position: Vector3
 var speed: float
 var yaw: float
@@ -35,6 +37,16 @@ var launched: bool:
 	get: return _launch_nose > 0 and _airborne < 1
 var climb: float:
 	get: return speed * (sin(pitch) if _path == Vector3.ZERO else _path.y)
+# The realistic flight model, or null for the arcade one below.
+var aero: Aero
+var guided := false # A landing assist flies: its path outranks the forces.
+var keyed: Array[bool] = [false, false, false] # Axes that a key moves, not a stick.
+# What the airspeed gauges show.
+var indicated: float:
+	get: return Aero.Air.indicated(speed, position.y) if aero else speed
+var climbing_out: bool:
+	get: return _launch_nose > 0 and _airborne < 2
+var _lid := FLIGHT_CEILING
 # Bank of the camera/formation horizon. It follows a loop through vertical
 # but stays level when the aircraft rolls around its own nose.
 var _reference_bank := 0.0
@@ -44,9 +56,72 @@ func spawn(start: Vector3, heading: float) -> void:
 	position = start
 	yaw = -deg_to_rad(heading)
 	roll = 0
+	guided = false
+	cruise()
+
+## Steady level flight at an easy pace.
+func cruise() -> void:
 	pitch = 0
 	speed = 160
 	throttle = (speed - 68) / 257
+	if aero:
+		aero.settle(self)
+
+## Changes the flight model, also in mid-air. An empty name is the arcade one.
+func fly(model: String) -> void:
+	if model.is_empty():
+		if aero:
+			# Coming down from above the arcade ceiling takes its time.
+			_lid = maxf(FLIGHT_CEILING, position.y)
+			auto_level()
+		aero = null
+	elif not aero or aero.jet != Aero.Envelope.of(model):
+		var before := aero
+		aero = Aero.new(model)
+		aero.power = before.power if before else throttle
+
+## On the approach, with the flaps and the wheels down, along this slope.
+func arrive(slope: float) -> void:
+	if aero:
+		aero.gear = 1
+		speed = aero.approach_speed() * 1.1
+		aero.settle(self, slope)
+	else:
+		pitch = 0
+		speed = 108.0
+		throttle = 0.16
+
+## Standing still with the engine at idle.
+func park() -> void:
+	speed = 0
+	throttle = 0
+	if aero:
+		pitch = 0
+		_path = Vector3.ZERO
+		aero.reset()
+		aero.gear = 1
+		aero.power = 0
+
+## Direction of flight, which is not where the nose points.
+func path() -> Vector3:
+	return -attitude().z if _path == Vector3.ZERO else _path
+
+func set_path(direction: Vector3) -> void:
+	_path = direction
+
+func climb_slope() -> float:
+	return _launch_nose * .6
+
+## A small rotation in the axes of the jet. The horizon of the camera keeps its own bank
+## through a loop, as in _steer.
+func turn_by(rotation: Vector3, dt: float) -> void:
+	var angle := rotation.length()
+	if angle > .0000001:
+		var previous := roll
+		set_attitude((attitude() * Basis(rotation / angle, angle)).orthonormalized())
+		_reference_bank = wrapf(_reference_bank + angle_difference(previous, roll) - rotation.z, -PI, PI)
+	var steady := 1 - smoothstep(.04, .2, absf(rotation.x) / dt)
+	_reference_bank = rotate_toward(_reference_bank, 0, dt * 1.5 * maxf(0, cos(pitch)) * steady)
 
 func attitude(bank_factor := 1.0) -> Basis:
 	var bank := roll if bank_factor == 1.0 else _reference_bank + view_bank() * bank_factor
@@ -87,6 +162,7 @@ func select_controls(keys: Vector3, pad: Vector3, rate_based: bool, sensitivity 
 	# ramps and the flight step, including when the stick returns to centre.
 	var stick := keys
 	for i in 3:
+		keyed[i] = keys[i] != 0
 		if stick[i] == 0:
 			stick[i] = clampf(pad[i] * sensitivity, -1, 1)
 	for i in 2:
@@ -109,7 +185,7 @@ func select_controls(keys: Vector3, pad: Vector3, rate_based: bool, sensitivity 
 	# A pitch-only loop must carry the wings through vertical.
 	if rate_based and stick.y != 0 and absf(pitch) > PITCH_LIMIT:
 		_rate_axes[0] = true
-	rate_flight = rate_based and (_rate_axes.has(true) or (
+	rate_flight = rate_based and (aero != null or _rate_axes.has(true) or (
 		pad == Vector3.ZERO and is_zero_approx(roll) and is_zero_approx(pitch)))
 	return stick
 
@@ -204,6 +280,8 @@ func take_off(rotation: float, push: float, nose := 0.0) -> void:
 	_push = push
 	_launch_nose = nose
 	_airborne = 0.0
+	if aero:
+		aero.lift_off(self, rotation)
 
 # How much the air carries the jet: 0 as the wheels leave, 1 in normal flight.
 func lift_share() -> float:
@@ -223,9 +301,12 @@ func _climb_out(dt: float, stick: Vector3, thrust: float) -> void:
 	position.y = lerpf(height, position.y, share)
 
 func limit_altitude() -> void:
-	if position.y < FLIGHT_CEILING:
+	if aero: # Thin air is limit enough.
 		return
-	position.y = FLIGHT_CEILING
+	_lid = clampf(position.y, FLIGHT_CEILING, _lid)
+	if position.y < _lid:
+		return
+	position.y = _lid
 	# Stop only the climb. Keep bank, heading and any nose-down input,
 	# even if the lagging flight path is still carrying us upward.
 	if pitch > 0:
@@ -238,7 +319,14 @@ func limit_altitude() -> void:
 func step(dt: float, stick: Vector3, thrust: float) -> void:
 	if dt <= 0:
 		return
-	if _airborne < 2:
+	if aero:
+		_airborne = minf(2, _airborne + dt / CLIMB_OUT)
+		if guided:
+			roll = lerpf(roll, 0, 1 - exp(-3.9 * dt))
+			aero.glide(self, dt)
+		else:
+			aero.step(self, dt, stick, thrust)
+	elif _airborne < 2:
 		_climb_out(dt, stick, thrust)
 	else:
 		_advance(dt, stick, thrust)

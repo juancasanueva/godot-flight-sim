@@ -12,6 +12,7 @@ var rail_angle := 0.0
 var island := AABB(Vector3(19, 0, -15), Vector3(10, 62, 56))
 const AIM := 116.0
 const STROKE := 46.0
+const HARDEST := 9.5 # Metres per second into the deck, in the realistic model.
 var _outline := PackedVector2Array([
 	Vector2(-17, -165), Vector2(18, -165), Vector2(30, -130), Vector2(30, 138),
 	Vector2(21, 165), Vector2(-22, 165), Vector2(-31, 115), Vector2(-31, 30),
@@ -72,12 +73,10 @@ func start(plane: RefCounted, approach: bool) -> void:
 	if approach:
 		var z := AIM + 2000.0
 		plane.spawn(CENTER + Vector3(lane(z), FLOOR + 122, z), -rad_to_deg(angle))
-		plane.speed = 108.0
-		plane.throttle = 0.16
+		plane.arrive(-.061)
 	else:
 		plane.spawn(CENTER + shuttle, -rad_to_deg(rail_angle))
-		plane.speed = 0
-		plane.throttle = 0
+		plane.park()
 		restrained = true
 
 func drive(plane: RefCounted, dt: float, stick: Vector3, thrust: float) -> bool:
@@ -119,7 +118,9 @@ func drive(plane: RefCounted, dt: float, stick: Vector3, thrust: float) -> bool:
 	var target := Vector3(lane(AIM), FLOOR - 0.1, AIM)
 	plane.yaw = atan2(p.x - target.x, p.z - target.z)
 	plane.pitch = clampf(atan2(target.y - p.y, p.z - target.z), -0.16, 0)
+	plane.guided = true
 	plane.step(dt, stick, thrust)
+	plane.guided = false
 	return true
 
 func contact(plane: RefCounted, previous: Vector3) -> void:
@@ -140,13 +141,16 @@ func contact(plane: RefCounted, previous: Vector3) -> void:
 		return
 	assist = false
 	if previous.y < FLOOR or absf(p.x - lane(p.z)) > wire_width() or cos(plane.yaw - angle) < 0.96 \
-			or absf(plane.roll) > 0.38 or plane.pitch < -0.21 or plane.speed > 125:
+			or absf(plane.roll) > 0.38 or plane.pitch < -0.21 or plane.speed > 125 \
+			or (plane.aero and plane.climb < -HARDEST):
 		hard_contact = true
 		return
 	plane.position.y = FLOOR
 	plane.auto_level()
 	plane.roll = 0
 	plane.pitch = 0
+	if plane.aero:
+		plane.aero.rest()
 	# Don't catch a cable the jet crossed in the air earlier in this step.
 	var from := previous - CENTER
 	if from.y > FLOOR:
