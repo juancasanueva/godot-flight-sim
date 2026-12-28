@@ -24,6 +24,7 @@ var away_title: String ## and what our side calls it.
 var watch: String ## The radar site that follows the ships off the coast.
 var fleet_home: String ## The port the ships belong to.
 var ridge := 780.0 ## No ground is higher, or so little of it that it hides nobody.
+var mountains := false ## Whether they hide jets on the map too. survey/survey.gd measures them then.
 
 # -- The first morning ----------------------------------------------------------------
 

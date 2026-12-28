@@ -8,6 +8,7 @@ const Roster := preload("res://flight/campaign/roster.gd")
 const Pieces := preload("res://flight/campaign/pieces.gd")
 const Skies := preload("res://flight/campaign/skies.gd")
 const Intel := preload("res://flight/campaign/intel.gd")
+const Grounds := preload("res://flight/campaign/grounds.gd")
 const Task := Roster.Task
 
 const HEARD := .05 # Intelligence below this is no intelligence.
@@ -166,15 +167,19 @@ static func profile(route: Array) -> Array[Dictionary]:
 static func threats(war: War, route: Array) -> Array[Dictionary]:
 	var way := profile(route)
 	var out: Array[Dictionary] = []
-	for row in Intel.threats(war, Theatre.BLUE, route):
+	for row in Intel.threats(war, Theatre.BLUE, route, true):
 		var unit := war.unit(row.unit)
 		var reach: float = Roster.DEFENCES[unit.kind].reach
 		var high := 0.0 # How much of the way inside is high enough for its radar.
+		var eye := Grounds.eye(row.at)
 		for i in range(1, way.size()):
-			if way[i].at.distance_squared_to(row.at) < reach * reach and way[i].height > row.floor:
+			if way[i].at.distance_squared_to(row.at) < reach * reach and way[i].height - Grounds.ground(way[i].at) > row.floor \
+					and not Grounds.hidden(eye, Vector3(way[i].at.x, way[i].height, way[i].at.y)):
 				high += way[i].far - way[i - 1].far
 		var words := "%s, you go %s inside its reach" % [row.title, miles(row.inside)]
-		if high <= 0:
+		if row.inside <= 0:
+			words = "%s, the mountains hide you" % row.title
+		elif high <= 0:
 			words = "%s, you pass below its radar" % row.title
 		elif high < row.inside * .7:
 			words = "%s, inside its reach, %s of it high" % [row.title, miles(high)]

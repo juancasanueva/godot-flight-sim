@@ -6,6 +6,7 @@ const Roster := preload("res://flight/campaign/roster.gd")
 const Pieces := preload("res://flight/campaign/pieces.gd")
 const Staff := preload("res://flight/campaign/staff.gd")
 const Intel := preload("res://flight/campaign/intel.gd")
+const Grounds := preload("res://flight/campaign/grounds.gd")
 const Task := Roster.Task
 
 enum { PLANNED, TAXI, OUT, BACK, LANDED, SCRUBBED, LOST }
@@ -160,7 +161,7 @@ static func _chase(war, flight: Pieces.Flight, dt: float) -> void:
 		turn_home(war, flight)
 		return
 	flight.at = flight.at.move_toward(prey.at, Roster.CRUISE * 1.25 * dt)
-	flight.height = move_toward(flight.height, maxf(300, prey.height), 25 * dt)
+	flight.height = maxf(Grounds.ground(flight.at) + 60, move_toward(flight.height, maxf(300, prey.height), 25 * dt))
 
 
 ## Straight home from here, or to where home is now.
@@ -170,7 +171,8 @@ static func turn_home(war, flight: Pieces.Flight) -> void:
 	flight.status = BACK
 	flight.done = true
 	flight.home = war.clock + far / Roster.CRUISE + 60
-	flight.route = [Staff.point("Turning home", flight.at, maxf(flight.height, 60), war.clock), Staff.point("Landing", base, 0.0, flight.home)]
+	var over := Grounds.ridge(flight.at, base)
+	flight.route = [Staff.point("Turning home", flight.at, maxf(flight.height, over + Staff.OVER if over > 0 else 60.0), war.clock), Staff.point("Landing", base, 0.0, flight.home)]
 
 
 static func land(war, flight: Pieces.Flight) -> void:
@@ -210,18 +212,22 @@ static func _spot(war, flight: Pieces.Flight) -> void:
 ## Whether a side has something on radar at a point: sites, batteries, radar planes and fighters.
 static func watched(war, side: int, at: Vector2, height: float, stealth: float) -> bool:
 	var share := 1 - .65 * stealth
+	var spot := Vector3(at.x, height, at.y)
+	height -= Grounds.ground(at)
 	for i in Theatre.PLACES.size():
 		if Theatre.PLACES[i].kind == Theatre.Kind.RADAR and war.places[i].side == side and war.effect(i) > .35:
-			if at.distance_to(Theatre.PLACES[i].at) < (RADAR_LOW if height < LOW else RADAR) * share:
+			if at.distance_to(Theatre.PLACES[i].at) < (RADAR_LOW if height < LOW else RADAR) * share \
+					and not Grounds.hidden(Grounds.eye(Theatre.PLACES[i].at), spot):
 				return true
 	for battery in war.batteries:
 		if battery.side == side and height > Roster.DEFENCES[battery.kind].floor \
-				and at.distance_to(battery.spot) < war.reach(battery) * 1.25 * share:
+				and at.distance_to(battery.spot) < war.reach(battery) * 1.25 * share \
+				and not Grounds.hidden(Grounds.eye(battery.spot), spot):
 			return true
 	for other in war.flights:
 		if other.side == side and other.status in [OUT, BACK]:
 			var far := RADAR if other.task == Task.AWACS else (EYES if height > LOW else EYES * .5)
-			if other.at.distance_to(at) < far * share:
+			if other.at.distance_to(at) < far * share and not Grounds.hidden(Vector3(other.at.x, other.height, other.at.y), spot):
 				return true
 	return false
 
@@ -253,10 +259,10 @@ static func _missiles(war) -> void:
 		var best: Pieces.Flight
 		var near := reach
 		for flight in there:
-			if flight.side == battery.side or flight.status > BACK or flight.height < sort.floor and flight.task != Task.CAS:
+			if flight.side == battery.side or flight.status > BACK or flight.height - Grounds.ground(flight.at) < sort.floor and flight.task != Task.CAS:
 				continue
 			var far: float = flight.at.distance_to(battery.spot) / (1 - .65 * hidden(flight.type))
-			if far < near:
+			if far < near and not Grounds.hidden(Grounds.eye(battery.spot), Vector3(flight.at.x, flight.height, flight.at.y)):
 				near = far
 				best = flight
 		if best == null:

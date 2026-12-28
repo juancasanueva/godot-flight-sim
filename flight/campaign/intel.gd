@@ -5,6 +5,7 @@ extends RefCounted
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Roster := preload("res://flight/campaign/roster.gd")
 const Pieces := preload("res://flight/campaign/pieces.gd")
+const Grounds := preload("res://flight/campaign/grounds.gd")
 
 const FRESH := 3.0 * 3600 # News are good for so long,
 const WORTHLESS := 8.0 * 3600 # and are dropped after this.
@@ -93,7 +94,8 @@ static func step(war) -> void:
 
 
 ## The enemy batteries a side knows of along a way, those that reach farthest over it first.
-static func threats(war, side: int, route: Array) -> Array[Dictionary]:
+## Those that see nothing of it behind their mountains only with all.
+static func threats(war, side: int, route: Array, all := false) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for battery in war.batteries:
 		if battery.side == side or known(war, battery) <= .05:
@@ -101,14 +103,22 @@ static func threats(war, side: int, route: Array) -> Array[Dictionary]:
 		var at := spot(war, side, battery)
 		var reach: float = Roster.DEFENCES[battery.kind].reach
 		var inside := 0.0
+		var behind := 0.0 # Within its reach, but with a mountain in between.
+		var eye := Grounds.eye(at)
 		for i in route.size() - 1:
 			var from: Vector2 = route[i].at
 			var to: Vector2 = route[i + 1].at
 			var steps := maxi(1, int(from.distance_to(to) / 250))
 			for k in steps:
-				if from.lerp(to, (k + .5) / steps).distance_squared_to(at) < reach * reach:
+				var p := from.lerp(to, (k + .5) / steps)
+				if p.distance_squared_to(at) >= reach * reach:
+					continue
+				var height: float = lerpf(route[i].get("height", 130.0), route[i + 1].get("height", 130.0), (k + .5) / steps)
+				if Grounds.hidden(eye, Vector3(p.x, height, p.y)):
+					behind += from.distance_to(to) / steps
+				else:
 					inside += from.distance_to(to) / steps
-		if inside > 0:
+		if inside > 0 or all and behind > 0:
 			out.append({"unit": battery.id, "title": Roster.DEFENCES[battery.kind].title, "near": Theatre.name_near(at), "inside": inside,
 				"ago": war.clock - battery.seen if battery.seen != -INF else 0.0, "at": at, "floor": Roster.DEFENCES[battery.kind].floor})
 	out.sort_custom(func(a, b): return a.inside > b.inside)

@@ -4,6 +4,8 @@ extends RefCounted
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Pieces := preload("res://flight/campaign/pieces.gd")
 const SQUAD := 16 # Spots a battalion takes up around a place.
+const STEP := 5.0 # Metres in one step of the heights of the mountains.
+const EYE := 12.0 # Metres of a radar above the ground.
 
 static var _data := {}
 static var _city := ""
@@ -64,6 +66,64 @@ static func roof(from: Vector2, to: Vector2) -> float:
 			for x in range(maxi(0, cell.x - 1), mini(wide, cell.x + 2)):
 				out = maxi(out, high[y * wide + x])
 	return out
+
+
+# -- Mountains, where the theatre has them. Everywhere else the ground is 0 and hides nobody.
+
+## How high the ground is at a point.
+static func ground(at: Vector2) -> float:
+	var hills: Dictionary = _load().get("hills", {})
+	return hills.mean[_square(hills, at)] * STEP if hills else 0.0
+
+
+static func _square(hills: Dictionary, at: Vector2) -> int:
+	var wide: int = hills.wide
+	var cell := Vector2i(((at - Theatre.BOUNDS.position) / hills.side).floor()).clamp(Vector2i.ZERO, Vector2i(wide, hills.mean.size() / wide) - Vector2i.ONE)
+	return cell.y * wide + cell.x
+
+
+## The highest ground along a line, with some room on both sides.
+static func ridge(from: Vector2, to: Vector2) -> float:
+	var hills: Dictionary = _load().get("hills", {})
+	if hills.is_empty():
+		return 0.0
+	var high: PackedByteArray = hills.high
+	var wide: int = hills.wide
+	var tall := high.size() / wide
+	var steps := maxi(1, ceili(from.distance_to(to) / hills.side))
+	var out := 0
+	for i in steps + 1:
+		var cell := Vector2i(((from.lerp(to, float(i) / steps) - Theatre.BOUNDS.position) / hills.side).floor())
+		for y in range(maxi(0, cell.y - 1), mini(tall, cell.y + 2)):
+			for x in range(maxi(0, cell.x - 1), mini(wide, cell.x + 2)):
+				out = maxi(out, high[y * wide + x])
+	return out * STEP
+
+
+## Where a radar on the ground looks from.
+static func eye(at: Vector2) -> Vector3:
+	return Vector3(at.x, ground(at) + EYE, at.y)
+
+
+## Whether a mountain stands between two points, both in metres above the sea.
+static func hidden(from: Vector3, to: Vector3) -> bool:
+	var hills: Dictionary = _load().get("hills", {})
+	if hills.is_empty():
+		return false
+	var mean: PackedByteArray = hills.mean
+	var side: float = hills.side
+	var wide: int = hills.wide
+	var steps := floori(Vector2(to.x - from.x, to.z - from.z).length() / side)
+	var step := (to - from) / maxi(1, steps)
+	var p := from - Vector3(Theatre.BOUNDS.position.x, 0, Theatre.BOUNDS.position.y)
+	# The squares at both ends are too coarse to tell.
+	for i in range(1, steps):
+		p += step
+		var x := int(p.x / side)
+		var at := int(p.z / side) * wide + x
+		if x >= 0 and x < wide and at >= 0 and at < mean.size() and mean[at] * STEP > p.y:
+			return true
+	return false
 
 
 ## One spot per vehicle of a unit: x, z and heading. Without a heading it is on a bridge

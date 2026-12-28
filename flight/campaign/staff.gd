@@ -11,10 +11,15 @@ const Task := Roster.Task
 const PAUSE := 300.0
 const LIMIT := [[4, 4, 4], [2, 3, 4]] # Attacks a side prepares at the same time, by skill.
 const CELL := 1400.0
+const VALLEY := 700.0 # The same between mountains.
 const FORMING := 50.0 # Seconds between the brakes and the first leg.
 const OVER := 80.0 # Metres that a route keeps above the roofs.
+const CLIMB := 250.0 # Metres of climb that count as much as the way itself.
+const MEMORY := 200 # Views of batteries that are kept.
 const HEIGHTS := {Task.AWACS: 1250.0, Task.TANKER: 1200.0, Task.CAP: 1100.0, Task.ESCORT: 1050.0, Task.SWEEP: 1100.0, Task.CAS: 700.0, Task.SEAD: 850.0}
 const OFFENSIVE := [Task.SWEEP, Task.SEAD, Task.STRIKE, Task.OCA, Task.CAS, Task.INTERDICT, Task.SHIPS, Task.RECON]
+static var _views := {} # What batteries see between the mountains, by where they stand and how high one flies.
+static var _views_of: Theatre.Plan
 
 
 static func settle(war) -> void:
@@ -82,8 +87,9 @@ static func point(name: String, at: Vector2, height: float, time := 0.0, stay :=
 	return {"name": name, "at": at, "height": height, "time": time, "stay": stay, "track": track}
 
 
-## A way that keeps out of the reach of the batteries a side knows of, as far as it can.
-static func route(war, side: int, from: Vector2, to: Vector2) -> PackedVector2Array:
+## A way that keeps out of the reach of the batteries a side knows of, as far as it can,
+## or behind a mountain at this height.
+static func route(war, side: int, from: Vector2, to: Vector2, height := 900.0) -> PackedVector2Array:
 	var circles := PackedVector3Array()
 	for battery in war.batteries:
 		if battery.side != side and (side == Theatre.RED or Intel.known(war, battery) > .1) and battery.kind != "Flak":
@@ -92,16 +98,23 @@ static func route(war, side: int, from: Vector2, to: Vector2) -> PackedVector2Ar
 	if circles.is_empty():
 		return PackedVector2Array([from, to])
 	var grid := AStarGrid2D.new()
-	var size := Vector2i((Theatre.BOUNDS.size / CELL).floor())
+	var side_of := VALLEY if Theatre.plan.mountains else CELL
+	var size := Vector2i((Theatre.BOUNDS.size / side_of).floor())
 	grid.region = Rect2i(Vector2i.ZERO, size)
 	grid.update()
+	var danger := _danger.bind(circles)
+	if Theatre.plan.mountains:
+		var map := _shadows(circles, size, height)
+		danger = func(at: Vector2) -> float:
+			var cell := _cell(at, size, VALLEY)
+			return map[cell.y * size.x + cell.x]
 	for y in size.y:
 		for x in size.x:
-			grid.set_point_weight_scale(Vector2i(x, y), 1 + _danger(circles, _middle(Vector2i(x, y))))
-	var cells := grid.get_id_path(_cell(from, size), _cell(to, size))
+			grid.set_point_weight_scale(Vector2i(x, y), 1 + danger.call(_middle(Vector2i(x, y), side_of)))
+	var cells := grid.get_id_path(_cell(from, size, side_of), _cell(to, size, side_of))
 	var path := PackedVector2Array([from])
 	for i in range(1, cells.size() - 1):
-		path.append(_middle(cells[i]))
+		path.append(_middle(cells[i], side_of))
 	path.append(to)
 	# Pulled tight: straight on as long as that is no more dangerous.
 	var out := PackedVector2Array([from])
@@ -111,8 +124,8 @@ static func route(war, side: int, from: Vector2, to: Vector2) -> PackedVector2Ar
 		while j > i + 1:
 			var winding := 0.0
 			for k in range(i, j):
-				winding += _cost(circles, path[k], path[k + 1])
-			if _cost(circles, path[i], path[j]) <= winding * 1.04 + 150:
+				winding += _cost(danger, path[k], path[k + 1])
+			if _cost(danger, path[i], path[j]) <= winding * 1.04 + 150:
 				break
 			j -= 1
 		out.append(path[j])
@@ -120,7 +133,7 @@ static func route(war, side: int, from: Vector2, to: Vector2) -> PackedVector2Ar
 	return out
 
 
-static func _danger(circles: PackedVector3Array, at: Vector2) -> float:
+static func _danger(at: Vector2, circles: PackedVector3Array) -> float:
 	var out := 0.0
 	for c in circles:
 		var d := at.distance_to(Vector2(c.x, c.y))
@@ -129,31 +142,75 @@ static func _danger(circles: PackedVector3Array, at: Vector2) -> float:
 	return out
 
 
-static func _cost(circles: PackedVector3Array, from: Vector2, to: Vector2) -> float:
+# The same for every cell, where nobody is in danger behind a mountain. Over a mountain
+# everybody sees a jet, and the climb takes time.
+static func _shadows(circles: PackedVector3Array, size: Vector2i, height: float) -> PackedFloat32Array:
+	if _views_of != Theatre.plan or _views.size() > MEMORY:
+		_views_of = Theatre.plan
+		_views.clear()
+	if not _views.has(height):
+		var climbs := PackedFloat32Array()
+		for i in size.x * size.y:
+			var at := _middle(Vector2i(i % size.x, i / size.x), VALLEY)
+			climbs.append(maxf(height, Grounds.ridge(at, at) + OVER))
+		_views[height] = climbs
+	var over: PackedFloat32Array = _views[height]
+	var out := PackedFloat32Array()
+	for up in over:
+		out.append((up - height) / CLIMB)
+	for c in circles:
+		var key := Vector4(c.x, c.y, c.z, height)
+		if not _views.has(key):
+			_views[key] = _view(c, size, over)
+		var view: Array = _views[key]
+		for i in view[0].size():
+			out[view[0][i]] += view[1][i]
+	return out
+
+
+# The cells that a battery sees, and how dangerous it is there.
+static func _view(circle: Vector3, size: Vector2i, over: PackedFloat32Array) -> Array:
+	var cells := PackedInt32Array()
+	var risks := PackedFloat32Array()
+	var spot := Vector2(circle.x, circle.y)
+	var eye := Grounds.eye(spot)
+	var low := _cell(spot - Vector2.ONE * circle.z, size, VALLEY)
+	var far := _cell(spot + Vector2.ONE * circle.z, size, VALLEY)
+	for y in range(low.y, far.y + 1):
+		for x in range(low.x, far.x + 1):
+			var at := _middle(Vector2i(x, y), VALLEY)
+			var i := y * size.x + x
+			if at.distance_squared_to(spot) < circle.z * circle.z and not Grounds.hidden(eye, Vector3(at.x, over[i], at.y)):
+				cells.append(i)
+				risks.append(_danger(at, PackedVector3Array([circle])))
+	return [cells, risks]
+
+
+static func _cost(danger: Callable, from: Vector2, to: Vector2) -> float:
 	var far := from.distance_to(to)
 	var steps := maxi(1, int(far / 500))
 	var out := 0.0
 	for k in steps:
-		out += far / steps * (1 + _danger(circles, from.lerp(to, (k + .5) / steps)))
+		out += far / steps * (1 + danger.call(from.lerp(to, (k + .5) / steps)))
 	return out
 
 
-static func _cell(at: Vector2, size: Vector2i) -> Vector2i:
-	return Vector2i(((at - Theatre.BOUNDS.position) / CELL).floor()).clamp(Vector2i.ZERO, size - Vector2i.ONE)
+static func _cell(at: Vector2, size: Vector2i, side: float) -> Vector2i:
+	return Vector2i(((at - Theatre.BOUNDS.position) / side).floor()).clamp(Vector2i.ZERO, size - Vector2i.ONE)
 
 
-static func _middle(cell: Vector2i) -> Vector2:
-	return Theatre.BOUNDS.position + (Vector2(cell) + Vector2(.5, .5)) * CELL
+static func _middle(cell: Vector2i, side: float) -> Vector2:
+	return Theatre.BOUNDS.position + (Vector2(cell) + Vector2(.5, .5)) * side
 
 
 # Out by one way, home by the same: the points of a flight without their times.
 static func _points(war, side: int, task: int, home: Vector2, target: Vector2) -> Array[Dictionary]:
 	var height: float = HEIGHTS.get(task, 900.0)
-	var out := route(war, side, home, target)
-	var back := route(war, side, target, home)
+	var sneaks := task in [Task.STRIKE, Task.OCA, Task.RECON, Task.INTERDICT]
+	var out := route(war, side, home, target, 130.0 if sneaks else height)
+	var back := route(war, side, target, home, 130.0 if sneaks else height)
 	var points: Array[Dictionary] = [point("Take-off", home, 0.0)]
-	var low: bool = task in [Task.STRIKE, Task.OCA, Task.RECON, Task.INTERDICT] and not Intel.threats(war, side,
-		Array(out).map(func(at): return {"at": at})).is_empty()
+	var low: bool = sneaks and not Intel.threats(war, side, Array(out).map(func(at): return {"at": at, "height": height})).is_empty()
 	for i in range(1, out.size() - 1):
 		points.append(point("Turn %d" % i, out[i], 130.0 if low else height))
 	if task in OFFENSIVE and task != Task.SWEEP and out[-2].distance_to(target) > 9000:
@@ -163,8 +220,12 @@ static func _points(war, side: int, task: int, home: Vector2, target: Vector2) -
 		points.append(point("Way home %d" % i if back.size() > 3 else "Way home", back[i], 130.0 if low else height))
 	points.append(point("Landing", home, 0.0))
 	for i in range(1, points.size() - 1): # Both legs of a point lead over the roofs.
-		points[i].height = maxf(points[i].height, maxf(Grounds.roof(points[i - 1].at, points[i].at), Grounds.roof(points[i].at, points[i + 1].at)) + OVER)
+		points[i].height = maxf(points[i].height, maxf(_top(points[i - 1].at, points[i].at), _top(points[i].at, points[i + 1].at)) + OVER)
 	return points
+
+
+static func _top(from: Vector2, to: Vector2) -> float:
+	return maxf(Grounds.roof(from, to), Grounds.ridge(from, to))
 
 
 # Seconds from the brakes to the target.
@@ -451,7 +512,7 @@ static func _launch(war, side: int, list: Array, own: Pieces.Squadron, soonest: 
 			continue
 		var helpers := []
 		if idea.task in [Task.STRIKE, Task.OCA]:
-			var straight := [{"at": war.base_at(squadron.base, side)}, {"at": idea.at}]
+			var straight := [{"at": war.base_at(squadron.base, side), "height": 900.0}, {"at": idea.at, "height": 900.0}]
 			if not war.airfields(1 - side).is_empty():
 				helpers.append(Task.ESCORT)
 			if not Intel.threats(war, side, straight).filter(func(t): return t.floor > 40).is_empty():
