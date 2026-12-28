@@ -8,6 +8,8 @@ const ROTATION := 0.17
 const ROTATION_RATE := 0.13
 const THRUST := 19.0
 const HARDEST := 7.5 # Metres per second into the ground, in the realistic model.
+const CLIMB_AWAY := .12 # Radians by which the nose of a realistic jet comes up by itself.
+const CLEAR := 10.0 # Metres. Below this a touch is still part of the take-off.
 const THRESHOLD: Vector2 = Field.STRIPS[0][0]
 var threshold := THRESHOLD
 var axis := THRESHOLD.direction_to(Field.STRIPS[0][1])
@@ -19,6 +21,7 @@ var hard_contact := false
 var assist := false
 var main_wheels := 1.5 # Distance behind the point the jet turns about.
 var _turning := 0.0
+var _leaving := false # From the lift-off until the jet is clear of the ground.
 var _fields: Array = Sites.FIELDS
 var _include_sfo := true
 
@@ -40,6 +43,7 @@ func reset() -> void:
 	hard_contact = false
 	assist = false
 	_turning = 0.0
+	_leaving = false
 
 func strip_index(p: Vector3) -> int:
 	return Field.strip_index(p) if _include_sfo else Field.regional_strip(p, _fields)
@@ -129,7 +133,9 @@ func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := V
 		elif lifted:
 			rolling = false
 			landed = false
-			plane.take_off(_turning, THRUST)
+			_leaving = true
+			# With real forces a pilot who lets go at once would skim the runway.
+			plane.take_off(_turning, THRUST, CLIMB_AWAY if plane.aero else 0.0)
 			_turning = 0.0
 		return
 
@@ -147,9 +153,12 @@ func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := V
 			# Cancel cross-track velocity, then bleed off the crab just before touchdown.
 			var speed := maxf(1,plane.speed)
 			var crab := asin(clampf((crosswind(wind) + offset*0.5)/speed, -0.35, 0.35))
-			plane.yaw = atan2(-axis.x,-axis.y) + crab*smoothstep(0,12,distance)
+			var above := p.y - FLOOR
+			plane.yaw = atan2(-axis.x,-axis.y) + crab*(smoothstep(.5,4,above) if plane.aero else smoothstep(0,12,distance))
 			var ground_speed := speed*cos(crab) + axis.dot(Vector2(wind.x,wind.z))
 			var descent := (FLOOR - p.y - 0.06) * ground_speed / maxf(1,distance)
+			if plane.aero: # A flare, however steep the way down: the wheels have their limit.
+				descent = maxf(descent, -2.5 - .3 * maxf(above, 0))
 			plane.pitch = clampf(atan2(descent - wind.y, speed), -0.16, 0.05)
 	plane.guided = assist
 	plane.step(dt,stick,thrust)
@@ -159,13 +168,27 @@ func step(plane: RefCounted, dt: float, stick: Vector3, thrust: float, wind := V
 	if plane.aero: # The main wheels hang behind and below a raised nose.
 		height += main_wheels * sin(maxf(plane.pitch, 0))
 	if plane.position.y > height:
+		_leaving = _leaving and plane.position.y < FLOOR + CLEAR
 		return
 	var index := strip_index(plane.position)
 	if index < 0:
 		return
-	hard_contact = absf(plane.roll) > 0.38 or plane.pitch < -0.21 or plane.speed > 174 \
+	# A raised nose hangs the wheels lower, so they may brush the ground on the way up.
+	var brushing: bool = plane.aero != null and (plane.climb >= 0 or (_leaving and plane.aero.carried(plane)))
+	hard_contact = absf(plane.roll) > 0.38 or plane.pitch < -0.21 or (plane.speed > 174 and not brushing) \
 		or (plane.aero and plane.climb < -HARDEST)
-	if not hard_contact:
+	if brushing and not hard_contact:
+		plane.position.y = height
+		var way: Vector3 = plane.path()
+		plane.set_path(Vector3(way.x, maxf(way.y, 0), way.z).normalized())
+	elif _leaving and plane.aero and not hard_contact:
+		# Not flying yet: the take-off goes on, with the engine as it was.
+		plane.position.y = height
+		plane.auto_level()
+		plane.roll = 0
+		plane.aero.rest()
+		rolling = true
+	elif not hard_contact:
 		code = _airport_code(index)
 		if assist:
 			plane.yaw = atan2(-axis.x,-axis.y)

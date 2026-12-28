@@ -49,7 +49,12 @@ func _init() -> void:
 		stall(model, jet)
 		runway(model, jet)
 		carrier(model)
+		leaving(model)
+		assisted(model)
+		levelled(model, jet)
+		afresh(model)
 	character()
+	heights()
 	blackout()
 	ticks()
 	switching()
@@ -227,6 +232,168 @@ func carrier(model: String) -> void:
 		deck.contact(plane, before)
 		time += DT
 	check(deck.landed and deck.wire >= 0, "%s catches a wire" % model)
+
+
+## However early the pilot lets go of the stick, a take-off never counts as a landing.
+func leaving(model: String) -> void:
+	for free: bool in [true, false]:
+		for after: float in [0.0, .25, .5, 1.0, 2.0, 3.0]:
+			var plane := Motion.new()
+			plane.fly(model)
+			var strip := Runway.new()
+			strip.start(plane, false)
+			var time := 0.0
+			var left := -1.0
+			var touches := 0
+			while time < 45 and not strip.hard_contact and (left < 0 or time < left + 8):
+				var pull := 1.0 if (left < 0 and plane.speed > 60) or (left >= 0 and time < left + after) else 0.0
+				var rolled := strip.rolling
+				strip.step(plane, DT, plane.select_controls(Vector3(0, pull, 0), Vector3.ZERO, free), 1 if time < 4 else 0)
+				if rolled and not strip.rolling and left < 0:
+					left = time
+				touches += int(strip.rolling and not rolled)
+				time += DT
+			check(left > 0 and touches == 0 and plane.throttle == 1 and not strip.landed and not strip.hard_contact and plane.position.y > Runway.FLOOR + 5,
+				"%s takes off with the stick let go after %.2f s, %s: %d touches, lever %.2f, %.1f m" % [model, after,
+				"by hand" if free else "levelling itself", touches, plane.throttle, plane.position.y - Runway.FLOOR])
+	# With the engine cut right after the lift-off a steady hand sets the jet down again.
+	var plane := Motion.new()
+	plane.fly(model)
+	var strip := Runway.new()
+	strip.start(plane, false)
+	var time := 0.0
+	var left := false
+	while time < 90 and not strip.hard_contact and not (left and plane.speed == 0):
+		left = left or not strip.rolling
+		var ease := (-1 - .12 * (plane.position.y - Runway.FLOOR)) / maxf(plane.speed, 1) - plane.path().y
+		var pull := (clampf(ease * 8, -.6, 1) if not strip.rolling else 0.0) if left else 1.0
+		strip.step(plane, DT, plane.select_controls(Vector3.ZERO, Vector3(0, pull, 0), true), -1 if left else 1)
+		time += DT
+	check(left and strip.rolling and plane.speed == 0 and not strip.hard_contact, "%s gives up a take-off" % model)
+
+
+## The landing assists bring the jet down in one piece from wherever they take over.
+func assisted(model: String) -> void:
+	for spot in [[1750, 146], [1750, 200], [1400, 146], [1400, 200], [1000, 100], [1000, 146], [800, 100], [700, 60], [2300, 235]]:
+		for wind: Vector3 in [Vector3.ZERO, Vector3(7, 0, 4)]:
+			var plane := Motion.new()
+			plane.fly(model)
+			var strip := Runway.new()
+			strip.start(plane, true)
+			var flat: Vector2 = strip.threshold - strip.axis * spot[0]
+			plane.position = Vector3(flat.x, spot[1], flat.y)
+			plane.aero.settle(plane, -.07)
+			var time := 0.0
+			var climb := 0.0
+			var helped := false
+			var aside := 0.0
+			while time < 90 and not strip.hard_contact and not (strip.landed and plane.speed == 0):
+				if not strip.rolling:
+					climb = plane.climb
+					aside = strip.axis.cross(Vector2(plane.position.x, plane.position.z) - strip.threshold)
+				strip.step(plane, DT, plane.select_controls(Vector3.ZERO, Vector3.ZERO, true), -1, wind)
+				helped = helped or strip.assist
+				time += DT
+			check(helped and strip.landed and plane.speed == 0 and climb > -5 and absf(aside) < 12,
+				"%s lands from %d m out at %d m, wind %.0f: %.1f m/s, %.1f m aside" % [model, spot[0], spot[1], wind.x, climb, aside])
+	for spot in [[2000, 143], [2000, 200], [1400, 143], [1400, 200], [1000, 100], [1000, 143], [700, 100]]:
+		var plane := Motion.new()
+		plane.fly(model)
+		var deck := Deck.new()
+		deck.start(plane, true)
+		var z: float = Deck.AIM + spot[0]
+		plane.position = Deck.CENTER + Vector3(deck.lane(z), spot[1], z)
+		plane.aero.settle(plane, -.061)
+		var time := 0.0
+		while time < 60 and not deck.landed and not deck.hard_contact and plane.position.y > 0:
+			var before := plane.position
+			var stick := plane.select_controls(Vector3.ZERO, Vector3.ZERO, true)
+			if not deck.drive(plane, DT, stick, -1):
+				plane.step(DT, stick, -1)
+			deck.contact(plane, before)
+			time += DT
+		check(deck.landed, "%s comes aboard from %d m out at %d m" % [model, spot[0], spot[1]])
+	# Without the assist a hard landing on the deck still breaks the jet.
+	var plane := Motion.new()
+	plane.fly(model)
+	var deck := Deck.new()
+	deck.start(plane, true)
+	plane.position = Deck.CENTER + Vector3(deck.lane(200), Deck.FLOOR + 14, 200)
+	plane.aero.settle(plane, -.16)
+	for i in 180:
+		if deck.hard_contact or deck.arresting:
+			break
+		var before := plane.position
+		if not deck.drive(plane, DT, plane.select_controls(Vector3.ZERO, Vector3.ZERO, true), 0):
+			plane.step(DT, Vector3.ZERO, 0)
+		deck.contact(plane, before)
+	check(deck.hard_contact, "%s breaks in a hard landing on the deck" % model)
+
+
+## Out of a stall with the stick let go and little power, whatever flies the jet.
+func levelled(model: String, jet: Envelope) -> void:
+	for free: bool in [false, true]:
+		for lever: float in [.3, .5]:
+			for height: float in [1500.0, 6000.0]:
+				var plane := make(model, height, 110)
+				fly(plane, 14, Vector3(0, 1, 0), -1, free)
+				plane.throttle = lever
+				fly(plane, 25, Vector3.ZERO, 0, free)
+				check(not plane.aero.slow and plane.aero.strain < .5 and plane.aero.jet.load_at(plane.speed, plane.position.y, plane.aero.flaps) > 1.2,
+					"%s flies again with the lever at %.1f from %.0f m, %s: %.0f m/s, %.0f degrees" % [model, lever, height,
+					"by hand" if free else "levelling itself", plane.speed, rad_to_deg(plane.aero.alpha)])
+	# It holds an ordinary climb and a slow flight as before.
+	var slow := make(model, 1000, jet.stall() * 1.45)
+	fly(slow, 12, Vector3.ZERO, 0, false)
+	check(near(slow.position.y, 1000, 12), "%s flies level when slow, %.0f m" % [model, slow.position.y])
+
+
+## Nothing of one flight is left in the next one, and a moving deck shows on the gauges.
+func afresh(model: String) -> void:
+	var plane := make(model, 1000)
+	var lever := plane.throttle
+	fly(plane, 6, Vector3.ZERO, -1)
+	plane.aero.gear = 1
+	check(plane.aero.brake > .9, "%s brakes at idle" % model)
+	plane.spawn(Vector3(0, 1000, 0), 0)
+	check(plane.throttle == lever and plane.aero.brake == 0 and plane.aero.gear == 0, "%s starts clean: lever %.3f, not %.3f" % [model, plane.throttle, lever])
+	var deck := Deck.new()
+	deck.start(plane, false)
+	check(plane.aero.mach == 0 and plane.aero.indicated == 0, "%s stands still on its gauges" % model)
+	while deck.restrained or deck.launching:
+		if deck.launching and plane.speed > 40:
+			check(near(plane.aero.indicated, plane.speed, 2) and plane.aero.mach > .1, "%s sees the catapult on its gauges" % model)
+		deck.drive(plane, DT, Vector3.ZERO, 1)
+	deck.start(plane, true)
+	for i in 60 * 60:
+		var before := plane.position
+		if not deck.drive(plane, DT, Vector3.ZERO, -1):
+			plane.step(DT, Vector3.ZERO, -1)
+		deck.contact(plane, before)
+	check(deck.landed and plane.aero.mach < .01, "%s stands still after the wire, Mach %.2f" % [model, plane.aero.mach])
+
+
+## The ceiling, flown: at the speed of the best climb, with a steady hand.
+func heights() -> void:
+	for model: String in ["Warthog", "Falcon", "Raptor"]:
+		var jet: Envelope = Envelope.of(model)
+		var high := jet.ceiling * .88
+		var best := 0.0
+		var pace := 200.0
+		for i in range(30, 230, 5):
+			var speed := i * .01 * Envelope.Air.sound(high)
+			if jet.load_at(speed, high) > 1.5 and jet.surplus(speed, high, 1) * speed > best:
+				best = jet.surplus(speed, high, 1) * speed
+				pace = speed
+		var plane := make(model, jet.ceiling * .7, pace)
+		plane.throttle = 1
+		plane.aero.power = 1
+		var top := 0.0
+		for i in 30 * 900:
+			var slope := clampf((plane.speed - pace) * .004, -.05, .25)
+			plane.step(1.0 / 30, plane.select_controls(Vector3.ZERO, Vector3(0, slope / Motion.PITCH_LIMIT, 0), false), 1)
+			top = maxf(top, plane.position.y)
+		check(top > jet.ceiling * .9 and top < jet.ceiling * 1.08, "%s flies up to %.0f m of %.0f" % [model, top, jet.ceiling])
 
 
 func time_to(model: String, height: float) -> float:

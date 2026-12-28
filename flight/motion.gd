@@ -32,7 +32,7 @@ var rate_flight := false
 var _airborne := 2.0 # CLIMB_OUTs since the ground: control returns over one, a launch ends in two.
 var _push := THRUST
 var _launch_nose := 0.0
-# The catapult has just let go and the nose comes up by itself.
+# The wheels have just left and the nose comes up by itself.
 var launched: bool:
 	get: return _launch_nose > 0 and _airborne < 1
 var climb: float:
@@ -68,6 +68,7 @@ func cruise() -> void:
 	speed = 160
 	throttle = (speed - 68) / 257
 	if aero:
+		aero.gear = 0
 		aero.settle(self)
 
 ## Changes the flight model, also in mid-air. An empty name is the arcade one.
@@ -104,6 +105,7 @@ func park() -> void:
 		aero.reset()
 		aero.gear = 1
 		aero.power = 0
+		aero.sense(self)
 
 ## Direction of flight, which is not where the nose points.
 func path() -> Vector3:

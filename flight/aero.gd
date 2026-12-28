@@ -47,6 +47,7 @@ func reset() -> void:
 	slow = false
 	endurance = 1
 	redness = 0
+	brake = 0
 	_feel = Vector3.ZERO
 	_rates = Vector3.ZERO
 
@@ -184,6 +185,11 @@ func _extra() -> float:
 	return GEAR_DRAG * gear + FLAP_DRAG * flaps + BRAKE_DRAG * brake
 
 
+## The air around a jet that a catapult or a cable moves, for its gauges.
+func sense(plane: RefCounted) -> void:
+	_sense(plane.speed, plane.position.y)
+
+
 func _sense(speed: float, height: float) -> void:
 	mach = speed / Air.sound(height)
 	indicated = Air.indicated(speed, height)
@@ -246,8 +252,7 @@ func _tick(plane: RefCounted, dt: float, stick: Vector3) -> void:
 		var order := _autopilot(plane, velocity, speed, easy, most, least)
 		pull = order.y
 		bank = order.x
-	elif plane.climbing_out and pull > -.1:
-		# A catapult launch raises the nose by itself.
+	elif pull > -.1 and _climbs_out(plane):
 		pull = maxf(pull, clampf((plane.climb_slope() - asin(clampf(velocity.y / speed, -1, 1))) * 4, 0, .8))
 	var wish := lerpf(easy, most, pull) if pull >= 0 else lerpf(easy, least, -pull)
 
@@ -289,6 +294,11 @@ func _tick(plane: RefCounted, dt: float, stick: Vector3) -> void:
 		plane.position.y = TOP
 
 
+## Off the catapult or the runway the nose comes up by itself, unless the pilot gives up.
+func _climbs_out(plane: RefCounted) -> bool:
+	return plane.climbing_out and plane.throttle > .5
+
+
 ## Bank and slope, for the modes in which the jet levels itself: the stick holds an attitude.
 func _autopilot(plane: RefCounted, velocity: Vector3, speed: float, easy: float, most: float, least: float) -> Vector2:
 	var carry := jet.load_at(speed, plane.position.y, flaps)
@@ -297,11 +307,15 @@ func _autopilot(plane: RefCounted, velocity: Vector3, speed: float, easy: float,
 	var bank := clampf((target - plane.roll) * 2.6, -jet.roll, jet.roll)
 	var slope := asin(clampf(velocity.y / speed, -1, 1))
 	var goal := clampf(_feel.y * plane.PITCH_LIMIT, -1.2, 1.2)
+	if _feel.y > -.1 and _climbs_out(plane):
+		goal = maxf(goal, plane.climb_slope())
 	# Slow jets do not climb: keep the speed that carries them.
 	goal = minf(goal, lerpf(-.12, 1.2, smoothstep(1.1, 1.7, carry)))
 	var bend := clampf((goal - slope) * 1.3, -.4, .5)
 	var needed := (cos(slope) + bend * speed / G) / maxf(.18, cos(plane.roll))
-	needed = clampf(needed, Envelope.LOWEST * .6, minf(jet.g, _allowed()))
+	# Close to the stall only the pilot pulls that hard; hands off, speed comes first.
+	var share := lerpf(.5, 1, maxf(smoothstep(1.1, 1.7, carry), _feel.y))
+	needed = clampf(needed, Envelope.LOWEST * .6, minf(carry * share, _allowed()))
 	var angle := jet.angle_for(jet.weight * needed / _push(plane.position.y), mach, flaps)
 	if angle >= easy:
 		return Vector2(bank, clampf((angle - easy) / maxf(most - easy, .001), 0, 1))

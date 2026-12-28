@@ -80,6 +80,8 @@ func start(plane: RefCounted, approach: bool) -> void:
 		restrained = true
 
 func drive(plane: RefCounted, dt: float, stick: Vector3, thrust: float) -> bool:
+	if plane.aero and (landed or restrained or launching or arresting):
+		plane.aero.sense(plane)
 	if landed:
 		if thrust > 0:
 			start(plane, false)
@@ -139,10 +141,11 @@ func contact(plane: RefCounted, previous: Vector3) -> void:
 		return
 	if not Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), _outline):
 		return
+	var guided := assist # The way down of the assist is steep for a fast jet, but always right.
 	assist = false
 	if previous.y < FLOOR or absf(p.x - lane(p.z)) > wire_width() or cos(plane.yaw - angle) < 0.96 \
 			or absf(plane.roll) > 0.38 or plane.pitch < -0.21 or plane.speed > 125 \
-			or (plane.aero and plane.climb < -HARDEST):
+			or (plane.aero and not guided and plane.climb < -HARDEST):
 		hard_contact = true
 		return
 	plane.position.y = FLOOR
