@@ -157,7 +157,7 @@ static func profile(route: Array) -> Array[Dictionary]:
 		var steps := maxi(1, int(far / 400))
 		for k in range(1, steps + 1):
 			var w := float(k) / steps
-			out.append({"at": a.at.lerp(b.at, w), "height": lerpf(a.height, b.height, smoothstep(0, .35, w)), "far": gone + far * w,
+			out.append({"at": a.at.lerp(b.at, w), "height": Pieces.height(route, i, w), "far": gone + far * w,
 				"point": i if k == steps else -1})
 		gone += far
 	return out

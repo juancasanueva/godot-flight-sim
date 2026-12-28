@@ -354,7 +354,7 @@ func set_leave(time: float) -> void:
 ## A turn dragged on the map.
 func drag(i: int, at: Vector2) -> void:
 	if Ways.turn(points, i):
-		points[i].at = Ways.inside(at)
+		Ways.put(points, i, at)
 		_tell()
 
 
@@ -430,7 +430,7 @@ func _order() -> void:
 	if flight.route.size() == points.size():
 		for i in points.size():
 			if Ways.turn(points, i) and flight.route[i].at != points[i].at:
-				flight.route[i].at = points[i].at
+				Ways.put(flight.route, i, points[i].at)
 		Ways.time(flight.route, flight.on)
 		Ways.take_times(flight)
 	Facts.take(war, flight, 0)

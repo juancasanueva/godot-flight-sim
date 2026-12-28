@@ -27,7 +27,7 @@ static func turn(route: Array, i: int) -> bool:
 static func move(war: War, flight: Pieces.Flight, i: int, at: Vector2) -> void:
 	if not movable(war, flight, i):
 		return
-	flight.route[i].at = inside(at)
+	put(flight.route, i, at)
 	time(flight.route, flight.on)
 	take_times(flight)
 	var late := war.clock + HASTE - flight.leave
@@ -49,11 +49,17 @@ static func bend(flight: Pieces.Flight, i: int, at: Vector2, leg: int) -> void:
 	if i < leg or not turn(flight.route, i):
 		return
 	var past := flight.route.slice(0, leg).map(func(point: Dictionary) -> float: return point.time)
-	flight.route[i].at = inside(at)
+	put(flight.route, i, at, leg)
 	time(flight.route, flight.on)
 	for j in past.size():
 		flight.route[j].time = past[j]
 	flight.home = flight.route[-1].time
+
+
+## A turn to another place, and the way there and on as high as the ground asks for.
+static func put(route: Array, i: int, at: Vector2, first := 1) -> void:
+	route[i].at = inside(at)
+	Staff.lift(route, first)
 
 
 static func inside(at: Vector2) -> Vector2:

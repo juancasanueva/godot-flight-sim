@@ -18,7 +18,7 @@ const RADAR := 26000.0 # How far a radar site sees an ordinary aircraft, and one
 const RADAR_LOW := 8500.0
 const EYES := 9000.0
 const LOW := 200.0
-const TRACK := 5000.0 # Length of a racetrack pattern.
+const TRACK := Staff.TRACK
 const HUNT := 9000.0
 const LETHAL := .024 # Chance per tick that a fighter shoots down an equal.
 const QUALITY := [.72, .95, 1.12]
@@ -132,9 +132,7 @@ static func where(flight: Pieces.Flight, time: float) -> Vector3:
 			var before := route[i - 1]
 			var w: float = (time - before.time - before.stay) / (point.time - before.time - before.stay)
 			at = before.at.lerp(at, w)
-			# To the new height at once, but down to the field only at the end.
-			var turn := smoothstep(.6, 1, w) if i == route.size() - 1 else smoothstep(0, .35, w)
-			return Vector3(at.x, lerpf(before.height, point.height, turn), at.y)
+			return Vector3(at.x, Pieces.height(route, i, w), at.y)
 	return Vector3(route[-1].at.x, 0, route[-1].at.y)
 
 

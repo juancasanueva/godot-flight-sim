@@ -14,6 +14,7 @@ const CELL := 1400.0
 const VALLEY := 700.0 # The same between mountains.
 const FORMING := 50.0 # Seconds between the brakes and the first leg.
 const OVER := 80.0 # Metres that a route keeps above the roofs.
+const TRACK := 5000.0 # Length of a racetrack pattern.
 const CLIMB := 250.0 # Metres of climb that count as much as the way itself.
 const MEMORY := 200 # Views of batteries that are kept.
 const HEIGHTS := {Task.AWACS: 1250.0, Task.TANKER: 1200.0, Task.CAP: 1100.0, Task.ESCORT: 1050.0, Task.SWEEP: 1100.0, Task.CAS: 700.0, Task.SEAD: 850.0}
@@ -219,9 +220,25 @@ static func _points(war, side: int, task: int, home: Vector2, target: Vector2) -
 	for i in range(1, back.size() - 1):
 		points.append(point("Way home %d" % i if back.size() > 3 else "Way home", back[i], 130.0 if low else height))
 	points.append(point("Landing", home, 0.0))
-	for i in range(1, points.size() - 1): # Both legs of a point lead over the roofs.
-		points[i].height = maxf(points[i].height, maxf(_top(points[i - 1].at, points[i].at), _top(points[i].at, points[i + 1].at)) + OVER)
+	lift(points)
 	return points
+
+
+## Puts the points of a way high enough: both legs of a point lead over the roofs and the
+## mountains, and so does the track that somebody flies there. A point that was lifted keeps the
+## height it was meant to have, for the day when it is moved to lower ground.
+static func lift(route: Array, first := 1) -> void:
+	for i in range(first, route.size() - 1):
+		var point: Dictionary = route[i]
+		var meant: float = point.get("meant", point.height)
+		var over := maxf(_top(route[i - 1].at, point.at), _top(point.at, route[i + 1].at))
+		if point.stay:
+			over = maxf(over, Grounds.ridge(point.at, point.at + point.track * TRACK))
+		point.height = maxf(meant, over + OVER)
+		if point.height > meant:
+			point.meant = meant
+		else:
+			point.erase("meant")
 
 
 static func _top(from: Vector2, to: Vector2) -> float:
@@ -283,10 +300,11 @@ static func _flight(war, package: Pieces.Package, squadron: Pieces.Squadron, tas
 		time += maxf(5, points[i - 1].at.distance_to(points[i].at) / Roster.CRUISE)
 		if points[i].name in ["Target", "Station"]:
 			time = on
-			var lap := 10000 / Roster.CRUISE
+			var lap := 2 * TRACK / Roster.CRUISE
 			flight.stay = snappedf(stay, lap) if stay else 0.0
 			points[i].stay = flight.stay
 			points[i].track = Vector2.UP if task == Task.AWACS else Vector2.RIGHT.rotated(war.rng.randf_range(-.6, .6))
+			lift(points)
 			points[i].time = time
 			time += flight.stay
 			continue

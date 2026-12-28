@@ -25,6 +25,12 @@ class Piece:
 				set(key, data[key])
 
 
+## How high a way is on the leg to its point i, 0 to 1 along it: at the new height soon, but
+## down to the field only at the end.
+static func height(route: Array, i: int, w: float) -> float:
+	return lerpf(route[i - 1].height, route[i].height, smoothstep(.6, 1, w) if i == route.size() - 1 else smoothstep(0, .35, w))
+
+
 ## A place on the board: who holds it and what still stands there.
 class Site extends Piece:
 	var works: Array[Dictionary] = [] # model, at, turn, health, said (its health as we last saw it)

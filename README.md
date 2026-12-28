@@ -180,8 +180,9 @@ Pick the difficulty and the aircraft of your squadron. The campaign opens on the
 map: **Space** stops and starts the clock, and **2** to **5** run it at 1x to 120x. The tasking order
 lists every flight. Take an open seat, or click **Plan a mission** and choose the
 target, the task, the squadron and the route. The route of your flight is amber:
-drag its square points to change it. **Run to take-off** moves the clock to your
-flight, and the briefing leads to the cockpit.
+drag its square points to change it, and it climbs over towers and mountains by
+itself. **Run to take-off** moves the clock to your flight, and the briefing leads
+to the cockpit.
 
 You start on the runway with your wingmen. Follow the gold marker to the target.
 To end the sortie, land on any field of ours, or on the carrier in the Bay, and

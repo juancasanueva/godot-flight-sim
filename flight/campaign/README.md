@@ -75,7 +75,8 @@ and Cape Town need `screen/relief/ground.gd` first, for their water and streets.
 
 Tests: `campaign_theatres` holds every city to what the war expects of it,
 `campaign_saves` keeps their wars apart, and `campaign_words` reads the pages of New
-York and Cape Town. `campaign_mountains` checks what a mountain hides.
+York and Cape Town. `campaign_mountains` checks what a mountain hides,
+and `campaign_heights` that no way leads through one.
 `campaign_land`, `campaign_air`, `campaign_screen`, `campaign_sortie` and
 `campaign_tasks` play the Bay, `newyork_sortie` flies over New York and `capetown_sortie`
 around Table Mountain. Run them with

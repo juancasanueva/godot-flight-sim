@@ -97,6 +97,7 @@ static func step(war) -> void:
 ## Those that see nothing of it behind their mountains only with all.
 static func threats(war, side: int, route: Array, all := false) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var hills := Grounds.hilly()
 	for battery in war.batteries:
 		if battery.side == side or known(war, battery) <= .05:
 			continue
@@ -113,8 +114,7 @@ static func threats(war, side: int, route: Array, all := false) -> Array[Diction
 				var p := from.lerp(to, (k + .5) / steps)
 				if p.distance_squared_to(at) >= reach * reach:
 					continue
-				var height: float = lerpf(route[i].get("height", 130.0), route[i + 1].get("height", 130.0), (k + .5) / steps)
-				if Grounds.hidden(eye, Vector3(p.x, height, p.y)):
+				if hills and Grounds.hidden(eye, Vector3(p.x, Pieces.height(route, i + 1, (k + .5) / steps), p.y)):
 					behind += from.distance_to(to) / steps
 				else:
 					inside += from.distance_to(to) / steps
