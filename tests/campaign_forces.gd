@@ -89,7 +89,8 @@ func fighters() -> void:
 			if jet.here():
 				check(jet.speed > 1.2 * jet.envelope.stall(jet.frame.origin.y), "Nobody falls out of the sky")
 				check(jet.frame.origin.y < 1350 or jet in sortie.traffic.mates, "Below the clouds")
-		return failed)
+		# One is left for the player.
+		return failed or fought == [true, true] and crew.filter(func(j): return j.here()).size() < 2)
 	check(fought == [true, true], "They attack and the wingmen take them on: %s" % [fought])
 	var target = crew.filter(func(j): return j.here())
 	if target:
