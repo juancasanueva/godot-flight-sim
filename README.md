@@ -151,8 +151,8 @@ The Dogfight is available in all five cities, the others in San Francisco.
 | Iron Valley | Destroy four tanks on land with Mavericks. Wait for **SHOOT**, then tap **Space**. **T** cycles targets. |
 | Guardian | Escort the commuter for 60 seconds. Spend at least 40 seconds within 550 m as it turns across the Bay. |
 | Ravine Marin | Fly through eight gates in order, crossing each below 120 m above the valley floor. |
-| TOTAL WAR | Win a persistent war for the Bay, one sortie at a time. |
 | Dogfight | Shoot down four enemy fighters that hunt you and fire back. |
+| TOTAL WAR | Win a persistent war for the Bay, one sortie at a time. |
 
 ### TOTAL WAR
 

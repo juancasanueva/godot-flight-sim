@@ -40,8 +40,8 @@ const START := Rect2(810,552,270,58)
 const SECONDARY := Rect2(556,552,238,58)
 const EXIT := Rect2(302,552,238,58)
 
-## Missions offered here, and the enemy pilots chosen for the dogfight.
-var choices: Array = range(TITLES.size())
+## Missions offered here in the order of the list, the campaign last, and the enemy pilots chosen for the dogfight.
+var choices := [0, 1, 2, 3, DUEL, WAR]
 var skill := 0
 var framed := true # The combat HUD shows the tally and clock itself.
 var modal := false
@@ -222,7 +222,7 @@ func _button(index: int, rect: Rect2, text: String) -> void:
 
 func _brief() -> void:
 	draw_rect(Rect2(434,138,646,396),Color("192c3d"))
-	_label(468,184,"BRIEFING     /     %02d" % (_id+1),16,TEAL,true)
+	_label(468,184,"BRIEFING     /     %02d" % (choices.find(_id)+1),16,TEAL,true)
 	_label(467,240,TITLES[_id],40,WHITE,true)
 	if _id != WAR:
 		_label(912,184,_time_limit(LIMITS[_id])+"   LIMIT",16,TEAL,true)

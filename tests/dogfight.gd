@@ -152,7 +152,8 @@ func test() -> void:
 	ops.bests.fill(0)
 	key(KEY_F3)
 	key(KEY_UP)
-	check(board._id == board.DUEL, "Last on the board")
+	key(KEY_UP)
+	check(board._id == board.DUEL, "Before TOTAL WAR on the board")
 	for skill in [1, 2, 0, 2]:
 		key(KEY_LEFT if skill == 2 and board.skill == 0 else KEY_RIGHT)
 		check(board.skill == skill and board._id == board.DUEL, "Left and right pick the enemy pilots")
