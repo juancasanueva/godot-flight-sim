@@ -10,7 +10,6 @@ const EDGE := 12.0 # Seconds to the end of the area.
 const LULL := 20.0 # Seconds of silence before the controller speaks again.
 enum { QUIET, LOCK, LAUNCH } # As in alarms.gd.
 
-var kills := 0
 var _known := {} # Missiles at the player -> what was said about them.
 var _warning := QUIET
 var _rounds := 0
@@ -22,7 +21,6 @@ var _look := 0.0
 
 
 func begin(game: Node) -> void:
-	kills = 0
 	_known.clear()
 	_warning = QUIET
 	_rounds = game.cannon.rounds.count
@@ -63,7 +61,7 @@ func _own(game: Node, from: float, to: float) -> void:
 			if cannon.mode != Cannon.Weapon.MAVERICK and stock.has(Cannon.Weapon.SHORT) \
 					and stock[Cannon.Weapon.SHORT] + stock.get(Cannon.Weapon.LONG, 0) == 0 and radio.fresh("dry", INF):
 				radio.say("back" if two_seats(game) else "you", ["dry"], radio.NEWS, 12.0)
-		elif shot.resolved and shot.lured < INF and new_at(shot.end, from, to):
+		elif shot.resolved and shot.lured < INF and shot.target.kind == Field.DRONE and new_at(shot.end, from, to):
 			radio.say("you", ["decoy"], radio.CALL, 3.0)
 	if cannon.rounds.count > _rounds and _close(game) and radio.fresh("guns", 15):
 		radio.say("you", ["guns"], radio.URGENT, 1.0)
@@ -89,17 +87,19 @@ func _downed(game: Node, from: float, to: float) -> void:
 	if war:
 		for kill in war.kills:
 			if new_at(kill.time, from, to):
-				_scored(game, true, kill.friend)
+				_scored(game, true, kill.friend, war.kills.filter(func(k: Dictionary) -> bool: return not k.friend and k.time <= kill.time).size())
 		for kill in war.ground.kills:
 			if new_at(kill.time, from, to):
 				_scored(game, false, kill.friend)
 	elif game.cannon.training.visible:
-		for target in game.cannon.training.targets:
+		var targets: Array = game.cannon.training.targets
+		for target in targets:
 			if new_at(target.destroyed, from, to):
-				_scored(game, target.kind == Field.DRONE, false)
+				_scored(game, target.kind == Field.DRONE, false, targets.filter(func(t: Field.Target) -> bool: return t.kind == Field.DRONE and t.destroyed <= target.destroyed).size())
 
 
-func _scored(game: Node, air: bool, friend: bool) -> void:
+# kills: how many jets the pilot has shot down, this one included.
+func _scored(game: Node, air: bool, friend: bool, kills := 0) -> void:
 	if friend:
 		if radio.war.awacs:
 			magic(["friendly"], radio.URGENT)
@@ -109,8 +109,7 @@ func _scored(game: Node, air: bool, friend: bool) -> void:
 		if radio.fresh("ground", 7):
 			radio.say(witness if witness else "you", ["ground"], radio.CALL, 4.0)
 		return
-	kills += 1
-	radio.say("you", ["splash.%d" % kills if kills < 5 else "splash.more"], radio.CALL, 4.0)
+	radio.say("you", ["splash.%d" % kills if kills < 5 else "splash.more"], radio.CALL, 9.0)
 	if game.missions.id == game.missions.Board.DUEL:
 		var left: int = game.missions.duel.COUNT - game.missions.duel.bandits.filter(func(b) -> bool: return b.destroyed < INF).size()
 		if witness:
@@ -175,7 +174,8 @@ func _evade(game: Node, shot: RefCounted, angle: float) -> void:
 	if not radio.fresh("break", 1.2):
 		return
 	if who == "back" and lean * (1 if right else -1) > .7: # The jet is breaking already.
-		radio.say(who, ["flares" if shot.heat else "chaff"], radio.ALARM, .8)
+		if (game.missions.fight.flares if shot.heat else game.missions.fight.chaff) > 0:
+			radio.say(who, ["flares" if shot.heat else "chaff"], radio.ALARM, .8)
 	elif who == "cockpit":
 		radio.say(who, ["missile"])
 	else: # No time for names.
@@ -252,7 +252,8 @@ func _ejection(game: Node, from: float, to: float) -> void:
 		var mate: String = radio.war.mate()
 		if mate:
 			radio.say(mate, ["lost"], radio.CALL)
-		magic(["chute"], radio.CALL, 12.0)
+		if radio.war.awacs:
+			magic(["chute"], radio.CALL, 12.0)
 
 
 # -- The controller of a dogfight -----------------------------------------------------

@@ -54,7 +54,8 @@ func listen(game: Node, from: float, to: float, dt: float) -> void:
 		if new_at(shot.start, from, to):
 			_fired(shot)
 	for shot in _sortie.barrage.shots:
-		if new_at(shot.start, from, to) and is_instance_valid(shot.shooter) and shot.shooter.number == 0 and radio.fresh("bombs", 20):
+		if new_at(shot.start, from, to) and is_instance_valid(shot.shooter) and shot.shooter.number == 0 \
+				and shot.shooter.side == Theatre.BLUE and radio.fresh("bombs", 20):
 			_say(shot.shooter, "bomb", radio.NEWS, 4.0)
 	_second -= dt
 	if _second <= 0:
@@ -116,7 +117,11 @@ func order(answer: String) -> void:
 		return
 	radio.say("you", [answer if answer in ["cover", "form"] else "attack"], radio.CALL, 3.0)
 	var replies := 0
+	var bombs: Array = _sortie.barrage.shots
 	for jet in _sortie.traffic.mates:
+		# Whoever is out of range has dropped nothing.
+		if answer == "bomb" and not bombs.any(func(shot) -> bool: return shot.shooter == jet and shot.start == bombs[-1].start):
+			continue
 		if jet.here() and jet.number <= MATES.size() and replies < 2:
 			radio.say(MATES[jet.number - 1], [answer], radio.CALL, 6.0)
 			replies += 1

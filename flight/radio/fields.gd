@@ -8,6 +8,8 @@ const KNOT := .514444
 const FINAL := Vector2(350, 5200) # Metres before the threshold where a pilot wants a clearance,
 const BESIDE := .16 # this far off the centerline for each of them,
 const HIGH := 520.0 # and up to this height.
+const STAY := 60.0 # Metres that a parallel runway has to be nearer than the one cleared.
+const AGAIN := 25.0 # Seconds off the approach; then the next one needs its own clearance.
 const CLEAR := 45.0 # Metres after the take-off.
 const EARSHOT := 9200.0 # Of the airliners.
 const BALL := 1500.0 # Three quarters of a mile.
@@ -18,6 +20,7 @@ var _strips := [] # Code, near end, direction, length, and the name of the runwa
 var _asked := false
 var _climbing := false # From the brakes to the first turn.
 var _cleared := "" # The runway the jet may land on.
+var _away := 0.0 # Seconds since it was on the way there.
 var _greeted := false
 var _talk := 6.0
 var _turn := 0
@@ -40,6 +43,7 @@ func begin(game: Node) -> void:
 	_asked = false
 	_climbing = false
 	_cleared = ""
+	_away = 0
 	_greeted = false
 	_talk = randf_range(5, 11)
 	_look = 0
@@ -56,6 +60,8 @@ func _strip(code: String, strip: Array) -> void:
 
 
 func listen(game: Node, _from: float, _to: float, dt: float) -> void:
+	if game.missions.id == game.missions.Board.DUEL:
+		return # Nobody comes to land in the middle of a dogfight.
 	_look -= dt
 	if _look <= 0:
 		_look = .25
@@ -100,10 +106,10 @@ func _runway(game: Node) -> void:
 			radio.say("back", ["airborne"], radio.NEWS, 8.0)
 		radio.say(_tower, radio.hail() + ["airborne"], radio.NEWS, 12.0)
 	var final := _final(game, at)
-	if final.is_empty():
-		if _cleared and game.clearance > HIGH:
-			_cleared = ""
-	elif _cleared != final.code + final.name and _friendly(game, final.code):
+	_away = _away + .25 if final.is_empty() else 0.0
+	if _away > AGAIN or game.clearance > HIGH:
+		_cleared = ""
+	if final and _cleared != final.code + final.name and _friendly(game, final.code):
 		_cleared = final.code + final.name
 		_clearance(game, final, "land")
 
@@ -136,16 +142,23 @@ func _under(at: Vector2, yaw: float) -> Dictionary:
 	return {}
 
 
-# The runway that the jet comes down to.
+# The runway that the jet comes down to: of two side by side, the nearer one.
 func _final(game: Node, at: Vector2) -> Dictionary:
+	var best := {}
 	if game.clearance > HIGH or game.plane.climb > 3:
-		return {}
+		return best
+	var least := INF
 	for strip in _strips:
 		var way: Vector2 = strip.at - at
 		var far := way.dot(strip.way)
-		if far > FINAL.x and far < FINAL.y and strip.way.dot(_heading(game.plane.yaw)) > .97 and absf(way.cross(strip.way)) < maxf(60, far * BESIDE):
-			return strip
-	return {}
+		var off := absf(way.cross(strip.way))
+		if far > FINAL.x and far < FINAL.y and strip.way.dot(_heading(game.plane.yaw)) > .97 and off < maxf(60, far * BESIDE):
+			if _cleared == strip.code + strip.name:
+				off -= STAY
+			if off < least:
+				least = off
+				best = strip
+	return best
 
 
 # -- The carrier ----------------------------------------------------------------------

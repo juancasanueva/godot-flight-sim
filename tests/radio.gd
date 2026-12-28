@@ -58,8 +58,11 @@ func test() -> void:
 	missiles()
 	back_seat()
 	runway()
+	every_runway()
+	around()
 	carrier()
 	warnings()
+	alone_up_there()
 	chatter()
 	radio.clear()
 	await create_timer(.15).timeout # The mixer lets go of the last call.
@@ -240,6 +243,42 @@ func dogfight() -> void:
 		words = "\n".join(said()) + heard(9)
 		check("Splash %s!" % ["one", "two", "three", "four"][i] in words, "Kill %d: %s" % [i + 1, words])
 		calls(words, [["three bandits left"], ["two bandits left"], ["one bandit left"], ["picture clean", "sky is clear"]][i], "What is left")
+	# Whoever switches the radio off keeps the score.
+	fight = duel()
+	alone(fight)
+	fly(2)
+	radio.enabled = false
+	for i in 2:
+		if i == 1:
+			radio.enabled = true
+			heard(8)
+		for n in fight.bandits[i].armor:
+			gun.training.strike(gun.training.targets.find(fight.bandits[i]), gun.rounds.elapsed)
+		fly(.1)
+	words = "\n".join(said()) + heard(9)
+	check("Splash two!" in words and "Splash one!" not in words, "The second one, though nobody heard of the first: %s" % words)
+	# The own kill waits for a long report.
+	fight = duel()
+	alone(fight)
+	fly(.1)
+	radio.clear()
+	radio.say("magic", ["hail", "count.many", "bear.040", "range.12", "hot", "more"])
+	radio._next()
+	said()
+	for n in fight.bandits[0].armor:
+		gun.training.strike(gun.training.targets.find(fight.bandits[0]), gun.rounds.elapsed)
+	fly(.1)
+	check("Splash one!" in heard(12), "The pilot's own kill is not lost behind a report")
+	# A dogfight above an airport is nobody's approach.
+	fight = duel()
+	alone(fight)
+	var strip: Dictionary = radio.fields._strips[0]
+	var before: Vector2 = strip.at - strip.way * 3000
+	game.plane.position = Vector3(before.x, 400, before.y)
+	game.plane.yaw = atan2(-strip.way.x, -strip.way.y)
+	fly(.6)
+	words = "\n".join(said()) + heard(9)
+	check("cleared to land" not in words, "No clearance in a dogfight: %s" % words)
 
 
 func missiles() -> void:
@@ -304,6 +343,16 @@ func back_seat() -> void:
 	shot.fooled = fight.decoys.release(0, game.cannon.rounds.elapsed, pose, Vector3.ZERO)
 	fly(.1)
 	calls("\n".join(said()) + heard(2), ["took the flares", "flares worked"], "and sees the flares work")
+	# The jet breaks already: only the decoys are missing, if there are any.
+	for left in [3, 0]:
+		fight.flares = left
+		radio._said.clear()
+		var lean: float = game.plane.roll
+		game.plane.roll = -1.2
+		radio.fight._evade(game, shot, 1.0 if -game.plane.attitude().x.y > 0 else -1.0)
+		game.plane.roll = lean
+		var call := heard(2)
+		check(("lares!" in call) == (left > 0), "%d flares left: %s" % [left, call])
 	fight._hurt(75, game.cannon.rounds.elapsed)
 	fly(.1)
 	fight._hurt(100, game.cannon.rounds.elapsed)
@@ -338,6 +387,68 @@ func runway() -> void:
 		fly(.6)
 		words = "\n".join(said()) + heard(12)
 		check(Radio.bank("bay").texts["field." + site.code][0] in words and Radio.bank("bay").texts["land." + site.strips[0][3]][0] in words, "%s: %s" % [site.code, words])
+
+
+## On the centerline of every runway of the five cities the tower means that one.
+func every_runway() -> void:
+	game.start(6, game.FLYING)
+	var fields = radio.fields
+	var own: Array = fields._strips
+	var towns := {"bay": []}
+	for site in game.regional_fields:
+		towns.bay.append(site)
+	for city in CITIES:
+		towns[city] = CITIES[city].fields()
+	var ends := 0
+	for city in towns:
+		fields._strips = own.duplicate() if city == "bay" else []
+		if city != "bay":
+			for site in towns[city]:
+				for strip in site.strips:
+					fields._strip(site.code, strip)
+		for strip in fields._strips:
+			ends += 1
+			for far in [5000, 3000, 1500, 500]:
+				game.clearance = far * .06
+				game.plane.climb = -4
+				game.plane.yaw = atan2(-strip.way.x, -strip.way.y)
+				fields._cleared = ""
+				var found: Dictionary = fields._final(game, strip.at - strip.way * far)
+				check(found and found.code == strip.code and found.name == strip.name, "%s %s from %d m, not %s" % [strip.code, strip.name, far, found.get("name")])
+	check(ends > 60, "All the ends: %d" % ends)
+	# Between two of them the tower does not change its mind at every gust.
+	fields._strips = own
+	var left: Dictionary = own.filter(func(strip) -> bool: return strip.name == "28L")[0]
+	var right: Dictionary = own.filter(func(strip) -> bool: return strip.name == "28R")[0]
+	game.plane.yaw = atan2(-left.way.x, -left.way.y)
+	var gap: float = (left.at - right.at).dot(left.way.orthogonal())
+	for name in ["28L", "28R"]:
+		fields._cleared = "SFO" + name
+		for off in [-20, 20]:
+			var at: Vector2 = left.at - left.way * 3000 - left.way.orthogonal() * (gap * .5 + off)
+			check(fields._final(game, at).name == name, "Halfway, %d m off: %s stays" % [off, name])
+
+
+## Another try at the same runway is another clearance.
+func around() -> void:
+	for wait in [3.0, 40.0]:
+		game.start(6, game.FLYING)
+		fly(.6)
+		heard(12)
+		var pose := [game.plane.position, game.plane.yaw]
+		var field = radio.fields
+		check(field._cleared == "SFO28R", "Cleared")
+		game.plane.yaw += PI
+		for i in roundi(wait * 60):
+			field.listen(game, 0, 0, DT)
+		game.plane.position = pose[0]
+		game.plane.yaw = pose[1]
+		game.clearance = 200
+		radio.clear()
+		for i in 60:
+			field.listen(game, 0, 0, DT)
+		var words := heard(12)
+		check(("cleared to land." in words) == (wait > 30), "After %d s away: %s" % [wait, words])
 
 
 func carrier() -> void:
@@ -386,6 +497,20 @@ func warnings() -> void:
 	game.plane.position.y = 420
 	fly(.2)
 	check("cockpit: Pull up! Pull up!" in said(), "Pull up!")
+	# A shallow way into the sea ends there just the same.
+	for steep in [-.05, -.1]:
+		game.start(4, game.FLYING)
+		game.plane.spawn(Vector3(-9000, 120, 14000), 180)
+		game.place_jet()
+		fly(.1)
+		said()
+		for i in 60 * 30:
+			game.plane.pitch = steep
+			game.plane.roll = 0
+			fly(DT)
+			if game.state != game.FLYING:
+				break
+		check(game.state == game.CRASH and "cockpit: Pull up! Pull up!" in said(), "Pull up over the water, pitch %.2f" % steep)
 	game.start(4, game.FLYING)
 	game.plane.position = Vector3(-3000, 55, 5000)
 	game.plane.pitch = -.06
@@ -408,6 +533,22 @@ func warnings() -> void:
 	var words := "\n".join(said()) + heard()
 	check(game.runway.landed and "cockpit" not in words, "No warnings on a landing: %s" % words)
 	calls(words, ["welcome back. Exit when able.", "nice landing. Welcome to the Bay."], "Welcome")
+
+
+## Without a controller nobody sees the parachute.
+func alone_up_there() -> void:
+	for mission in [-1, ops.Board.DUEL]:
+		if mission < 0:
+			game.start(4, game.FLYING)
+		else:
+			alone(duel())
+		fly(.5)
+		said()
+		game.ejection._leave(game, -game.plane.attitude().z * game.plane.speed)
+		fly(6)
+		var words := "\n".join(said()) + heard()
+		check("you: Ejecting! Ejecting!" in words, "Out: %s" % words)
+		check(("chute" in words) == (mission >= 0), "The controller of a dogfight sees it: %s" % words)
 
 
 func chatter() -> void:

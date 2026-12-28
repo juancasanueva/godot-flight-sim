@@ -44,6 +44,6 @@ func _closing(game: Node) -> bool:
 	var way: Vector3 = game.plane.path() * game.plane.speed
 	for time in [1.0, 2.0, TIME]:
 		var there: Vector3 = game.plane.position + way * time
-		if game.bay.height_at(there.x, there.z) > maxf(there.y, 1):
+		if there.y < maxf(game.bay.height_at(there.x, there.z), 1):
 			return true
 	return false

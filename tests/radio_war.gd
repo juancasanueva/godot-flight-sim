@@ -90,6 +90,18 @@ func orders() -> void:
 	calls(words, ["Three, back in formation.", "Three, closing up."], "and the next")
 	key(KEY_PERIOD)
 	calls(heard(), ["Two, covering you.", "Two, I've got your back."], "Cover")
+	# Only who drops something says so.
+	var three: Airman = sortie.traffic.mates[1]
+	var bomb := Missiles.Shot.new()
+	bomb.start = game.cannon.rounds.elapsed
+	bomb.shooter = three
+	sortie.barrage.shots.append(bomb)
+	radio.war.order("bomb")
+	words = heard()
+	calls(words, ["Three, weapon away!", "Three, rifle!"], "The third jet drops")
+	check("two: " not in words, "The second does not: %s" % words)
+	sortie.barrage.shots.erase(bomb)
+	bomb.model.free()
 
 
 func wingmen() -> void:
@@ -151,6 +163,18 @@ func others() -> void:
 	radio.war._fired(sortie.crossfire.fire(jet, true, jet.view))
 	calls(heard(4), ["jack: Jackal 3, Fox two!", "jill: Jackal 3, Fox two!"], "Another flight gives its name")
 	sortie.crossfire.reset()
+	# Bombs of the other side do not take the place of ours.
+	radio._said.clear()
+	var foe: Airman = sortie.traffic.jets.filter(func(j) -> bool: return is_instance_valid(j) and j.side == Theatre.RED and j.number == 0)[0]
+	for shooter in [foe, jet]:
+		var bomb := Missiles.Shot.new()
+		bomb.start = 1000
+		bomb.shooter = shooter
+		sortie.barrage.shots.append(bomb)
+	radio.war.listen(game, 999, 1001, 0)
+	calls(heard(4), ["Jackal 3, weapons away!", "Jackal 3, bombs away!"], "Our bombs")
+	for i in 2:
+		sortie.barrage.shots.pop_back().model.free()
 	radio._said.clear()
 	jet.frame.origin += Vector3(0, 0, 12000)
 	radio.war._say(jet, "fox2", radio.CALL, 3.0)
