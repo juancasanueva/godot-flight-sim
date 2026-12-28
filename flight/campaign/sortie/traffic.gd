@@ -377,6 +377,7 @@ func down(jet: Airman, now: float, shooter: Airman, cause: String) -> void:
 	if jet.told:
 		return
 	jet.told = true
+	jet.slayer = shooter
 	jet.see()
 	var flight: Pieces.Flight = war.flight(jet.flight)
 	if flight == null:

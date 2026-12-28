@@ -65,7 +65,9 @@ func prepare() -> void:
 
 func fire(bandit: Object, heat: bool, arena: Arena) -> Threat:
 	var side := -1 if shots.size() % 2 else 1
-	return loose(bandit.frame * Vector3(4 * side, -1.4, 0), bandit.velocity + bandit.nose() * 25, heat, bandit.level.seeker, arena, _body(heat))
+	var shot := loose(bandit.frame * Vector3(4 * side, -1.4, 0), bandit.velocity + bandit.nose() * 25, heat, bandit.level.seeker, arena, _body(heat))
+	shot.shooter = bandit as Node3D
+	return shot
 
 
 func loose(from: Vector3, velocity: Vector3, heat: bool, agility: float, arena: Arena, body: Node3D) -> Threat:

@@ -26,6 +26,7 @@ var landed := false
 var hard_contact := false
 var assist := false
 var wire := -1
+var bolters := 0 # Touchdowns behind the last wire.
 var _braking := 0.0
 
 func _init(cvn65 := false) -> void:
@@ -67,6 +68,7 @@ func reset() -> void:
 	hard_contact = false
 	assist = false
 	wire = -1
+	bolters = 0
 
 func start(plane: RefCounted, approach: bool) -> void:
 	reset()
@@ -169,6 +171,7 @@ func contact(plane: RefCounted, previous: Vector3) -> void:
 			return
 	if p.z < WIRES[-1]:
 		# Bolter: no cables left. Give the jet enough lift to clear the bow.
+		bolters += 1
 		plane.pitch = 0.18
 		plane.position.y += 0.2
 

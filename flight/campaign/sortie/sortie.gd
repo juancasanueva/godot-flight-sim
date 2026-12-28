@@ -48,6 +48,7 @@ var log: Array[Dictionary] = []
 var began := 0.0 # On the clock of the war.
 var stopped := 0.0 # Seconds that the jet stands on the ground again.
 var home := "" # Where.
+var answer := "" # What the wingmen say to the last command: a line of flight/radio.
 var _warm := false
 var _second := 0.0
 var _heard := 0 # Entries of the diary already passed on.
@@ -323,6 +324,7 @@ func _strike(flight: Pieces.Flight, now: float) -> void:
 		var jet: Airman = crew[shooter % crew.size()]
 		shooter += 1
 		if stand.kind in store.kinds and barrage.launch(stand, now, jet.frame, store):
+			barrage.shots[-1].shooter = jet
 			stand.told = true
 			stand.ours = false
 
@@ -472,6 +474,7 @@ func _answer(now: float) -> void:
 ## Commands to the wingmen: the comma sends them at the target, the full stop calls them back.
 func command(attack: bool) -> String:
 	var mates := traffic.mates.filter(func(j: Airman) -> bool: return j.here())
+	answer = ""
 	if mates.is_empty():
 		return "No wingmen"
 	if not attack:
@@ -479,6 +482,7 @@ func command(attack: bool) -> String:
 		traffic.orders = null
 		for jet in mates:
 			jet.hunt(null, null)
+		answer = "cover" if traffic.cover else "form"
 		return "Wingmen    /    Cover me" if traffic.cover else "Wingmen    /    Stay in formation"
 	var id: int = _gun.sight.targets.locked
 	var target: Field.Target = _gun.training.targets[id] if id >= 0 else null
@@ -486,6 +490,7 @@ func command(attack: bool) -> String:
 		traffic.orders = target.view
 		for jet in mates:
 			jet.hunt(target.view, target)
+		answer = "attack"
 		return "Wingmen    /    Attack %s" % target.get_meta("contact_name")
 	if target is Stand:
 		var store := _gun.profile(Cannon.Weapon.MAVERICK)
@@ -496,10 +501,13 @@ func command(attack: bool) -> String:
 					or jet.frame.origin.distance_to(target.station) > store.reach:
 				continue
 			jet.set_meta("bombs", jet.get_meta("bombs", _gun.stock.get(Cannon.Weapon.MAVERICK, 2) if _gun.stock.get(Cannon.Weapon.MAVERICK, 0) else 2) - 1)
-			barrage.launch(aims.pop_front(), _gun.rounds.elapsed, jet.frame, store)
+			if barrage.launch(aims.pop_front(), _gun.rounds.elapsed, jet.frame, store):
+				barrage.shots[-1].shooter = jet
 			sent += 1
+		answer = "bomb" if sent else "unable"
 		return "Wingmen    /    Weapons away" if sent else "Wingmen    /    Unable: out of range or empty"
 	traffic.cover = true
+	answer = "cover"
 	return "Wingmen    /    Cover me"
 
 

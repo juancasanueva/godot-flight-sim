@@ -33,6 +33,7 @@ var flash: Flash
 var rested := 0.0 # When it may launch again.
 var told := false # The war knows that it is lost.
 var ours := false # The player shot it down.
+var slayer: Node3D # Who else did.
 var spared := 0.0 # When it looks for a new opponent.
 var _strip := PackedVector2Array() # Runway in use: both ends.
 var _floor := 4.18

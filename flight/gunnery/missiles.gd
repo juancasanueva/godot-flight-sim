@@ -24,6 +24,7 @@ class Profile:
 
 class Shot:
 	var target: Field.Target
+	var shooter: Node3D # The jet that fired it, unless it is the player's; null from the ground.
 	var start: float
 	var end: float
 	var origin: Vector3
