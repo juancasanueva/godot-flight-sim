@@ -321,7 +321,7 @@ func _configuration(power: bool) -> void:
 	draw_set_transform(TRAIN.position)
 	var jet: Systems = see.systems
 	var moving := jet.wheels > 0 and jet.wheels < 1
-	var slow := see.throttle < .2 and panel.speed_kt > 175
+	var slow := see.throttle < .2 and see.braking and panel.speed_kt > 175
 	for i in 2:
 		_key(Rect2(118 + i * 72, 12, 64, 42), "A.F", AMBER_GLASS, power and (testing or slow), 24)
 	_key(Rect2(14, 62, 92, 46), "DIRAV", BLUE_GLASS, power and (testing or (jet.carried and not jet.braked and jet.rpm > jet.GENERATOR)), 24)

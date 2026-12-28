@@ -140,7 +140,7 @@ func _lit(title: String) -> bool:
 	match title:
 		"GO": return jet.condition >= 1
 		"NO GO": return jet.condition < 1
-		"SPD BRK": return picture.throttle < .15 and picture.speed > 115 and not picture.gear
+		"SPD BRK": return picture.throttle < .15 and picture.braking and picture.speed > 115 and not picture.gear
 		"LAUNCH": return deck in ["CATAPULT", "LAUNCH"]
 		"XMIT", "JAM ON": return threat > 0
 		"STBY", "REC": return threat == 0

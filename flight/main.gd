@@ -92,6 +92,7 @@ var instruments := false
 var show_hud := true
 var lens_speed := 0.0
 var sway := Vector2.ZERO
+var strain := preload("res://flight/pilot/strain.gd").new()
 var orbit := Vector2.ZERO
 var clock := 0.0
 var dragging := false
@@ -149,6 +150,7 @@ func _ready() -> void:
 	add_child(hud)
 	add_child(cannon)
 	add_child(mouse_aim)
+	add_child(strain)
 	add_child(missions)
 	add_child(chart)
 	add_child(controls)
@@ -823,7 +825,10 @@ func _process(dt: float) -> void:
 	contrails.present(cinema, effects, camera, weather.night_amount)
 	effects.trim.animate(subject, visual_dt if moving else 0.0)
 	cannon.present(self,moving)
-	audio.update(self, subject, moving, weather.storm, dt, deck.launching or deck.arresting)
+	# The air breaks away from the wings before they let go.
+	var rough := maxf(weather.storm, plane.aero.strain * 1.3 if plane.aero and not cinema.replay else 0.0)
+	audio.update(self, subject, moving, rough, dt, deck.launching or deck.arresting)
+	strain.present(self, dt)
 	if moving and audio.mix.bump > 0 and not cinema.replay and not cinema.tracking:
 		var bump := audio.mix.bump
 		var shake := Vector3(sin(clock*42),cos(clock*55),0)

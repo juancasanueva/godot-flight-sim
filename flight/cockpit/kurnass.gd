@@ -137,7 +137,7 @@ func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
 	jet.flaps = move_toward(jet.flaps, jet.FLAPS * down, dt * 9 if dt > 0 else jet.FLAPS)
 	jet.wheels = wheels
 	jet.hook = faces.panel.deck_status == "APPROACH" or faces.panel.deck_status.begins_with("WIRE")
-	jet.brake = game.plane.throttle < .2 and game.plane.speed > 90 # As pose() of trim.gd opens it.
+	jet.brake = game.plane.braking # As pose() of trim.gd opens it.
 	jet.parked = game.panel.switches.cold
 	jet.stick = _stick
 	super(game, dt, spool, illumination)

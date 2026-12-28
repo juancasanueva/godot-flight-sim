@@ -28,6 +28,8 @@ func clear() -> void:
 
 func condensation(plane: RefCounted) -> float:
 	var load_factor := maxf(absf(plane.roll), 1.15 * absf(plane.pitch))
+	if plane.aero: # From three g on, and full at seven.
+		load_factor = clampf((plane.aero.load - 1.7) / 4.8, 0, 1.2)
 	# Damp air brings the veil on earlier, but straight flight stays clear.
 	var wet := clampf(humidity, 0.0, 1.0)
 	var turn := smoothstep(.27-.14*wet, 1.12-.32*wet, load_factor)

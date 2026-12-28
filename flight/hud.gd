@@ -110,9 +110,12 @@ func _draw() -> void:
 					label_at(pos+Vector2(0,32),"%03d" % wrapi(tick,0,360),14,CLOUD,false,true)
 		draw_colored_polygon([Vector2(x-6,23),Vector2(x+6,23),Vector2(x,33)],GOLD)
 		label_at(Vector2(pad,y-102),"AIRSPEED    /    KT",15,GOLD,true)
-		label_at(Vector2(pad,y-50),"%03d" % roundi(plane.speed * 1.94384),46,CLOUD,true)
+		label_at(Vector2(pad,y-50),"%03d" % roundi(plane.indicated * 1.94384),46,CLOUD,true)
 		label_at(Vector2(size.x-214,y-102),"ALTITUDE    /    FT",15,GOLD,true)
 		label_at(Vector2(size.x-214,y-50),str(roundi(plane.position.y * 3.28084)),46,CLOUD,true)
+		if plane.aero:
+			label_at(Vector2(pad+124,y-72),"M  %.2f" % plane.aero.mach,16,CLOUD,true)
+			label_at(Vector2(pad+124,y-51),"G  %.1f" % plane.aero.load,16,GOLD if plane.aero.load > .9 * plane.aero.jet.g else CLOUD,true)
 		draw_rect(Rect2(pad,y-34,144,4),Color(1,1,1,0.35))
 		draw_rect(Rect2(pad,y-34,144*plane.throttle,4),GOLD)
 	if cruising:

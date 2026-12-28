@@ -80,6 +80,7 @@ var mist := Node3D.new()
 var port: MeshInstance3D
 var starboard: MeshInstance3D
 var vapor := ShaderMaterial.new()
+var airbrake := -1.0 # From 0 to 1, or below 0 to go by the power.
 var clock := 0.0
 var extension := 0.0
 var on_deck := false
@@ -448,7 +449,7 @@ func pose(pitch: float, bank: float, speed := 160.0, power := .5, fold := 0.0) -
 	var aileron := 0.46 * clampf(bank, -1.0, 1.0)
 	var rudder := clampf(aileron + pedals * .46, -.46, .46)
 	var landing := (1.0 - smoothstep(90, 157, speed)) * (.35 + .65 * extension)
-	var braking := (1.0 - smoothstep(.04, .25, power)) * smoothstep(80, 145, speed)
+	var braking := (1.0 - smoothstep(.04, .25, power) if airbrake < 0 else airbrake) * smoothstep(80, 145, speed)
 	brakes.pose(braking)
 	var lift := deg_to_rad(95) * fold if airframe == "Hornet" else 0.0
 	if not local_body:

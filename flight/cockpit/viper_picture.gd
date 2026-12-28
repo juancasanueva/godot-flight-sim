@@ -33,6 +33,8 @@ var slip := 0.0 # Sideways load, in g.
 var frame := Basis.IDENTITY
 var heading := 0.0 # Radians, clockwise from north.
 var speed := 0.0
+var indicated := 0.0 # The speed on the gauges, which falls behind with height in the realistic model.
+var braking := false # The airbrake is out.
 var path := Vector3.FORWARD # Flight path in the aircraft frame.
 var throttle := 0.0
 var warning := 0 # As in alarms.gd: quiet, lock, launch.
@@ -63,8 +65,10 @@ func gather(game: Node, dt: float, spool: float) -> void:
 	frame = plane.attitude()
 	heading = -plane.yaw
 	speed = plane.speed
+	indicated = plane.indicated
+	braking = plane.braking
 	eye = game.panel.eye
-	slip = plane.seat_acceleration.x / 9.81 if plane.rate_flight else 0.0
+	slip = plane.seat_acceleration.x / 9.81 if plane.rate_flight or plane.aero else 0.0
 	throttle = plane.throttle
 	hour = game.weather.hour
 	gear = game.effects.gear_down
@@ -84,6 +88,8 @@ func gather(game: Node, dt: float, spool: float) -> void:
 
 # The jet goes where its climb says, along the heading of its nose.
 func _velocity(plane: RefCounted) -> Vector3:
+	if plane.aero:
+		return plane.path()
 	var rise := clampf(plane.climb / maxf(plane.speed, 1), -1, 1)
 	var level := Vector3(-frame.z.x, 0, -frame.z.z)
 	if level.length() < .05:

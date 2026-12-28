@@ -122,7 +122,7 @@ func _scales(now: String) -> void:
 			_symbols(x, Y - 26, "%02d" % (posmod(mark, 360) / 10), 19)
 	_pen.line(Vector2(-HALF, Y), Vector2(HALF, Y))
 	_pen.path([Vector2(-8, Y + 15), Vector2(0, Y + 3), Vector2(8, Y + 15)], true)
-	var speed := see.speed * 3.6
+	var speed := see.indicated * 3.6
 	_symbols(-206, -290, str(roundi(speed)) + ("И" if now == "АТК" and see.shoot else ""), 27)
 	var high := see.position.y
 	var above := panel.clearance_ft * .3048
@@ -305,7 +305,7 @@ func _standby() -> void:
 	# Speed above and height below, each as a dial with its figure.
 	for row in 2:
 		var hub := Vector2(346, 82 + row * 154)
-		var value := see.speed * 3.6 if row == 0 else see.position.y
+		var value := see.indicated * 3.6 if row == 0 else see.position.y
 		draw_arc(hub, 68, 0, TAU, 48, DARK, 3, true)
 		for i in 10:
 			var way := Vector2.UP.rotated(i * TAU / 10)

@@ -33,6 +33,7 @@ var instruments := false # Speed and altitude; the cockpit has its own.
 
 var _speed := 0
 var _height := 0
+var _loads := "" # Mach number and load, in the realistic model.
 var _course := 0.0
 var _path := Vector2(-100, -100)
 var _centre: Vector2
@@ -59,7 +60,8 @@ func refresh(game: Node, cannon: Node) -> void:
 	var plane = game.plane
 	_blink = game.clock
 	instruments = not (game.instruments and not game.profile_view)
-	_speed = roundi(plane.speed * 1.94384)
+	_speed = roundi(plane.indicated * 1.94384)
+	_loads = "M %.2f    G %.1f" % [plane.aero.mach, plane.aero.load] if plane.aero else ""
 	_height = roundi(plane.position.y * 3.28084)
 	_course = plane.yaw
 	throttle = plane.throttle
@@ -88,7 +90,8 @@ func refresh(game: Node, cannon: Node) -> void:
 	_shoot = lock.shoot and cannon.sight.visible
 	_centre = lock.ring_center if lock.radius > 0 else size * Vector2(.5, .36 if game.jet.visible else .5)
 	var camera: Camera3D = game.camera
-	var ahead: Vector3 = plane.position + (Vector3.UP * plane.climb + _level(plane)).normalized() * 3000
+	var way: Vector3 = plane.path() if plane.aero else (Vector3.UP * plane.climb + _level(plane)).normalized()
+	var ahead: Vector3 = plane.position + way * 3000
 	_path = Vector2(-100, -100) if camera.is_position_behind(ahead) else camera.unproject_position(ahead)
 	queue_redraw()
 
@@ -220,6 +223,8 @@ func _tapes(pen: Stroke, s: float) -> void:
 		pen.text(Vector2(outer, y - 23 * s), "SPEED" if side < 0 else "ALT", 11 * s, 0.0 if side < 0 else 1.0)
 		pen.text(Vector2(x + side * 39 * s, y + 8 * s), str(_speed if side < 0 else _height), 16 * s, .5)
 		pen.text(Vector2(outer, y + 32 * s), "KT" if side < 0 else "FT", 9 * s, 0.0 if side < 0 else 1.0)
+	if _loads:
+		pen.text(Vector2(size.x * .5 - reach - 78 * s, y + 52 * s), _loads, 11 * s)
 	# Where the jet is going, not where it points.
 	if Rect2(Vector2.ZERO, size).has_point(_path):
 		pen.arc(_path, 5 * s, 0, TAU, 16)

@@ -130,6 +130,12 @@ func stall(model: String, jet: Envelope) -> void:
 		slowest[2] = minf(slowest[2], plane.climb))
 	check(slowest[0] < jet.stall() and slowest[1], "%s runs out of lift" % model)
 	check(slowest[2] < -25, "%s sinks in the stall" % model)
+	# The jet recovers with the stick released, whatever mode it flies in.
+	for free: bool in [true, false]:
+		var twin := make(model, 3000, jet.stall() * .7)
+		twin.throttle = .3
+		fly(twin, 10, Vector3.ZERO, 1, free)
+		check(twin.speed > jet.stall() * 1.15 and not twin.aero.slow, "%s gets its speed back by itself, %.0f m/s" % [model, twin.speed])
 	var height := plane.position.y
 	fly(plane, 14, Vector3.ZERO, 1, false)
 	check(plane.climb > -2 and plane.speed > jet.stall() * 1.2 and not plane.aero.slow, "%s flies again" % model)

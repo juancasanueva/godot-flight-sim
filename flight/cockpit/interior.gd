@@ -283,7 +283,7 @@ func update_flight(plane: RefCounted, clearance: float, night: bool, camera: Cam
 		finish.set_shader_parameter("sun_local", local_sun)
 	clock += dt
 	var target := Vector3(-0.02 * plane.roll, -0.01 * absf(plane.pitch), 0.0)
-	if plane.rate_flight:
+	if plane.rate_flight or plane.aero:
 		# The pilot moves slightly against the load, not the bank angle.
 		# Keep the HUD and cockpit fixed to the airframe.
 		var load_vector: Vector3 = plane.seat_acceleration

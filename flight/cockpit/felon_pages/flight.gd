@@ -116,7 +116,7 @@ func _attitude(pen: Look.Stroke) -> void:
 
 func _speeds(pen: Look.Stroke) -> void:
 	const PER := .62 # Pixels of 1 km/h.
-	var speed := see.speed * 3.6
+	var speed := see.indicated * 3.6
 	_ink.draw_rect(SPEED, TAPE)
 	pen.path([SPEED.position, Vector2(SPEED.end.x, SPEED.position.y), SPEED.end, Vector2(SPEED.position.x, SPEED.end.y)])
 	for i in range(floori((speed - 240) / 50), ceili((speed + 240) / 50) + 1):

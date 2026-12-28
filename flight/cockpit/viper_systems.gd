@@ -30,6 +30,7 @@ var faults := {} # Name of each lit lamp and since when.
 
 var _clock := -INF
 var _low := false
+var _bracket := Vector2.ZERO # on_speed of the arcade model, while the other one flies.
 var _sink := false
 
 
@@ -75,6 +76,12 @@ func _engine(throttle: float, spool: float, share: float, now: float) -> void:
 
 
 func _air(plane: RefCounted, share: float) -> void:
+	if plane.aero:
+		_measure(plane.aero, share)
+		return
+	if _bracket != Vector2.ZERO:
+		on_speed = _bracket
+		_bracket = Vector2.ZERO
 	var frame: Basis = plane.attitude()
 	var felt := 1 / maxf(.2, cos(plane.roll))
 	if plane.rate_flight:
@@ -85,6 +92,18 @@ func _air(plane: RefCounted, share: float) -> void:
 	var angle := clampf(lift * load * pow(160 / maxf(plane.speed, 60), 2), -5, 25) * smoothstep(20, 60, plane.speed)
 	alpha = lerpf(alpha, angle, share)
 	mach = plane.speed / (340.3 - .0041 * maxf(0, plane.position.y))
+
+
+# The realistic model knows the angle and the load; the bracket for the approach moves
+# to where this jet flies it.
+func _measure(aero: RefCounted, share: float) -> void:
+	load = lerpf(load, clampf(aero.load, -4, 9.9), share)
+	alpha = lerpf(alpha, clampf(rad_to_deg(aero.alpha), -5, 60), share)
+	mach = aero.mach
+	if _bracket == Vector2.ZERO:
+		_bracket = on_speed
+		var half := (on_speed.y - on_speed.x) / 2
+		on_speed = Vector2.ONE * aero.approach_alpha() + Vector2(-half, half)
 
 
 func _lamps(now: float) -> void:

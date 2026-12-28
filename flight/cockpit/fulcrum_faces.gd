@@ -66,7 +66,7 @@ func _nose() -> Vector2:
 # --- Counters --------------------------------------------------------------------------
 
 func _counters(power: bool) -> void:
-	_drum(FLAG, "1" if see.speed * 3.6 >= 1000 else " ", 60, BACK, ink)
+	_drum(FLAG, "1" if see.indicated * 3.6 >= 1000 else " ", 60, BACK, ink)
 	_drum(BARO, "760", 38, BACK, ink)
 	_drum(CARTS, "%02d" % clampi(see.flares if see.flares >= 0 else FLARES, 0, 99), 52, BACK, ink)
 	draw_set_transform(RADIO.position)

@@ -44,6 +44,9 @@ var keyed: Array[bool] = [false, false, false] # Axes that a key moves, not a st
 # What the airspeed gauges show.
 var indicated: float:
 	get: return Aero.Air.indicated(speed, position.y) if aero else speed
+# The airbrake stands out: at idle power.
+var braking: bool:
+	get: return (aero.brake > .5 if aero else throttle < .2) and speed > 90
 var climbing_out: bool:
 	get: return _launch_nose > 0 and _airborne < 2
 var _lid := FLIGHT_CEILING

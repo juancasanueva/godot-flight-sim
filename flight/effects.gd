@@ -156,7 +156,12 @@ func update(plane: RefCounted, flying: bool, camera: Camera3D, dt: float, night:
 	var power: float = plane.throttle
 	pose_nozzles(power)
 	trim.update(dt, gear_down, vapor.condensation(plane), night)
-	trim.pose(plane.pitch, plane.roll, plane.speed, power)
+	if plane.aero: # The surfaces follow the stick, not the attitude.
+		trim.airbrake = plane.aero.brake
+		trim.pose(plane.aero.stick().y * .55, -plane.aero.stick().x, plane.speed, power)
+	else:
+		trim.airbrake = -1.0
+		trim.pose(plane.pitch, plane.roll, plane.speed, power)
 	if flying and dt > 0:
 		airflow_time += dt
 		vapor.trail_tip = trim.trail_tip

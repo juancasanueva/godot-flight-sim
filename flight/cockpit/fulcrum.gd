@@ -173,7 +173,7 @@ func _lights(power: bool, illumination: float) -> void:
 func _dials(power: bool) -> void:
 	var jet: Systems = picture.systems
 	var panel := faces.panel
-	var kmh := picture.speed * 3.6
+	var kmh := picture.indicated * 3.6
 	_point("SPEED", FulcrumFaces.read(KMH, fposmod(kmh, 1000)))
 	_point("ALTITUDE", fposmod(picture.position.y, 1000) * .36)
 	_point("KILOMETRES", clampf(picture.position.y * .001, 0, 30) * 12)

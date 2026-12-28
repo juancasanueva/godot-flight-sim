@@ -8,6 +8,7 @@ const Envelope := preload("res://flight/airframe/envelope.gd")
 const G := Envelope.GRAVITY
 const TICK := 1.0 / 120
 const FASTEST_TURN := .85 # Radians per second of the nose.
+const RELAXED := .62 # Share of the highest angle of attack that the jet takes by itself.
 const SLIP := .1 # Sideslip at full pedal, in radians.
 const SPREAD := Vector2(95, 150) # Indicated speeds between which the flaps go in.
 const GEAR_DRAG := .02
@@ -48,6 +49,17 @@ func reset() -> void:
 	redness = 0
 	_feel = Vector3.ZERO
 	_rates = Vector3.ZERO
+
+
+func stick() -> Vector3:
+	return _feel
+
+
+## Angle of attack at that speed, in degrees: what the gauges call on speed.
+func approach_alpha() -> float:
+	var speed := approach_speed()
+	var slow_mach := speed / Air.SEA_SOUND
+	return rad_to_deg(jet.angle_for(jet.weight / (Envelope.pressure(slow_mach, 0) * jet.wing), slow_mach, 1))
 
 
 ## Speed for a landing with the flaps and the wheels down.
@@ -226,7 +238,8 @@ func _tick(plane: RefCounted, dt: float, stick: Vector3) -> void:
 	if most > jet.peak * .9 or weight / push * jet.g > jet.most(mach, flaps):
 		most = jet.limit
 	var least := maxf(jet.angle_for(weight / push * Envelope.LOWEST, mach, flaps), -.5 * jet.peak)
-	var easy := clampf(jet.angle_for(held / push, mach, flaps), least, minf(jet.limit, jet.peak * .95))
+	# Hands off it does not hang on to its height at any price: too slow, the nose drops.
+	var easy := clampf(jet.angle_for(held / push, mach, flaps), least, RELAXED * minf(jet.limit, jet.peak))
 	var pull := _feel.y
 	var bank := -_feel.x * jet.roll
 	if not plane.rate_flight:

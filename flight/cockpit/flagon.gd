@@ -118,7 +118,7 @@ func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
 	jet.wheels = wheels
 	jet.parked = game.panel.switches.cold
 	jet.carried = game.runway.rolling or game.effects.trim.on_deck
-	jet.brakes = game.plane.throttle < .2 and game.plane.speed > 90 # As pose() of trim.gd opens them.
+	jet.brakes = game.plane.braking # As pose() of trim.gd opens them.
 	jet.stick = _stick
 	super(game, dt, spool, illumination)
 	_aim(game) # With the weapon that is selected now.
@@ -188,7 +188,7 @@ func _lit(title: String) -> bool:
 		"URVV": return ready and picture.weapon.begins_with("AIM") and picture.target != null
 		"GEAR UP", "FLAPS UP": return (jet.wheels if title == "GEAR UP" else jet.flaps) <= 0
 		"GEAR MOVES": return jet.wheels > 0 and jet.wheels < 1
-		"EXTEND": return jet.wheels < 1 and picture.speed < 95 and panel.clearance_ft < 1300 and not jet.carried
+		"EXTEND": return jet.wheels < 1 and picture.indicated < 95 and panel.clearance_ft < 1300 and not jet.carried
 		"NOSE WHEEL": return jet.carried and picture.speed < 30
 		"BLC": return jet.flaps > 1 and jet.rpm > 70
 		"FLAPS 15", "FLAPS HALF": return jet.flaps >= 1 and jet.flaps < jet.FLAPS
@@ -228,7 +228,7 @@ func _lights(power: bool, illumination: float) -> void:
 func _dials(power: bool) -> void:
 	var jet: Systems = picture.systems
 	var panel := faces.panel
-	var kmh := picture.speed * 3.6
+	var kmh := picture.indicated * 3.6
 	var high := maxf(picture.position.y, 0)
 	_point("SPEED", FlagonFaces.read(KMH, clampf(kmh, 0, 2500)))
 	_point("MACH", FlagonFaces.read(MACH, clampf(jet.mach, .4, 2.5)))

@@ -45,7 +45,7 @@ func sync_systems(game: Node, has_power: bool, radar_on: bool, range_km: int) ->
 	avionics.sync(game, powered, radar_on, range_km)
 
 func update_flight(plane: RefCounted, clearance: float, after_dark: bool) -> void:
-	speed_kt = roundi(plane.speed * 1.94384)
+	speed_kt = roundi(plane.indicated * 1.94384)
 	altitude_ft = roundi(plane.position.y * 3.28084)
 	clearance_ft = roundi(clearance * 3.28084)
 	heading = wrapi(roundi(-rad_to_deg(plane.yaw)), 0, 360)

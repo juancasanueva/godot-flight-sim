@@ -114,7 +114,7 @@ func fly(game: Node, dt: float, spool: float, illumination: float) -> void:
 	_lower(float(game.effects.gear_down), dt)
 	jet.wheels = wheels
 	jet.parked = game.panel.switches.cold
-	jet.brake = game.plane.throttle < .2 and game.plane.speed > 90 # As pose() of trim.gd opens it.
+	jet.brake = game.plane.braking # As pose() of trim.gd opens it.
 	super(game, dt, spool, illumination)
 
 

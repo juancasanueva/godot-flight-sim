@@ -107,7 +107,7 @@ static func _scales(pen: Look.Stroke, see: Picture, nose: Vector2, now: String) 
 			say(pen, nose.x + x, y - 21, "%02d" % (posmod(mark, 360) / 10), 14)
 	pen.line(Vector2(nose.x - HALF, y), Vector2(nose.x + HALF, y))
 	pen.path([Vector2(nose.x - 12, y + 16), Vector2(nose.x, y + 4), Vector2(nose.x + 12, y + 16)], true)
-	say(pen, nose.x - SIDE, y - 14, str(roundi(see.speed * 3.6)), 22)
+	say(pen, nose.x - SIDE, y - 14, str(roundi(see.indicated * 3.6)), 22)
 	# An arrow under the speed shows where it is heading.
 	pen.line(Vector2(nose.x - SIDE - 42, y + 5), Vector2(nose.x - SIDE + 42, y + 5))
 	var at := nose.x - SIDE + clampf(see.systems.pace / 10, -1, 1) * 38
