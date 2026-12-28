@@ -19,10 +19,10 @@ Quoted words are from the user or from the proposal they accepted (L1, L2). (A) 
 
 ## Tasks
 
-- [x] T1 (S2, S8) One theatre chosen by city: places, bounds, forces, stations, texts, save. The Bay unchanged. Inline.
-- [ ] T2 (S4) Floyd Bennett Field and Teterboro in New York.
-- [ ] T3 (S3) Theatre of New York: places, ways, forces; survey of the ground; balance by simulation. Inline.
-- [ ] T4 (S5) Map: relief, coast and streets; limits and layout by theatre. Inline.
+- [x] T1 (S2, S8) One theatre chosen by city: places, bounds, forces, stations, texts, save. The Bay unchanged. Inline, 19185d6.
+- [x] T2 (S4) Floyd Bennett Field and Teterboro in New York. Delegated (parallel unit), beaa339.
+- [x] T3 (S3) Theatre of New York: places, ways, forces; survey of the ground; balance by simulation. Inline.
+- [x] T4 (S5) Map: relief, coast and streets; limits and layout by theatre. Inline.
 - [ ] T5 (S1, S6) Missions, sorties, traffic and texts in New York. Inline.
 - [ ] T6 (S7) Voices of the towers.
 - [ ] T7 (S1-S8) Docs, whole suite, independent check, assessment.
@@ -34,3 +34,7 @@ Quoted words are from the user or from the proposal they accepted (L1, L2). (A) 
 - L3 Map of the ties to San Francisco (read-only explorer): 300 direct reads of the constants in `theatre.gd`; per-city data in `war.gd`, `roster.gd`, `staff.gd`, `intel.gd`, `front.gd`, `screen/{map,start,ending,facts}.gd`; `traffic.gd` finds runways only in the Bay; `survey.gd` reads the forest and roads of the Bay; no carrier, no obstacles and no street picture in regional cities; `restore()` does not know the city; 34 voice clips missing for its towers.
 - L4 Design: `theatre.gd` stays the board that everybody asks, but its data comes from `flight/campaign/theatres/<city>.gd`, chosen when the city is loaded. A theatre brings places, bounds, entries, home, forces, stations, away bases, pictures and words.
 - L5 (T1) `theatres/plan.gd` explains every field, `theatres/bay.gd` holds the Bay, `Theatre.use(city)` fills the board. Proof that the Bay is unchanged: `war.save()` of three seeds (one per skill) after 1, 6 and 12 hours has the same hash before and after (9 of 9). campaign_land, air, screen, sortie, forces, tasks, exit and radio_war pass.
+- L6 (T2) Both fields appear in free flight, on the map and in the hangar of airports; 0 differences in the other cities. newyork_fields, nyc_airports, airfield_life, runway_wear pass.
+- L7 (T3) `survey/` is split: `survey.gd` looks for spots, `bay.gd` and `regional.gd` know the ground of each kind of city; a rerun for the Bay gives a `bay.dat` identical to the byte. In New York columns drive over a net of the real streets, the landmark bridges (their roads are cut out of the street data, so they come from `Reserves.BRIDGES`) and the Lincoln and Holland tunnels.
+- L8 (T3) Balance, wars of four days without the player: New York on Recruit is won after 40 to 55 h (Bay 60 to 72 h), on Veteran it stays open (11 to 21 of 39 places ours, Bay 19 to 28 of 30), on Ace three of eight are lost after 52 to 85 h and five go on with 6 to 17 places (Bay: six of eleven lost after 48 to 83 h). The first draft was too hard on Ace (lost in ten of twelve): the "1st Guards Tank" is gone, the "277th Bomber Regiment" has 8 jets instead of 12, and the "291st Motor Rifle" fights on Recruit too.
+- L9 (T4) The heights of the relief show the rivers and marshes of New York as land, so `relief/ground.gd` takes water and streets from the scenery. `tests/campaign_theatres.gd` holds every city to what the war expects of it. The Bay is unchanged: the hashes of `war.save()` are the same 9 of 9, and nine campaign and radio tests pass.
