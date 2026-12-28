@@ -74,7 +74,7 @@ void sky() {
 		if (d.y > 0.0 && night < 1.0) { air = scattering(d, max(0.0,eye.y)); }
 		float sunset = dusk * (0.25 + 0.75*mu*mu);
 		// Above most of the air the haze is a thin band and the sky overhead turns dark.
-		float loft = smoothstep(5.8,18.0,eye.y);
+		float loft = smoothstep(6.5,18.0,eye.y);
 		float haze = exp(-max(d.y,0.0)*mix(6.8,15.0,loft));
 		vec3 horizon = mix(vec3(0.49,0.64,0.82),vec3(1.65,0.50,0.15),sunset);
 		// Reduce multiple-scattering glare in the forward lobe before tone mapping.
@@ -88,7 +88,7 @@ void sky() {
 		float wisps = noise3(vec3(q,1.0))*0.54 + noise3(vec3(q*2.7,4.0))*0.31
 			+ noise3(vec3(q*7.0,8.0))*0.15;
 		wisps = smoothstep(0.48,0.8,wisps) * smoothstep(0.04,0.4,d.y);
-		wisps *= 1.0-smoothstep(5.8,7.6,eye.y); // They are at 8 km.
+		wisps *= 1.0-smoothstep(6.5,7.8,eye.y); // They are at 8 km.
 		air = mix(air, mix(vec3(1.1),vec3(1.1,0.58,0.44),dusk),wisps*0.43);
 		if (night > 0.0) {
 			float glow = max(dot(d.xz,vec2(0.77,0.63)),0.0);

@@ -422,7 +422,7 @@ func visibility_at(eye: Vector3) -> void:
 	var height := maxf(0,eye.y)
 	haze_factor = 0.19 + 0.58*exp(-height/2400) + 0.23*exp(-height/380)
 	cloud_amount = cloud_at(eye)
-	var aloft := smoothstep(5800, 16000, height)
+	var aloft := smoothstep(6500, 16000, height)
 	RenderingServer.global_shader_parameter_set("horizon_reach", 1 + REACH * aloft)
 	cloud_tops.set_shader_parameter("aloft", aloft)
 	var far := survey.end * .001
