@@ -49,8 +49,8 @@ Fly over the terminal loop to see the TWA Flight Center, illuminated taxiways
 and parked jets at the [mapped JFK gates](scenery/nyc/airports/JFK.md).
 Look for the Staten Island ferries, the trains on the elevated lines, the Roosevelt Island
 tram, the airship over the East River and, after dark, Times Square.
-San Francisco's other missions, carrier and gunnery range stay in San Francisco;
-the [Dogfight](#dogfight) is flown in every city.
+New York has its own [TOTAL WAR](#total-war), and the [Dogfight](#dogfight) is flown in
+every city. The other missions, the carrier and the gunnery range stay in San Francisco.
 
 The [built-in area](scenery/nyc/terrain/README.md) spans about 52 × 45 km, with a higher-resolution inset
 over Manhattan. The aerials, elevation, streets, trees, buildings and [Blender
@@ -143,7 +143,8 @@ the blocks; they are not surveyed buildings.
 Click **Missions** on the start screen or press **F3**. **Shift+M** also
 opens the board if you have reassigned F3. Choose a briefing with **↑/↓**,
 then press **Enter** to launch or open the TOTAL WAR campaign. All six are unlocked.
-The Dogfight is available in all five cities, the others in San Francisco.
+The Dogfight is available in all five cities, TOTAL WAR in San Francisco and New York,
+the others in San Francisco.
 
 | Mission | Objective |
 | --- | --- |
@@ -152,15 +153,21 @@ The Dogfight is available in all five cities, the others in San Francisco.
 | Guardian | Escort the commuter for 60 seconds. Spend at least 40 seconds within 550 m as it turns across the Bay. |
 | Ravine Marin | Fly through eight gates in order, crossing each below 120 m above the valley floor. |
 | Dogfight | Shoot down four enemy fighters that hunt you and fire back. |
-| TOTAL WAR | Win a persistent war for the Bay, one sortie at a time. |
+| TOTAL WAR | Win a persistent war for San Francisco Bay or New York, one sortie at a time. |
 
 ### TOTAL WAR
 
-A war for San Francisco Bay that goes on by its own clock, with or without you.
-An invasion holds the peninsula from Half Moon Bay to South San Francisco, and
-Marin and Richmond across the water. San Francisco, Oakland and Alameda stand.
-Take every airfield of the invasion and the war is won; lose NAS Alameda and it
-is over. See [how the campaign works](flight/campaign/README.md).
+A war that goes on by its own clock, with or without you. Take every airfield of
+the invasion and it is won. Each city has its own war and its own save. See
+[how the campaign works](flight/campaign/README.md).
+
+- **San Francisco Bay:** the invasion holds the peninsula from Half Moon Bay to
+  South San Francisco, and Marin and Richmond across the water. San Francisco,
+  Oakland and Alameda stand. Lose NAS Alameda and the war is over.
+- **New York:** the invasion has landed on Coney Island and the Rockaways, and holds
+  Queens and most of Brooklyn with Kennedy and LaGuardia. The East River and its
+  bridges are the front. Manhattan, the Bronx and New Jersey stand. Lose Newark
+  and the war is over.
 
 Pick the difficulty and the aircraft of your squadron. The campaign opens on the
 map: **Space** stops and starts the clock, and **2** to **5** run it at 1x to 120x. The tasking order
@@ -170,15 +177,15 @@ drag its square points to change it. **Run to take-off** moves the clock to your
 flight, and the briefing leads to the cockpit.
 
 You start on the runway with your wingmen. Follow the gold marker to the target.
-To end the sortie, land on any field of ours or on the carrier and stop for five
-seconds, or press **F3** and **Enter** at any time: the others bring the jet
-home. Either way you get a report. **,** sends the wingmen at
-your target and **.** calls them back. **Z** selects the weapon that your task came
+To end the sortie, land on any field of ours, or on the carrier in the Bay, and
+stop for five seconds. Or press **F3** and **Enter** at any time: the others
+bring the jet home. Either way you get a report. **,** sends the wingmen at your
+target and **.** calls them back. **Z** selects the weapon that your task came
 with: guided bombs for buildings and runways, Mavericks for vehicles, and
-radar-homing missiles for air defences. What your order is about is marked in
-gold and comes first when you press **T**. On reconnaissance, fly level over the
-target below 2,600 m. Air defences see less of you the lower you fly. **R** starts
-the sortie again, and **0** to **9**, **O** and **Shift+6** leave it: press the key
+radar-homing missiles for air defences. What your order is about is marked in gold and
+comes first when you press **T**. On reconnaissance, fly level over the target
+below 2,600 m. Air defences see less of you the lower you fly. **R** starts the
+sortie again, and **0** to **9**, **O** and **Shift+6** leave it: press the key
 twice, because the first time only asks.
 
 **M** in flight opens the map of the war while the flight waits: your jet, the way

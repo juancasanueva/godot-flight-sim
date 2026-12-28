@@ -1,13 +1,23 @@
 # The campaign
 
-TOTAL WAR is one war for San Francisco Bay, from 21 June at 05:40 until one side
-has won. It never waits for a mission: it goes on while you read the map and
-while you fly.
+TOTAL WAR is one war for a city, from 21 June at 05:40 until one side has won. It
+never waits for a mission: it goes on while you read the map and while you fly.
+There is a war for San Francisco Bay and one for New York, each with its own save.
+Whichever city you fly in is the one that **F3** opens.
+
+| | San Francisco Bay | New York |
+| --- | --- | --- |
+| The invasion holds | The peninsula, Marin and Richmond | Queens, most of Brooklyn and a bridgehead on Staten Island |
+| The front | Hills and towns south of San Francisco | The East River and its bridges, and the Narrows |
+| Your home | NAS Alameda | Newark Liberty |
+| Airfields to take | San Francisco, Half Moon Bay, San Carlos | Kennedy, LaGuardia, Floyd Bennett Field |
+| Carrier | Yes | No |
 
 ## Rules of the war
 
-- **Places.** Thirty towns, airfields, ports, depots, power stations, radar sites
-  and headquarters, joined by the real roads. The front runs between them.
+- **Places.** Thirty towns in the Bay and 39 in New York: airfields, ports,
+  depots, power stations, radar sites and headquarters, joined by the real
+  roads. The front runs between them.
 - **Ground.** Tank, rifle and artillery battalions drive those roads, dig in and
   fight. A place changes hands once its defenders are gone and an attacker has
   stood there for twenty minutes.
@@ -23,10 +33,10 @@ while you fly.
   fade after three hours and are gone after eight. Buildings look as they did on
   the last pictures. Reconnaissance brings new ones.
 - **The end.** Hold every airfield of the invasion and the war is won, with the medal of
-  its difficulty. Lose NAS Alameda and it is lost.
+  its difficulty. Lose the field of your squadron and it is lost.
 
-Weapons keep their real names but not their real reach: the map is 36 by 51 km,
-so distances and speeds of missiles are scaled to it.
+Weapons keep their real names but not their real reach: the maps are about 50 km
+across, so distances and speeds of missiles are scaled to them.
 
 ## How it is built
 
@@ -37,8 +47,9 @@ so distances and speeds of missiles are scaled to it.
 | `theatre.gd`, `roster.gd`, `pieces.gd` | The board, units and weapons, the records. |
 | `theatres/` | What each city brings: places and roads, forces of the first morning, map pictures and words. `plan.gd` explains every field. |
 | `front.gd` | The front line, from who holds what. |
-| `grounds.gd`, `theatres/*.dat` | Where things stand: open, dry and level spots without trees or roads. |
-| `archive.gd` | The save, one per city: `user://campaign.war` is the Bay. |
+| `grounds.gd`, `theatres/*.dat` | Where things stand: open, dry and level spots without trees or roads. In New York also how high the roofs are, for low flights. |
+| `survey/` | Finds all that in the scenery of a city. |
+| `archive.gd` | The save, one per city: `user://campaign.war` is the Bay, `user://campaign-york.war` New York. |
 | `screen/` | Map, tasking order, planning, briefing, debriefing, and `aloft.gd`, the map for the pilot in the air. |
 | `sortie/` | What of the war is near the player: vehicles, batteries, jets, fires, the task and the report. |
 | `command.gd` | Connects screen, sortie and war with the game. |
@@ -47,15 +58,32 @@ Around the player the tables hand their flights and units over to `sortie/`, whe
 stand, drive, fly and shoot, and take them back afterwards. Everything there is a
 function of the sortie clock, so **L** replays it like any other flight.
 
-Survey the ground again after changes to the scenery or the places:
+Survey the ground again after changes to the scenery or the places, for `bay` or `york`:
 
 ```sh
-godot --headless --path . -s flight/campaign/survey.gd
+godot --headless --path . -s flight/campaign/survey/survey.gd -- york
 ```
 
-Tests: `campaign_land`, `campaign_air`, `campaign_screen`, `campaign_sortie` and
-`campaign_tasks`, run with `python3 tests/run.py`. The models are described in
+The map pictures come from `screen/relief/bake.py`, which explains itself. New York
+needs `screen/relief/ground.gd` first, for its water and streets.
+
+Tests: `campaign_theatres` holds every city to what the war expects of it.
+`campaign_land`, `campaign_air`, `campaign_screen`, `campaign_sortie` and
+`campaign_tasks` play the Bay, `newyork_sortie` flies over New York. Run them with
+`python3 tests/run.py`. The models are described in
 [models/README.md](../../models/README.md#campaign).
+
+## Another city
+
+1. Write `theatres/<city>.gd` after the model of `theatres/york.gd`, and add it to
+   `CITIES` in `theatre.gd`.
+2. Add the city to `CITIES` in `survey/survey.gd` and run it.
+3. Add its area to `screen/relief/bake.py` and bake `near`, `wide` and `streets`.
+4. Name the city in `_theatre()` of `flight/missions/director.gd`, so that the board
+   of missions offers the war.
+5. Give its towers their lines in [the radio](../radio/README.md).
+6. Run `campaign_theatres`, and let a few wars run without a player: both sides
+   should have a chance.
 
 ## Credits
 

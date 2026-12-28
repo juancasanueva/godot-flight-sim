@@ -21,10 +21,10 @@ Quoted words are from the user or from the proposal they accepted (L1, L2). (A) 
 
 - [x] T1 (S2, S8) One theatre chosen by city: places, bounds, forces, stations, texts, save. The Bay unchanged. Inline, 19185d6.
 - [x] T2 (S4) Floyd Bennett Field and Teterboro in New York. Delegated (parallel unit), beaa339.
-- [x] T3 (S3) Theatre of New York: places, ways, forces; survey of the ground; balance by simulation. Inline.
-- [x] T4 (S5) Map: relief, coast and streets; limits and layout by theatre. Inline.
-- [ ] T5 (S1, S6) Missions, sorties, traffic and texts in New York. Inline.
-- [ ] T6 (S7) Voices of the towers.
+- [x] T3 (S3) Theatre of New York: places, ways, forces; survey of the ground; balance by simulation. Inline, b16f663 and e52986a.
+- [x] T4 (S5) Map: relief, coast and streets; limits and layout by theatre. Inline, b16f663 and e52986a.
+- [x] T5 (S1, S6) Missions, sorties, traffic and texts in New York. Inline, 1fb266e.
+- [x] T6 (S7) Voices of the towers. Inline, 9479561.
 - [ ] T7 (S1-S8) Docs, whole suite, independent check, assessment.
 
 ## Log
@@ -38,3 +38,5 @@ Quoted words are from the user or from the proposal they accepted (L1, L2). (A) 
 - L7 (T3) `survey/` is split: `survey.gd` looks for spots, `bay.gd` and `regional.gd` know the ground of each kind of city; a rerun for the Bay gives a `bay.dat` identical to the byte. In New York columns drive over a net of the real streets, the landmark bridges (their roads are cut out of the street data, so they come from `Reserves.BRIDGES`) and the Lincoln and Holland tunnels.
 - L8 (T3) Balance, wars of four days without the player: New York on Recruit is won after 40 to 55 h (Bay 60 to 72 h), on Veteran it stays open (11 to 21 of 39 places ours, Bay 19 to 28 of 30), on Ace three of eight are lost after 52 to 85 h and five go on with 6 to 17 places (Bay: six of eleven lost after 48 to 83 h). The first draft was too hard on Ace (lost in ten of twelve): the "1st Guards Tank" is gone, the "277th Bomber Regiment" has 8 jets instead of 12, and the "291st Motor Rifle" fights on Recruit too.
 - L9 (T4) The heights of the relief show the rivers and marshes of New York as land, so `relief/ground.gd` takes water and streets from the scenery. `tests/campaign_theatres.gd` holds every city to what the war expects of it. The Bay is unchanged: the hashes of `war.save()` are the same 9 of 9, and nine campaign and radio tests pass.
+- L10 (T5) `york.dat` also holds how high the roofs are, on cells of 400 m, taken from the buildings, towers and landmarks of the scenery. The staff plans above them, and wingmen, enemy fighters and civil traffic of the war stay above them. The Bay has no such data and flies as before: the hashes of `war.save()` are the same 9 of 9. `tests/newyork_sortie.gd` flies the war over New York; without the roofs its low passage over Midtown hits buildings 28 times, with them never.
+- L11 (T6) The tower of New York speaks 70 lines more: the call signs of the campaign, its flights, and the runways of Floyd Bennett Field and Teterboro. Only `banks/york.res` changed.
