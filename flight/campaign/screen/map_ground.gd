@@ -7,12 +7,16 @@ const Facts := preload("res://flight/campaign/screen/facts.gd")
 const Symbols := preload("res://flight/campaign/screen/symbols.gd")
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Roster := preload("res://flight/campaign/roster.gd")
+const Grounds := preload("res://flight/campaign/grounds.gd")
 const TOOTH := 21.0 # Units between two teeth of the front.
+const LOW := 130.0 # Metres above the ground of a jet that hides,
+const LOOKS := 90 # and directions in which a radar looks for it.
 const CLOSE := 26.0 # Metres per unit from which buildings are worth drawing.
 
 var map
 var _rows: Array[Dictionary] = [] # The units as Facts gives them.
 var _was := []
+var _views := {} # Position and reach of a battery -> how far it sees low flyers, all around.
 
 
 ## Looks at everything again, and draws it when something of it is another.
@@ -62,10 +66,24 @@ func _reaches() -> void:
 		var color: Color = Look.SIDES[row.side]
 		if row.side == Theatre.RED:
 			var sure: float = clampf(row.known, .25, 1)
-			draw_circle(at, reach, Color(color, .045 * sure))
+			if Grounds.hilly():
+				draw_colored_polygon(_view(row.at, Roster.DEFENCES[row.kind].reach), Color(color, .08 * sure))
+			else:
+				draw_circle(at, reach, Color(color, .045 * sure))
 			draw_arc(at, reach, 0, TAU, clampi(int(reach * .7), 32, 128), Color(color, .30 + .45 * sure), 1.6, true)
 		else:
 			draw_arc(at, reach, 0, TAU, clampi(int(reach * .7), 32, 128), Color(color, .26), 1.2, true)
+
+
+# Where a battery sees a jet that flies low: up to the mountains around it.
+func _view(at: Vector2, reach: float) -> PackedVector2Array:
+	var key := Vector3(at.x, at.y, reach)
+	if not _views.has(key):
+		var far := PackedVector2Array()
+		for i in LOOKS:
+			far.append(Vector2.from_angle(i * TAU / LOOKS) * Grounds.view(Grounds.eye(at), i * TAU / LOOKS, reach, LOW))
+		_views[key] = far
+	return Transform2D(0, Vector2.ONE / map.metres, 0, at / map.metres) * _views[key]
 
 
 # Their ground lies to the left of the way the line runs: red teeth there, blue on our side.

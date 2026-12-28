@@ -55,6 +55,7 @@ func board() -> void:
 	for battalion in war.battalions:
 		check(war.places[battalion.at].side == battalion.side, battalion.title + " starts on its own ground")
 	check(war.stamp(0) == "21 Jun 0540" and war.stamp(86400 + 3600 * 3) == "22 Jun 0840", "Date and clock")
+	check(war.stamp(86400 * 10) == "1 Jul 0540" and war.day(86400 * 10) == "1 July", "June has thirty days")
 
 
 # A strong attack takes the town, and both sides pay for it.

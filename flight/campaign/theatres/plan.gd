@@ -28,6 +28,8 @@ var mountains := false ## Whether they hide jets on the map too. survey/survey.g
 
 # -- The first morning ----------------------------------------------------------------
 
+var date := "2026-06-21" ## The longest day: the first pilots take off after sunrise.
+
 ## Patrols and radar planes that are always up, by side: task, place, seconds they stay.
 ## The first two are patrols.
 var stations := [[], []]

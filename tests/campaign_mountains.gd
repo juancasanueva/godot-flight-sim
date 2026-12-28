@@ -35,6 +35,7 @@ func _run() -> void:
 	raise()
 	ground()
 	sight()
+	lowest()
 	radars()
 	missiles()
 	routes()
@@ -91,6 +92,7 @@ func scene(kind: String, battery_at: Vector2, flight_at: Vector2, height: float)
 func flat() -> void:
 	check(Grounds.ground(middle) == 0 and Grounds.ridge(middle, middle + Vector2(5000, 0)) == 0, "No mountains in the Bay")
 	check(not Grounds.hidden(Vector3(middle.x - 3000, 6, middle.y), Vector3(middle.x + 3000, 130, middle.y)), "Nothing hides in the Bay")
+	check(Grounds.sight(Vector3(middle.x - 3000, 6, middle.y), middle) == 0 and Grounds.view(Vector3(middle.x, 6, middle.y), 0, 8000, 130) == 8000, "Radars see all of it")
 
 
 func ground() -> void:
@@ -109,6 +111,20 @@ func sight() -> void:
 	check(not Grounds.hidden(eye, Vector3(middle.x - 1000, 130, middle.y)), "On the same side")
 	check(not Grounds.hidden(eye, Vector3(middle.x - 3000, 130, middle.y + 9000)), "Past the end of it")
 	check(not Grounds.hidden(Vector3(middle.x - 3000, 1250, middle.y), Vector3(middle.x + 3000, 1100, middle.y)), "Between two high ones")
+
+
+## The lowest height that a radar sees over a point, as the briefing draws it, and how far it
+## sees low flyers in one direction, as the map does.
+func lowest() -> void:
+	var eye := Vector3(middle.x - 3000, 26, middle.y)
+	for x: float in [-1000, 0, 1500, 3000, 6000]:
+		var at := Vector2(middle.x + x, middle.y + 200)
+		var low := Grounds.sight(eye, at)
+		check(low >= Grounds.ground(at) and (x < 0) == (low < 100), "Seen from %d m at %d" % [low, x])
+		check((x < 0 or Grounds.hidden(eye, Vector3(at.x, low - 5, at.y))) and not Grounds.hidden(eye, Vector3(at.x, low + 5, at.y)), "The edge of the shadow at %d" % x)
+	check(absf(Grounds.view(eye, 0, 14000, 130) - 3000) < 500, "As far as the wall: %d" % Grounds.view(eye, 0, 14000, 130))
+	check(Grounds.view(eye, PI, 9000, 130) == 9000, "The other way as far as it reaches")
+	check(Grounds.view(eye, 0, 14000, 6000) == 14000, "High flyers behind the wall as well")
 
 
 func radars() -> void:

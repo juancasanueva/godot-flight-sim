@@ -3,9 +3,12 @@ extends Control
 ## known batteries on the way can see it.
 const Look := preload("res://flight/campaign/screen/look.gd")
 const Facts := preload("res://flight/campaign/screen/facts.gd")
+const Grounds := preload("res://flight/campaign/grounds.gd")
+const ROCK := Color("46525c")
 
 var way: Array[Dictionary] = []
 var threats: Array[Dictionary] = []
+var hills := false # Whether there is any ground to speak of.
 
 
 func _init() -> void:
@@ -16,6 +19,7 @@ func _init() -> void:
 func take(route: Array, list: Array[Dictionary]) -> void:
 	way = Facts.profile(route)
 	threats = list
+	hills = Grounds.hilly()
 	queue_redraw()
 
 
@@ -34,7 +38,9 @@ func _draw() -> void:
 		var y := plot.end.y - plot.size.y * feet * Facts.FOOT / top
 		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), Look.LINE, 1)
 		Look.write(self, Vector2(0, y + 5), "%d,000 ft" % (feet / 1000) if feet else "0 ft", 15, Look.MUTED, Look.MONO, 72, Look.RIGHT)
-	for row in threats:
+	if hills:
+		_mountains(plot, far, top)
+	for row in threats if not hills else []:
 		var from := -1.0
 		for i in way.size():
 			var inside: bool = way[i].at.distance_squared_to(row.at) < row.reach * row.reach
@@ -64,3 +70,20 @@ func _draw() -> void:
 			if line[i].x - last > 16:
 				Look.write(self, Vector2(line[i].x - 20, plot.end.y + 20), str(way[i].point + 1), 16, Look.AMBER, Look.MONO, 40, Look.MIDDLE)
 				last = line[i].x
+
+
+# The ground under the way, and above every piece of it the heights that are seen from somewhere.
+func _mountains(plot: Rect2, far: float, top: float) -> void:
+	var foot := plot.end.y
+	for i in way.size() - 1:
+		var x := [plot.position.x + plot.size.x * way[i].far / far, plot.position.x + plot.size.x * way[i + 1].far / far]
+		if x[1] - x[0] < .05:
+			continue
+		var at: Vector2 = way[i].at.lerp(way[i + 1].at, .5)
+		var ground := Grounds.ground(at)
+		for row in threats:
+			if at.distance_squared_to(row.at) < row.reach * row.reach:
+				var low := foot - plot.size.y * maxf(ground + row.floor, Grounds.sight(Grounds.eye(row.at), at)) / top
+				if low > plot.position.y:
+					draw_rect(Rect2(x[0], plot.position.y, x[1] - x[0], low - plot.position.y), Color(Look.RED, .13))
+		draw_rect(Rect2(x[0], foot - plot.size.y * ground / top, x[1] - x[0], plot.size.y * ground / top), ROCK)

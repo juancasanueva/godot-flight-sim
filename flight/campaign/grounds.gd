@@ -70,6 +70,10 @@ static func roof(from: Vector2, to: Vector2) -> float:
 
 # -- Mountains, where the theatre has them. Everywhere else the ground is 0 and hides nobody.
 
+static func hilly() -> bool:
+	return _load().has("hills")
+
+
 ## How high the ground is at a point.
 static func ground(at: Vector2) -> float:
 	var hills: Dictionary = _load().get("hills", {})
@@ -124,6 +128,35 @@ static func hidden(from: Vector3, to: Vector3) -> bool:
 		if x >= 0 and x < wide and at >= 0 and at < mean.size() and mean[at] * STEP > p.y:
 			return true
 	return false
+
+
+## The lowest height above the sea at which a radar sees something over a point.
+static func sight(from: Vector3, at: Vector2) -> float:
+	var hills: Dictionary = _load().get("hills", {})
+	if hills.is_empty():
+		return 0.0
+	var out := ground(at)
+	var eye := Vector2(from.x, from.z)
+	var steps := floori(eye.distance_to(at) / hills.side)
+	for i in range(1, steps):
+		out = maxf(out, from.y + (ground(eye.lerp(at, float(i) / steps)) - from.y) * steps / i)
+	return out
+
+
+## How far a radar sees in one direction what flies this high above the ground, up to its reach.
+static func view(from: Vector3, angle: float, reach: float, height: float) -> float:
+	var hills: Dictionary = _load().get("hills", {})
+	if hills.is_empty():
+		return reach
+	var way := Vector2.from_angle(angle)
+	var side: float = hills.side
+	var steepest := -INF
+	for i in range(1, ceili(reach / side)):
+		var high := ground(Vector2(from.x, from.z) + way * i * side) - from.y
+		if high + height < steepest * i:
+			return i * side
+		steepest = maxf(steepest, high / i)
+	return reach
 
 
 ## One spot per vehicle of a unit: x, z and heading. Without a heading it is on a bridge

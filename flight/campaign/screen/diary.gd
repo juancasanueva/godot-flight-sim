@@ -59,9 +59,9 @@ func refresh() -> void:
 	var rows := []
 	var day := ""
 	for row in news:
-		var here := War.stamp(row.time).left(-5)
+		var here := War.day(row.time)
 		if here != day:
 			day = here
-			rows.append({"head": here.replace("Jun", "June")})
+			rows.append({"head": here})
 		rows.append(row)
 	list.fill(rows)

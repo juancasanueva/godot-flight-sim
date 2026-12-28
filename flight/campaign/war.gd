@@ -13,7 +13,8 @@ const Intel := preload("res://flight/campaign/intel.gd")
 
 const VERSION := 1
 const TICK := 15.0
-const DAWN := 5.0 * 3600 + 40 * 60 # The war begins on 21 June at twenty to six.
+const DAWN := 5.0 * 3600 + 40 * 60 # The war begins at twenty to six.
+const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const CARRIER := -1 # Bases that are no place on the board.
 const AWAY := -2
 const SCARS := 160
@@ -446,9 +447,18 @@ func tell(text: String, side: int, at := Vector2.INF) -> void:
 		diary.pop_front()
 
 
+static func _date(time: float) -> Dictionary:
+	return Time.get_datetime_dict_from_unix_time(Time.get_unix_time_from_datetime_string(Theatre.plan.date) + int(DAWN + time))
+
+
 static func stamp(time: float) -> String:
-	var all := int(DAWN + time)
-	return "%d Jun %02d%02d" % [21 + all / 86400, all / 3600 % 24, all / 60 % 60]
+	var date := _date(time)
+	return "%d %s %02d%02d" % [date.day, MONTHS[date.month - 1].left(3), date.hour, date.minute]
+
+
+static func day(time: float) -> String:
+	var date := _date(time)
+	return "%d %s" % [date.day, MONTHS[date.month - 1]]
 
 
 static func hour(time: float) -> String:
