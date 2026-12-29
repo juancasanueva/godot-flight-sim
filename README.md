@@ -26,6 +26,9 @@ On launch, drag the globe to rotate it and scroll to zoom. Click a marker
 or a city card to focus it, then click **Continue** or press **Enter**.
 Three cards show at a time: scroll, or press **↑/↓**, for the others. Type in
 **Search cities** to filter them by city, region or country.
+A ring shows how far loading has come, here and wherever else the game takes a
+moment: the hangar, another aircraft, the first look into its cockpit and the start
+of a mission.
 All five destinations and the picker work offline;
 its coastline geometry is adapted from Omarchy Elsewhen's `world.json`.
 Click **← Change city** under **Skyline Flight** to return to the globe.

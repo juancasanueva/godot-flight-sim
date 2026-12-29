@@ -1,6 +1,7 @@
 extends RefCounted
 ## Both the studio and flight use their own instance of the same exterior.
 
+const Progress := preload("res://flight/progress.gd")
 const LOCAL := "res://models/local/falcon.glb"
 const HORNET := "res://models/local/hornet.glb"
 const EAGLE := "res://models/local/eagle.glb"
@@ -123,7 +124,7 @@ static func _fit_strike_gear(eagle: Node3D) -> void:
 
 
 static func _load_rig(path: String, prefix: String) -> Node3D:
-	var scene := load(path) as PackedScene
+	var scene := Progress.read(path) as PackedScene
 	if scene:
 		var model := scene.instantiate() as Node3D
 		if _compatible(model, prefix):

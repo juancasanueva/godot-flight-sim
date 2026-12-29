@@ -180,6 +180,7 @@ func _settle(at: Vector3) -> Vector3:
 # would stop the fight for a moment.
 func _recruit(game: Node, frames: Array[Transform3D]) -> void:
 	var level := Pilots.LEVELS[skill]
+	var _held := Fighter.keep(level.airframe) if bandits.is_empty() else null
 	var jet := bandits[0].mesh if bandits else Fighter.mesh(level.airframe)
 	var crew: Array[Bandit] = []
 	for i in COUNT:

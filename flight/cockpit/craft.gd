@@ -6,6 +6,7 @@ const Dial := preload("res://flight/cockpit/crafted_dial.gdshader")
 const Print := preload("res://flight/cockpit/crafted_print.gdshader")
 const Glass := preload("res://flight/cockpit/crafted_glass.gdshader")
 const FOLDER := "res://models/interior/light/"
+const Progress := preload("res://flight/progress.gd")
 const SIDES := [Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK] # As in the sheets.
 const MIDDLE := Vector3(0, -.28, -.30) # Of what the shadows cover,
 const SPAN := 1.9 # and how wide it is, metres.
@@ -29,6 +30,7 @@ const FINISHES := {
 	"plain": [ENAMEL, .11, .3, .3, .3, 0.0],
 }
 
+var _held: Array[Resource] = [] # Until the cockpit is dressed.
 var _made := {} # Materials that parts share, by what they were made from.
 var _jet: String
 var _probe := SubViewport.new()
@@ -45,8 +47,21 @@ var _wear: Texture2D = preload("res://models/interior/light/wear.webp")
 func _init(jet: String) -> void:
 	name = "Craft"
 	_jet = jet
+	_held = Progress.fetch(_sheets(), .8)
 	_build_probe()
 	_build_shade()
+
+
+# The light of this cockpit: many large pictures, slow to read one after the other.
+func _sheets() -> Array:
+	var names := Array(ResourceLoader.list_directory(FOLDER)).filter(func(file: String) -> bool:
+		return file.begins_with(_jet + "_") and file.ends_with(".webp"))
+	return names.map(func(file: String) -> String: return FOLDER + file) + ["res://models/interior/%s_shade.glb" % _jet]
+
+
+# The materials have what they need by now.
+func _ready() -> void:
+	_held = []
 
 
 func _build_probe() -> void:

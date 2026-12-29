@@ -1,6 +1,8 @@
 extends Node3D
 ## The dashboard follows the airframe, never the free-look rotation.
 
+const Progress := preload("res://flight/progress.gd")
+
 var panel := preload("res://flight/cockpit/panel.gd").new()
 var atlas := SubViewport.new()
 var canopy := MeshInstance3D.new()
@@ -215,6 +217,10 @@ func select_aircraft(aircraft: String) -> void:
 		if dashboard.name == aircraft:
 			return
 		dashboard.free()
+	Progress.during("Cockpit", _enter.bind(aircraft))
+
+
+func _enter(aircraft: String) -> void:
 	standard.visible = aircraft not in STATIONS
 	lights.visible = standard.visible
 	boost.visible = standard.visible
@@ -226,6 +232,7 @@ func select_aircraft(aircraft: String) -> void:
 	else:
 		dashboard = STATIONS[aircraft].new(aircraft, panel)
 		glass.set_shader_parameter("monitor", dashboard.MONITORS)
+	Progress.mark(.9)
 	add_child(dashboard)
 	var real: Array[Node3D] = []
 	if dashboard is Station:

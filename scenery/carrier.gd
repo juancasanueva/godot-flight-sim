@@ -5,6 +5,7 @@ const Trim := preload("res://flight/airframe/trim.gd")
 const Deck := preload("res://flight/deck.gd")
 const KIT := preload("res://models/deck_kit.glb")
 const SHIP := preload("res://models/carrier.glb")
+const Progress := preload("res://flight/progress.gd")
 const SHIRTS := [Color("ffbf16"), Color("3caa67"), Color("d94435"), Color("418bf4"), Color("f1eee1")]
 var lifts: Array[Node3D] = []
 var crew: Array[Node3D] = []
@@ -26,6 +27,7 @@ func setup(deck: Deck, field: Texture2D = null) -> void:
 	position = Deck.CENTER
 	enterprise = deck.enterprise
 	hinge = Vector3.RIGHT.rotated(Vector3.UP,deck.rail_angle)
+	var _held := Progress.fetch([Deck.ENTERPRISE, Aircraft.HORNET] if enterprise else [Aircraft.HORNET], .9)
 	var scene := load(Deck.ENTERPRISE) as PackedScene if enterprise else SHIP
 	var ship := scene.instantiate()
 	add_child(ship)

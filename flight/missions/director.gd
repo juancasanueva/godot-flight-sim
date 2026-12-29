@@ -1,5 +1,6 @@
 extends Node3D
 ## Mission state advances only on live physics ticks, never while seeking replay.
+const Progress := preload("res://flight/progress.gd")
 const Board := preload("res://flight/missions/board.gd")
 const Course := preload("res://flight/missions/course.gd")
 const Combat := preload("res://flight/missions/combat.gd")
@@ -197,6 +198,10 @@ func _briefed(index: int) -> void:
 
 
 func launch(index: int) -> void:
+	Progress.during(Board.TITLES[index], _depart.bind(index))
+
+
+func _depart(index: int) -> void:
 	game.show_hud = true
 	if index == Board.WAR:
 		if campaign.airframe() != game.effects.trim.airframe:

@@ -4,6 +4,8 @@ enum { READY, FLYING, PAUSED, CRASH, LIMIT }
 const Deck := preload("res://flight/deck.gd")
 const GunRange := preload("res://flight/gunnery/range.gd")
 const Wind := preload("res://flight/wind.gd")
+const Progress := preload("res://flight/progress.gd")
+const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const LAUNCH := 12
 const RECOVERY := 13
 const RANGE := RECOVERY + 1
@@ -106,6 +108,7 @@ func _ready() -> void:
 	pad.disconnected.connect(cannon.trigger.bind(false, cannon.Trigger.JOYSTICK))
 	for id in Input.get_connected_joypads():
 		pad.connection(id, true)
+	Progress.mark(.44, "Weather and sea")
 	add_child(audio)
 	if not regional_city:
 		weather.fair_air_density = BAY_FAIR_DENSITY
@@ -113,9 +116,11 @@ func _ready() -> void:
 	add_child(impact)
 	add_child(ejection)
 	impact.setup(weather.ocean.get_shader_parameter("field"))
-	add_child(bay)
+	Progress.mark(.46, "Streets and buildings")
+	Progress.part(.70, add_child.bind(bay))
 	weather.light_ground(bay.ground, bay.peninsula)
 	bay.street.set_shader_parameter("field", bay.ground.get_shader_parameter("field"))
+	Progress.mark(.70, "Landmarks")
 	if regional_city:
 		bridge.hide()
 		carrier.hide()
@@ -127,6 +132,7 @@ func _ready() -> void:
 	add_child(bridge)
 	if not regional_city:
 		bay.landmarks.dress.apply(bridge.get_node("gate"))
+	Progress.mark(.73, "Harbour and ships")
 	add_child(harbor)
 	harbor.setup(bay, weather)
 	add_child(coast)
@@ -135,14 +141,18 @@ func _ready() -> void:
 	add_child(beacon)
 	add_child(carrier)
 	if not regional_city:
-		carrier.setup(deck, weather.ocean.get_shader_parameter("field"))
+		Progress.part(.84, carrier.setup.bind(deck, weather.ocean.get_shader_parameter("field")))
+	Progress.mark(.84, "Airports")
 	add_child(airport)
 	airport.setup(bay)
+	Progress.mark(.86, "Traffic")
 	add_child(life)
 	life.setup(self)
+	Progress.mark(.87, "Aircraft")
 	_attach_aircraft()
 	add_child(contrails)
 	contrails.setup(airport.apron.stands.finish)
+	Progress.mark(.94, "Cockpit")
 	add_child(formation)
 	camera.far = 60000
 	camera.near = 0.25
@@ -153,6 +163,7 @@ func _ready() -> void:
 	add_child(cannon)
 	add_child(mouse_aim)
 	add_child(strain)
+	Progress.mark(.96, "Missions")
 	add_child(missions)
 	add_child(chart)
 	add_child(controls)
@@ -160,6 +171,7 @@ func _ready() -> void:
 	presentation.setup(self)
 	add_child(monitor)
 	add_child(settings)
+	Progress.mark(.98, "Ready for departure")
 	settings.restore()
 	fleet.restore(self)
 	# Space can launch the Falcon before the hangar has been created.
@@ -167,6 +179,7 @@ func _ready() -> void:
 	loadout.preview(jet)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start(0)
+	Progress.close()
 	if "--benchmark" in OS.get_cmdline_user_args():
 		if DisplayServer.get_name() == "headless":
 			printerr("The graphics benchmark needs a display.")
@@ -210,7 +223,7 @@ func start(index: int, mode := READY, mission := -1) -> void:
 		weather.set_weather(1)
 		sync_lights()
 	if mission >= 0:
-		missions.begin(mission)
+		Progress.during(missions.Board.TITLES[mission], missions.begin.bind(mission))
 	elif not regional_city and index in [LAUNCH, RECOVERY]:
 		deck.start(plane, index == RECOVERY)
 	elif index == CUSTOM:
@@ -284,12 +297,18 @@ func _attach_aircraft() -> void:
 	effects.shimmer.set_shader_parameter("field", weather.atmosphere.get_shader_parameter("field"))
 
 func _switch_aircraft(airframe: String) -> void:
+	Progress.during(Aircraft.LABELS[airframe], _replace_jet.bind(airframe))
+
+
+func _replace_jet(airframe: String) -> void:
 	var paint := fleet.paint_for(airframe, effects.livery)
 	var extension := effects.trim.extension
 	jet.free()
-	jet = preload("res://flight/airframe/aircraft.gd").create(airframe)
+	jet = Aircraft.create(airframe)
 	effects = preload("res://flight/effects.gd").new()
+	Progress.mark(.5)
 	_attach_aircraft()
+	Progress.mark(.9)
 	effects.set_livery(paint)
 	settings.values[7] = paint
 	effects.trim.extension = extension
@@ -329,7 +348,7 @@ func _open_hangar() -> void:
 	if not hangar:
 		hangar = Hangar.new()
 		hangar.loadout = fleet.loadout()
-		add_child(hangar)
+		Progress.during("Hangar", add_child.bind(hangar))
 		hangar.closed.connect(_leave_hangar)
 	hangar.open(effects.livery)
 

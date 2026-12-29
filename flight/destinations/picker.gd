@@ -2,6 +2,8 @@ extends Control
 
 const Title := preload("res://flight/title.gd")
 const Layouts := preload("res://flight/pilot/layouts.gd")
+const Progress := preload("res://flight/progress.gd")
+const Manifest := preload("res://flight/destinations/manifest.gd")
 # Coordinates are longitude, latitude in degrees. Each entry supplies both the
 # globe marker and the city card; only load the chosen flight scene on departure.
 const CITIES := [
@@ -47,6 +49,7 @@ const MUTED := Color("a6bbce")
 const CARD := Vector2(492, 105)
 const GAP := 11
 const SHOWN := 3 # Cards in view; the rest scroll.
+const READ := .36 # Of the ring, until everything is read. The rest is up to main.gd.
 
 @onready var globe := $Globe
 @onready var search: LineEdit = $Search
@@ -253,10 +256,15 @@ func _depart() -> void:
 	loading = true
 	search.editable = false
 	launch.text = "Loading…"
-	# Let the button repaint before loading the offline scenery.
+	# Let the button repaint: it is the picture behind the ring.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if get_tree().change_scene_to_file(CITIES[selected].scene) != OK:
+	var city: Dictionary = CITIES[selected]
+	Progress.open(city.name)
+	var scene: PackedScene = Progress.part(READ, Manifest.fetch.bind(city.scene))
+	# The city closes the ring when it is built.
+	if scene == null or get_tree().change_scene_to_packed(scene) != OK:
+		Progress.close()
 		loading = false
 		search.editable = true
 		launch.text = "Unable to load city · Retry"

@@ -1,6 +1,7 @@
 extends Node3D
 ## San Francisco Bay in meters: east +X, south +Z, Golden Gate midpoint at zero.
 
+const Progress := preload("res://flight/progress.gd")
 const Region := preload("res://scenery/region/region.gd")
 const City := preload("res://scenery/sf/city/city.gd")
 const Stream := preload("res://scenery/world/stream.gd")
@@ -189,8 +190,10 @@ static func _soften(image: Image) -> ImageTexture:
 
 func _ready() -> void:
 	_landscape()
+	Progress.mark(.35)
 	_peninsula()
 	_city()
+	Progress.mark(.95)
 	_region = Region.new(self)
 	add_child(_region)
 	if stream:
@@ -353,13 +356,17 @@ func _city() -> void:
 	facades = city.facades
 	for key in ["bay", "gate_uv", "span"]:
 		facades.set_shader_parameter(key, ground.get_shader_parameter(key))
+	Progress.mark(.5)
 	preload("res://scenery/buildings/districts/blocks.gd").new().install(self)
+	Progress.mark(.6)
 	landmarks = preload("res://scenery/sf/landmarks/landmarks.gd").new()
 	add_child(landmarks)
 	landmarks.setup(self)
+	Progress.mark(.7)
 	shore = load("res://scenery/sf/shore/coast.gd").new()
 	add_child(shore)
 	shore.setup(self)
+	Progress.mark(.85)
 	life = load("res://scenery/sf/life/life.gd").new()
 	add_child(life)
 	life.setup(self)

@@ -42,6 +42,7 @@ func _init(geo: GDScript = Geo, pack := "res://scenery/nyc/terrain/",
 
 
 func _ready() -> void:
+	var _held := Progress.fetch(["blocks.res", "region.jpg", _core, "towers.res"].map(func(part: String) -> String: return _pack + part), .5)
 	var data := load(_pack + "blocks.res")
 	_survey = data.get_meta("cells")
 	_heights = Heights.new(data.get_meta("terrain"), fields, _geo)
@@ -82,6 +83,7 @@ func _ready() -> void:
 		towers.name = "Skyline_%d_%d" % [key.x, key.y]
 		towers.visibility_range_end = 21000.0
 		register_scenery(towers)
+	Progress.mark(.7)
 
 
 func _instance(key: Vector2i, mesh: Mesh) -> MeshInstance3D:

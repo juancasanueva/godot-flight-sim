@@ -3,6 +3,7 @@ extends Control
 signal closed(launch: bool)
 
 const Title := preload("res://flight/title.gd")
+const Progress := preload("res://flight/progress.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Hud := preload("res://flight/hud.gd")
 const DURATION := 5.8
@@ -113,10 +114,14 @@ func _ready() -> void:
 	_resize()
 
 func _display(airframe: String) -> void:
+	if effects and airframe == effects.trim.airframe:
+		return
+	Progress.during(_aircraft_label(airframe), _bring.bind(airframe))
+
+
+func _bring(airframe: String) -> void:
 	var show_pilots := false
 	if effects:
-		if airframe == effects.trim.airframe:
-			return
 		show_pilots = effects.trim.pilot.visible
 		effects.get_parent().free()
 	folded = false
@@ -124,8 +129,11 @@ func _display(airframe: String) -> void:
 	var aircraft := Aircraft.create(airframe)
 	effects = Effects.new()
 	screen.add_child(aircraft)
+	Progress.mark(.4)
 	aircraft.add_child(effects)
+	Progress.mark(.6)
 	loadout.preview(aircraft)
+	Progress.mark(.7)
 	# Fit once at aircraft selection so the first press of O animates immediately.
 	hinge = Canopy.new()
 	hinge.fit(aircraft, effects.trim)
@@ -140,6 +148,7 @@ func _display(airframe: String) -> void:
 		gear.position.y -= EAGLE_LIFT
 		for leg in gear.get_children():
 			leg.door.position.y -= EAGLE_LIFT
+	Progress.mark(.8)
 	boarding.fit(effects.trim)
 	maintenance.fit(effects.trim)
 	turbines.fit(effects)

@@ -3,6 +3,7 @@ extends RefCounted
 const Models := preload("res://flight/gunnery/range_models.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Trim := preload("res://flight/airframe/trim.gd")
+const Progress := preload("res://flight/progress.gd")
 const SIGHT := 600.0 # Metres. The person inside is smaller than a pixel from here on.
 const PARTS := {
 	"Flanker": ["FlankerBody", "FlankerClosed", "FlankerDeck"],
@@ -10,6 +11,12 @@ const PARTS := {
 	"Felon": ["FelonBody", "FelonClosed", "FelonFrame", "FelonDeck"],
 }
 const GLASS := {"Flanker": ["FlankerCanopy"], "Fulcrum": ["FulcrumCanopy"], "Felon": ["FelonCanopy", "FelonWindscreen"]}
+
+
+## The file with the model. Whoever makes several of the parts below holds it: else each one reads it again.
+static func keep(prefix: String) -> Resource:
+	var path: String = Aircraft.PATHS[prefix]
+	return Progress.read(path) if ResourceLoader.exists(path) else null
 
 
 static func mesh(prefix: String) -> Mesh:
