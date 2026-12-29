@@ -21,7 +21,7 @@ const STORES := {"AIM-9": "Heat seeking missile", "AIM-9M": "Heat seeking missil
 	"Magic 2": "Heat seeking missile", "R-60": "Heat seeking missile", "R-73": "Heat seeking missile", "R-74M2": "Heat seeking missile",
 	"ASRAAM": "Heat seeking missile", "IRIS-T": "Heat seeking missile",
 	"AIM-7": "Radar guided missile", "AIM-54": "Radar guided missile, long reach", "AIM-120": "Radar guided missile",
-	"MICA": "Radar guided missile", "R-27R": "Radar guided missile", "R-77": "Radar guided missile", "R-77M": "Radar guided missile, long reach",
+	"MICA": "Heat seeking or radar missile", "R-27R": "Radar guided missile", "R-77": "Radar guided missile", "R-77M": "Radar guided missile, long reach",
 	"R-98": "Radar guided missile", "Meteor": "Radar guided missile, long reach",
 	"AGM-88": "Missile against radars", "GBU-24": "Laser guided bomb", "AASM": "Guided bomb with a rocket motor",
 	"Exocet": "Missile against ships", "AGM-65": "Missile against vehicles", "Camera pod": "For reconnaissance"}

@@ -14,6 +14,9 @@ class Profile:
 	var ring_scale: float
 	var kinds: Array
 	var speed := 3000.0
+	## Follows the beam of a radar. The shape alone does not tell: missiles against ships borrow it.
+	var homes: bool:
+		get: return code == "AGM88" and Field.RADAR in kinds
 
 	func _init(model: String, title: String, km: int, scale: float, targets: Array) -> void:
 		code = model

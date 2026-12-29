@@ -128,6 +128,14 @@ func test() -> void:
 		check(selection.station == others[other], "Still the one of the %s: %d" % [other, selection.station])
 		jet.free()
 	selection.preview(preview)
+	# The A-10 has a pylon more than this jet.
+	var hog: Node3D = Aircraft.create("Warthog")
+	selection.preview(hog)
+	selection.station = 10
+	selection.preview(preview)
+	check(selection.station < selection.kit.parts.size(), "From the last pylon of the A-10")
+	selection.station = 0
+	hog.free()
 	selection.masks.Gripen = 2
 	selection.masks.Typhoon = 1
 	for action in [-1, KEY_0, KEY_R]:

@@ -149,6 +149,7 @@ func preview(jet: Node3D) -> void:
 		station %= kit.parts.size()
 	elif jet.has_node("RafaleBody"):
 		kit = Rafale.kit_for(jet)
+		station %= kit.parts.size()
 	elif jet.has_node("WarthogBody"):
 		kit = Warthog.KIT
 		if masks.has(kit.name):

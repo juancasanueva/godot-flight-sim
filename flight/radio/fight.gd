@@ -74,7 +74,9 @@ func _brevity(cannon: Node) -> String:
 			return "fox2"
 		Cannon.Weapon.LONG:
 			return "fox1" if cannon.missile.name in SEMI else "fox3"
-	return {"AGM65": "rifle", "AGM88": "magnum"}.get(cannon.missile.code if cannon.missile else "", "bomb")
+	if cannon.missile and cannon.missile.homes:
+		return "magnum"
+	return "rifle" if cannon.missile and cannon.missile.code in ["AGM65", "AGM88"] else "bomb"
 
 
 func _close(game: Node) -> bool:

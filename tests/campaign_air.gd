@@ -13,6 +13,9 @@ const Start := preload("res://flight/campaign/screen/start.gd")
 const Facts := preload("res://flight/campaign/screen/facts.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Sortie := preload("res://flight/campaign/sortie/sortie.gd")
+const Stand := preload("res://flight/campaign/sortie/stand.gd")
+const Cannon := preload("res://flight/gunnery/cannon.gd")
+const Fight := preload("res://flight/radio/fight.gd")
 const Task := Roster.Task
 var failed := false
 
@@ -49,6 +52,7 @@ func strike_on(war: War, target: String, task := Task.STRIKE, type := "Strike", 
 func _initialize() -> void:
 	tasking()
 	arms()
+	hunters()
 	strikes()
 	missiles()
 	fighters()
@@ -108,6 +112,7 @@ func arms() -> void:
 			check(row[0] == "Camera pod" or Sortie.STORES.has(row[0]), "And has the weapon for it: " + row[0])
 	check(Roster.stores("Rafale", Task.STRIKE, Theatre.BLUE) == [["MICA", 2], ["Meteor", 2], ["AASM", 6]], "French bombs")
 	check(Roster.stores("Rafale", Task.SHIPS, Theatre.BLUE) == [["MICA", 2], ["Meteor", 2], ["Exocet", 2]], "And the Exocet")
+	check(Roster.stores("Rafale", Task.CAP, Theatre.BLUE)[0][0] == "MICA" and "eat seeking" in Facts.STORES.MICA, "Its MICA for close range follows the heat")
 	check(Sortie.STORES.Exocet.kinds == [Sortie.Field.SHIP] and Sortie.Field.RADAR in Sortie.STORES.AASM.kinds, "Each against its targets")
 	var asked := {}
 	for seed in range(1, 5):
@@ -124,6 +129,52 @@ func arms() -> void:
 				check(Facts.STORES.has(row[0]), "A word for " + row[0])
 		if Roster.fitness(type, Task.CAP) > 0:
 			check(Roster.stores(type, Task.CAP, Theatre.BLUE).map(func(row): return row[0]) == Aircraft.missiles(type), "The missiles of the %s" % type)
+
+
+# Only a missile that follows the beam of a radar loses its way when the crew switches it off.
+func hunters() -> void:
+	var war := fresh(2, 3)
+	var ship: Pieces.Battery = war.batteries.filter(func(b): return b.kind == "Fleet")[0]
+	var calls := {"AGM-65": "rifle", "AGM-88": "magnum", "GBU-24": "bomb", "AASM": "bomb", "Exocet": "rifle"}
+	var fight := Fight.new()
+	for weapon: String in calls:
+		var sortie := Sortie.new()
+		var gun := Cannon.new()
+		sortie.war = war
+		sortie.defences.war = war
+		sortie.defences.rng.seed = 5
+		sortie._gun = gun
+		gun.carry(Sortie.STORES[weapon])
+		gun.mode = Cannon.Weapon.MAVERICK
+		var astray := 0
+		for i in 60:
+			var shot := Cannon.Missiles.Shot.new()
+			var stand := Stand.new()
+			stand.unit = ship.id
+			stand.set_meta("contact_name", "Warship")
+			shot.target = stand
+			shot.end = 1.0
+			gun.missiles.shots.assign([shot])
+			sortie._answer(0.0)
+			astray += int(shot.lured < INF)
+			gun.missiles.shots.clear()
+			stand.free()
+			shot.model.free()
+		check(astray > 0 if weapon == "AGM-88" else astray == 0, "%s at a warship: %d of 60 lose their way" % [weapon, astray])
+		check(fight._brevity(gun) == calls[weapon], "The pilot calls the %s: %s" % [weapon, fight._brevity(gun)])
+		scrap(sortie)
+
+
+# Frees a node that never came to the tree, with all those it holds.
+func scrap(item: Node, met := []) -> void:
+	met.append(item)
+	for field in item.get_property_list():
+		if field.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var held: Variant = item.get(field.name)
+			for part: Variant in held if held is Array else [held]:
+				if part is Node and is_instance_valid(part) and not part.get_parent() and part not in met:
+					scrap(part, met)
+	item.free()
 
 
 func strikes() -> void:

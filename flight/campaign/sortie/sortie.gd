@@ -468,7 +468,7 @@ func _answer(now: float) -> void:
 		if shot.resolved or _answered.has(shot) or not shot.target is Stand or now < shot.end - 3:
 			continue
 		_answered[shot] = true
-		if _gun.missile and _gun.missile.code == "AGM88" and shot.target.unit and defences.alarm(shot.target.unit):
+		if _gun.missile and _gun.missile.homes and shot.target.unit and defences.alarm(shot.target.unit):
 			shot.lure(now, shot.target.station + Vector3(30, 0, 18))
 			note("%s has switched off its radar" % shot.target.get_meta("contact_name"))
 
