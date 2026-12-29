@@ -123,6 +123,12 @@ behind the stick. The side columns turn toward the pilot: fire lights, landing g
 switches at the left, a standby horizon, a tall engine display and a clock at the right. A pale cushion lies between striped
 yellow handles, both throttles run in slots of the left console, and two mirrors hang from the round blue-grey bow.
 
+The Rafale M has a dark panel that comes round the pilot at both sides, under a wide head-up display on two short arms, whose glass is faintly
+violet. Right below it stands one tall display that narrows downward, so the eyes hardly move between the two, and a square touch
+display lies deep in the panel at each side. The slanted plates beside them have a small touch panel and the window of the automatic
+pilot at the left, the standby horizon and the fuel at the right. The stick is on the right console, one lever moves both engines on
+the left one, and a pale refuelling probe rises outside the windscreen. A broad round bow holds three mirrors, the widest at the top.
+
 All jets share the same controls, with their own instruments, switches
 and finishes. These are game interiors, not full systems simulations.
 
@@ -160,6 +166,8 @@ In the Gripen: MAIN BATT and AVIONICS are on the right console, START is above t
 the left knee, and PARK BRK is on the left console.
 In the F-35: BATTERY, ICC 1 and ENGINE are on the left console behind the throttle, and PARKING BRAKE is
 below the jettison knob at the left of the display.
+In the Rafale: BATTERY, AVIONICS MASTER and APU START are on the plate ahead of the throttle, and PARKING BRAKE is the handle on the right
+console that slides out toward you.
 In the Mirage 2000: BATT and TR (converter) are above the warning panel at the front of the right console, DEMARRAGE is
 behind them beside its open orange cap, and the lever FREIN PARKING is at the inner edge of the same console.
 In the Su-15TM: АККУМ (battery) and ПРЕОБР (converter) are the big switches at both ends of the block on the right console, ЗАПУСК
@@ -205,7 +213,8 @@ the top of the pedestal, and RANGE is the pair of arrows at the left of the TSD.
 switch from ARR to EM on the left console, FLOOD and NVG are PL DE BORD and JVN on the right one, and RANGE is the toggle beside the
 radar display. In the Su-15TM, RADAR is РАДИОЛОКАТОР, the white
 lever at the left of the panel, FLOOD and NVG are the knobs ПОДСВЕТ КАБИНЫ and НОЧЬ at the front of the right side, and RANGE is the
-toggle ДАЛЬШЕ / БЛИЖЕ right of the scope. In the Su-57, RADAR is РЛС ahead of the throttle,
+toggle ДАЛЬШЕ / БЛИЖЕ right of the scope. In the Rafale, RBE2 RADAR is ahead of the stick, FLOOD LIGHTS and NIGHT VISION
+are knobs behind the throttle, and RANGE is the RNG key on the tall display. In the Su-57, RADAR is РЛС ahead of the throttle,
 FLOOD and NVG are the СВЕТ and НОЧЬ knobs of the right console, and RANGE is the lowest pair of keys at the left of
 the wide display, or the words RANGE DOWN / UP on the radar page. Clicks anywhere else still fire. If the mouse steers the jet, press **J** first: leaning in frees it.
 
@@ -461,6 +470,31 @@ every thousand feet, and with a target the reach of the missile as a scale at th
 below it has the messages of the data link. The warning panel lists faults in red, amber or
 yellow by urgency, and shows every caption when the displays wake up.
 
+### Rafale
+
+**J** and clicks work as in the F-16. **-** and **=** turn the pages of the left and the right display. Their glass takes touches:
+the words along the top open HSI, STO, the last of the systems and SNSR, and the blue words below lead from one system to the
+next. A click elsewhere on the glass turns to the next page.
+
+| Page | Shows |
+| --- | --- |
+| HSI | Compass rose, green to the next waypoint and magenta to the nearest place to land, with the time and the fuel on arrival |
+| STO | The jet from above with the store on each of its ten stations: purple when chosen, green with a target |
+| ENG | Speeds, temperature and nozzle of both engines, fuel flow and oil |
+| MISC | Generators, battery, oxygen, cabin and radar |
+| HYDR | Both circuits, gear, hook and brake, and every control surface as it moves |
+| FUEL | What each tank still holds, and how long until bingo |
+| WDNS | Warnings in red and cautions in amber, the newest first |
+| SNSR | Camera on the target |
+
+The tall display keeps to the tactical picture: contacts under an arc of the compass, a close-up of what is near at the lower left,
+and at the lower right the same contacts from the side, height against distance, over the ground ahead. Its keys switch the picture:
+TD adds the heights of the contacts, EW the reach of a radar that has found you, SRV the civil traffic, MAP the colors of the map,
+FPL the route, ZON airfields and runways and MIS the reach of the selected missile; WDE gives the arc the whole glass, PIC shows the camera and
+RNG changes the range. On the touch panel, A/A and A/S take the next weapon for the air or the ground, FPL and APP make them safe
+and show the course or the gear, EMC silences the radar, and the arrow brings nine more keys with the pages of the right display.
+After the take-off that one changes by itself from the engines to the stores, and back after the landing, unless you chose a page.
+
 ### Gripen
 
 **J** and clicks work as in the F-16. **-** and **=** turn the pages of the left and the right
@@ -697,7 +731,7 @@ pages of `warthog_pages/`. Its gauges print their scales in `warthog_front.py`; 
 `KNOTS` to `APU_HEAT` in `warthog.gd` give the same angles, so change both together. `PANE` and
 `RAKE` in `warthog_faces.gd` say where the glass of `warthog_front.py` stands. The seat is the
 work of `warthog_seat.py`; the F-15s have `strike_seat.py`, the F-14A `tomcat_seat.py`, the
-F/A-18F `hornet_seat.py`, the Su-35 `flanker_seat.py`, the F-4E `kurnass_seat.py`, the F-22 `raptor_seat.py`, the YF-23 `widow_seat.py`, the Typhoon `typhoon_seat.py`, the Gripen `gripen_seat.py`, the F-35 `lightning_seat.py`, the Mirage 2000 `mirage_seat.py`, the Su-15TM `flagon_seat.py` and the Su-57 `felon_seat.py`. The F-16 and the MiG-29 take theirs
+F/A-18F `hornet_seat.py`, the Su-35 `flanker_seat.py`, the F-4E `kurnass_seat.py`, the F-22 `raptor_seat.py`, the YF-23 `widow_seat.py`, the Typhoon `typhoon_seat.py`, the Gripen `gripen_seat.py`, the F-35 `lightning_seat.py`, the Rafale `rafale_seat.py`, the Mirage 2000 `mirage_seat.py`, the Su-15TM `flagon_seat.py` and the Su-57 `felon_seat.py`. The F-16 and the MiG-29 take theirs
 from `viper_seat.py`.
 The F/A-18F follows the same plan with `hornet.gd`, `hornet_systems.gd`, `hornet_faces.gd`,
 `hornet_page.gd`, `hornet_pages/` and `hornet_front.py`. `glass_faces.gd` holds the head-up
@@ -749,6 +783,12 @@ size, `LEFT` and `BESIDE` what the keys open, and `FIRST`, `PITCH`, `LAST` and `
 as in `gripen_front.py`. `gripen_chart.gdshader` colors the survey of the city as a map or as a radar picture.
 The sills of `gripen_canopy.py` have the paint `Rolled sill`, which `light_map.py` keeps in one piece too. It starts at the
 widest facet, so that one lies on top of a roll.
+The Rafale follows with `rafale.gd`, `rafale_systems.gd`, `rafale_faces.gd`, `rafale_page.gd`, `rafale_level.gd`, `rafale_pages/` and
+the scripts `rafale_*.py`. `rafale_displays.gd` puts the two square displays and the tall one into one texture. `NARROW` in
+`rafale_pages/situation.gd` is the share of its width that the tall glass has lost at its foot, and `half()` keeps the keys inside;
+`WORDS` in `rafale_page.gd` is the line below which the housing hides the side displays. `CORNERS` and `TIP` in `rafale_faces.gd` are the glass of
+`rafale_front.py`, and `KEYS` the words of the touch panel, which `_press_keys()` in `rafale.gd` obeys. A caption has the name of its lamp in
+the model, in `WORDS` of `rafale_systems.gd`.
 The F-35 follows with `lightning.gd`, `lightning_systems.gd`, `lightning_faces.gd`, `lightning_page.gd`,
 `lightning_pages/` and the scripts `lightning_*.py`. `lightning_displays.gd` says where the windows of the glass
 are and what a touch asks for, `lightning_strip.gd` draws the top row and `lightning_frame.gd` the lines and
@@ -772,6 +812,8 @@ The YF-23 builds on the F-15E with `widow.gd`, `widow_systems.gd`, `widow_faces.
 and the scripts `widow_*.py`. The walls of the footwells in `widow_seat.py` end behind the leaning panel of `widow_front.py`, and
 `HUB` and `CROWN` there are the circle of the rear arch in `widow_canopy.py`: change both together.
 `flatten()` in `widow_page.gd` makes the screen on the pedestal, whose picture is only `FRAME` of `widow_pages/signs.gd`.
+In `rafale_front.py`, `FOOT` is the line where the windscreen stands and has to match `rafale_canopy.py`; the panels lean as `HEAD_LEAN`,
+`SIDE_LEAN` and `TURN_LEAN` say, all measured from one photograph through its solved camera.
 `front_kit.py` and `tray_kit.py` are the drawing kits of the Blender scripts.
 
 ### Baked light
@@ -800,7 +842,7 @@ of the F-4E, the F-16, the A-10, the F-15E, the F-14A and the F/A-18F (`crafted_
 The sheets belong to the shape of the models. After a change to the Blender scripts of a
 cockpit, or to a kit they use, run the light again, or dark blotches appear. A change of color
 alone needs no new light. For the others, write `viper`, `warthog`, `strike`, `eagle`, `tomcat`,
-`hornet`, `flanker`, `kurnass`, `raptor`, `typhoon`, `gripen`, `lightning`, `felon`, `mirage`, `flagon` or `widow` for `fulcrum`:
+`hornet`, `flanker`, `kurnass`, `raptor`, `typhoon`, `gripen`, `lightning`, `felon`, `mirage`, `flagon`, `widow` or `rafale` for `fulcrum`:
 
 ```sh
 # About a minute per part, coarse:
@@ -900,6 +942,9 @@ done
 for part in front sides canopy seat; do
   blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/widow_$part.py"
 done
+for part in front sides canopy seat; do
+  blender -b --factory-startup --offline-mode --python-exit-code 1 -P "models/interior/rafale_$part.py"
+done
 blender -b --factory-startup --offline-mode --python-exit-code 1 -P models/interior/viper_seat.py -- fulcrum
 godot --headless --import
 godot --headless -s tests/viper.gd
@@ -913,6 +958,7 @@ godot --headless -s tests/kurnass_cockpit.gd
 godot --headless -s tests/raptor_cockpit.gd
 godot --headless -s tests/typhoon_cockpit.gd
 godot --headless -s tests/gripen_cockpit.gd
+godot --headless -s tests/rafale_cockpit.gd
 godot --headless -s tests/lightning_cockpit.gd
 godot --headless -s tests/felon_cockpit.gd
 godot --headless -s tests/mirage_cockpit.gd
@@ -936,6 +982,7 @@ godot --headless -s tests/felon_light.gd
 godot --headless -s tests/mirage_light.gd
 godot --headless -s tests/flagon_light.gd
 godot --headless -s tests/widow_light.gd
+godot --headless -s tests/rafale_light.gd
 ```
 
 All of them also need [their light](#baked-light) again.

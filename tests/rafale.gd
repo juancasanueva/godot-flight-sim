@@ -65,6 +65,9 @@ func test() -> void:
 	check(game.cinema.hint == "Guns armed" and game.cannon.armed and game.cannon.rounds.ammo > 0, "Armed in flight")
 	game.plane.throttle = 1.0
 	await shot("flight")
+	key(KEY_I)
+	check(game.panel.dashboard.name == "Rafale" and game.panel.dashboard.has_node("LevelDisplay"), "Cockpit of its own")
+	key(KEY_I)
 	check_gear(trim)
 	check_deck()
 	check_mission_swaps()
