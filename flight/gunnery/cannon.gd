@@ -31,6 +31,8 @@ var missile_range: float:
 	get: return missile.reach if missile else 0.0
 ## Missiles left per weapon; a weapon that is not listed never runs out.
 var stock := {}
+## Nothing runs out, but unlike an empty list this keeps the full numbers on the displays of the jet.
+var endless := false
 var _held := [false, false, false]
 var tapped := false
 
@@ -51,6 +53,7 @@ func _ready() -> void:
 func reset(model: String, on_range: bool) -> void:
 	mode = Weapon.SAFE
 	stock.clear()
+	endless = false
 	carry(MAVERICK)
 	christen(Aircraft.missiles(model))
 	missiles.reset()
@@ -100,7 +103,7 @@ func trigger(pressed: bool, source := Trigger.MOUSE) -> void:
 	elif fresh and sight.visible and training.visible and sight.targets.shoot and stock.get(mode, 1) > 0:
 		var id := sight.targets.locked
 		if missiles.launch(training.targets[id], rounds.elapsed, get_parent().jet.transform, missile):
-			if stock.has(mode):
+			if stock.has(mode) and not endless:
 				stock[mode] -= 1
 			sight.targets.shoot = false
 			sight.queue_redraw()
@@ -128,6 +131,8 @@ func advance(dt: float, pose: Transform3D, speed: Vector3) -> void:
 	sight.record(rounds, dt, pose, speed)
 	var firing := mode == Weapon.GUN and (tapped or _held.has(true)) and fitted()
 	rounds.step(dt, pose, speed, firing, _trace, training.strike)
+	if endless:
+		rounds.load_up()
 	missiles.advance(rounds, training)
 	tapped = false
 

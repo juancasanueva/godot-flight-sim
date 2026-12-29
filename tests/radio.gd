@@ -243,6 +243,15 @@ func dogfight() -> void:
 		words = "\n".join(said()) + heard(9)
 		check("Splash %s!" % ["one", "two", "three", "four"][i] in words, "Kill %d: %s" % [i + 1, words])
 		calls(words, [["three bandits left"], ["two bandits left"], ["one bandit left"], ["picture clean", "sky is clear"]][i], "What is left")
+	# The next wave.
+	heard(12)
+	fly(fight.LULL)
+	alone(fight)
+	heard(4)
+	fly(.6)
+	words = "\n".join(said()) + heard(9)
+	check(fight.wave == 2 and "Skyline 1, Magic," in words and "behind them" in words, "The controller sees the next wave: %s" % words)
+	calls(words, ["two bandits", "pair of bandits"], "with its first pair")
 	# Whoever switches the radio off keeps the score.
 	fight = duel()
 	alone(fight)

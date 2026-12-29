@@ -75,6 +75,11 @@ func refresh(game: Node, cannon: Node) -> void:
 		time = missions.campaign.time()
 		tally = "%s   %s" % [duel.mine.title.to_upper(), duel.task().to_upper()]
 		extra = duel.guide.text
+	elif missions.id == missions.Board.DUEL:
+		var kills: int = missions.progress()
+		time = _clock(now)
+		tally = "WAVE %d   KILLS %d" % [duel.wave, kills]
+		extra = ("NEW RECORD" if kills > missions.previous else "BEST %d" % missions.previous) if missions.previous else ""
 	elif missions.id >= 0:
 		time = _clock(board.LIMITS[missions.id] - now)
 		tally = "%s   %d / %d" % [board.UNITS[missions.id].to_upper(), missions.progress(), board.GOALS[missions.id]]
@@ -122,14 +127,15 @@ func _threats(duel, now: float) -> void:
 
 func _stores(cannon: Node, duel) -> void:
 	rows.clear()
-	rows.append(["GUN", str(cannon.rounds.ammo) if cannon.fitted() else "---", cannon.mode == cannon.Weapon.GUN])
+	var left := func(count: int) -> String: return "∞" if cannon.endless else str(count)
+	rows.append(["GUN", left.call(cannon.rounds.ammo) if cannon.fitted() else "---", cannon.mode == cannon.Weapon.GUN])
 	for mode in [cannon.Weapon.SHORT, cannon.Weapon.LONG, cannon.Weapon.MAVERICK]:
 		if duel and not duel.carries(mode):
 			continue
-		rows.append([cannon.profile(mode).name.to_upper(), str(cannon.stock[mode]) if cannon.stock.has(mode) else "∞", cannon.mode == mode])
+		rows.append([cannon.profile(mode).name.to_upper(), left.call(cannon.stock[mode]) if cannon.stock.has(mode) else "∞", cannon.mode == mode])
 	if duel:
-		rows.append(["FLR", str(duel.flares), false])
-		rows.append(["CHF", str(duel.chaff), false])
+		rows.append(["FLR", left.call(duel.flares), false])
+		rows.append(["CHF", left.call(duel.chaff), false])
 		rows.append(["DMG", "%d%%" % roundi(damage), false])
 
 

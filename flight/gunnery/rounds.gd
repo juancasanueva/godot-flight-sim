@@ -64,13 +64,16 @@ func reset(airframe: String) -> void:
 	var profile: Array = PROFILES[model]
 	muzzle = profile[0]
 	rate = profile[1]
-	ammo = profile[2] * BELTS_PER_SORTIE
+	load_up()
 	pitch = profile[3]
 	elapsed = 0
 	next = 0
 	count = 0
 	first = 0
 	hits.clear()
+
+func load_up() -> void:
+	ammo = PROFILES[model][2] * BELTS_PER_SORTIE
 
 func at_index(i: int) -> Round:
 	return pool[i % POOL]

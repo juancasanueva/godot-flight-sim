@@ -18,6 +18,7 @@ var _apart := true
 var _holding := false
 var _fell := INF # When the pilot left the jet.
 var _look := 0.0
+var _wave := 1
 
 
 func begin(game: Node) -> void:
@@ -29,6 +30,7 @@ func begin(game: Node) -> void:
 	_holding = true
 	_fell = INF
 	_look = 0
+	_wave = 1
 
 
 func listen(game: Node, from: float, to: float, dt: float) -> void:
@@ -59,7 +61,7 @@ func _own(game: Node, from: float, to: float) -> void:
 			radio.say("you", [_brevity(cannon)], radio.URGENT, 2.0)
 			var stock: Dictionary = cannon.stock
 			if cannon.mode != Cannon.Weapon.MAVERICK and stock.has(Cannon.Weapon.SHORT) \
-					and stock[Cannon.Weapon.SHORT] + stock.get(Cannon.Weapon.LONG, 0) == 0 and radio.fresh("dry", INF):
+					and stock[Cannon.Weapon.SHORT] + stock.get(Cannon.Weapon.LONG, 0) == 0 and radio.fresh("dry%d" % _wave, INF):
 				radio.say("back" if two_seats(game) else "you", ["dry"], radio.NEWS, 12.0)
 		elif shot.resolved and shot.lured < INF and shot.target.kind == Field.DRONE and new_at(shot.end, from, to):
 			radio.say("you", ["decoy"], radio.CALL, 3.0)
@@ -113,7 +115,9 @@ func _scored(game: Node, air: bool, friend: bool, kills := 0) -> void:
 		return
 	radio.say("you", ["splash.%d" % kills if kills < 5 else "splash.more"], radio.CALL, 9.0)
 	if game.missions.id == game.missions.Board.DUEL:
-		var left: int = game.missions.duel.COUNT - game.missions.duel.bandits.filter(func(b) -> bool: return b.destroyed < INF).size()
+		var left: int = game.missions.duel.bandits.filter(func(b) -> bool: return b.destroyed == INF).size()
+		if left == game.missions.duel.COUNT: # The next wave is here already; this was the end of the last one.
+			left = 0
 		if witness:
 			radio.say(witness, ["splash" if left else "clean"], radio.NEWS, 6.0)
 		magic(["left.%d" % left] if left else ["clean"], radio.NEWS, 12.0)
@@ -263,6 +267,11 @@ func _ejection(game: Node, from: float, to: float) -> void:
 func _control(game: Node, duel: Node) -> void:
 	if game.strain.to_edge(game) < EDGE and radio.fresh("edge", 14):
 		magic(["edge"], radio.CALL, 3.0)
+	if duel.wave != _wave: # A new picture for the next ones.
+		_wave = duel.wave
+		_picture = false
+		_holding = true
+		_apart = true
 	var there: Array = duel.bandits.filter(func(b) -> bool: return b.destroyed == INF)
 	if there.is_empty():
 		return

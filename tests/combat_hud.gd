@@ -54,7 +54,7 @@ func test() -> void:
 	_views()
 	_range()
 	for text in ["TIME SCORE TARGET SPEED ALT GUN AGM GBU FLR CHF DMG 0123456789 % : . - + / > < ∞",
-			"MISSILE ALERT WARNING SHOOT HIT DESTROYED MISSED ENGINE FIRE THROTTLE IDLE BANDITS SU-57 MIG-29 KM"]:
+			"MISSILE ALERT WARNING SHOOT HIT DESTROYED MISSED ENGINE FIRE THROTTLE IDLE WAVE KILLS BEST NEW RECORD SU-57 MIG-29 KM"]:
 		for i in text.length():
 			check(text[i] == " " or Stroke.GLYPHS.has(text[i]), "The stroke font draws '%s'" % text[i])
 	print("Combat HUD: ", "FAILED" if failed else "OK")
@@ -158,7 +158,23 @@ func _messages() -> void:
 func _views() -> void:
 	game.missions.launch(game.missions.board.DUEL)
 	fly(.1)
-	check(combat.time.begins_with("09:59") and combat.tally == "BANDITS   0 / 4", "Clock and tally: %s %s" % [combat.time, combat.tally])
+	check(combat.time.begins_with("00:00") and combat.tally == "WAVE 1   KILLS 0", "Clock and tally: %s %s" % [combat.time, combat.tally])
+	check(combat.extra == "", "No record to beat yet: %s" % combat.extra)
+	game.missions.previous = 3
+	game._process(0)
+	check(combat.extra == "BEST 3", "The record: %s" % combat.extra)
+	for i in 4:
+		duel.bandits[i].destroyed = 0
+	game._process(0)
+	check(combat.tally == "WAVE 1   KILLS 4" and combat.extra == "NEW RECORD", "Beaten: %s %s" % [combat.tally, combat.extra])
+	game.missions.board.unlimited = true
+	game.missions.launch(game.missions.board.DUEL)
+	game._process(0)
+	for item in ["GUN", "AIM-9X", "AIM-120", "FLR", "CHF"]:
+		check(row(item)[1] == "∞", "Without end: %s" % [row(item)])
+	game.missions.board.unlimited = false
+	game.missions.launch(game.missions.board.DUEL)
+	fly(.1)
 	check(combat.target.begins_with("SU-57"), "Target: %s" % combat.target)
 	check(combat.instruments, "Speed and altitude beside the centre")
 	key(KEY_I)

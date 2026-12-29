@@ -67,6 +67,33 @@ func test() -> void:
 	press(KEY_RIGHT)
 	press(KEY_ENTER)
 	check(actions == [0,2,3,1,"exit","exit"], "Esc and Free flight leave modal")
+	# The Dogfight counts what was shot down.
+	board.tops = [12,0,3,41,0,0]
+	board.show_board(board.DUEL,bests)
+	await shot("dogfight")
+	press(KEY_Z)
+	check(board.unlimited, "Z asks for unlimited ammo")
+	await shot("unlimited")
+	select_at(board._layout() * board.AMMO.get_center() - board.size * .5)
+	check(not board.unlimited, "So does a click")
+	press(KEY_DOWN)
+	press(KEY_Z)
+	select_at(board._layout() * board.AMMO.get_center() - board.size * .5)
+	check(not board.unlimited, "But only for the Dogfight")
+	board.waves = 3
+	board.previous = 12
+	board.debrief(board.DUEL,14,412.4,1,"Aircraft lost",[3,0,3,1,0,1],true)
+	check(board._count() == "14", "No goal to reach: %s" % board._count())
+	await shot("record")
+	board.previous = 20
+	board.endless = true
+	board.skill = 1
+	board.debrief(board.DUEL,2,75,0,"Ejected safely",bests,true)
+	press(KEY_Z)
+	check(board.unlimited and board.endless, "Also before a retry, and the page keeps to the fight it is about")
+	await shot("fight-over")
+	board.live(board.DUEL,5,75.2,Vector3.INF,camera)
+	await shot("fight")
 	board.close()
 	check(not board.modal and not board.visible, "Closed board is inactive")
 	quit(1 if failed else 0)

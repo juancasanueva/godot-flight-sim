@@ -7,6 +7,7 @@ const Duel := preload("res://flight/dogfight/duel.gd")
 const Campaign := preload("res://flight/campaign/command.gd")
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const RECORDS := ["breakaway", "iron-valley", "guardian", "ravine", "total-war", "dogfight"]
+const PILOTS := ["rookies", "veterans", "aces"]
 const EJECTED := "Ejected safely"
 const LOST := "Aircraft lost"
 const MARGIN := 4500.0
@@ -22,7 +23,11 @@ var selected := 0
 var finished := false
 var won := INF # The last kill, on the sortie clock. The debrief follows once the wreck is down.
 var bests := [0, 0, 0, 0, 0, 0]
+var tops := [0, 0, 0, 0, 0, 0] # Most bandits shot down in one Dogfight, see Board.rank().
+var previous := 0 # The one of them that this flight has to beat.
 var folder := "user://bay-medals"
+var _down := 0 # Bandits that count already.
+var _kept := true # And are on the disk.
 var game: Node
 ## The battle around the player's jet, with its damage, decoys and warnings; or null.
 var fight: Duel:
@@ -40,6 +45,7 @@ func _ready() -> void:
 	add_child(course)
 	add_child(duel)
 	add_child(board)
+	board.tops = tops
 	board.hints = game.settings.hints
 	var city := _theatre()
 	if game.regional_city:
@@ -77,6 +83,14 @@ func load_medals() -> void:
 			if FileAccess.file_exists(path) and FileAccess.get_file_as_string(path) == RECORDS[i]:
 				bests[i] = tier
 				break
+	for i in tops.size():
+		var path := _tops_path(i)
+		tops[i] = maxi(0, FileAccess.get_file_as_string(path).to_int()) if FileAccess.file_exists(path) else 0
+
+
+func _tops_path(rank: int) -> String:
+	var count := PILOTS.size()
+	return folder.path_join("dogfight-%s%s.best" % [PILOTS[rank % count], "-unlimited" if rank >= count else ""])
 
 
 func _award(tier: int, index := id) -> bool:
@@ -90,6 +104,32 @@ func _award(tier: int, index := id) -> bool:
 	record.close()
 	bests[index] = tier
 	return true
+
+
+# The Dogfight goes on until the jet is lost, so whatever goes down counts at once.
+func _tally() -> void:
+	var kills := duel.progress()
+	if kills == _down:
+		return
+	_down = kills
+	_kept = true
+	if kills >= Duel.COUNT: # The first wave. Better pilots are worth more.
+		_kept = _award(duel.skill + 1)
+	var rank := Board.rank(duel.skill, duel.unlimited)
+	if kills > tops[rank]:
+		tops[rank] = kills
+		_kept = _record(rank, kills) and _kept
+
+
+func _record(rank: int, kills: int) -> bool:
+	if DirAccess.make_dir_recursive_absolute(folder) != OK:
+		return false
+	var path := _tops_path(rank)
+	var file := FileAccess.open(path + ".new", FileAccess.WRITE)
+	if not file or not file.store_string(str(kills)):
+		return false
+	file.close()
+	return DirAccess.rename_absolute(path + ".new", path) == OK
 
 
 ## Whether a key may do what it does: in the middle of a campaign sortie some ask first.
@@ -153,6 +193,8 @@ func launch(index: int) -> void:
 
 
 func reset() -> void:
+	if id == Board.DUEL:
+		_tally() # Whoever does not wait for the page keeps the last kill all the same.
 	board.close()
 	course.clear()
 	duel.clear()
@@ -169,7 +211,11 @@ func begin(index: int) -> void:
 	if id == Board.WAR:
 		campaign.begin()
 	elif id == Board.DUEL:
+		duel.unlimited = board.unlimited
 		duel.begin(game, board.skill)
+		previous = tops[Board.rank(duel.skill, duel.unlimited)]
+		_down = 0
+		_kept = true
 	elif id < Course.ESCORT:
 		combat.begin(game, id)
 	else:
@@ -195,8 +241,6 @@ func exploded() -> bool:
 
 
 func _grade(seconds: float, count: int) -> int:
-	if id == Board.DUEL:
-		return duel.skill + 1 # Better pilots are worth more than a quick win.
 	# Escort rewards time on station; the other missions reward a quick finish.
 	for tier in [3, 2]:
 		var cutoff: int = Board.GOLD[id] if tier == 3 else Board.SILVER[id]
@@ -226,6 +270,14 @@ func _finish(reason: String) -> void:
 	var count := progress()
 	var tier := _grade(seconds, count) if reason.is_empty() else 0
 	var saved := _award(tier)
+	if id == Board.DUEL:
+		_tally()
+		tier = duel.skill + 1 if count >= Duel.COUNT else 0
+		saved = _kept
+		board.waves = duel.cleared()
+		board.foes = duel.skill
+		board.endless = duel.unlimited
+		board.previous = previous
 	game.prepare_overlay()
 	game.hud.hide()
 	board.debrief(id, count, seconds, tier, reason, bests, saved)
@@ -255,14 +307,15 @@ func advance(dt: float) -> void:
 		if campaign.sortie.home:
 			_finish("Landed at %s" % campaign.sortie.home)
 		return
+	if id == Board.DUEL:
+		_tally()
+		return
 	if won < INF:
 		if _settled(game.cannon.rounds.elapsed):
 			_finish("")
 		return
 	var complete: bool
-	if id == Board.DUEL:
-		complete = duel.progress() == Duel.COUNT
-	elif id >= Course.ESCORT:
+	if id >= Course.ESCORT:
 		course.advance(game, dt)
 		if course.failure():
 			_finish(course.failure())

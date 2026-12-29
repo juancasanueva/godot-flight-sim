@@ -29,7 +29,6 @@ var view := Arena.new() # What anybody sees who fights this jet.
 var calm := Arena.new() # The same sky without the others, for flying in formation.
 var foe: Arena # Whom it fights, or null,
 var prey: Node3D # and the jet of that arena; null when it is the player.
-var born := 0.0
 var gone := INF # When it has landed or left the neighbourhood.
 var lifted := -INF # When the wheels left the ground, for the gear.
 var settled := INF # When they were back.
@@ -46,12 +45,7 @@ var _brakes := 0.0 # Seconds until they go.
 
 
 func appear(now: float) -> void:
-	born = now
-	times.clear()
-	track.clear()
-	record(now)
-	rounds.elapsed = now
-	rounds.next = now
+	super(now)
 	see()
 
 

@@ -155,7 +155,7 @@ and Cape Town, the others in San Francisco.
 | Iron Valley | Destroy four tanks on land with Mavericks. Wait for **SHOOT**, then tap **Space**. **T** cycles targets. |
 | Guardian | Escort the commuter for 60 seconds. Spend at least 40 seconds within 550 m as it turns across the Bay. |
 | Ravine Marin | Fly through eight gates in order, crossing each below 120 m above the valley floor. |
-| Dogfight | Shoot down four enemy fighters that hunt you and fire back. |
+| Dogfight | Shoot down as many enemy fighters as you can before they get you. They come in waves, without end. |
 | TOTAL WAR | Win a persistent war for San Francisco Bay, New York or Cape Town, one sortie at a time. |
 
 ### TOTAL WAR
@@ -206,14 +206,24 @@ after every sortie, when you leave the map, and with **Save**.
 
 ### Dogfight
 
-Four enemy fighters come for you in two pairs. Pick their pilots on the
-briefing with **←/→**: Rookies fly the MiG-29 and earn bronze, Veterans the
-Su-35 and silver, Aces the Su-57 and gold. Better pilots react sooner, hold
-harder turns and aim better. All of them turn away when you get behind them
-and turn square to your missiles, and they obey the same speed and turn limits
-as your jet. In the [realistic flight model](#realistic-flight) they have the
-limits of their own type and lose speed in hard turns, like you. The fight starts below the clouds, and they stay there to keep in
-sight.
+Enemy fighters come for you in waves of four, two pairs at a time, until they
+shoot you down. Eight seconds after the last one of a wave falls, the next four
+come in from 11 km away. Each wave you clear gives you a full load of missiles,
+shells, flares and chaff, but the damage to your jet stays. There is no time limit.
+
+Press **Z** on the briefing, or click the switch, for **unlimited ammo**: missiles,
+shells, flares and chaff never run out. On a joystick, use the button that changes
+the weapon. These fights have best numbers of their own, and earn the same medal.
+
+What counts is how many you shoot down. The best number against each kind of pilot
+is saved with every kill and shown on the briefing. Pick the pilots there
+with **←/→**: Rookies fly the MiG-29, Veterans the Su-35 and Aces the Su-57.
+Clearing the first wave earns the medal: bronze, silver or gold. Better pilots react
+sooner, hold harder turns and aim better. All of them turn away when you get behind
+them and turn square to your missiles, and they obey the same speed and turn limits
+as your jet. In the [realistic flight model](#realistic-flight) they have the limits
+of their own type and lose speed in hard turns, like you. The fight starts below the
+clouds, and they stay there to keep in sight.
 
 They open fire with cannon at close range and launch missiles once you have
 been in their sights for a few seconds. Enemy missiles really fly: they have a
@@ -228,7 +238,7 @@ in the air, rising in pitch as it closes. **X** releases flares and
 gamepad). Flares fool heat seekers, the short-range missiles, and work best
 with the throttle closed. Chaff fools radar missiles when you cross their path
 instead of flying toward or away from them. Bandits defend themselves the same
-way, and you carry only four missiles of each kind, so save the cannon for the
+way, and you carry only four missiles of each kind per wave, so save the cannon for the
 aces.
 
 ### Ejection
@@ -238,8 +248,8 @@ even from a parked jet. On a gamepad, hold both stick clicks. The seat rocket
 clears the tail, the parachute opens about two seconds later and the wind
 carries you down while the empty jet flies on until it hits something. Drag
 with the right mouse button to look around, **P** for a photo and **L** to
-replay the escape. In a mission it ends the sortie without a medal. Enemy
-pilots get out of their burning jets too.
+replay the escape. In a mission it ends the sortie without a medal; the Dogfight
+keeps what you earned until then. Enemy pilots get out of their burning jets too.
 
 ### Radio
 

@@ -29,6 +29,7 @@ var velocity := Vector3.FORWARD * 210
 var wing := 1.0 # The side this pilot attacks from.
 var turn_rate := 0.0
 var rng := RandomNumberGenerator.new()
+var born := 0.0 # When it came into the fight.
 var impact := INF # When the wreck reaches the ground.
 var times := PackedFloat64Array()
 var track: Array[Transform3D] = []
@@ -61,6 +62,23 @@ func enlist(skill: Pilots.Level, start: Transform3D, seed: int) -> void:
 	wing = 1.0 if seed % 2 else -1.0
 	times.append(0)
 	track.append(start)
+
+
+## Joins a sortie that is already under way.
+func appear(now: float) -> void:
+	born = now
+	times.clear()
+	track.clear()
+	record(now)
+	rounds.elapsed = now
+	rounds.next = now
+
+
+## Nobody will look at this flight again: only its end is left.
+func forget() -> void:
+	times = times.slice(-1)
+	track = track.slice(-1)
+	rounds = null
 
 
 func nose() -> Vector3:
@@ -355,5 +373,7 @@ func pose(t: float) -> Transform3D:
 
 
 func seek(t: float) -> void:
+	if not rounds: # Forgotten.
+		return
 	super(t)
-	visible = t < impact
+	visible = t >= born and t < impact

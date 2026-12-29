@@ -1,5 +1,6 @@
 extends Node3D
-## Dogfight: four bandits in two pairs against the player, in any city.
+## Dogfight: wave after wave of bandits in two pairs against the player, in any city, for
+## as long as the player's jet lasts.
 const Field := preload("res://flight/gunnery/range.gd")
 const Cannon := preload("res://flight/gunnery/cannon.gd")
 const Bandit := preload("res://flight/dogfight/bandit.gd")
@@ -14,10 +15,15 @@ const Escape := preload("res://flight/ejection/escape.gd")
 const Alarms := preload("res://flight/dogfight/alarms.gd")
 const Flash := preload("res://flight/gunnery/flash.gd")
 const World := preload("res://flight/gunnery/world.gd")
-const COUNT := 4
+const COUNT := 4 # Bandits of a wave.
+const LULL := 8.0 # Seconds between the last kill of a wave and the next one.
 const ALTITUDE := 950.0 # The whole fight stays below the clouds.
 const CONTACT := 7500.0 # Metres to the first pair.
-const RESERVE := 11000.0
+const RESERVE := 11000.0 # To the second pair, and to both of the later waves.
+const INLAND := 2000.0 # Metres from the edge of the map where they start.
+const FLANK := .53 # Radians between the two pairs of a later wave,
+const APART := 2000.0 # and the least metres.
+const SPREAD := 260.0 # Metres from the middle of a pair to each of its jets.
 const STOCK := 12 # Salvos of flares, and as many of chaff.
 const RELOAD := .35 # Seconds between salvos.
 const RAILS := 4 # Missiles of each kind.
@@ -31,8 +37,11 @@ const SEAT := Vector3(0, .9, -4) # Roughly the cockpit, without the local models
 const JOIN := [100.0, 70.0, 45.0] # Seconds until the second pair comes anyway.
 
 var arena := Arena.new()
-var bandits: Array[Bandit] = []
+var wave := 0
+var bandits: Array[Bandit] = [] # The present wave,
+var wrecks: Array[Bandit] = [] # and the one before it, for the smoke and the replay.
 var skill := 0
+var unlimited := false # The player's weapons and decoys never run out.
 var seed := 0 # Tests fix it; a sortie draws its own.
 var hull := Hull.new()
 var threats := Threats.new()
@@ -45,6 +54,9 @@ var _gun: Cannon
 var _wake := Wake.new()
 var _flashes: Array[Flash] = []
 var _before: Transform3D
+var _lot := 0 # What the dice of this flight start from.
+var _begun := 0.0 # When this wave came,
+var _cleared := INF # and when its last bandit was shot down.
 var _launched := 0.0
 var _dispensed := -INF
 var _answered := {} # Shots that a bandit already released decoys against.
@@ -59,14 +71,19 @@ func _ready() -> void:
 	add_child(decoys)
 	add_child(alarms)
 	add_child(_wake)
-	for i in COUNT:
+	_man(COUNT)
+	hide()
+
+
+# Muzzle flashes and ejection seats for so many bandits.
+func _man(count: int) -> void:
+	while escapes.size() < count:
 		var flash := Flash.new()
 		add_child(flash)
 		_flashes.append(flash)
 		var escape := Escape.new()
 		add_child(escape)
 		escapes.append(escape)
-	hide()
 
 
 # Over the city's first starting point, facing somewhere with room to fight.
@@ -90,40 +107,135 @@ func begin(game: Node, choice: int) -> void:
 	_gun.mode = Cannon.Weapon.LONG
 	_gun.training.show()
 	_gun.training.reset()
-	_gun.stock = {Cannon.Weapon.SHORT: RAILS, Cannon.Weapon.LONG: RAILS}
+	_man(2 * COUNT)
 	_fresh(game)
-	var level := Pilots.LEVELS[skill]
-	var jet := Fighter.mesh(level.airframe)
-	var draw := seed if seed else randi_range(1, 1 << 20) * 4
-	threats.rng.seed = draw
+	_rearm()
+	_gun.endless = unlimited
+	wave = 1
+	_begun = 0
+	_cleared = INF
+	_lot = seed if seed else randi_range(1, 1 << 20) * 4
+	threats.rng.seed = _lot
+	_recruit(game, _opening(start))
+	for i in _flashes.size():
+		_flashes[i].fit(bandits[i % COUNT].rounds) # Every wave has the same cannon.
+		_flashes[i].material.set_shader_parameter("field", _gun.training.field)
+	var roster: Array[Field.Target] = []
+	roster.assign(bandits)
+	_gun.training.deploy(roster)
+
+
+# Where the first wave waits.
+func _opening(start: Transform3D) -> Array[Transform3D]:
+	var frames: Array[Transform3D] = []
 	for i in COUNT:
-		var bandit := Bandit.new()
 		var side := 1.0 if i % 2 else -1.0
 		var offset := Vector3(side * 260, 100 + 60 * side, -CONTACT)
 		if i > 1:
 			offset = Vector3(RESERVE * .5 + side * 200, 200, -RESERVE * .85)
-		var at := start * offset
-		at.x = clampf(at.x, arena.bounds.position.x + 2000, arena.bounds.end.x - 2000)
-		at.z = clampf(at.z, arena.bounds.position.y + 2000, arena.bounds.end.y - 2000)
-		at.y = maxf(minf(at.y, Bandit.CEILING), arena.height_at(at) + 2 * Bandit.FLOOR)
-		bandit.enlist(level, Transform3D(start.basis.rotated(Vector3.UP, PI), at), draw + i)
+		frames.append(Transform3D(start.basis.rotated(Vector3.UP, PI), _settle(start * offset)))
+	return frames
+
+
+# Where a later one comes from: ahead of the player, or wherever there is room.
+func _inbound(game: Node) -> Array[Transform3D]:
+	var frames: Array[Transform3D] = []
+	var height := clampf(arena.height_at(arena.position) + 400, ALTITUDE, Bandit.CEILING)
+	var first := _entry(game.plane.yaw)
+	var second := _entry(game.plane.yaw - FLANK, first)
+	for i in COUNT:
+		var side := 1.0 if i % 2 else -1.0
+		var middle := second if i > 1 else first
+		var way := arena.position - middle
+		var facing := Basis.looking_at(Vector3(way.x, 0, way.z))
+		var at := middle + facing.x * side * SPREAD
+		at.y = height + (200.0 if i > 1 else 100 + 60 * side)
+		frames.append(Transform3D(facing, _settle(at)))
+	return frames
+
+
+# As close to this heading as the map, the mountains and the other pair allow.
+func _entry(heading: float, taken := Vector3.INF) -> Vector3:
+	var room := arena.bounds.grow(-INLAND)
+	var ahead := Vector3(0, 0, -RESERVE)
+	for i in 24:
+		var turn := ceili(i * .5) * PI / 12 * (1 if i % 2 else -1)
+		var at := arena.position + ahead.rotated(Vector3.UP, heading + turn)
+		var wing := ahead.rotated(Vector3.UP, heading + turn).cross(Vector3.UP).normalized() * SPREAD
+		if at.distance_to(taken) > APART and [at - wing, at + wing].all(func(p: Vector3) -> bool:
+				return room.has_point(Vector2(p.x, p.z)) and arena.height_at(p) < Bandit.CEILING - 2 * Bandit.FLOOR):
+			return at
+	return arena.position + ahead.rotated(Vector3.UP, heading)
+
+
+# Inside the map, below the clouds and above the ground.
+func _settle(at: Vector3) -> Vector3:
+	at.x = clampf(at.x, arena.bounds.position.x + INLAND, arena.bounds.end.x - INLAND)
+	at.z = clampf(at.z, arena.bounds.position.y + INLAND, arena.bounds.end.y - INLAND)
+	at.y = maxf(minf(at.y, Bandit.CEILING), arena.height_at(at) + 2 * Bandit.FLOOR)
+	return at
+
+
+# The bandits of one wave. Those of the last one lend their looks: loading them again
+# would stop the fight for a moment.
+func _recruit(game: Node, frames: Array[Transform3D]) -> void:
+	var level := Pilots.LEVELS[skill]
+	var jet := bandits[0].mesh if bandits else Fighter.mesh(level.airframe)
+	var crew: Array[Bandit] = []
+	for i in COUNT:
+		var bandit := Bandit.new()
+		bandit.enlist(level, frames[i], _lot + (wave - 1) * COUNT + i)
 		if game.plane.aero:
 			bandit.envelope = Bandit.Envelope.of(level.airframe)
 		bandit.mesh = jet
-		var pilot := Fighter.pilot(level.airframe)
+		var pilot: Node3D
+		if bandits:
+			bandit.hull = bandits[i].hull
+			bandit.set_surface_override_material(0, bandits[i].get_surface_override_material(0))
+			pilot = bandits[i].get_node_or_null("Pilot")
+			pilot = pilot.duplicate() if pilot else null
+		else:
+			pilot = Fighter.pilot(level.airframe)
 		if pilot:
 			bandit.add_child(pilot)
 		bandit.set_meta("contact_name", Fighter.Aircraft.LABELS[level.airframe])
 		if i < 2:
 			bandit._choose(Bandit.HUNT)
-		bandits.append(bandit)
+		crew.append(bandit)
+	bandits = crew
 	arena.flight = bandits
-	for i in COUNT:
-		_flashes[i].fit(bandits[i].rounds)
-		_flashes[i].material.set_shader_parameter("field", _gun.training.field)
-	var roster: Array[Field.Target] = []
-	roster.assign(bandits)
-	_gun.training.deploy(roster)
+
+
+# The next wave. Whoever fell in the one before the last is out of every replay by now.
+func _muster(game: Node) -> void:
+	var field := _gun.training
+	for wreck in wrecks:
+		field.dismiss(field.targets.find(wreck))
+		wreck.forget()
+	wrecks = bandits
+	wave += 1
+	_begun = arena.now
+	_cleared = INF
+	_launched = arena.now + GRACE
+	_answered.clear()
+	_recruit(game, _inbound(game))
+	for bandit in bandits:
+		bandit.appear(arena.now)
+		field.enroll(bandit, false)
+		_seat(bandit).clear()
+	game.cinema.notice("Wave %d" % wave)
+
+
+func _rearm() -> void:
+	_gun.stock = {Cannon.Weapon.SHORT: RAILS, Cannon.Weapon.LONG: RAILS}
+	_gun.rounds.load_up()
+	flares = STOCK
+	chaff = STOCK
+
+
+## Waves that nobody is left of.
+func cleared() -> int:
+	return wave - int(bandits.any(func(b: Bandit) -> bool: return b.destroyed == INF))
 
 
 # A whole jet with full dispensers and an empty sky.
@@ -147,12 +259,14 @@ func _fresh(game: Node) -> void:
 	_tails.clear()
 	_before = Transform3D(game.plane.attitude(), game.plane.position)
 	show()
-	bandits.clear()
+	bandits = []
+	wrecks = []
 
 
 func clear() -> void:
 	# The range owns and frees the aircraft.
-	bandits.clear()
+	bandits = []
+	wrecks = []
 	arena.flight = []
 	threats.reset()
 	decoys.reset()
@@ -176,10 +290,11 @@ func dispense(kind: int) -> bool:
 	if left == 0 or now - _dispensed < RELOAD or hull.lost < INF:
 		return false
 	_dispensed = now
-	if kind == Decoys.FLARE:
-		flares -= 1
-	else:
-		chaff -= 1
+	if not unlimited:
+		if kind == Decoys.FLARE:
+			flares -= 1
+		else:
+			chaff -= 1
 	alarms.pop()
 	var salvo := decoys.release(kind, now, _before, arena.velocity)
 	threats.tempt(salvo, arena, _throttle)
@@ -235,7 +350,7 @@ func advance(game: Node, dt: float) -> void:
 				bandit.fall(arena)
 				_bail_out(bandit, game.presentation.wind)
 			continue
-		if bandit.mode == Bandit.HOLD and (first_pair_down or arena.now > JOIN[skill]):
+		if bandit.mode == Bandit.HOLD and (first_pair_down or arena.now - _begun > JOIN[skill]):
 			bandit._choose(Bandit.HUNT)
 		bandit.fly(arena, dt, _defend(bandit))
 		if bandit.track_player(arena, dt) and arena.now >= _launched:
@@ -250,6 +365,19 @@ func advance(game: Node, dt: float) -> void:
 	_throttle = game.plane.throttle
 	hull.advance(dt, _throttle, arena.now + dt)
 	_before = pose
+	if arena.alive and hull.lost == INF:
+		_waves(game)
+
+
+# A new load of weapons after every wave; the damage stays.
+func _waves(game: Node) -> void:
+	if _cleared < INF:
+		if arena.now > _cleared + LULL:
+			_muster(game)
+	elif bandits.all(func(b: Bandit) -> bool: return b.destroyed < INF):
+		_cleared = arena.now
+		_rearm()
+		game.cinema.notice("Wave %d cleared%s" % [wave, "" if unlimited else "    /    Rearmed"])
 
 
 # Where the player's missile is, for the pilot to turn against; a salvo may take it.
@@ -303,7 +431,12 @@ func _bail_out(bandit: Bandit, wind: Vector3) -> void:
 
 
 func _seat(bandit: Bandit) -> Escape:
-	return escapes[bandits.find(bandit)]
+	return escapes[_slot(bandits.find(bandit))]
+
+
+# Two waves share the flashes and the seats, this one and the one before.
+func _slot(i: int, ago := 0) -> int:
+	return (wave - 1 - ago) % 2 * COUNT + i
 
 
 func _ram(bandit: Bandit) -> void:
@@ -351,15 +484,21 @@ func present(game: Node, t: float) -> void:
 	_wake.begin(night)
 	_own_trail(game, t)
 	for i in bandits.size():
-		var bandit := bandits[i]
-		escapes[i].seek(t, night)
-		if bandit.has_node("Pilot"):
-			bandit.get_node("Pilot").visible = t < escapes[i].start
-		_flashes[i].present(bandit.rounds, t, bandit.pose(t), game.camera, false, night, live)
-		if not bandit.hits.is_empty():
-			_wake.trail(t, _bandit_tail.bind(bandit), _bandit_state.bind(bandit))
+		_show(game, bandits[i], _slot(i), t, live)
+	for i in wrecks.size():
+		_show(game, wrecks[i], _slot(i, 1), t, live)
 	_wake.finish()
 	_feel(game, t, live)
+
+
+func _show(game: Node, bandit: Bandit, slot: int, t: float, live: bool) -> void:
+	var night: float = game.weather.night_amount
+	escapes[slot].seek(t, night)
+	if bandit.has_node("Pilot"):
+		bandit.get_node("Pilot").visible = t < escapes[slot].start
+	_flashes[slot].present(bandit.rounds, t, bandit.pose(t), game.camera, false, night, live)
+	if not bandit.hits.is_empty() and t < bandit.impact + Wake.LIFE:
+		_wake.trail(t, _bandit_tail.bind(bandit), _bandit_state.bind(bandit))
 
 
 func _own_trail(game: Node, t: float) -> void:
