@@ -6,6 +6,7 @@ const Faces := preload("res://flight/cockpit/hornet_faces.gd")
 const Station := preload("res://flight/cockpit/hornet.gd")
 const Racks := preload("res://flight/cockpit/hornet_pages/racks.gd")
 const Checklist := preload("res://flight/cockpit/hornet_pages/checklist.gd")
+const Sortie := preload("res://flight/campaign/sortie/sortie.gd")
 
 
 func test() -> void:
@@ -160,6 +161,7 @@ func check_lamps(dash: Node3D) -> void:
 	# Every lamp of the model has a name that the cockpit knows, or stays dark on purpose.
 	for title in ["LOCK", "SHOOT", "NOSE", "LEFT", "RIGHT", "HALF", "FULL", "FLAPS", "GEAR UNSAFE", "HOOK", "LAUNCH", "A/A", "A/G", "MISSILE", "GO", "NO GO"]:
 		check(dash.lamps.has(title), "Lamp in the model: " + title)
+	check_bomb(dash)
 	dash.picture.warning = 0
 	check(dash._lit("GO") and not dash._lit("NO GO") and dash._lit("STBY") and not dash._lit("JAM ON"), "Quiet sky")
 	dash.picture.warning = 2
@@ -253,3 +255,23 @@ func check_mirrors(pit: Node3D) -> void:
 	check(not pit.optics.get_node("Crown").visible, "No mirror at the crown of the common cockpit")
 	check((left.get_node("Glass").mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS) and pit.optics.get_node("Right").position.is_equal_approx(pit.optics.PLACE)
 		and left.get_children().all(func(part: Node3D) -> bool: return part.visible), "The shared mirrors come back whole")
+
+
+# The campaign hands out a bomb: with it in the hand the jet is in A/G, as with the usual missile.
+func check_bomb(dash: Node3D) -> void:
+	var see = dash.picture
+	var gun = game.cannon
+	var before := [gun.mode, gun.profile(gun.Weapon.MAVERICK), see.nav.armed]
+	see.nav.armed = true
+	for title: String in ["AGM-65", "GBU-24", "AGM-88"]:
+		gun.carry(Sortie.STORES[title])
+		gun.mode = gun.Weapon.MAVERICK
+		see._stores(gun)
+		check(dash._lit("A/G") and not dash._lit("A/A"), "A/G with the campaign's " + title)
+	gun.mode = gun.Weapon.LONG
+	see._stores(gun)
+	check(dash._lit("A/A") and not dash._lit("A/G"), "A/A with a missile against aircraft")
+	gun.mode = before[0]
+	gun.carry(before[1])
+	see._stores(gun)
+	see.nav.armed = before[2]

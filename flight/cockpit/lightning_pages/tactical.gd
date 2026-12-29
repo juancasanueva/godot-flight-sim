@@ -243,7 +243,7 @@ static func radar(on: Control, pen: Stroke, see: Picture, room: Vector2, small :
 		Shapes.plaque(on, spot, String.num(see.nav.km * part, 1).trim_suffix(".0"), 14, GREY.lightened(.3))
 	title(on, pen, see, "ASR")
 	scale(on, pen, see)
-	legend(pen, Vector2(room.x - 14, 28), ["MODE", "AIR" if see.weapon.begins_with("AIM") or see.weapon == "GUN" else "SURF"], 1, 15)
+	legend(pen, Vector2(room.x - 14, 28), ["MODE", "AIR" if see.weapon in Picture.AIR else "SURF"], 1, 15)
 	pen.flush(on, LIME, 1, 2.8)
 	if see.reach > 0:
 		# Reach of the missile, as far as the scope shows it.

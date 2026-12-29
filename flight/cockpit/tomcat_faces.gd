@@ -59,7 +59,7 @@ var testing := false # Every light on.
 ## What the pilot has pressed on the panel DISPLAYS: TO, CRUISE, AA, AG or LDG.
 static func mode(now: Picture) -> String:
 	if now.nav.armed and now.weapon != "":
-		return "AG" if now.weapon.begins_with("AGM") else "AA"
+		return "AG" if now.strikes else "AA"
 	if now.gear:
 		return "TO" if now.panel.clearance_ft < 40 else "LDG"
 	return "CRUISE"
@@ -221,7 +221,7 @@ func _attack(middle: Vector2, air: bool) -> void:
 			_pen.arc(middle, 48, i * TAU / 4 + .22, (i + 1) * TAU / 4 - .22, 10)
 			var way := Vector2.UP.rotated(i * TAU / 4)
 			_pen.line(middle + way * 40, middle + way * 58)
-	var word: String = LEGENDS.get(see.weapon, see.weapon.left(2))
+	var word: String = LEGENDS.get(see.weapon, "AG")
 	_symbols(0, middle.y + 146, word, 21)
 	for item in see.weapons:
 		if item.selected and item.count >= 0:

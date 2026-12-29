@@ -17,7 +17,7 @@ const SLOPE := 3.0 # Degrees of the way down.
 ## What the sight is doing: route, home, landing, scan, attack, or the ground.
 static func mode(see: Picture) -> String:
 	if see.nav.armed and see.weapon != "":
-		if see.weapon.begins_with("AGM"):
+		if see.strikes:
 			return "ЗЕМЛЯ"
 		if see.target:
 			return "АТК"

@@ -123,7 +123,7 @@ func _lit(title: String) -> bool:
 		"EMIS LMT": return not picture.nav.radar
 		"INST": return not fighting and picture.gear
 		"NAV": return not fighting and not picture.gear
-		"LASER ARMED": return fighting and picture.weapon.begins_with("AGM")
+		"LASER ARMED": return fighting and picture.strikes
 		"SHOOT": return picture.target != null and (not picture.shoot or fposmod(picture.now, .5) < .34) # LOCK is steady.
 	return super(title)
 

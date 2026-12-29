@@ -133,7 +133,7 @@ func operate(states: Array, illumination: float, pending: int, dt: float) -> voi
 
 func _lit(title: String) -> bool:
 	var jet: WidowSystems = picture.systems
-	var ground := picture.weapon.begins_with("AGM")
+	var ground: bool = picture.strikes
 	var fighting: bool = picture.nav.armed and picture.weapon != ""
 	match title:
 		"LOW ALT": return jet.lit("MINIMUM")

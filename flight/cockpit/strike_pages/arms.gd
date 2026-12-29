@@ -42,7 +42,7 @@ static func show(on: Control, pen: Stroke, see: Picture) -> void:
 		pen.flush(on, AMBER if see.nav.armed else GREEN, 1, 3.6)
 	pen.text(Vector2(14, 122), "HIGH", 17)
 	pen.text(Vector2(14, 146), "%d" % (see.weapons[0].count if see.weapons[0].count >= 0 else ROUNDS), 17)
-	var ground := see.weapon.begins_with("AGM")
+	var ground: bool = see.strikes
 	for i in 2:
 		pen.text(Vector2(498, 122 + i * 30), ["A/G CMBT", "A/A CMBT"][i], 16, 1)
 		if i == int(not ground):

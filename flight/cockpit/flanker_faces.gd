@@ -22,7 +22,7 @@ var _was := Vector2.ZERO # Time and speed of the last picture.
 ## What the sight is doing: route, home, landing, scan, attack, or the ground.
 static func mode(view: Picture) -> String:
 	if view.nav.armed and view.weapon != "":
-		if view.weapon.begins_with("AGM"):
+		if view.strikes:
 			return "ЗЕМЛЯ"
 		if view.target:
 			return "АТК"

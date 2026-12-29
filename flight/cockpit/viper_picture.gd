@@ -6,6 +6,7 @@ const Avionics := preload("res://flight/cockpit/avionics.gd")
 const Field := preload("res://flight/gunnery/range.gd")
 const Bandit := preload("res://flight/dogfight/bandit.gd")
 const NAMES := {"AIM9X": "AIM-9X", "AIM120": "AIM-120", "AGM65": "AGM-65"}
+const AIR := ["GUN", "AIM-9X", "AIM-120"] # Names of the weapons against aircraft; all others are for the ground.
 enum { TRAFFIC, ALLY, HOSTILE, SURFACE, MISSILE }
 
 
@@ -41,6 +42,9 @@ var throttle := 0.0
 var warning := 0 # As in alarms.gd: quiet, lock, launch.
 var weapons: Array[Dictionary] = [] # name, code, count (-1 without limit), selected
 var weapon := ""
+## The weapon in the hand is for targets on the ground. The campaign also hands out bombs, whose names tell nothing.
+var strikes: bool:
+	get: return weapon != "" and weapon not in AIR
 var stations := PackedInt32Array() # Store on each of the A-10's pylons, left to right.
 var reach := 0.0 # Range of the selected missile, metres.
 var shoot := false

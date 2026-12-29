@@ -24,7 +24,7 @@ const PALE := Color("6c6f6a") # White glass of a lamp at rest.
 const GREY_LEGEND := Color("4c5650") # On the keys of the warning receiver, until they light up.
 const WHITE_GLASS := ["GUN", "LO", "LI", "CTR", "RI", "RO", "SHOOT"]
 const RED_GLASS := ["L FIRE", "R FIRE"]
-const STORES := {"GUN": ["GUN"], "AGM-65": ["LI", "RI"]} # Station lights by weapon.
+const INNER := ["LI", "RI"] # Station lights of the weapons against the ground.
 const KNOB := {"OFF": -82.0, "CAGE": -30.0, "A/G": 0.0, "A/A": 26.0} # Of the sight.
 ## What each paint of the models is made of, as in craft.gd.
 const MADE := {
@@ -169,7 +169,7 @@ func operate(states: Array, illumination: float, pending: int, dt: float) -> voi
 	moving["Switch RADAR"].material_overlay = _glow if pending == 4 else null
 	_turn("Switch RANGE", KurnassFaces.RANGES.find(picture.nav.km) * .7 - 1.0)
 	_point("Switch SIGHT", KNOB[KurnassFaces.mode(picture)])
-	_point("Switch WEAPON", 82.0 if picture.weapon.begins_with("AGM") else 0.0)
+	_point("Switch WEAPON", 82.0 if picture.strikes else 0.0)
 
 
 func _lit(title: String) -> bool:
@@ -180,9 +180,9 @@ func _lit(title: String) -> bool:
 		var round_ := title.unicode_at(title.length() - 1) - (49 if title.begins_with("RDR") else 76)
 		return picture.weapon == ("AIM-120" if title.begins_with("RDR") else "AIM-9X") and _carried() > (round_ if round_ < 4 else 1)
 	if title in WHITE_GLASS and title != "SHOOT":
-		return title in STORES.get(picture.weapon, [])
+		return _ready_at(title)
 	if title.ends_with(" ARM") and title != "HEAD ARM":
-		return nav.armed and title.trim_suffix(" ARM") in STORES.get(picture.weapon, [])
+		return nav.armed and _ready_at(title.trim_suffix(" ARM"))
 	match title:
 		"LOW ALT": return panel.low
 		"WHEELS": return wheels < 1 and panel.speed_kt < 200 and panel.clearance_ft < 1500
@@ -299,3 +299,7 @@ func _steer() -> void:
 func _toward(point: Vector2) -> float:
 	var line := point - Vector2(picture.position.x, picture.position.z)
 	return atan2(line.x, -line.y) - picture.heading
+
+
+func _ready_at(station: String) -> bool:
+	return station in INNER if picture.strikes else station == "GUN" and picture.weapon == "GUN"

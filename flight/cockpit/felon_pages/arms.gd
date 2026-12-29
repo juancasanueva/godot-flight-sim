@@ -64,7 +64,7 @@ func _stores(pen: Look.Stroke) -> void:
 		if item.selected:
 			chosen = item
 	var armed: bool = see.nav.armed
-	var ground: bool = not chosen.is_empty() and chosen.code == "AGM65"
+	var ground: bool = see.strikes
 	# Master arm at the corner, hatched while it is safe.
 	var master := Rect2(20, 26, 86, 46)
 	if not armed:

@@ -149,8 +149,8 @@ func _lit(title: String) -> bool:
 		"AI": return picture.contacts.any(func(contact) -> bool: return contact.hunting)
 		"READY": return jet.burning
 		"APU READY": return jet.apu > 90
-		"A/A": return picture.nav.armed and picture.weapon != "" and not picture.weapon.begins_with("AGM")
-		"A/G": return picture.nav.armed and picture.weapon.begins_with("AGM")
+		"A/A": return picture.nav.armed and picture.weapon != "" and not picture.strikes
+		"A/G": return picture.nav.armed and picture.strikes
 		"NOSE", "LEFT", "RIGHT": return wheels >= 1
 		"GEAR UNSAFE": return wheels > 0 and wheels < 1
 		"HALF": return absf(jet.flaps - 30) < 1

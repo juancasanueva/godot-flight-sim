@@ -119,7 +119,7 @@ static func stores(on: Control, pen: Stroke, see: Picture, room: Vector2) -> voi
 	legend(pen, box.position + Vector2(12, 25), ["CHAFF", "FLARE"], 0, 15)
 	legend(pen, Vector2(box.end.x - 12, box.position.y + 25), [str(see.chaff if stocked else 60), str(see.flares if stocked else 60)], 1, 15)
 	pen.flush(on, PALE, 1, 2.8)
-	var open := see.nav.armed and see.weapon in ["AIM-120", "AGM-65"]
+	var open := see.nav.armed and (see.weapon == "AIM-120" or see.strikes)
 	legend(pen, Vector2(14, room.y - 62), ["DOORS", "OPEN" if open else "CLOSED"], 0, 15)
 	pen.flush(on, YELLOW if open else LIME, 1, 2.8)
 	legend(pen, Vector2(room.x - 14, 28), ["LIVE" if see.nav.armed else "SAFE"], 1, 17)

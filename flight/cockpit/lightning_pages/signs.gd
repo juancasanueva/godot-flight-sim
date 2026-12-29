@@ -68,7 +68,7 @@ static func title(on: Control, pen: Stroke, see: Picture, words: String) -> void
 static func mode(see: Picture) -> String:
 	if not see.nav.armed or see.weapon == "":
 		return "NAV"
-	return "AS1" if see.weapon.begins_with("AGM") else "AA1"
+	return "AS1" if see.strikes else "AA1"
 
 
 ## The words for the weapon that the trigger would send.

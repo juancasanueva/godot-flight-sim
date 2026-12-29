@@ -20,8 +20,9 @@ const RADAR := [[0, 244], [20, 278], [40, 306], [60, 340], [80, 362], [100, 384]
 const DANGER := 60.0 # Metres at which МАЛАЯ ВЫСОТА comes on; the bug of the radio altimeter stands there.
 const HANDS_OFF := 1.2 # Seconds without a hand on the stick before the autopilot holds the jet.
 const ZONE := 2.5 # Degrees of its knob for each degree of the antenna.
-const CHOICES := {"": 42.0, "GUN": 118.0, "AGM-65": 118.0} # The knob РОД ВООР; missiles stand at УРВ.
+const CHOICES := {"": 42.0, "GUN": 118.0} # The knob РОД ВООР; missiles stand at УРВ.
 const MISSILES := 80.0
+const GROUND := 118.0
 const PHOSPHOR := Vector3(.20, 1.0, .34)
 const PALE := Color("85877f") # The small windows at rest.
 const SUNLIT := .35 # Windows brighter than this are white glass behind dark words.
@@ -142,7 +143,7 @@ func operate(states: Array, illumination: float, pending: int, dt: float) -> voi
 	super(states, illumination, pending, dt)
 	(picture.systems as Systems).braked = states[3]
 	_tip("RANGE", clampf(remap(picture.nav.km, 5, 40, .30, -.30), -.30, .30), dt)
-	_point("Switch WEAPON", CHOICES.get(picture.weapon if picture.nav.armed else "", MISSILES))
+	_point("Switch WEAPON", CHOICES.get(picture.weapon if picture.nav.armed else "", GROUND if picture.strikes else MISSILES))
 	_point("Switch ZONE", clampf(rad_to_deg(picture.target.bearing), -30, 30) * ZONE if picture.target else 0.0)
 
 

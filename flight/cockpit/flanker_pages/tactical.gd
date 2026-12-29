@@ -24,8 +24,8 @@ func here() -> Vector2:
 
 
 func legends() -> Array:
-	var air := see.nav.armed and see.weapon != "" and not see.weapon.begins_with("AGM")
-	var land := see.nav.armed and see.weapon.begins_with("AGM")
+	var air := see.nav.armed and see.weapon != "" and not see.strikes
+	var land := see.nav.armed and see.strikes
 	var list := [[TOP, 5, "OLS", to(OLS), page == OLS], [TOP, 6, "VSD", to(VSD), page == VSD], [TOP, 7, "TO", to(TO), page == TO],
 		[BOTTOM, 2, "NAV", to(TO), not air and not land], [BOTTOM, 3, "AA", to(VSD), air], [BOTTOM, 4, "AG", to(OLS), land]]
 	if page != OLS:

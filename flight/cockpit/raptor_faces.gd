@@ -225,7 +225,7 @@ func upfront() -> Array[String]:
 		lines[4] = way[0]
 		lines[5] = "ETE " + way[1]
 	if see.weapon and nav.armed:
-		lines[1] = MODES.get(see.weapon, "A/A MODE")
+		lines[1] = MODES.get(see.weapon, "A/G MODE")
 		if see.target:
 			lines[2] = "TGT " + see.target.label.get_slice(" ", 0)
 			lines[3] = "RNG " + Signs.range_text(see.target.distance)

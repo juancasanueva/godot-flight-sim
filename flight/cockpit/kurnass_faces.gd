@@ -57,7 +57,7 @@ static func mode(now: Picture) -> String:
 		return "OFF"
 	if not now.nav.armed or now.weapon == "":
 		return "CAGE"
-	return "A/G" if now.weapon.begins_with("AGM") else "A/A"
+	return "A/G" if now.strikes else "A/A"
 
 
 ## Angle of the dot below the nose, in mils.

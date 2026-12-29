@@ -45,9 +45,9 @@ func _program(pen: Look.Stroke) -> void:
 		if other.selected or (item.is_empty() and other.code == "GUN"): # Without a choice the trigger has the gun.
 			item = other
 	var code: String = item.get("code", "GUN")
-	say(pen, Vector2(206, 132), "A/S PROG1" if code == "AGM65" else "A/A PROG1", 20, Look.WHITE, .5, 3)
+	say(pen, Vector2(206, 132), program(see), 20, Look.WHITE, .5, 3)
 	var cells := [["MODE", "SNGL" if code != "GUN" else "BURST"], ["QTY", Signs.left(item) if item else "0"], ["WPN", Signs.STORES.get(code, code)], ["INTERV", "0.5 S"],
-		["FUZE", {"GUN": "HE", "AIM9X": "IR", "AIM120": "RADAR", "AGM65": "DELAY"}.get(code, "HE")], ["R MAX", "%s KM" % Look.range_text(see.reach) if see.reach > 0 else "0.8 KM"]]
+		["FUZE", {"GUN": "HE", "AIM9X": "IR", "AIM120": "RADAR", "AGM65": "DELAY"}.get(code, "DELAY")], ["R MAX", "%s KM" % Look.range_text(see.reach) if see.reach > 0 else "0.8 KM"]]
 	for i in 6:
 		var box := Rect2(24 + i % 2 * 182, 152 + i / 2 * 82, 182, 82)
 		pen.box(box)
@@ -59,6 +59,10 @@ func _program(pen: Look.Stroke) -> void:
 	var seconds := see.impact()
 	field(pen, Vector2(24, 496), "TOF", "%02d S" % ceili(seconds) if seconds >= 0 else "-- S", 170, 19, Look.WHITE)
 	field(pen, Vector2(218, 496), "TGT", Look.range_text(see.target.distance) if see.target else "NONE", 170, 19, Look.WHITE)
+
+
+static func program(from: Picture) -> String:
+	return "A/S PROG1" if from.strikes else "A/A PROG1"
 
 
 func _radio(pen: Look.Stroke) -> void:

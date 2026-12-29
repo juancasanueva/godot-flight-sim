@@ -81,7 +81,7 @@ static func _figures(on: Control, pen: Stroke, see: Picture) -> void:
 		pen.text(Vector2(256, 640), target.label.get_slice(" ", 0), 24, .5)
 	for item in see.weapons:
 		if item.selected and see.weapon and item.count >= 0:
-			pen.text(Vector2(18, 640), "%s %d" % [{"GUN": "G", "AIM-9X": "SW", "AIM-120": "PH", "AGM-65": "AG"}.get(see.weapon, ""), item.count], 24)
+			pen.text(Vector2(18, 640), "%s %d" % [{"GUN": "G", "AIM-9X": "SW", "AIM-120": "PH", "AGM-65": "AG"}.get(see.weapon, "AG"), item.count], 24)
 	var seconds := see.impact()
 	if seconds >= 0:
 		pen.text(Vector2(494, 640), "TTI %02d" % ceili(seconds), 24, 1)

@@ -58,7 +58,7 @@ func _navigation(pen: Look.Stroke) -> void:
 func _arms(pen: Look.Stroke, ground: bool) -> void:
 	var y := 104
 	for item in see.weapons:
-		if item.name != "GUN" and item.name.begins_with("AGM") != ground:
+		if item.name != "GUN" and (item.name not in Picture.AIR) != ground:
 			continue
 		var tone: Color = Look.AMBER if item.selected else (Look.GREEN if item.carried else GRAY)
 		say(pen, Vector2(30, y), item.name, 24, tone, 0, 3.2)
@@ -67,7 +67,7 @@ func _arms(pen: Look.Stroke, ground: bool) -> void:
 			pen.box(Rect2(18, y - 34, 378, 46))
 			pen.flush(_ink, tone, 1, 2.6)
 		y += 62
-	if see.weapon.begins_with("AGM") != ground:
+	if see.strikes != ground:
 		return
 	field(pen, Vector2(30, 330), "R MAX", "%s KM" % Look.range_text(see.reach) if see.reach > 0 else "----", 356, 20, Look.WHITE)
 	field(pen, Vector2(30, 368), "TARGET", "%s KM" % Look.range_text(see.target.distance) if see.target else "NONE", 356, 20, Look.WHITE)
