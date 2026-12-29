@@ -47,6 +47,7 @@ func test() -> void:
 	rails = 32
 	check_closed(dash)
 	check_corners(dash)
+	check_probe(dash)
 	check_planes(dash)
 	check_clear(dash)
 	check_glass(dash)
@@ -121,6 +122,31 @@ func check_corners(dash: Node3D) -> void:
 							return shell.intersect_ray(eye * 1000, (spot + off - eye).normalized()).is_empty()):
 						open.append(spot)
 		check(open.is_empty(), "Closed below the sills: open at %d places seen from %s, as at %s" % [open.size(), eye, open[0] if open else null])
+
+
+# The refuelling probe stands on the fuselage and points straight ahead, not at the pilot.
+func check_probe(dash: Node3D) -> void:
+	var bow: Mesh = dash.get_node("Canopy").mesh
+	var sheets := {}
+	for i in bow.get_surface_count():
+		var sheet := ArrayMesh.new()
+		sheet.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bow.surface_get_arrays(i))
+		sheets[bow.surface_get_material(i).resource_name] = sheet
+	if not sheets.has("Primer") or not sheets.has("Molded resin"):
+		check(false, "The refuelling probe has a mast and a soft tip")
+		return
+	var mast: AABB = sheets["Primer"].get_aabb()
+	var tip: AABB = sheets["Molded resin"].get_aabb()
+	check(tip.end.z < mast.position.z, "The tip of the probe is ahead of all the rest")
+	check(tip.get_center().x > .5 and tip.end.x < mast.end.x, "The nozzle runs straight ahead of the elbow, not inward")
+	check(absf(tip.get_center().y) < .05, "The nozzle is at the height of the eyes")
+	var foot := Vector3.ZERO
+	for spot: Vector3 in sheets["Primer"].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if spot.y < foot.y:
+			foot = spot
+	var hull: TriangleMesh = sheets["Side panels"].generate_triangle_mesh()
+	var ground := hull.intersect_ray(foot + Vector3(0, .1, 0), Vector3.DOWN)
+	check(not ground.is_empty() and absf(ground.position.y - foot.y) < .1, "The mast stands on the fuselage")
 
 
 # Nothing of the panel stands between the pilot and the pictures.

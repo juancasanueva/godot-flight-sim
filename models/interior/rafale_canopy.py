@@ -33,7 +33,8 @@ grip = paint('Phosphate', '6a675f', .10, .3, .45)
 lip = paint('Pane edge', '8b9094', .08, .1, .45)
 silver = paint('Mirror backing', '9fa6aa', .1, .5, .3)
 skin_ = paint('Side panels', '868c90', .06, .1, .5)
-probe_ = paint('Primer', '98a59b', .06, .1, .45)
+probe_ = paint('Primer', '656c71', .06, .0, .66)
+tip_ = paint('Molded resin', '2b2c30', .04, .0, .38)
 lens = paint('Lamp glass', '15171a', .02, .0, .2)
 TOWARD = Vector((0,0,-1))
 dice = Random(2004)
@@ -43,6 +44,7 @@ dice = Random(2004)
 WAIST, WIDE, HIGH = 330, 471, 480
 HALF = 35
 RAIL_X, RAIL_Y, BEND, AFT = 481, 312, 70, -560
+NOZZLE = 53 # Radius of the refuelling probe.
 DEEP = 27 # Of the pockets.
 # Where the windscreen stands, as in rafale_front.py: from the middle of the nose to the right sill.
 FOOT = [(0,262,905),(120,262,890),(230,268,840),(330,284,745),(404,304,630),(446,327,520),(462,339,440),(468,344,372)]
@@ -351,29 +353,94 @@ def nose():
     for r in (2,3):
         tube([p+Vector((0,-.6,0)) for p in rows[r][6:-6]],1,shroud,6)
     for x,r,z in ((-70,58,1290),(78,64,1310)):
+        # A ball in a drop-shaped housing, its window ahead.
         c = Vector((x,372,z))
-        rod(tuple(c+Vector((0,60,0))),tuple(c),r,skin_,40)
-        dome(c,Vector((0,-1,0)),r,lens,1,40)
+        turns = lambda steps: [[c+Vector((cos(i*tau/48)*k,sin(i*tau/48)*k,s)) for i in range(48)] for s,k in steps]
+        cut = .42
+        back = [(-2.3*r*cos(a),r*sin(a)) for a in [pi/2*i/16 for i in range(1,17)]]
+        solid(turns([(-2.3*r,.3)]+back+[(r*sin(a),r*cos(a)) for a in [cut*i/5 for i in range(1,6)]]),probe_,True)
+        solid(turns([(r*sin(cut)-1,r*cos(cut)+.6),(r*sin(cut)+3,r*cos(cut)-.6)]),seal,True)
+        solid(turns([(r*sin(a),r*cos(a)*.985) for a in [cut+(pi/2-cut)*i/14 for i in range(14)]]+[(r,.3)]),lens,True)
+
+
+def shoulder():
+    """The fuselage outboard of the nose, on which the refuelling probe stands."""
+    near = [(462,352,372),(528,351,372),(576,388,372),(606,440,372),(640,520,372)]
+    far = [(250,560,1800),(330,590,1800),(420,650,1800),(480,720,1800),(520,820,1800)]
+    middle = [(330,470,1250),(430,506,1250),(530,562,1250),(596,628,1250),(640,730,1250)]
+    lines = [smooth([Vector(p) for p in row],5) for row in zip(near,middle,far)]
+    for s in (-1,1):
+        rows = [[Vector((s*p.x,p.y,p.z)) for p in row] for row in lines]
+        skin(rows,skin_,True,Vector((s*.3,-1,-.1)))
+        for k in (5,9):
+            tube([row[k]+Vector((0,-.6,0)) for row in rows],1,shroud,6)
 
 
 def probe():
-    """Fixed refuelling probe at the right of the nose: a thick bent tube that reaches the height of the eyes."""
-    line_ = [(560,520,1290),(548,400,1300),(536,280,1305),(522,165,1305),(505,75,1300),(478,22,1290),(436,2,1275),(404,2,1262)]
-    path = smooth([Vector(p) for p in line_],8)
-    n, count = len(path), 30
+    """Fixed refuelling probe: a flattened mast leans forward from the right shoulder of the nose, turns
+    in one elbow and ends in a round nozzle that points straight ahead, a little below the eyes."""
+    corner = Vector((607,15,1760)) # Where the axes of the mast and of the nozzle meet.
+    ahead = Vector((0,0,1))
+    knee, foot = Vector((562,350,1425)), Vector((522,600,1262))
+    turn = 88 # From the corner to either end of the elbow.
+    down = (knee-corner).normalized()
+    axis = [foot.lerp(knee,i/6) for i in range(5)]
+    axis += [foot.lerp(knee,5/6).lerp(knee,t)*(1-t)+knee.lerp(knee-down*45,t)*t for t in (.0,.25,.5,.75,1)]
+    axis += [(knee-down*45).lerp(corner+down*turn,i/8) for i in range(1,8)]
+    first, last = corner+down*turn, corner+ahead*turn
+    axis += [first*(1-t)**2+corner*2*t*(1-t)+last*t*t for t in [i/18 for i in range(19)]]
+    count, n = 56, len(axis)
+    long = [0]
+    for p,q in zip(axis,axis[1:]):
+        long.append(long[-1]+(q-p).length)
+    bend = long[-19]
     rings_ = []
-    for i,p in enumerate(path):
-        d = (path[min(i+1,n-1)]-path[max(i-1,0)]).normalized()
-        u = Vector((0,0,1))
+    for i,p in enumerate(axis):
+        d = (axis[min(i+1,n-1)]-axis[max(i-1,0)]).normalized() if i < n-1 else ahead
+        u = Vector((1,0,0)) # Across the flow.
         u = (u-d*u.dot(d)).normalized()
         v = d.cross(u)
-        r = 50-6*i/(n-1)
-        rings_.append([p+(u*cos(k*tau/count)*1.08+v*sin(k*tau/count))*r for k in range(count)])
+        s = min(1,long[i]/bend)
+        k = ease(max(0,(long[i]-bend)/(long[-1]-bend)))
+        wide = (55-11*s)*(1-k)+NOZZLE*k
+        deep = (96-28*s)*(1-k)+NOZZLE*k
+        rings_.append([p+u*cos(a*tau/count)*wide+v*sin(a*tau/count)*deep for a in range(count)])
     solid(rings_,probe_,True)
-    d = (path[-1]-path[-3]).normalized()
-    rod(tuple(path[-1]),tuple(path[-1]+d*7),44,shroud,30)
-    rod(tuple(path[-1]+d*7),tuple(path[-1]+d*24),38,lens,30,24)
-    rod(tuple(path[-10]+Vector((0,-36,0))),tuple(path[-10]+Vector((0,-56,-4))),11,shroud,16,7)
+    # The plate on which it stands, and the joint above the knee.
+    plate_ = [[foot+(q-axis[0])*g+Vector((0,h,0)) for q in rings_[0]] for g,h in ((1.30,14),(1.30,-6),(1.24,-11),(1.0,-13))]
+    solid(plate_,skin_,False)
+    for k in range(0,count,7):
+        q = foot+(rings_[0][k]-axis[0])*1.17
+        dome(q+Vector((0,-11.5,0)),Vector((0,-1,0)),4,steel,.4)
+    tube(rings_[9]+rings_[9][:1],1.5,band,6)
+    # Nozzle, from the end of the elbow: its joints, the collar with the latches, and the soft tip.
+    def turned(steps, color, soft=True):
+        solid([[corner+ahead*z+Vector((cos(a*tau/72),sin(a*tau/72),0))*r for a in range(72)] for z,r in steps],color,soft)
+    turned([(turn,NOZZLE),(169,NOZZLE)],probe_)
+    turned([(168,NOZZLE-1.4),(179,NOZZLE-1.4)],band)
+    turned([(177,NOZZLE-.6),(178.5,NOZZLE),(281,NOZZLE),(282.5,NOZZLE-.8)],probe_)
+    turned([(281,NOZZLE-2.8),(297,NOZZLE-2.8)],shroud)
+    turned([(290,NOZZLE-1.6),(292,NOZZLE-.4),(299,NOZZLE-.4),(300,NOZZLE-1.8)],steel)
+    turned([(299,NOZZLE-1.8),(301,NOZZLE-.8),(338,NOZZLE-1.6),(366,NOZZLE-5),(386,NOZZLE-8),(388,NOZZLE-10)],lip)
+    turned([(386,43),(413,43)],boot)
+    for a in range(36):
+        way = Vector((cos(a*tau/36),sin(a*tau/36),0))
+        rod(tuple(corner+ahead*389+way*42.6),tuple(corner+ahead*411+way*42.6),1.5,boot,6)
+    turned([(411,43),(412.5,45.5),(418,46.4),(423,45.5),(425,42)],seal)
+    turned([(424,41.5)]+[(440+42*sin(a),42*cos(a)) for a in [pi/2*i/14 for i in range(15)][:-1]]+[(482,.4)],tip_)
+    for a in range(8):
+        way = Vector((cos((a+.5)*tau/8),sin((a+.5)*tau/8),0))
+        side = ahead.cross(way)
+        c = corner+way*(NOZZLE-1.2)
+        solid([[c+ahead*z+side*x+way*h for z,x in ((312,-6),(336,-6),(336,6),(312,6))] for h in (-3,.9)],shroud if a%2 else steel)
+        button(corner+ahead*354+way*(NOZZLE-4.2),3,1.2,steel,(way+ahead*.12).normalized(),12)
+        button(corner+ahead*291+way*(NOZZLE-1.2),2.2,1.6,steel,way,10)
+    solid([[corner+Vector((x,NOZZLE+h,z)) for x,z in ((-8,318),(8,318),(5,346),(-5,346))] for h in (-4,7)],steel)
+    # Lamp that lights the tip at night, sunk in the back of the elbow.
+    top = corner+Vector((-2,-NOZZLE+1,26))
+    rod(tuple(top),tuple(top+Vector((0,6,122))),12,probe_,32,10)
+    rod(tuple(top+ahead*1.5),tuple(top-ahead*1.2),10.6,seal,32)
+    dome(top-ahead*1.2,-ahead,7.4,lens,.5,24)
 
 
 def hoop():
@@ -431,6 +498,7 @@ for side in (-1,1):
 fittings()
 windscreen()
 nose()
+shoulder()
 probe()
 hoop()
 skirts()

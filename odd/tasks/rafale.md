@@ -20,7 +20,8 @@ Branch `feat/rafale` from main 95b312f. Delivery `ask-on-risk`, forecast ~5500 a
 - [x] T5 (S3) Cockpit models: front with head-up display, canopy arch, sides, seat. Route: front and canopy inline, sides and seat delegated as parallel units. Commit 726238b.
 - [x] T6 (S3) Station, systems, faces, display pages, tests. Route: delegated. Commit 2f91184.
 - [x] T7 (S3) Baked light, tuning against the pictures, overlap check, final bake. Route: inline. Commit 726238b, test in 2f91184.
-- [x] T8 (S5) Whole suite, frame time, docs, assessment, independent check of the shared tables. Route: inline, check delegated. Mended in e6308e7 and in the last commit.
+- [x] T8 (S5) Whole suite, frame time, docs, assessment, independent check of the shared tables. Route: inline, check delegated. Mended in e6308e7 and 3c739ad.
+- [x] T9 (S3) The refuelling probe after the real one, on a fuselage of its own to stand on. Route: inline.
 
 ## Log
 
@@ -47,3 +48,6 @@ Branch `feat/rafale` from main 95b312f. Delivery `ask-on-risk`, forecast ~5500 a
 - Found by the recheck and mended: in the campaign the displays called the AASM GBU24 and the Exocet AGM88. The picture of the weapons now carries the name that the armourers use. After it: rafale_cockpit, mirage_cockpit, viper and 23 cockpit and campaign tests pass; a patrol and a strike against ships flown in the wars of New York and Cape Town.
 - Seen on the way, older than this feature and left alone: with a GBU-24 in the campaign, the Hornet lights its A/A lamp and the Su-35 its AA word.
 - Assessment of the branch: medium, no review due. Push and merge are the user's decision.
+- L6 (2026-12-29, user, verbatim, with a picture of the cockpit): "This is suposed to be re refueling probe but it look really bad"
+- T9 evidence: the old tube turned toward the pilot instead of ahead and ended in the air. The new one was measured along the sight lines of the photograph from the pilot's eyes: a flattened mast that leans forward, one elbow, and a round nozzle straight ahead with its joints, collar, latches, dark soft tip and the lamp on the elbow. The two sensor heads got their drop-shaped housings. check_probe in rafale_cockpit failed before.
+- T9 checks: compared with the photograph from its own camera; pictures in the game by day and at night; canopy light baked again; rafale_cockpit, rafale_light, rafale and cockpit_kit pass.
