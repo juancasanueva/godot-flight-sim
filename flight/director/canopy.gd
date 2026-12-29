@@ -15,6 +15,7 @@ const PIVOTS := {
 	"Kurnass": Vector2(1.66, -4.56),
 	"Typhoon": Vector2(1.34, -1.89),
 	"Mirage": Vector2(.55, -2.32),
+	"Rafale": Vector2(.87, -2.90),
 	"Gripen": Vector2(.225, -2.72),
 	"Felon": Vector2(1.35, -4.85),
 	"Hornet": Vector2(1.424, -1.426), "Eagle": Vector2(1.248, -2.171),
@@ -27,6 +28,8 @@ const SEAMS := {
 	"Flanker": Vector2(.44, -5.364), "Fulcrum": Vector2(.26, -3.60)
 }
 
+const SIDEWAYS := {"Gripen": .40, "Rafale": .43} # Hinged on the starboard sill, so far out.
+
 var model: String
 var rear: Node3D
 
@@ -35,11 +38,11 @@ func fit(jet: Node3D, trim: Node3D) -> void:
 	model = trim.airframe if trim.local_body else "Bundled"
 	name = "CanopyHinge"
 	var hinge: Vector2 = PIVOTS[model]
-	position = Vector3(.40 if model == "Gripen" else 0.0, hinge.x, hinge.y)
+	position = Vector3(SIDEWAYS.get(model, 0.0), hinge.x, hinge.y)
 	jet.add_child(self)
 	if model == "Bundled":
 		_split(jet.get_node("jet"), [1, 4, 5])
-	elif model in ["Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage"]:
+	elif model in ["Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale"]:
 		_mount(jet, trim, self, model)
 		if model == "Kurnass":
 			rear = Node3D.new()
@@ -58,14 +61,14 @@ func fit(jet: Node3D, trim: Node3D) -> void:
 # Ground compression acts on each hinge, not its glass and frame individually.
 func _mount(jet: Node3D, trim: Node3D, hinge: Node3D, prefix: String) -> void:
 	trim.rest_height[hinge] = hinge.position.y
-	for part in [prefix + "Canopy", prefix + "Frame"]:
+	for part in [prefix + "Canopy", prefix + "Frame"] + ([prefix + "RearGlass"] if prefix == "Rafale" else []):
 		var piece := jet.get_node(part)
 		trim.rest_height.erase(piece)
 		piece.reparent(hinge)
 
 
 func pose(travel: float) -> void:
-	if model == "Gripen":
+	if SIDEWAYS.has(model):
 		rotation.z = -1.20 * travel
 		return
 	# The Lightning opens from the forward sill, lifting its trailing edge.

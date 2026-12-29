@@ -18,6 +18,7 @@ const PROFILES := {
 	"Kurnass": [Vector3(0,-.44,-8.72), 22, 630, 1.08],
 	"Typhoon": [Vector3(1.13,.04,-1.62), 24, 240, 1.13],
 	"Gripen": [Vector3(-.72,-.63,-1.88), 24, 240, 1.16],
+	"Rafale": [Vector3(1.36,-.08,-.92), 34, 250, 1.05],
 	"Mirage": [Vector3(-.32,-.50,-1.6), 30, 250, 1.1],
 }
 const PAIRED := ["Flagon", "Mirage"] # A second gun on the other side; they take turns.

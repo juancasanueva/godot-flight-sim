@@ -2,6 +2,7 @@ extends SceneTree
 
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Mirage := preload("res://flight/airframe/mirage_stores.gd")
+const Rafale := preload("res://flight/airframe/rafale_stores.gd")
 var failed := false
 
 
@@ -76,6 +77,22 @@ func _loads(station: Node3D, jet: Node3D) -> void:
 	Mirage.apply(jet, full)
 
 
+## The Rafale has a tank or bombs on the wing and a missile at the fuselage, one on each side of him.
+func _between(station: Node3D, jet: Node3D) -> void:
+	var full: int = Rafale.kit_for(jet).full
+	var place: float = station.worker.global_position.x
+	for aft in Rafale.AFT:
+		for inner in Rafale.INNER + [0]:
+			Rafale.apply(jet, full & ~(0xff << 24) | (aft << 24) | (inner << 28))
+			for i in 20:
+				station.advance(.1, 1)
+			_room(station, jet, "Rafale with %s and %s" % [Rafale.KIT.labels[aft], Rafale.KIT.labels[inner]])
+			var aside: float = station.worker.global_position.x - place
+			check(is_zero_approx(aside) and station.lamp.visible, "Below %s he works on" % Rafale.KIT.labels[inner])
+	Rafale.apply(jet, full)
+
+
+
 func _test() -> void:
 	var station := preload("res://flight/director/maintenance.gd").new()
 	root.add_child(station)
@@ -110,6 +127,8 @@ func _test() -> void:
 		_room(station, jet, model)
 		if model == "Mirage":
 			_loads(station, jet)
+		if model == "Rafale":
+			_between(station, jet)
 		station.fit(trim)
 		station.advance(.33, 1)
 		station.advance(3.2, 1)

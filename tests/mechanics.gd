@@ -47,7 +47,7 @@ func exercise(jet: Node3D) -> void:
 		plane.speed = 240
 		fx.update(plane, false, null, 0, false)
 		check(trim.trail_tip.x > 7 and trim.trail_tip.x < 10, "Intermediate sweep")
-	var split: bool = trim.airframe in ["Hornet", "Flanker", "Raptor", "Felon", "Lightning", "Widow"]
+	var split: bool = trim.airframe in ["Hornet", "Flanker", "Raptor", "Felon", "Lightning", "Widow", "Rafale"]
 	if trim.airframe == "Typhoon":
 		check(jet.get_node("TyphoonBody/Brake").rotation.x < -.7, "Dorsal brake deploys at idle")
 	elif trim.airframe == "Kurnass":

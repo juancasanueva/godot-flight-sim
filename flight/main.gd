@@ -823,6 +823,7 @@ func _process(dt: float) -> void:
 	var moving := not cinema.paused if cinema.replay else (state == FLYING and not cinema.photo and not panel.switches.cold)
 	var inbound := subject.position.z > Deck.CENTER.z - 165 or subject.position.y < 40
 	effects.gear_down = (subject.position.y < 190 and runway.near_field(subject.position)) or (not regional_city and inbound and deck.nearby(subject.position))
+	effects.trim.trap = 0.0 if regional_city else deck.hook(subject.position)
 	effects.trim.on_deck = not regional_city and deck.on_deck(subject.position)
 	# The exposure already contains the integrated effect clocks and wake.
 	var visual_dt := 0.0 if cinema.replay else dt

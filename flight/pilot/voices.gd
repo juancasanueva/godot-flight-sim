@@ -19,6 +19,7 @@ const VOICES := {
 	"Kurnass": Vector4(45, 786, 5, 3.1),
 	"Typhoon": Vector4(51, 817, 6, 4.8),
 	"Mirage": Vector4(53, 791, 5, 4.5),
+	"Rafale": Vector4(55, 834, 6, 5.0),
 	"Gripen": Vector4(57, 848, 4, 5.1),
 }
 const RATE := 16000

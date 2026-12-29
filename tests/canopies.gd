@@ -10,7 +10,7 @@ const MOVING := {
 	"Flagon": Vector2i(224, 739), "Warthog": Vector2i(312, 662), "Raptor": Vector2i(136, 58),
 	"Felon": Vector2i(326, 965), "Lightning": Vector2i(622, 985), "Widow": Vector2i(292, 799),
 	"Kurnass": Vector2i(606, 4491), "Gripen": Vector2i(484, 1452),
-	"Typhoon": Vector2i(492, 1162), "Mirage": Vector2i(444, 1475)
+	"Typhoon": Vector2i(492, 1162), "Mirage": Vector2i(444, 1475), "Rafale": Vector2i(568, 1308)
 }
 
 
@@ -40,7 +40,7 @@ func test() -> void:
 			var axis := Vector3.RIGHT
 			if source == "Lightning":
 				axis = Vector3.LEFT
-			elif source == "Gripen":
+			elif source in ["Gripen", "Rafale"]:
 				axis = Vector3.FORWARD
 			var first := axis.dot(hinge.rotation)
 			var pivot := hinge.position

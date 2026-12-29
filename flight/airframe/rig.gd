@@ -9,6 +9,7 @@ var axle: float
 var radius: float
 var velocity := 0.0
 var hinge_y: float
+var swing := -1.34 # Of a main leg on its way up: aft, or forward when positive.
 
 
 func attach(jet: Node3D, trim: Node3D, label: String) -> void:
@@ -17,6 +18,9 @@ func attach(jet: Node3D, trim: Node3D, label: String) -> void:
 	wheel = jet.get_node(label + "Wheel")
 	door = jet.get_node(label + "Door")
 	position = strut.position
+	# Regional airliners and parked aircraft borrow these legs without a trim of their own.
+	if trim.get("airframe") == "Rafale":
+		swing = 1.42
 	hinge_y = position.y
 	strut.reparent(self)
 	strut.name = "Strut"
@@ -37,8 +41,8 @@ func deploy(extension: float) -> void:
 	# Fold the mains inboard as they swing back, keeping the tires and
 	# braces below the wing skins. The forward assembly tucks the other way.
 	var folded := 1.0 - travel
-	rotation.x = (PI/2 if nose else -1.34) * folded
-	rotation.y = -signf(position.x) * 0.59 * folded
+	rotation.x = (PI/2 if nose else swing) * folded
+	rotation.y = signf(position.x * swing) * 0.59 * folded
 	position.y = hinge_y + (0.46 if nose else -0.10) * folded
 	visible = travel > 0.0
 	if not visible:

@@ -6,7 +6,7 @@ const DT := 1.0 / 60
 ## What the HUD calls the heat seeker and the long missile of each jet; every other jet has the first pair.
 const PAIRS := {"": ["AIM-9X", "AIM-120"], "Barak": ["AIM-9", "AIM-120"], "Typhoon": ["AIM-9", "AIM-120"],
 	"Warthog": ["AIM-9M", "AIM-120"], "Tomcat": ["AIM-9", "AIM-54"], "Kurnass": ["AIM-9", "AIM-7"],
-	"Mirage": ["MAGIC 2", "MICA"], "Flanker": ["R-73", "R-77"], "Fulcrum": ["R-73", "R-27R"],
+	"Mirage": ["MAGIC 2", "MICA"], "Rafale": ["MICA", "METEOR"], "Flanker": ["R-73", "R-77"], "Fulcrum": ["R-73", "R-27R"],
 	"Felon": ["R-74M2", "R-77M"], "Flagon": ["R-60", "R-98"]}
 
 var combat

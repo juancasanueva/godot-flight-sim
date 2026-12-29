@@ -22,6 +22,8 @@ func test() -> void:
 	recruit("Mirage")
 	raid()
 	pictures()
+	recruit("Rafale")
+	french()
 	triumph()
 	Archive.discard()
 	print("CAMPAIGN TASKS: ", "FAILED" if failed else "OK")
@@ -153,6 +155,24 @@ func raid() -> void:
 		if war.open_field(place) or war.places[place].side == Theatre.BLUE:
 			break
 	check(war.open_field(place), "Engineers fill the holes in time")
+
+
+## The Rafale brings its own bombs, and they hit.
+func french() -> void:
+	var place := Theatre.index("khaf")
+	off({"task": Task.OCA, "what": "work", "target": place})
+	var gun = game.cannon
+	check(game.effects.trim.airframe == "Rafale" and gun.rounds.model == "Rafale" and gun.fitted(), "In the Rafale")
+	check(sortie._loaded.values() == [2, 2, 6]
+		and gun.profile(gun.Weapon.MAVERICK).label.begins_with("AASM"), "With its own weapons: %s" % sortie._loaded)
+	circle(Theatre.PLACES[place].at, 1500, 900, 20, func(): return sortie.ground.sites.get(place, []).size() >= 6)
+	for stand in sortie.ground.sites[place].filter(func(s): return s.model == "Runway"):
+		destroy(stand)
+	fly(1)
+	check(not war.open_field(place), "The field is closed")
+	var report := home()
+	check(report.grade == 3, "The task is done: %s" % report)
+	campaign.screen.open(war)
 
 
 ## The Mirage takes pictures: whatever stands below is known afterwards.

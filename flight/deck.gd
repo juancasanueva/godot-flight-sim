@@ -56,6 +56,10 @@ func nearby(p: Vector3) -> bool:
 	var local := p - CENTER
 	return local.y < 240 and local.z > -250 and local.z < 2600 and absf(local.x - lane(local.z)) < 300
 
+## How far the tail hook of a jet at p is down: on the approach and in the wires, not on the catapult.
+func hook(p: Vector3) -> float:
+	return smoothstep(-36, -6, p.z - CENTER.z) if nearby(p) else 0.0
+
 func on_deck(p: Vector3) -> bool:
 	var local := p - CENTER
 	return is_equal_approx(local.y, FLOOR) and Geometry2D.is_point_in_polygon(Vector2(local.x,local.z),_outline)

@@ -21,7 +21,7 @@ func _initialize() -> void:
 	for city: String in Theatre.CITIES:
 		Theatre.use(city)
 		check(Theatre.plan.city == city, city + " knows its name")
-		for part in [board, fields, forces, ground, map, words, war]:
+		for part in [board, fields, forces, ground, map, words, war, crews]:
 			part.call(city)
 	apart()
 	print("CAMPAIGN THEATRES: ", "FAILED" if failed else "OK")
@@ -177,6 +177,17 @@ func war(city: String) -> void:
 		check(war.squadrons.any(func(s): return s.own and s.sorties > 0), "%s, skill %d: the player's squadron flies" % [city, skill])
 		var twin := War.new()
 		check(twin.restore(bytes_to_var(var_to_bytes(war.save()))) and twin.save() == war.save(), "%s, skill %d: saved and opened again" % [city, skill])
+
+
+# The player may fly any jet of the game in any of the wars.
+func crews(city: String) -> void:
+	for type: String in Aircraft.LABELS:
+		var war := War.new()
+		war.begin(1, type, 6)
+		var mine: Array = war.flights.filter(func(f): return war.squadron(f.squadron).own)
+		check(war.squadrons.filter(func(s): return s.own).map(func(s): return s.type) == [type], "%s: a squadron of the %s" % [city, type])
+		check(not mine.is_empty() and mine.all(func(f): return Roster.fitness(type, f.task) > 0 and not f.stores.is_empty()),
+			"%s: the %s has something to do, and weapons for it" % [city, type])
 
 
 # Every city keeps its own war.

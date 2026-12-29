@@ -29,10 +29,11 @@ const TABLE := {
 	"Kurnass": [18.0, 49.2, 106, 159, 1.15, 2.2, 18000, 7.5, 2.6, 1.25, 23, 28, .023, .145, 1.7],
 	"Typhoon": [14.0, 51.2, 120, 180, 1.25, 2.0, 16800, 9, 4.3, 1.45, 32, 30, .019, .135, .9],
 	"Mirage": [10.5, 41.0, 64, 95, 1.2, 2.2, 17000, 9, 4.5, 1.3, 31, 29, .017, .165, 1.2],
+	"Rafale": [14.5, 45.7, 100, 150, 1.12, 1.8, 15300, 9, 4.6, 1.55, 32, 29, .021, .13, .9],
 	"Gripen": [9.0, 30.0, 54, 80, 1.15, 2.0, 15200, 9, 4.4, 1.5, 32, 27, .020, .135, 1.0],
 }
 const VECTORED := ["Flanker", "Raptor", "Felon"] # The nozzles steer when the air no longer does.
-const CRUISERS := ["Raptor", "Widow", "Typhoon", "Felon"] # Supersonic without the afterburner.
+const CRUISERS := ["Raptor", "Widow", "Typhoon", "Felon", "Rafale"] # Supersonic without the afterburner.
 const LOWEST := -3.0 # Load limit when pushing.
 static var _known := {}
 

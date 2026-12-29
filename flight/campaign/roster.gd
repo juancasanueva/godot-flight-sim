@@ -20,7 +20,8 @@ const JETS := {
 	"Falcon": [.75, .75, .9, 0.0], "Hornet": [.8, .85, .9, 0.0], "Eagle": [1.0, .7, .5, 0.0], "Strike": [.8, 1.0, .5, 0.0],
 	"Tomcat": [.85, .6, .3, 0.0], "Warthog": [.15, 1.0, .3, 0.0], "Raptor": [1.35, .5, .4, .75], "Lightning": [.95, .9, 1.0, .7],
 	"Widow": [1.3, .5, .4, .75], "Kurnass": [.55, .8, .8, 0.0], "Barak": [.8, .8, .8, 0.0], "Typhoon": [1.05, .75, .5, .15],
-	"Gripen": [.85, .7, .6, .1], "Mirage": [.85, .75, .0, 0.0], "Flanker": [.95, .8, .6, 0.0], "Fulcrum": [.7, .6, .4, 0.0],
+	"Gripen": [.85, .7, .6, .1], "Mirage": [.85, .75, .0, 0.0], "Rafale": [1.0, .9, .6, .1],
+	"Flanker": [.95, .8, .6, 0.0], "Fulcrum": [.7, .6, .4, 0.0],
 	"Felon": [1.2, .7, .6, .6], "Flagon": [.45, .3, .1, 0.0],
 	"E-2D": [0.0, 0.0, 0.0, 0.0], "KC-135": [0.0, 0.0, 0.0, 0.0], "A-50": [0.0, 0.0, 0.0, 0.0],
 }
@@ -85,6 +86,11 @@ const RESERVE_PAUSE := [[9.0, 13.0], [9.0, 10.0], [9.0, 7.5]] # Hours between th
 const KNOTS := 7.0 # Metres per second of the warships.
 
 
+## Weapons against the ground of a jet that brings its own.
+const OWN := {"Rafale": {Task.SEAD: ["AASM", 6], Task.STRIKE: ["AASM", 6], Task.OCA: ["AASM", 6], Task.CAS: ["AASM", 6],
+	Task.INTERDICT: ["AASM", 6], Task.SHIPS: ["Exocet", 2]}}
+
+
 ## Weapons by task: anti-aircraft and against the ground, as the tasking order prints them.
 static func stores(type: String, task: int, side: int) -> Array:
 	if type in ["E-2D", "KC-135", "A-50"]:
@@ -94,6 +100,7 @@ static func stores(type: String, task: int, side: int) -> Array:
 	if side == Theatre.RED:
 		heavy = {Task.SEAD: ["Kh-31P", 2], Task.STRIKE: ["KAB-500", 4], Task.OCA: ["KAB-500", 4], Task.CAS: ["Kh-29", 4],
 			Task.INTERDICT: ["Kh-29", 4], Task.SHIPS: ["Kh-31A", 2]}
+	heavy.merge(OWN.get(type, {}), true)
 	var each := 4 if task in FIGHTERS else 2
 	var list := Aircraft.missiles(type).map(func(missile: String) -> Array: return [missile, each])
 	if heavy.has(task):

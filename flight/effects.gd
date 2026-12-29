@@ -42,6 +42,9 @@ func _ready() -> void:
 	elif trim.airframe == "Typhoon":
 		outlet = Vector3(-.495, .363, 6.904)
 		width = .56
+	elif trim.airframe == "Rafale":
+		outlet = Vector3(-.511, .37, 6.72)
+		width = .60
 	elif trim.airframe == "Mirage":
 		outlet = Vector3(0, .347, 7.17)
 		width = .76

@@ -24,6 +24,7 @@ const TAILS := {
 	"Kurnass": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and rudder.
 	"Typhoon": [Vector4.ZERO, Vector3.ZERO],
 	"Mirage": [Vector4.ZERO, Vector3.ZERO],
+	"Rafale": [Vector4.ZERO, Vector3.ZERO],
 	"Gripen": [Vector4.ZERO, Vector3.ZERO],
 	"Felon": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and fins.
 	"Raptor": [Vector4(0,10,0,0), Vector3(6.31,-.44,3.2)], # Rigid stabilators; canted rudders.
@@ -49,6 +50,7 @@ const SEATS := {
 	"Gripen": Vector3(8, 0, -.080),
 	"Typhoon": Vector3(18, 0, .014),
 	"Mirage": Vector3(8, 0, -.095),
+	"Rafale": Vector3(29, 0, -.198),
 }
 const REAR_SEATS := {
 	"Hornet": Vector3(12, 0, -.24),
@@ -73,6 +75,12 @@ var twin := false
 var aircraft_label: String:
 	get: return Aircraft.LABELS[airframe]
 var closed_covers: MeshInstance3D
+## Doors that shut again once the leg is down, and how far they swing, in radians.
+const SHUTTERS := {"NoseCover": 1.5, "PortCover": 1.3, "StarboardCover": -1.3}
+var shutters := {}
+const HOOK_TRAVEL := .82
+var tail_hook: MeshInstance3D ## Only the naval Rafale has one that moves.
+var trap := 0.0 ## How far it is asked down, 0 to 1. It comes with the gear.
 var local_body := false
 var gear := Node3D.new()
 var flash := Node3D.new()
@@ -137,7 +145,7 @@ func _ready() -> void:
 			break
 	# Engine count, seats and fins are independent on the Su-15TM and F-35.
 	var two_seats := airframe in ["Hornet", "Eagle", "Strike", "Tomcat", "Kurnass"]
-	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Widow", "Typhoon"]
+	twin = two_seats or airframe in ["Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Widow", "Typhoon", "Rafale"]
 	_fit_seat(pilot, helmet, crew, SEATS[airframe] if jet.has_node(airframe + "Body") else Vector3.ZERO)
 	recline = pilot.rotation.x
 	if two_seats:
@@ -155,8 +163,13 @@ func _ready() -> void:
 		jet.get_node(airframe + "Canopy").material_override = glass
 		if airframe == "Kurnass":
 			jet.get_node("KurnassRearCanopy").material_override = glass
-		if airframe in ["Felon", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage"]:
+		if airframe in ["Felon", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale"]:
 			jet.get_node(airframe + "Windscreen").material_override = glass
+		if airframe == "Rafale":
+			jet.get_node("RafaleRearGlass").material_override = glass
+			tail_hook = jet.get_node("RafaleHook")
+			for door in SHUTTERS:
+				shutters[jet.get_node("Rafale" + door)] = SHUTTERS[door]
 		if airframe == "Felon":
 			jet.get_node("FelonTailLens").reparent(jet.get_node("FelonBody/PortFinRudder"))
 	else:
@@ -175,6 +188,10 @@ func _ready() -> void:
 		tip = Vector3(5.36,.129,3.396)
 		trail_tip = Vector3(5.31,.2,5.43)
 		tail = Vector3(0,3.56,7.92)
+	elif airframe == "Rafale":
+		tip = Vector3(5.25,-.07,3.09)
+		trail_tip = Vector3(5.29,.14,5.31)
+		tail = Vector3(0,3.94,7.2)
 	elif airframe == "Mirage":
 		tip = Vector3(4.535,-.28,4.405)
 		trail_tip = tip
@@ -269,6 +286,8 @@ func _ready() -> void:
 		wing_parts = preload("res://flight/airframe/gripen_stores.gd").KIT.parts
 	elif airframe == "Mirage":
 		wing_parts = preload("res://flight/airframe/mirage_stores.gd").KIT.parts
+	elif airframe == "Rafale":
+		wing_parts = preload("res://flight/airframe/rafale_stores.gd").KIT.parts
 	elif airframe == "Warthog":
 		wing_parts = preload("res://flight/airframe/warthog_stores.gd").KIT.parts
 	for part in jet.get_children():
@@ -286,6 +305,9 @@ func _ready() -> void:
 		elif airframe == "Typhoon":
 			veil.scale = Vector3(1.05,1,1.35)
 			veil.position = Vector3(0,.11,1.25)
+		elif airframe == "Rafale":
+			veil.scale = Vector3(1.03,1,1.24)
+			veil.position = Vector3(0,.12,1.35)
 		elif airframe == "Mirage":
 			veil.scale = Vector3(.91,1,1.08)
 			veil.position = Vector3(0,-.17,1.6)
@@ -334,8 +356,8 @@ func _paint_body(body: MeshInstance3D) -> void:
 	# animation and paint controls without replacing the artist's textures.
 	for i in body.mesh.get_surface_count():
 		var paint := body.mesh.surface_get_material(i) as StandardMaterial3D
-		# The Mirage's second surface is beacon glass, not a second skin.
-		if airframe == "Mirage" and paint.resource_name == "Glass":
+		# The second surface of both Dassaults is beacon glass, not a second skin.
+		if airframe in ["Mirage", "Rafale"] and paint.resource_name == "Glass":
 			continue
 		if i > 0:
 			paints.append(ShaderMaterial.new())
@@ -354,7 +376,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 			# The tip rail extends aft of the stabilator's leading edge.
 			material.set_shader_parameter("tail_span", 4.9)
 		material.set_shader_parameter("stabilator", TAILS[airframe][0])
-		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage"])
+		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale"])
 		material.set_shader_parameter("fin_line", TAILS[airframe][1])
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker", "Raptor"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")
@@ -539,6 +561,11 @@ func update(dt: float, down: bool, strength: float, night: bool) -> void:
 	gear.visible = extension > 0.0
 	if closed_covers:
 		closed_covers.visible = not gear.visible
+	for door: Node3D in shutters:
+		door.visible = gear.visible
+		door.rotation.z = shutters[door] * smoothstep(0, .2, extension) * (1 - smoothstep(.8, 1, extension))
+	if tail_hook:
+		tail_hook.rotation.x = HOOK_TRAVEL * trap * extension
 	for arm in gear.get_children():
 		arm.deploy(extension)
 	mist.visible = strength > 0.01

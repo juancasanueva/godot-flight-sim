@@ -12,6 +12,7 @@ const Archive := preload("res://flight/campaign/archive.gd")
 const Start := preload("res://flight/campaign/screen/start.gd")
 const Facts := preload("res://flight/campaign/screen/facts.gd")
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
+const Sortie := preload("res://flight/campaign/sortie/sortie.gd")
 const Task := Roster.Task
 var failed := false
 
@@ -63,7 +64,7 @@ func _initialize() -> void:
 
 
 func tasking() -> void:
-	for own in ["Falcon", "Mirage", "Raptor", "Warthog"]:
+	for own in ["Falcon", "Mirage", "Rafale", "Raptor", "Warthog"]:
 		var war := fresh(1, 5, own)
 		var mine: Array = war.flights.filter(func(f): return war.squadron(f.squadron).own)
 		check(not mine.is_empty(), own + ": the player's squadron has something to do")
@@ -101,6 +102,13 @@ func arms() -> void:
 	check(Roster.stores("Mirage", Task.CAP, Theatre.BLUE) == [["Magic 2", 4], ["MICA", 4]], "Its own missiles")
 	check(Roster.stores("Mirage", Task.STRIKE, Theatre.BLUE) == [["Magic 2", 2], ["MICA", 2], ["GBU-24", 4]], "And bombs")
 	check(Roster.stores("Mirage", Task.RECON, Theatre.BLUE) == [["Magic 2", 2], ["MICA", 2], ["Camera pod", 1]], "Its camera as well")
+	for task in [Task.CAP, Task.SWEEP, Task.ESCORT, Task.INTERCEPT, Task.SEAD, Task.STRIKE, Task.OCA, Task.CAS, Task.INTERDICT, Task.SHIPS, Task.RECON]:
+		check(Roster.fitness("Rafale", task) > .5, "The Rafale flies " + Roster.TASKS[task])
+		for row in Roster.stores("Rafale", task, Theatre.BLUE).slice(2):
+			check(row[0] == "Camera pod" or Sortie.STORES.has(row[0]), "And has the weapon for it: " + row[0])
+	check(Roster.stores("Rafale", Task.STRIKE, Theatre.BLUE) == [["MICA", 2], ["Meteor", 2], ["AASM", 6]], "French bombs")
+	check(Roster.stores("Rafale", Task.SHIPS, Theatre.BLUE) == [["MICA", 2], ["Meteor", 2], ["Exocet", 2]], "And the Exocet")
+	check(Sortie.STORES.Exocet.kinds == [Sortie.Field.SHIP] and Sortie.Field.RADAR in Sortie.STORES.AASM.kinds, "Each against its targets")
 	var asked := {}
 	for seed in range(1, 5):
 		var war := fresh(1, seed, "Mirage")

@@ -258,7 +258,7 @@ The radar at the lower left covers 8 km ahead: triangles are aircraft and show
 where they are heading, squares are surface targets, and anything farther waits
 at the rim. In a mission with enemies the radar stays on with weapons safe.
 At the lower right are your weapons by name, such as AIM-9X and AIM-120 on the
-F-16 or Magic 2 and MICA on the Mirage, then flares, chaff and damage. Squares
+F-16 or MICA and Meteor on the Rafale, then flares, chaff and damage. Squares
 in the sky mark aircraft and hexagons surface targets; the selected one turns
 red with a diamond and **SHOOT** when a missile can take it, and stays red while
 your missile flies. The whole HUD turns red when an enemy locks on, and chevrons
@@ -311,8 +311,9 @@ Press **← / →** or click an aircraft name to switch between the F-16,
 [YF-23 Black Widow II](models/README.md#local-yf-23-black-widow-ii),
 [F-4E Kurnass](models/README.md#local-kurnass),
 [Saab JAS 39 Gripen](models/README.md#local-saab-jas-39-gripen),
-[Eurofighter Typhoon](models/README.md#local-eurofighter-typhoon) and
-[Dassault Mirage 2000](models/README.md#local-dassault-mirage-2000). The hangar skips models
+[Eurofighter Typhoon](models/README.md#local-eurofighter-typhoon),
+[Dassault Mirage 2000](models/README.md#local-dassault-mirage-2000) and
+[Dassault Rafale M](models/README.md#local-dassault-rafale-m). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
 
 Press **5** for [Loadout](flight/director/README.md#hangar-07) on equipped aircraft.
@@ -332,6 +333,14 @@ starts with two Magic 2, four MICA and two SAMP Type 25 bombs, and also takes
 GBU-12, GBU-24, both JDAM sizes, AGM-65 and a targeting pod where they fit.
 **C** empties one station, **0** clears the jet and **R** restores the default.
 These choices are visual only.
+
+On the **Rafale M**, click one of ten stations or use **[** and **]**: both
+wing tips, two under each wing, two beside the rear fuselage, the centreline
+and a pod below the right intake. It starts with four MICA, two Meteor, six
+AASM bombs, a drop tank and the targeting pod, and also takes Magic 2, SCALP,
+Exocet, GBU-12 and GBU-24 where they fit. **C** empties one station, **0**
+clears the jet and **R** restores the default. These choices are visual only.
+Its tail hook comes down behind the carrier.
 
 On the **EF-2000 Typhoon**, click any of the 13 stations or use **[** and **]**.
 Only compatible stores appear. **C** empties one station, **0** clears the jet,
@@ -669,7 +678,7 @@ Press **L**, then **G** to follow a recorded round at quarter speed; press
 
 **Aircraft carrier:** Press **M** and double-click **13 · Carrier launch**
 or **14 · Carrier approach** west of the Golden Gate. These arcade routes
-work with any aircraft. Select a Hornet or Tomcat in the hangar for a naval flight.
+work with any aircraft. Select a Hornet, Tomcat or Rafale in the hangar for a naval flight.
 
 - **Launch:** Hold **W** to spool up. The catapult releases at full power
   and lifts the jet off the bow automatically. Press **I** to ride in the cockpit.

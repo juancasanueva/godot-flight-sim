@@ -88,6 +88,16 @@ pauses the live flight.
     and the [Sniper integration](https://news.lockheedmartin.com/2016-09-28-Lockheed-Martins-Sniper-Advanced-Targeting-Pod-Continues-Platform-Expansion-with-Eurofighter-Typhoon),
     not a certified configuration for a particular operator. The small JDAM
     stands in for the GBU-54 family. Artwork comes from the same three packs as the Gripen.
+  - Rafale M: click one of ten stations or step with **[** and **]**.
+    **C** empties the selected station, **0** clears all ten and **R**
+    restores the default. Only installed stores appear.
+    - **Wing tips:** **W** MICA (default) or **Q** Magic 2.
+    - **Outer wings:** MICA (default), Magic 2 or **S** GBU-12.
+    - **Inner wings:** **A** three AASM (default), GBU-12, **D** drop tank,
+      **Z** SCALP or **X** GBU-24.
+    - **Rear fuselage:** **E** Meteor (default) or MICA.
+    - **Centre:** Drop tank (default), SCALP, GBU-24 or **H** Exocet.
+    - **Right intake:** **M** targeting pod.
   - Mirage 2000: click one of nine stations or step with **[** and **]**.
     **C** empties the selected station, **0** clears all nine and **R**
     restores the default. Only installed stores appear.
