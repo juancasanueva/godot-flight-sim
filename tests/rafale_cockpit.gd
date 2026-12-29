@@ -12,6 +12,9 @@ const Signs := preload("res://flight/cockpit/rafale_pages/signs.gd")
 const Wings := preload("res://flight/cockpit/rafale_pages/stores.gd")
 const Stores := preload("res://flight/airframe/rafale_stores.gd")
 const Stroke := Signs.Stroke
+const Picture := preload("res://flight/cockpit/viper_picture.gd")
+const Cannon := preload("res://flight/gunnery/cannon.gd")
+const Sortie := preload("res://flight/campaign/sortie/sortie.gd")
 const WINDOWS := {"LeftDisplay": "LEFT", "RightDisplay": "RIGHT", "LevelDisplay": "HLD", "TouchPanel": "TOUCH",
 	"PilotWindow": "PILOT", "StandbyDisplay": "STANDBY", "EngineWindow": "ENGINE", "RadioWindow": "RADIO"}
 ## The lamps that burn with a fault of the same name.
@@ -476,6 +479,17 @@ func check_stores(dash: Node3D) -> void:
 		{"name": "AIM-120", "code": "AIM120", "count": 2, "carried": true, "selected": false}, {"name": "AGM-65", "code": "AGM65", "count": 6, "carried": true, "selected": false}] as Array[Dictionary]
 	check(Wings.manifest(see) == PackedStringArray(["4 MICA", "2 AASM X3", "2 METEOR", "1 DROP TANK", "1 TARGET POD"]), "All aboard: %s" % [Wings.manifest(see)])
 	check(Wings.called(see, see.weapons[1]) == "MICA" and Wings.called(see, see.weapons[2]) == "METEOR" and Wings.called(see, see.weapons[3]) == "AASM X3", "By the names of this jet")
+	# A mission of the campaign hands out one kind for the ground, which borrows the shape of another.
+	var gun: Cannon = game.cannon
+	var usual := gun.profile(gun.Weapon.MAVERICK)
+	var other := Picture.new()
+	other.stations = see.stations
+	for title: String in ["AASM", "Exocet"]:
+		gun.carry(Sortie.STORES[title])
+		other._stores(gun)
+		var words := Wings.called(other, other.weapons[3])
+		check(words == title.to_upper(), "The campaign's %s: %s" % [title, words])
+	gun.carry(usual)
 	see.weapons[1].count = 3
 	check(Wings.gone(see, 0) and not Wings.gone(see, 9) and not Wings.gone(see, 1), "The outer missile at the left leaves first")
 	see.weapons[1].count = 0

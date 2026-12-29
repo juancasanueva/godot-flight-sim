@@ -106,7 +106,7 @@ func _stores(cannon: Node) -> void:
 		"selected": cannon.mode == cannon.Weapon.GUN})
 	for mode in [cannon.Weapon.SHORT, cannon.Weapon.LONG, cannon.Weapon.MAVERICK]:
 		var profile = cannon.profile(mode)
-		weapons.append({"name": NAMES.get(profile.code, profile.code), "code": profile.code,
+		weapons.append({"name": NAMES.get(profile.code, profile.code), "code": profile.code, "title": profile.name,
 			"count": cannon.stock[mode] if cannon.stock.has(mode) else -1,
 			"carried": cannon.stock.is_empty() or cannon.stock.has(mode), "selected": cannon.mode == mode})
 	for item in weapons:

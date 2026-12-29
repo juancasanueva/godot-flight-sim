@@ -58,7 +58,8 @@ static func called(see: Picture, item: Dictionary) -> String:
 			for code in see.stations:
 				if code not in PASSIVE and not CLASS.has(code):
 					return label(code)
-	return String(item.name).to_upper().replace("×", "X")
+	# In the campaign the armourers say what it is: the code only names the shape that it borrows.
+	return String(item.get("title", item.name)).to_upper()
 
 
 ## What the jet carries, as lines of number and name.

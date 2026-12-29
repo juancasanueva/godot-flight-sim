@@ -16,11 +16,11 @@ Branch `feat/rafale` from main 95b312f. Delivery `ask-on-risk`, forecast ~5500 a
 - [x] T1 (S1, S4, S5) Import script, rigged `models/local/rafale.glb`, credits, `tests/rafale_model.gd`. Route: inline. Commit afea69c, test in 83a93bf.
 - [x] T2 (S2, S5) Meteor, AASM, Exocet and SCALP drawn in Blender, ten stations, hangar editor, `tests/rafale_loadout.gd`. Route: inline. Commits afea69c and 83a93bf.
 - [x] T3 (S1, S2, S4, S5) Registered in every shared table, hook, gun, missiles, campaign, docs, `tests/rafale.gd`. Route: inline. Risk item 3 (shared fleet tables). Commit 83a93bf.
-- [x] T4 (S3) References and measures of the pictures. Route: collection delegated (L3), measures inline.
-- [x] T5 (S3) Cockpit models: front with head-up display, canopy arch, sides, seat. Route: front and canopy inline, sides and seat delegated as parallel units.
-- [x] T6 (S3) Station, systems, faces, display pages, tests. Route: delegated.
-- [x] T7 (S3) Baked light, tuning against the pictures, overlap check, final bake. Route: inline.
-- [~] T8 (S5) Whole suite, frame time, docs, assessment, independent check of the shared tables. Route: inline, check delegated.
+- [x] T4 (S3) References and measures of the pictures. Route: collection delegated (L3), measures inline. Used in 726238b.
+- [x] T5 (S3) Cockpit models: front with head-up display, canopy arch, sides, seat. Route: front and canopy inline, sides and seat delegated as parallel units. Commit 726238b.
+- [x] T6 (S3) Station, systems, faces, display pages, tests. Route: delegated. Commit 2f91184.
+- [x] T7 (S3) Baked light, tuning against the pictures, overlap check, final bake. Route: inline. Commit 726238b, test in 2f91184.
+- [x] T8 (S5) Whole suite, frame time, docs, assessment, independent check of the shared tables. Route: inline, check delegated. Mended in e6308e7 and in the last commit.
 
 ## Log
 
@@ -43,3 +43,7 @@ Branch `feat/rafale` from main 95b312f. Delivery `ask-on-risk`, forecast ~5500 a
 - Independent check (base 95b312f): S1, S4 and S5 pass, S2 failed. The other jets, 54 saved wars and 324 new ones are as before. Two blockers, reproduced with tests and mended in e6308e7: the weapons page of the Rafale opened outside its ten stations after the last pylon of the A-10; warships took the Exocet for a missile against radars (22 of 60 went astray, now none). The word for the MICA in the briefing says that it follows heat or radar.
 - Left as it is, like all jets without weapons of their own in the pack: in flight AASM and Exocet have the shape of a GBU-24 and an AGM-88.
 - T7 evidence: final light of the four parts at 2048 pixels and 40 samples; pictures by day, at night and leaning in, compared with the photograph. rafale_light, rafale_cockpit, rafale, cockpit_kit, radio_war and widow_light pass.
+- T8 evidence: whole suite on 2f91184, 316 of 316 tests in 23 minutes. Recheck of e6308e7: both blockers gone, other weapons and jets as before over 500 shots each, 11,480 changes between jets without a station out of range.
+- Found by the recheck and mended: in the campaign the displays called the AASM GBU24 and the Exocet AGM88. The picture of the weapons now carries the name that the armourers use. After it: rafale_cockpit, mirage_cockpit, viper and 23 cockpit and campaign tests pass; a patrol and a strike against ships flown in the wars of New York and Cape Town.
+- Seen on the way, older than this feature and left alone: with a GBU-24 in the campaign, the Hornet lights its A/A lamp and the Su-35 its AA word.
+- Assessment of the branch: medium, no review due. Push and merge are the user's decision.
