@@ -118,7 +118,7 @@ static func _dial(on: Control, pen: Stroke, at: Vector2, points: Array, figures:
 static func _stores(on: Control, pen: Stroke, see: Picture) -> void:
 	var weapons := {}
 	for item in see.weapons:
-		weapons[item.code] = item
+		weapons[Picture.rack(item.code)] = item
 	pen.text(Vector2(96, 634), "LIVE" if see.nav.armed else "STBY", 15)
 	pen.flush(on, ALARM if see.nav.armed else WHITE, 1, 2.8)
 	pen.path([Vector2(66, 662), Vector2(66, 650), Vector2(196, 645)])
@@ -132,7 +132,7 @@ static func _stores(on: Control, pen: Stroke, see: Picture) -> void:
 	for i in STATIONS.size():
 		var item: Dictionary = weapons.get(STATIONS[i], {})
 		var left := Racks.on_wing(item.count, int(i > 2)) if item and item.carried else 0
-		_tag(on, pen, Rect2(41 + i * 76, 662, 50, 21), short_name(STATIONS[i]) + (str(left) if left else "-"), left > 0 and item.selected, WHITE if left else Color(WHITE, .4))
+		_tag(on, pen, Rect2(41 + i * 76, 662, 50, 21), short_name(item.get("code", STATIONS[i])) + (str(left) if left else "-"), left > 0 and item.selected, WHITE if left else Color(WHITE, .4))
 
 
 static func _tag(on: Control, pen: Stroke, box: Rect2, words: String, chosen: bool, ink: Color) -> void:

@@ -118,7 +118,7 @@ func _jet(pen: Look.Stroke, chosen: Dictionary) -> void:
 	var left := {}
 	for item in see.weapons:
 		left[item.code] = int(Signs.left(item))
-	var heavy: String = chosen.code if not chosen.is_empty() and chosen.code in LONG else "AIM120"
+	var heavy: String = chosen.code if not chosen.is_empty() and Picture.rack(chosen.code) in LONG else "AIM120"
 	for i in 4:
 		var loaded: bool = i < left.get(heavy, 0)
 		_round(pen, middle + Vector2((i - 1.5) * 15, 26), loaded, not chosen.is_empty() and chosen.code == heavy)

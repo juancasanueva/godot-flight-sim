@@ -4,7 +4,7 @@ const MID := Vector2(256, 226)
 const LONG := 200.0 # Half the length of the jet.
 ## Stations of the right wing, as shares of LONG. The left ones are their mirror image.
 const PLACES := {"AIM9X": Vector2(.60, .58), "AIM120": Vector2(.43, .46), "AGM65": Vector2(.29, .34)}
-const TITLES := {"GUN": "BK 27", "AIM9X": "IR SHORT", "AIM120": "BVR LONG", "AGM65": "TV GROUND"}
+const TITLES := {"GUN": "BK 27", "AIM9X": "IR SHORT", "AIM120": "BVR LONG", "AGM65": "TV GROUND", "GBU24": "GBU GROUND", "AGM88": "AGM RADAR"}
 
 
 static func show(on: Control, pen: Stroke, see: Picture) -> void:
@@ -17,9 +17,9 @@ static func show(on: Control, pen: Stroke, see: Picture) -> void:
 	var live: bool = see.nav.armed
 	var row := 0
 	for item in see.weapons:
-		if PLACES.has(item.code):
+		if PLACES.has(Picture.rack(item.code)):
 			for side in 2:
-				_missile(on, pen, MID + PLACES[item.code] * Vector2(side * 2 - 1, 1) * LONG, item, Racks.on_wing(item.count, side) if item.carried else 0)
+				_missile(on, pen, MID + PLACES[Picture.rack(item.code)] * Vector2(side * 2 - 1, 1) * LONG, item, Racks.on_wing(item.count, side) if item.carried else 0)
 		_line(on, pen, 478 + row * 34, item, live)
 		row += 1
 	Marks.plaque(on, Vector2(416, 40), "LIVE" if live else "SAFE", 20, ALARM if live else LIME, true)

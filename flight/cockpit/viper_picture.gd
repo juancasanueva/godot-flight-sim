@@ -5,7 +5,7 @@ const FlightPanel := preload("res://flight/cockpit/panel.gd")
 const Avionics := preload("res://flight/cockpit/avionics.gd")
 const Field := preload("res://flight/gunnery/range.gd")
 const Bandit := preload("res://flight/dogfight/bandit.gd")
-const NAMES := {"AIM9X": "AIM-9X", "AIM120": "AIM-120", "AGM65": "AGM-65"}
+const NAMES := {"AIM9X": "AIM-9X", "AIM120": "AIM-120", "AGM65": "AGM-65", "GBU24": "GBU-24", "AGM88": "AGM-88"}
 const AIR := ["GUN", "AIM-9X", "AIM-120"] # Names of the weapons against aircraft; all others are for the ground.
 enum { TRAFFIC, ALLY, HOSTILE, SURFACE, MISSILE }
 
@@ -101,6 +101,11 @@ func _velocity(plane: RefCounted) -> Vector3:
 	if level.length() < .05:
 		return -frame.z
 	return level.normalized() * sqrt(1 - rise * rise) + Vector3.UP * rise
+
+
+## The weapon whose places on the jet this one takes: all those for the ground hang where the Maverick does.
+static func rack(code: String) -> String:
+	return code if code in ["GUN", "AIM9X", "AIM120"] else "AGM65"
 
 
 func _stores(cannon: Node) -> void:

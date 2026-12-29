@@ -5,7 +5,9 @@ extends RefCounted
 const Picture := preload("res://flight/cockpit/viper_picture.gd")
 const Look := preload("res://flight/cockpit/viper_pages/look.gd")
 const Page := preload("res://flight/cockpit/flanker_page.gd")
-const CODES := {"AIM-9X": "73", "AIM-120": "27Р", "AGM-65": "29Т", "GUN": "ВПУ"}
+const CODES := {"AIM-9X": "73", "AIM-120": "27Р", "AGM-65": "29Т", "GBU-24": "КАБ", "AGM-88": "31П", "GUN": "ВПУ"}
+## The same weapons where there is room for the whole name.
+const KINDS := {"73": "Р-73", "27Р": "Р-27", "29Т": "Х-29", "КАБ": "КАБ-500", "31П": "Х-31П", "ВПУ": "ВПУ"}
 const PITCH := 6.4 # Pixels per degree on the tape.
 const SCALES := -166.0 # Height of the speed, heading and altitude.
 const SIDE := 148.0 # Places of speed and altitude.

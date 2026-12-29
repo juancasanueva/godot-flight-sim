@@ -91,15 +91,16 @@ static func stores(on: Control, pen: Stroke, see: Picture, room: Vector2) -> voi
 		pen.path(half([Vector2(.02, -.26), Vector2(.215, -.26), Vector2(.235, -.14), Vector2(.235, .28), Vector2(.02, .28)], at, size, side), true) # Bay.
 	pen.flush(on, GREY, 1, 2.3)
 	for item in see.weapons:
-		if PLACES.has(item.code):
+		var rack := Picture.rack(item.code)
+		if PLACES.has(rack):
 			for side in 2:
 				var left: int = mini(Racks.on_wing(item.count, side) if item.carried else 0, 2)
 				for i in 2:
-					if item.code == "AGM65" and i > 0 and left < 2:
+					if rack == "AGM65" and i > 0 and left < 2:
 						continue
-					var spot: Vector2 = at + PLACES[item.code][i] * Vector2(side * 2 - 1, 1) * size
+					var spot: Vector2 = at + PLACES[rack][i] * Vector2(side * 2 - 1, 1) * size
 					_weapon(on, pen, spot, item, i < left)
-					var number: int = NUMBERS[item.code][i]
+					var number: int = NUMBERS[rack][i]
 					pen.text(spot + Vector2(0, -78), str(12 - number if side else number), 13, .5)
 					pen.flush(on, GREY.lightened(.2), 1, 2.4)
 	var gun: Dictionary = see.weapons[0]
@@ -133,8 +134,8 @@ static func stores(on: Control, pen: Stroke, see: Picture, room: Vector2) -> voi
 
 # A missile from above: full while it is there.
 static func _weapon(on: Control, pen: Stroke, at: Vector2, item: Dictionary, there: bool) -> void:
-	var long: float = {"AIM120": 62.0, "AIM9X": 52.0, "AGM65": 40.0}[item.code]
-	var wide: float = {"AIM120": 4.6, "AIM9X": 3.4, "AGM65": 8.0}[item.code]
+	var long: float = {"AIM120": 62.0, "AIM9X": 52.0, "GBU24": 68.0, "AGM88": 66.0}.get(item.code, 40.0)
+	var wide: float = {"AIM120": 4.6, "AIM9X": 3.4, "AGM88": 5.6}.get(item.code, 8.0)
 	var shape := PackedVector2Array([Vector2(0, -long), Vector2(wide, -long + wide * 3), Vector2(wide, -4), Vector2(wide + 8, 6), Vector2(wide, 6), Vector2(wide, long - 17), Vector2(wide + 8, long - 5),
 		Vector2(wide + 8, long), Vector2(-wide - 8, long), Vector2(-wide - 8, long - 5), Vector2(-wide, long - 17), Vector2(-wide, 6), Vector2(-wide - 8, 6), Vector2(-wide, -4), Vector2(-wide, -long + wide * 3)])
 	for i in shape.size():

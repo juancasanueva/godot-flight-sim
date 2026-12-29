@@ -68,9 +68,9 @@ static func mode(now: Picture) -> String:
 ## The flag of a station: 0 empty, 1 ready, 2 selected.
 func flag(station: int) -> int:
 	for item in see.weapons:
-		if item.code != RACKS[station]:
+		if Picture.rack(item.code) != RACKS[station]:
 			continue
-		var before := RACKS.slice(0, station).count(item.code)
+		var before := RACKS.slice(0, station).count(RACKS[station])
 		if not item.carried or (item.count >= 0 and before >= item.count):
 			return 0
 		return 2 if item.selected and panel.avionics.armed else 1

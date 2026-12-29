@@ -64,5 +64,5 @@ func _body(pen: Look.Stroke) -> void:
 				var y := 34 + i * 35
 				if item.selected and see.nav.armed:
 					_ink.draw_rect(Rect2(4, y - 27, area.x - 8, 33), Color(Look.GREEN, .28))
-				say(pen, Vector2(12, y), {"73": "Р-73", "27Р": "Р-27", "29Т": "Х-29", "ВПУ": "ПУШКА"}[Sight.CODES[item.name]], 24, Look.GREEN, 0, 3.6)
+				say(pen, Vector2(12, y), "ПУШКА" if item.name == "GUN" else Sight.KINDS.get(Sight.CODES.get(item.name, ""), item.name), 24, Look.GREEN, 0, 3.6)
 				say(pen, Vector2(area.x - 12, y), "-" if not item.carried else ("∞" if item.count < 0 else str(item.count)), 24, Look.GREEN, 1, 3.6)

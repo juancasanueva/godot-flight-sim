@@ -29,12 +29,13 @@ static func show(on: Control, pen: Stroke, see: Picture) -> void:
 	plaque(on, Vector2(256, 136), words, 21, color, true)
 	_front(on, pen)
 	for item in see.weapons:
-		if PLACES.has(item.code):
+		var rack := Picture.rack(item.code)
+		if PLACES.has(rack):
 			for side in 2:
 				var left := Racks.on_wing(item.count, side) if item.carried else 0
 				for i in 2:
-					if item.code != "AGM65" or i == 0:
-						_place(on, pen, MID + PLACES[item.code][i] * Vector2(side * 2 - 1, 1), item, i < left, see.nav.armed)
+					if rack != "AGM65" or i == 0:
+						_place(on, pen, MID + PLACES[rack][i] * Vector2(side * 2 - 1, 1), item, i < left, see.nav.armed)
 	var gun: Dictionary = see.weapons[0]
 	var stocked := see.flares >= 0
 	var boxes := [["GUN", gun.count if gun.count >= 0 else DRUM, gun.selected], ["FLARE", see.flares if stocked else 60, false],

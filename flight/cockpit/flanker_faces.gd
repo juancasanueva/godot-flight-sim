@@ -13,7 +13,7 @@ const PALE := Color("eef4f0")
 const SKY := Color("2458d6")
 const EARTH := Color("6d3a1c")
 const WIDE := 250.0 # Half the room of the symbols on the glass.
-const CODES_ := {"AIM-9X": "73", "AIM-120": "77", "AGM-65": "29Т", "GUN": "ВПУ"}
+const CODES_ := {"AIM-9X": "73", "AIM-120": "77", "AGM-65": "29Т", "GBU-24": "КАБ", "AGM-88": "31П", "GUN": "ВПУ"}
 
 var _pace := 0.0 # Acceleration in m/s2, smoothed.
 var _was := Vector2.ZERO # Time and speed of the last picture.

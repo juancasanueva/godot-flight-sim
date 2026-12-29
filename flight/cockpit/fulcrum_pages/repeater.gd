@@ -6,7 +6,6 @@ enum { MAP, RADAR, GLASS, SIGHT }
 const OWN := Vector2(320, 372)
 const RING := 300.0 # Pixels to the selected range.
 const SCOPE := Rect2(70, 44, 420, 392)
-const KINDS := {"73": "Р-73", "27Р": "Р-27", "29Т": "Х-29", "ВПУ": "ВПУ"}
 
 
 func _init() -> void:
@@ -204,7 +203,7 @@ func _radar(pen: Look.Stroke) -> void:
 		pen.flush(_ink, Color(Look.GREEN, .7) if contact.kind == Picture.TRAFFIC else Look.WHITE, 1, 4)
 	const X := 508.0
 	if see.weapon:
-		say(pen, Vector2(X, 80), KINDS.get(Sight.CODES.get(see.weapon, ""), see.weapon), 24, Look.WHITE, 0, 3.4)
+		say(pen, Vector2(X, 80), Sight.KINDS.get(Sight.CODES.get(see.weapon, ""), see.weapon), 24, Look.WHITE, 0, 3.4)
 		for item in see.weapons:
 			if item.selected and item.count >= 0:
 				say(pen, Vector2(X, 112), "%d ШТ" % item.count, 18, Look.GREEN)

@@ -5,7 +5,7 @@ const BOX := Vector2(104, 48)
 const NAMES := {Stores.EMPTY: "", Stores.SIDEWINDER: "AIM-9M", Stores.MAVERICK: "AGM-65D",
 	Stores.PAVEWAY: "GBU-12", Stores.JDAM_L: "GBU-31", Stores.JDAM_S: "GBU-38"}
 ## Which store answers to which weapon of the game.
-const CODES := {"AIM9X": Stores.SIDEWINDER, "AGM65": Stores.MAVERICK}
+const CODES := {"AIM9X": Stores.SIDEWINDER, "AGM65": Stores.MAVERICK, "GBU24": Stores.PAVEWAY}
 
 
 ## Corner of a station's box: the left wing down the left side, the belly on top.

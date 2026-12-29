@@ -225,7 +225,7 @@ func _weapons(pen: Look.Stroke) -> void:
 	# Heat seekers hang outside, the long ones under the fuselage, bombs and the like between.
 	var left := {}
 	for item in see.weapons:
-		left[item.code] = item.count if item.count >= 0 else 4
+		left[Picture.rack(item.code)] = item.count if item.count >= 0 else 4
 	for i in RAILS:
 		var out := absf(i - 5.5)
 		var code: String = "AIM9X" if out > 4 else ("AIM120" if out < 3 else "AGM65")
@@ -233,7 +233,7 @@ func _weapons(pen: Look.Stroke) -> void:
 		if have > 0:
 			left[code] = have - 1
 		var at := middle + Vector2((i - 5.5) * 38, 50 + out * 8 - (12 if out < 3 else 0))
-		var chosen := see.weapons.any(func(item) -> bool: return item.selected and item.code == code)
+		var chosen := see.weapons.any(func(item) -> bool: return item.selected and Picture.rack(item.code) == code)
 		var tone := (Look.AMBER if chosen else Look.GREEN) if have > 0 else Color(GRAY, .5)
 		pen.path([at + Vector2(-5, 30), at + Vector2(-5, 6), at, at + Vector2(5, 6), at + Vector2(5, 30)], true)
 		pen.flush(_ink, tone, 1, 2.8)

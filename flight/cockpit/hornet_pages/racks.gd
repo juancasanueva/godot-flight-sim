@@ -2,7 +2,7 @@ extends "res://flight/cockpit/viper_pages/look.gd"
 ## STORES: the wing from behind with what hangs from each station, the gun and the master arm.
 ## Column and row of the stations that carry each weapon, from the middle outward.
 const PLACES := {"AIM9X": Vector2(208, 0), "AIM120": Vector2(146, 1), "AGM65": Vector2(86, 2)}
-const SHORT := {"AIM9X": "9X", "AIM120": "120C", "AGM65": "65F"}
+const SHORT := {"AIM9X": "9X", "AIM120": "120C", "AGM65": "65F", "GBU24": "G24", "AGM88": "88C"}
 const FULL := 412 # Rounds of the M61A2.
 const WING := 118.0
 
@@ -18,7 +18,7 @@ static func show(on: Control, pen: Stroke, see: Picture) -> void:
 	for item in see.weapons:
 		if item.selected:
 			chosen = item
-		if PLACES.has(item.code):
+		if PLACES.has(Picture.rack(item.code)):
 			for side in 2:
 				_station(on, pen, item, side)
 	var gun: Dictionary = see.weapons[0]
@@ -67,7 +67,7 @@ static func _wing(on: Control, pen: Stroke) -> void:
 
 
 static func _station(on: Control, pen: Stroke, item: Dictionary, side: int) -> void:
-	var spot: Vector2 = PLACES[item.code]
+	var spot: Vector2 = PLACES[Picture.rack(item.code)]
 	var x := 256 + spot.x * (side * 2 - 1)
 	var y := 172 + spot.y * 40
 	pen.line(Vector2(x, WING + 6), Vector2(x, y - 24))
@@ -78,7 +78,7 @@ static func _station(on: Control, pen: Stroke, item: Dictionary, side: int) -> v
 		pen.line(Vector2(x - 11, y + 11), Vector2(x + 11, y - 11))
 		pen.flush(on, DIM, 1, 2.8)
 		return
-	var words := "%d %s" % [left, SHORT[item.code]]
+	var words := "%d %s" % [left, SHORT.get(item.code, item.name)]
 	if item.selected:
 		tab(on, Vector2(x, y), words, 18, AMBER)
 	else:

@@ -75,10 +75,10 @@ func _weapons() -> void:
 	var row := 0
 	for code: String in titles:
 		for item in see.weapons:
-			if item.code == code:
+			if Picture.rack(item.code) == code:
 				var count: int = 0 if not item.carried else (item.count if item.count >= 0 else {"GUN": 180, "AGM65": 2}.get(code, 4))
 				_text(Vector2(384, 30 + row * 25), str(count), 15, 1)
-				_text(Vector2(396, 30 + row * 25), titles[code], 15)
+				_text(Vector2(396, 30 + row * 25), "GBU" if item.code == "GBU24" else titles[code], 15)
 				if item.selected:
 					_pen.box(Rect2(334, 11 + row * 25, 118, 24))
 				_pen.flush(self, Signs.PALE if item.selected else Signs.LIME, 1, 2.7)

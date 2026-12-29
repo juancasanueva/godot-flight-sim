@@ -242,7 +242,7 @@ func _weapons(pen: Look.Stroke) -> void:
 	# Two long bays one behind the other, and a small one under each wing root.
 	var bays := [[Rect2(-12, -52, 24, 58), "AIM120"], [Rect2(-12, 14, 24, 58), "AIM120"], [Rect2(-44, 0, 11, 44), "AIM9X"], [Rect2(33, 0, 11, 44), "AIM9X"]]
 	for bay in bays:
-		var chosen := see.weapons.any(func(item) -> bool: return item.selected and item.code == bay[1])
+		var chosen := see.weapons.any(func(item) -> bool: return item.selected and (item.code == bay[1] or (see.strikes and bay[1] == "AIM120")))
 		var box := Rect2(middle + bay[0].position, bay[0].size)
 		_ink.draw_rect(box, Color(Signs.YELLOW if chosen else Signs.LIME, .3))
 		pen.box(box)

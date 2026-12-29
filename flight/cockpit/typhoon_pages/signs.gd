@@ -77,7 +77,7 @@ static func ground_speed(see: Picture) -> int:
 
 ## What the stores page and the head-up display call each weapon.
 static func short_name(code: String) -> String:
-	return {"AIM120": "MRAAM", "AIM9X": "SRAAM", "AGM65": "AGM", "GUN": "GUN"}.get(code, code)
+	return {"AIM120": "MRAAM", "AIM9X": "SRAAM", "AGM65": "AGM", "GUN": "GUN"}.get(code, code.left(3))
 
 
 ## Words of a window key: those in force stand between two lines.

@@ -10,7 +10,39 @@ const TomcatFaces := preload("res://flight/cockpit/tomcat_faces.gd")
 const KurnassFaces := preload("res://flight/cockpit/kurnass_faces.gd")
 const LightningSigns := preload("res://flight/cockpit/lightning_pages/signs.gd")
 const FelonSide := preload("res://flight/cockpit/felon_pages/side.gd")
+const WarthogStores := preload("res://flight/airframe/warthog_stores.gd")
+const Stroke := preload("res://flight/gunnery/stroke.gd")
+const Rows := preload("res://flight/cockpit/viper_pages/stores.gd")
+## Pages that draw what hangs from the jet.
+const PAGES := {
+	"Falcon": [Rows], "Barak": [Rows],
+	"Hornet": [preload("res://flight/cockpit/hornet_pages/racks.gd")],
+	"Strike": [preload("res://flight/cockpit/strike_pages/arms.gd")],
+	"Eagle": [preload("res://flight/cockpit/strike_pages/arms.gd")],
+	"Raptor": [preload("res://flight/cockpit/raptor_pages/stores.gd")],
+	"Widow": [preload("res://flight/cockpit/widow_pages/bays.gd")],
+	"Typhoon": [preload("res://flight/cockpit/typhoon_pages/stores.gd")],
+	"Gripen": [preload("res://flight/cockpit/gripen_pages/stores.gd"), preload("res://flight/cockpit/gripen_pages/flight.gd")],
+	"Lightning": [preload("res://flight/cockpit/lightning_pages/airframe.gd"), preload("res://flight/cockpit/lightning_strip.gd")],
+	"Warthog": [preload("res://flight/cockpit/warthog_pages/dsms.gd")],
+	"Flanker": [preload("res://flight/cockpit/flanker_pages/plant.gd")],
+	"Fulcrum": [preload("res://flight/cockpit/fulcrum_pages/ekran.gd")],
+	"Felon": [preload("res://flight/cockpit/felon_pages/arms.gd"), preload("res://flight/cockpit/felon_pages/plant.gd"), FelonSide]}
 var failed := false
+
+
+## Notes what a page writes, and the lines of each drawing with their colour.
+class Recorder extends Stroke:
+	var words := PackedStringArray()
+	var marks := []
+
+	func text(_p: Vector2, written: String, _height: float, _align := 0.0) -> void:
+		words.append(written)
+
+	func flush(_canvas: CanvasItem, ink: Color, _scale: float, _thickness := 1.6) -> void:
+		marks.append([_lines.size(), ink])
+		_lines.clear()
+
 
 func check(ok: bool, label: String) -> void:
 	if not ok:
@@ -31,6 +63,7 @@ func test() -> void:
 		check(not is_instance_valid(previous) and not cockpit.standard.visible, id + ": previous cockpit retired")
 		previous = dash
 		check_modes(id, dash)
+		await check_stores(id, dash)
 		if id in ["Falcon", "Barak", "Raptor"]:
 			check(dash.name == id and dash.has_node("CombinerHUD"), id + ": live head-up display")
 			if not dash.has_node("Consoles"):
@@ -99,3 +132,85 @@ func check_modes(id: String, dash: Node3D) -> void:
 			"Raptor": check((dash.faces.upfront()[1] == "A/G MODE") == ground, label + ": the panel under the head-up display")
 	see.weapon = ""
 	see.nav.armed = false
+
+
+# The bombs and missiles of the campaign have a place and a word on the pages, as the Maverick has.
+func check_stores(id: String, dash: Node3D) -> void:
+	var see = dash.picture
+	see.weapons = load_up("AGM65", false) # The displays of the jet draw them as well.
+	if id == "Tomcat":
+		var flags := {}
+		for code in ["AGM65", "GBU24", "AGM88"]:
+			see.weapons = load_up(code, true)
+			flags[code] = range(8).map(func(i: int) -> int: return dash.faces.flag(i))
+		check(flags.AGM65.slice(2, 6) == [1, 1, 1, 1] and flags.GBU24 == flags.AGM65 and flags.AGM88 == flags.AGM65, "Tomcat: flags of the stations %s" % flags)
+	var canvas := Control.new()
+	root.add_child(canvas)
+	for page: GDScript in PAGES.get(id, []):
+		for selected: bool in [false, true]:
+			var notes := {}
+			canvas.draw.connect(func() -> void:
+				for code in ["AGM65", "GBU24", "AGM88"]:
+					see.weapons = load_up(code, selected)
+					notes[code] = sketch(page, canvas, see), CONNECT_ONE_SHOT)
+			canvas.queue_redraw()
+			await process_frame
+			await process_frame
+			check(notes.size() == 3, "%s: drawn" % id)
+			for code: String in ["GBU24", "AGM88"]:
+				if notes.size() < 3 or (id == "Warthog" and code == "AGM88"): # Has no station of its own there.
+					continue
+				var label := "%s, %s with %s%s" % [id, page.resource_path.get_file(), code, " selected" if selected else ""]
+				check(notes[code].marks == notes.AGM65.marks, label + ": drawn as the Maverick is")
+				check(notes[code].words.size() == notes.AGM65.words.size(), label + ": as many words")
+				for words: String in notes[code].words:
+					check(not words.contains(code), label + ": the word " + words)
+					for letter in words:
+						check(letter == " " or Stroke.GLYPHS.has(letter), "%s: the letter %s of %s" % [label, letter, words])
+	if PAGES.get(id, []).has(Rows):
+		check(Rows.places("AGM65").size() == 2 and Rows.places("GBU24") == Rows.places("AGM65") and Rows.places("AGM88") == Rows.places("AGM65")
+			and Rows.places("GUN").is_empty(), id + ": stations of the stores page")
+	canvas.free()
+
+
+func load_up(code: String, selected: bool) -> Array[Dictionary]:
+	return [{"name": "GUN", "code": "GUN", "count": 500, "carried": true, "selected": false},
+		{"name": "AIM-9X", "code": "AIM9X", "count": 2, "carried": true, "selected": false},
+		{"name": "AIM-120", "code": "AIM120", "count": 2, "carried": true, "selected": not selected},
+		{"name": Picture.NAMES.get(code, code), "code": code, "title": Picture.NAMES.get(code, code), "count": 4, "carried": true, "selected": selected}]
+
+
+func sketch(page: GDScript, canvas: Control, see: Picture) -> Recorder:
+	var pen := Recorder.new()
+	var file := page.resource_path.get_file()
+	if file == "lightning_strip.gd":
+		var strip: Control = page.new()
+		strip.see = see
+		strip._pen = pen
+		strip._weapons()
+		strip.free()
+	elif page.get_instance_base_type() == "Control": # The windows of the Russian jets.
+		var window: Control = page.new()
+		var layers := [window._chart, window._video, window._ink]
+		window.see = see
+		window._ink = canvas
+		match file:
+			"arms.gd": window._stores(pen)
+			"side.gd": window._program(pen)
+			"ekran.gd":
+				window.page = window.STORES
+				window._body(pen)
+			_: window._weapons(pen)
+		window.free()
+		for layer: Control in layers:
+			layer.free()
+	elif file == "flight.gd":
+		page._stores(canvas, pen, see)
+	elif file == "airframe.gd":
+		page.stores(canvas, pen, see, Vector2(512, 588))
+	elif page == Rows or file == "dsms.gd":
+		see.stations = PackedInt32Array([WarthogStores.SIDEWINDER, WarthogStores.PAVEWAY if see.weapons[-1].code == "GBU24" else WarthogStores.MAVERICK])
+		page.draw(canvas, pen, see)
+	else:
+		page.show(canvas, pen, see)
+	return pen

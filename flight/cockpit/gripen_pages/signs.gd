@@ -219,4 +219,4 @@ static func own(on: Control, pen: Stroke, at: Vector2) -> void:
 
 ## What the pages call each weapon.
 static func short_name(code: String) -> String:
-	return {"AIM120": "BVR", "AIM9X": "IR", "AGM65": "TV", "GUN": "GUN"}.get(code, code)
+	return {"AIM120": "BVR", "AIM9X": "IR", "AGM65": "TV", "GUN": "GUN"}.get(code, code.left(3))

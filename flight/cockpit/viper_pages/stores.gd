@@ -11,6 +11,11 @@ const RACKS := {
 }
 
 
+## Places of a weapon on the right wing.
+static func places(code: String) -> Array:
+	return RACKS.get(Picture.rack(code), [])
+
+
 static func draw(on: Control, pen: Stroke, see: Picture) -> void:
 	var skin := PackedVector2Array()
 	for point in Jet.JET:
@@ -21,7 +26,7 @@ static func draw(on: Control, pen: Stroke, see: Picture) -> void:
 	pen.path(skin, true)
 	pen.flush(on, Color(CYAN, .8), 1, 2.6)
 	for item in see.weapons:
-		if RACKS.has(item.code) and item.carried:
+		if places(item.code) and item.carried:
 			_rack(on, pen, item)
 	_gun(on, pen, see.weapons[0])
 	_list(on, pen, see)
@@ -29,7 +34,7 @@ static func draw(on: Control, pen: Stroke, see: Picture) -> void:
 
 static func _rack(on: Control, pen: Stroke, item: Dictionary) -> void:
 	var color := AMBER if item.selected else GREEN
-	var slots: Array = RACKS[item.code]
+	var slots := places(item.code)
 	for i in 4:
 		# The outer pair goes last, left before right.
 		var spot: Vector2 = slots[i / 2] * Vector2(1 if i % 2 else -1, 1)

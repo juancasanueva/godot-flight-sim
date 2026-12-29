@@ -24,11 +24,11 @@ static func show(on: Control, pen: Stroke, see: Picture) -> void:
 	for item in see.weapons:
 		if item.selected:
 			chosen = item
-		if PLACES.has(item.code):
+		if PLACES.has(Picture.rack(item.code)):
 			for side in 2:
 				var left := Racks.on_wing(item.count, side) if item.carried else 0
 				for i in 2:
-					_missile(on, pen, MID + PLACES[item.code][i] * Vector2(side * 2 - 1, 1), item, i < left, live)
+					_missile(on, pen, MID + PLACES[Picture.rack(item.code)][i] * Vector2(side * 2 - 1, 1), item, i < left, live)
 	var gun: Dictionary = see.weapons[0]
 	var rounds := str(gun.count if gun.count >= 0 else DRUM)
 	var half := maxf(26, Stroke.width(rounds, 17) * .5 + 7)

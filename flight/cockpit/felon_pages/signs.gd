@@ -16,7 +16,7 @@ const AHEAD := [Vector2(0, 1.5), Vector2(.42, 1.3), Vector2(.62, .68), Vector2(1
 	Vector2(2.3, -1.15), Vector2(1.15, -1.25), Vector2(.95, -.42), Vector2(0, -.5)]
 const FIN := [Vector2(2.2, .34), Vector2(3.35, 2.75), Vector2(3.6, 2.72), Vector2(2.75, .32)]
 ## Names of the stores by the code of the game.
-const STORES := {"AIM9X": "R-74M2", "AIM120": "R-77M", "AGM65": "KH-38M", "GUN": "9-A1"}
+const STORES := {"AIM9X": "R-74M2", "AIM120": "R-77M", "AGM65": "KH-38M", "GBU24": "KAB-500", "AGM88": "KH-58", "GUN": "9-A1"}
 
 
 static func half(shape: Array, middle: Vector2, unit: float, side: int, up := 1.0) -> PackedVector2Array:

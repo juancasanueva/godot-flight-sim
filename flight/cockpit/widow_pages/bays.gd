@@ -7,7 +7,7 @@ const FRONT := Rect2(116, 124, 116, 92) # Bay of the short missiles,
 const MAIN := Rect2(92, 232, 164, 178) # and that of all others.
 ## Middle of the places in the right half of the bays.
 const PLACES := {"AIM9X": [Vector2(14, 170), Vector2(42, 170)], "AIM120": [Vector2(14, 276), Vector2(42, 276)], "AGM65": [Vector2(22, 366), Vector2(60, 366)]}
-const LONG := {"AIM9X": 34.0, "AIM120": 38.0, "AGM65": 30.0} # Half the length of each.
+const LONG := {"AIM9X": 34.0, "AIM120": 38.0, "AGM65": 30.0, "GBU24": 40.0, "AGM88": 40.0} # Half the length of each.
 
 
 static func show(on: Control, pen: Stroke, see: Picture) -> void:
@@ -33,13 +33,14 @@ static func show(on: Control, pen: Stroke, see: Picture) -> void:
 			pen.path([Vector2(x, bay.position.y), Vector2(x + side * 12, bay.position.y + 9), Vector2(x + side * 12, bay.end.y - 9), Vector2(x, bay.end.y)])
 	pen.flush(on, Color(GREEN, .75), 1, 2.4)
 	for item in see.weapons:
-		if not PLACES.has(item.code):
+		var rack := Picture.rack(item.code)
+		if not PLACES.has(rack):
 			continue
 		for side in 2:
 			var left := Racks.on_wing(item.count, side) if item.carried else 0
 			for i in 2:
-				var place: Vector2 = PLACES[item.code][i]
-				_missile(on, pen, Vector2(middle + place.x * (side * 2 - 1), place.y), LONG[item.code], item, i < left, see.nav.armed)
+				var place: Vector2 = PLACES[rack][i]
+				_missile(on, pen, Vector2(middle + place.x * (side * 2 - 1), place.y), LONG.get(item.code, LONG[rack]), item, i < left, see.nav.armed)
 	for i in see.weapons.size():
 		var item: Dictionary = see.weapons[i]
 		var at := Vector2(290, 142 + i * 40)

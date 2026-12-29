@@ -4,7 +4,7 @@ const Racks := preload("res://flight/cockpit/hornet_pages/racks.gd")
 ## Middle of the two stations on the right wing that carry each weapon; the left mirrors it.
 const PLACES := {"AIM120": [Vector2(40, 212), Vector2(40, 290)], "AIM9X": [Vector2(102, 256), Vector2(164, 266)],
 	"AGM65": [Vector2(102, 326), Vector2(164, 326)]}
-const SHORT := {"AIM120": "120C", "AIM9X": "9X", "AGM65": "65D", "GUN": "GUN"}
+const SHORT := {"AIM120": "120C", "AIM9X": "9X", "AGM65": "65D", "GBU24": "G24", "AGM88": "88C", "GUN": "GUN"}
 const PLANFORM := [Vector2(0, 104), Vector2(26, 156), Vector2(40, 176), Vector2(196, 268), Vector2(196, 300), Vector2(150, 356), Vector2(44, 360), Vector2(36, 392), Vector2(0, 392)]
 const ROUNDS := 500 # The drum of the gun.
 
@@ -15,22 +15,20 @@ static func show(on: Control, pen: Stroke, see: Picture) -> void:
 	pen.flush(on, Color(GREEN, .7), 1, 2.4)
 	var shown := 0
 	for item in see.weapons:
-		if not SHORT.has(item.code):
-			continue
 		# A row of what is left along the top, with the selected one boxed.
 		var at := Vector2(82 + shown * 116, 34)
 		var count := str(item.count if item.count >= 0 else (ROUNDS if item.code == "GUN" else 4)) if item.carried else "-"
-		pen.text(at, SHORT[item.code], 20, .5)
+		pen.text(at, SHORT.get(item.code, item.name), 20, .5)
 		pen.text(at + Vector2(0, 30), count, 22, .5)
 		if item.selected:
 			pen.box(Rect2(at + Vector2(-46, -28), Vector2(92, 66)))
 		pen.flush(on, WHITE if item.selected else (GREEN if item.carried else DIM), 1, 3.1)
 		shown += 1
-		if PLACES.has(item.code):
+		if PLACES.has(Picture.rack(item.code)):
 			for side in 2:
 				var left := Racks.on_wing(item.count, side) if item.carried else 0
 				for i in 2:
-					var spot: Vector2 = PLACES[item.code][i]
+					var spot: Vector2 = PLACES[Picture.rack(item.code)][i]
 					_station(on, pen, Vector2(256 + spot.x * (side * 2 - 1), spot.y), item, i < left, see.nav.armed)
 	var seconds := see.impact()
 	if seconds >= 0:
@@ -59,7 +57,7 @@ static func _station(on: Control, pen: Stroke, at: Vector2, item: Dictionary, fu
 		pen.flush(on, DIM, 1, 2.6)
 		return
 	pen.text(at + Vector2(0, -4), "RDY" if item.selected and armed else "STBY", 12, .5)
-	pen.text(at + Vector2(0, 14), SHORT[item.code], 14, .5)
+	pen.text(at + Vector2(0, 14), SHORT.get(item.code, item.name), 14, .5)
 	if item.selected:
 		pen.box(Rect2(at + Vector2(-28, -23), Vector2(56, 43)))
 	pen.flush(on, AMBER if item.selected and armed else (WHITE if item.selected else GREEN), 1, 2.6)
