@@ -468,9 +468,14 @@ func _answer(now: float) -> void:
 		if shot.resolved or _answered.has(shot) or not shot.target is Stand or now < shot.end - 3:
 			continue
 		_answered[shot] = true
+		if shot.target.destroyed < INF: # Nobody is left there to switch anything off.
+			continue
 		if _gun.missile and _gun.missile.homes and shot.target.unit and defences.alarm(shot.target.unit):
+			var known: bool = _gun.missiles.shots.any(func(other: Missiles.Shot) -> bool:
+				return other.target == shot.target and other.lured < INF and not other.resolved)
 			shot.lure(now, shot.target.station + Vector3(30, 0, 18))
-			note("%s has switched off its radar" % shot.target.get_meta("contact_name"))
+			if not known: # Once for a salvo.
+				note("%s has switched off its radar" % shot.target.get_meta("contact_name"))
 
 
 ## Commands to the wingmen: the comma sends them at the target, the full stop calls them back.

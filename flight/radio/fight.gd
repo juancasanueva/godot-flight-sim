@@ -58,12 +58,14 @@ func _own(game: Node, from: float, to: float) -> void:
 	var cannon = game.cannon
 	for shot in cannon.missiles.shots:
 		if new_at(shot.start, from, to):
-			radio.say("you", [_brevity(cannon)], radio.URGENT, 2.0)
+			if not cannon.missiles.follows(shot): # One call for a salvo.
+				radio.say("you", [_brevity(cannon)], radio.URGENT, 2.0)
 			var stock: Dictionary = cannon.stock
 			if cannon.mode != Cannon.Weapon.MAVERICK and stock.has(Cannon.Weapon.SHORT) \
 					and stock[Cannon.Weapon.SHORT] + stock.get(Cannon.Weapon.LONG, 0) == 0 and radio.fresh("dry%d" % _wave, INF):
 				radio.say("back" if two_seats(game) else "you", ["dry"], radio.NEWS, 12.0)
-		elif shot.resolved and shot.lured < INF and shot.target.kind == Field.DRONE and new_at(shot.end, from, to):
+		elif shot.resolved and shot.lured < INF and shot.target.kind == Field.DRONE and new_at(shot.end, from, to) \
+				and shot.target.destroyed > shot.end:
 			radio.say("you", ["decoy"], radio.CALL, 3.0)
 	if cannon.rounds.count > _rounds and _close(game) and radio.fresh("guns", 15):
 		radio.say("you", ["guns"], radio.URGENT, 1.0)

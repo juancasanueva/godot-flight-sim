@@ -86,8 +86,9 @@ func test() -> void:
 	space(false)
 	space(true)
 	ticks(12)
-	check(cannon.missiles.shots.size() == 1 and not lock.shoot and field.score(cannon.rounds.elapsed) == 0,
-		"One launch in flight; no early damage or duplicate cue")
+	check(cannon.missiles.shots.size() == 1 and field.score(cannon.rounds.elapsed) == 0,
+		"One launch for a press, however long; no early damage")
+	check(lock.shoot, "Another one can follow it")
 	check(lock.get("marked") == true, "The red square and diamond stay on the target while the missile flies")
 	await shot("launch")
 	check_diamond()
@@ -187,7 +188,7 @@ func _salvo() -> void:
 	trigger(true)
 	trigger(false)
 	ticks(1)
-	check(c.missiles.shots.size() == 1, "same target rejects second trigger")
+	check(c.missiles.shots.size() == 2 and c.missiles.shots[0].target == c.missiles.shots[1].target, "a second missile at the same target")
 	key(KEY_T)
 	ticks(1)
 	var second: int = lock.locked
@@ -195,7 +196,7 @@ func _salvo() -> void:
 	trigger(true)
 	trigger(false)
 	ticks(15)
-	check(c.missiles.shots.size() == 2 and c.missiles.plume.get_surface_count() == 6, "two burning missiles with trails")
+	check(c.missiles.shots.size() == 3 and c.missiles.plume.get_surface_count() == 9, "three burning missiles with trails")
 	for i in 3:
 		key(KEY_Z)
 	ticks(1)
@@ -206,6 +207,9 @@ func _salvo() -> void:
 	ticks(245)
 	check(c.training.targets[first].fire.visible and c.training.targets[second].fire.visible and
 		c.training.score(c.rounds.elapsed) >= 2, "independent hits after switching weapons")
+	check(c.rounds.hits.filter(func(hit): return hit.get("target_id") == first and hit.surface == "explosion").size() == 1,
+		"what is down already does not go down again")
+	check(c.missiles.shots.all(func(s): return s.resolved and s.burst < INF), "the one behind it bursts at the wreck")
 	check(c.rounds.count > before, "gunfire concurrent with missile strikes")
 	game.start(1, game.FLYING)
 	for i in 3:
@@ -240,7 +244,7 @@ func _mavericks() -> void:
 	space(true)
 	ticks(10)
 	space(false)
-	check(not lock.shoot and c.missiles.shots.size() == 1 and field.score(c.rounds.elapsed) == 0,
+	check(lock.shoot and c.missiles.shots.size() == 1 and field.score(c.rounds.elapsed) == 0,
 		"One Maverick in flight, no instant damage")
 	if c.missiles.shots.is_empty():
 		return
@@ -305,10 +309,10 @@ func _mixed() -> void:
 			space(true)
 			space(false)
 			ticks(1)
-		check(c.missiles.shots.size() == i + 2, "Duplicate launch prevented")
+		check(c.missiles.shots.size() == 2 * i + 3, "Two for every target")
 		key(KEY_T)
 		ticks(1)
-	check(not lock.shoot, "Wrapped target already has a pending shot")
+	check(lock.shoot, "And more if need be")
 	key(KEY_Z)
 	key(KEY_Z)
 	ticks(1)
@@ -323,4 +327,4 @@ func _mixed() -> void:
 		ticks(1)
 	space(true)
 	space(false)
-	check(lock.contacts.is_empty() and not lock.shoot and c.missiles.shots.size() == 5, "No launches after surface targets exhausted")
+	check(lock.contacts.is_empty() and not lock.shoot and c.missiles.shots.size() == 9, "No launches after surface targets exhausted")

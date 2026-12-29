@@ -11,6 +11,8 @@ func _initialize() -> void:
 	_salvos()
 	_seekers()
 	_players_missile()
+	await process_frame # A launch makes a noise, and that needs the scene.
+	_pairs()
 	print("Countermeasures: ", "FAILED" if failed else "OK")
 	quit(int(failed))
 
@@ -105,3 +107,33 @@ func _players_missile() -> void:
 	missiles.sound.free()
 	missiles.free()
 	drop(bandit)
+
+
+# Two missiles at the same jet.
+func _pairs() -> void:
+	var field := Field.new()
+	var bandit := enlist(1, Vector3(0, 2000, -4000), PI)
+	field.targets.append(bandit)
+	var gun := preload("res://flight/gunnery/rounds.gd").new()
+	# Another one may follow while the first is still on its way.
+	var rack := Missiles.new()
+	root.add_child(rack)
+	var store := Missiles.Profile.new("AIM120", "AIM-120", 9, .18, [Field.DRONE])
+	for i in 2:
+		check(rack.launch(bandit, 2.5 + i * .2, Transform3D(Basis.IDENTITY, Vector3(0, 2000, 0)), store), "Missile %d leaves" % i)
+	check(rack.inbound(bandit) == rack.shots[0], "The pilot turns against the first")
+	rack.shots[0].lure(3, Vector3(300, 1900, -3900))
+	check(rack.inbound(bandit) == rack.shots[1], "and then against the second")
+	gun.elapsed = rack.shots[1].end + .01
+	rack.advance(gun, field)
+	check(bandit.destroyed < INF and rack.shots.all(func(s): return s.resolved), "A decoy saves from one, not from both")
+	# The jets that the computer flies share their targets out.
+	var other := enlist(1, Vector3(0, 2000, -4000), PI)
+	rack.allied = true
+	check(rack.launch(other, 5, Transform3D.IDENTITY, store) and not rack.launch(other, 5.2, Transform3D.IDENTITY, store),
+		"One of them is enough")
+	rack.free()
+	field.targets.clear()
+	field.free()
+	for jet in [bandit, other]:
+		drop(jet)

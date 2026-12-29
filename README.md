@@ -238,8 +238,8 @@ in the air, rising in pitch as it closes. **X** releases flares and
 gamepad). Flares fool heat seekers, the short-range missiles, and work best
 with the throttle closed. Chaff fools radar missiles when you cross their path
 instead of flying toward or away from them. Bandits defend themselves the same
-way, and you carry only four missiles of each kind per wave, so save the cannon for the
-aces.
+way. A second missile right behind the first is harder to shake, but you carry only
+four of each kind per wave, so save the cannon for the aces.
 
 ### Ejection
 
@@ -657,7 +657,8 @@ guns, short-range missiles, long-range missiles, Maverick and back to safe. Rebi
 or three times for long range (9 km). Steer until the selected drone is
 inside the green circle. When the drone is in range, a diamond appears
 inside its square and **SHOOT** appears above it. Tap **Space** or **left mouse** once.
-The missile follows that drone even if you select another one with **T**.
+The missile follows that drone even if you select another one with **T**. Every tap
+sends one more missile, also at a target that already has one on its way.
 All aircraft can use practice missiles without changing their hangar loadout.
 
 **Air-to-ground missiles:** Press **Z** four times from safe for the AGM-65

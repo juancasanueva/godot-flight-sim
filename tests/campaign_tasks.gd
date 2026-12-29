@@ -72,6 +72,9 @@ func off(wish: Dictionary) -> Pieces.Package:
 		if package.flights.any(func(id): return war.flight(id) and war.flight(id).squadron == war.squadrons[0].id):
 			Staff.cancel(war, package)
 	war.squadrons[0].ready = maxi(war.squadrons[0].ready, 4)
+	# The war goes its own way every time, and may have closed the runway at home.
+	for work: Dictionary in war.places[war.squadrons[0].base].works if war.squadrons[0].base >= 0 else []:
+		work.health = 1.0
 	wish.merge({"squadron": war.squadrons[0].id, "jets": 1, "leave": war.clock + 600, "helpers": []})
 	var made = Staff.order(war, wish)
 	check(made is Pieces.Package, "The order is accepted: %s" % made)
@@ -117,13 +120,50 @@ func hunt() -> void:
 		var seen: bool = gun.sight.targets.contacts.any(func(c): return gun.training.targets[c.id] == radar)
 		check(not seen or gun.training.targets[gun.sight.targets.contacts[0].id] == radar, "First on the list")
 		check(seen == row[1], "From %d m the seeker %s it" % [row[0], "finds" if row[1] else "does not find"])
+	_silence(radar, battery)
 	destroy(radar)
 	fly(1)
 	check(battery.vehicles.size() == vehicles - 1 and war.reach(battery) == 0, "The launchers are blind")
+	# Nobody is left to hear a second missile that is still on its way to the wreck.
+	var ready := battery.ready
+	var notes: int = sortie.log.size()
+	for i in 60:
+		_hunter(radar, .5)
+	check(battery.ready == ready and sortie.log.size() == notes, "A wreck switches nothing off: %d notes" % (sortie.log.size() - notes))
+	gun.missiles.reset()
 	var report := home()
 	check(report.grade == 3 and report.rows.any(func(row): return row[1] == "1"), "The task is done: %s" % report)
 	check(war.reach(battery) == 0 and Archive.fetch().reach(Archive.fetch().unit(battery.id)) == 0, "Also in the saved war")
 	campaign.screen.open(war)
+
+
+# One more radar hunter on its way to a target, so many seconds before it arrives.
+func _hunter(radar: Stand, left: float) -> Object:
+	var shot := preload("res://flight/gunnery/missiles.gd").Shot.new()
+	shot.target = radar
+	shot.start = game.cannon.rounds.elapsed - 5
+	shot.end = game.cannon.rounds.elapsed + left
+	game.cannon.missiles.add_child(shot.model)
+	game.cannon.missiles.shots.append(shot)
+	sortie._answer(game.cannon.rounds.elapsed)
+	return shot
+
+
+## The crew may switch off for every missile, but that is news only once for a salvo.
+func _silence(radar: Stand, battery: Pieces.Battery) -> void:
+	var missiles = game.cannon.missiles
+	var skill := war.skill
+	var ready := battery.ready
+	war.skill = 2
+	for salvo in 2:
+		var notes: int = sortie.log.size()
+		var fooled := 0
+		for i in 60:
+			fooled += int(_hunter(radar, .5).lured < INF)
+		check(fooled > 1 and sortie.log.size() == notes + 1, "Salvo %d: %d fooled, %d notes" % [salvo, fooled, sortie.log.size() - notes])
+		missiles.reset() # They are gone when the next ones come.
+	war.skill = skill
+	battery.ready = ready
 
 
 ## Holes in the runway close an airfield: nobody takes off there until they are filled.

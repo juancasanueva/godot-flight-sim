@@ -27,6 +27,7 @@ class Profile:
 
 class Shot:
 	var target: Field.Target
+	var code: String # The model of the missile.
 	var shooter: Node3D # The jet that fired it, unless it is the player's; null from the ground.
 	var start: float
 	var end: float
@@ -94,11 +95,18 @@ func inbound(target: Field.Target) -> Shot:
 			return shot
 	return null
 
+# Whether this shot went after another one of its kind that was still on its way to the same target.
+func follows(shot: Shot) -> bool:
+	return shots.any(func(other: Shot) -> bool:
+		return other.code == shot.code and other.target == shot.target and other.start < shot.start and other.end > shot.start)
+
+# The player may send as many as there are; the others never waste a second one on a target.
 func launch(target: Field.Target, t: float, jet: Transform3D, profile: Profile) -> bool:
-	if target.kind not in profile.kinds or target.destroyed <= t or pending(target):
+	if target.kind not in profile.kinds or target.destroyed <= t or allied and pending(target):
 		return false
 	var shot := Shot.new()
 	shot.target = target
+	shot.code = profile.code
 	shot.start = t
 	var side := -1 if shots.size() % 2 == 0 else 1
 	shot.origin = jet * Vector3(3.2 * side, -.95, -.8)
@@ -123,11 +131,11 @@ func advance(rounds: Rounds, field: Field) -> void:
 		if shot.resolved or rounds.elapsed < shot.end:
 			continue
 		shot.resolved = true
-		if shot.target.destroyed < INF:
-			continue
-		var id := field.targets.find(shot.target)
 		var now := rounds.elapsed
 		shot.burst = now
+		if shot.target.destroyed < INF: # Another one was faster: it goes off at the wreck.
+			continue
+		var id := field.targets.find(shot.target)
 		if shot.lured < INF:
 			continue
 		for i in shot.target.armor:

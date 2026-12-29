@@ -184,7 +184,7 @@ func _news(cannon: Node, now: float) -> void:
 	message = ""
 	var latest := now - NEWS
 	for shot in cannon.missiles.shots:
-		if shot.resolved and shot.lured < INF and shot.end >= latest:
+		if shot.resolved and shot.lured < INF and shot.end >= latest and shot.target.destroyed > shot.end:
 			message = "MISSED"
 			latest = shot.end
 	var hits: Array[Dictionary] = cannon.rounds.hits

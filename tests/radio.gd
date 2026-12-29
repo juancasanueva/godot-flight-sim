@@ -252,6 +252,22 @@ func dogfight() -> void:
 	words = "\n".join(said()) + heard(9)
 	check(fight.wave == 2 and "Skyline 1, Magic," in words and "behind them" in words, "The controller sees the next wave: %s" % words)
 	calls(words, ["two bandits", "pair of bandits"], "with its first pair")
+	# One call for a salvo.
+	fight = duel()
+	alone(fight)
+	fly(2)
+	heard(8)
+	gun.mode = gun.Weapon.LONG
+	gun.missile.name = "AIM-120"
+	for i in 3:
+		check(gun.missiles.launch(fight.bandits[0], gun.rounds.elapsed, game.jet.transform, gun.missile), "Missile %d" % i)
+		fly(.2)
+	words = "\n".join(said()) + heard(6)
+	check(words.count("Fox three!") == 1, "Three missiles, one call: %s" % words)
+	gun.mode = gun.Weapon.SHORT
+	gun.missiles.launch(fight.bandits[0], gun.rounds.elapsed, game.jet.transform, gun.missile)
+	fly(.1)
+	check("Fox two!" in "\n".join(said()) + heard(2), "But another kind behind them is called")
 	# Whoever switches the radio off keeps the score.
 	fight = duel()
 	alone(fight)

@@ -153,6 +153,25 @@ func _messages() -> void:
 	duel._answered[shot] = true
 	fly(shot.end - gun.elapsed + .1)
 	check(combat.message == "MISSED", "A decoyed missile: %s" % combat.message)
+	# Two at the same jet: what the second one does after the kill is no news.
+	game.missions.launch(game.missions.board.DUEL)
+	fly(.1)
+	for bandit in duel.bandits:
+		bandit.decoys = 0
+	for i in 2:
+		game._process(0)
+		key(KEY_SPACE)
+		game.cannon._held.fill(false) # The finger is off it again.
+		fly(.1)
+	var pair: Array = game.cannon.missiles.shots
+	check(pair.size() == 2 and pair[0].target == pair[1].target, "Two in a row: %d" % pair.size())
+	if pair.size() < 2:
+		return
+	pair[1].lure(gun.elapsed, game.plane.position + Vector3(0, 0, -3000))
+	pair[1].end = pair[0].end + .3
+	fly(pair[1].end - gun.elapsed + .1)
+	check(pair[1].resolved and combat.message == "DESTROYED", "The kill counts: %s" % combat.message)
+	game.missions.tops.fill(0)
 
 
 func _views() -> void:
