@@ -56,7 +56,7 @@ func test() -> void:
 	hold(KEY_W,90)
 	check(not game.deck.launching and game.plane.speed > 95 and game.plane.position.y > 22,
 		"throttle releases catapult into free flight")
-	key(KEY_R)
+	restart()
 	check(game.deck.restrained and not ship.steam.visible, "retry clears catapult steam")
 	key(KEY_M)
 	click(game.chart.row(13).get_center())
@@ -68,7 +68,7 @@ func test() -> void:
 		"assisted arrest through gameplay")
 	await shot("trapped")
 	check(game.audio.mix.rumble_db <= -60, "no rumble after the stop")
-	key(KEY_R)
+	restart()
 	game.plane.position = ship.position + Vector3(22,35,36)
 	game._physics_process(1.0/60)
 	check(game.state == game.CRASH and not game.impact.water, "superstructure collision above water")

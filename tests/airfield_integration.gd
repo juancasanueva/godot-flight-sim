@@ -67,7 +67,8 @@ func check() -> void:
 			assert(g.runway.landed and g.plane.speed == 0)
 		else:
 			assert(not g.runway.rolling and g.plane.position.y > 50)
-		g.press(KEY_R)
+		g.press(KEY_R) # Asks,
+		g.press(KEY_R) # and does it.
 		assert(g.route == g.REGIONAL + i and g.plane.position == origin)
 	for i in 4:
 		var site: Dictionary = g.airport.Sites.FIELDS[i]

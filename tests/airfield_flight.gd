@@ -79,7 +79,7 @@ func fly(site: Dictionary, arrival: bool) -> void:
 	check(point.distance_to(origin + axis * (-1750 if arrival else 58)) < .1, label + " heading and start")
 	check(game.effects.gear_down and game.effects.trim.extension == 1, label + " gear")
 	game._physics_process(STEP)
-	key(KEY_R)
+	restart()
 	check(game.plane.position == spawn and game.runway.rolling != arrival, label + " retry")
 	if arrival:
 		game.pad.axes[JOY_AXIS_TRIGGER_LEFT] = 1.0

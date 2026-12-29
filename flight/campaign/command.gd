@@ -7,9 +7,6 @@ const Roster := preload("res://flight/campaign/roster.gd")
 const Screen := preload("res://flight/campaign/screen/screen.gd")
 const Sortie := preload("res://flight/campaign/sortie/sortie.gd")
 
-const ENDS := [KEY_R, KEY_0, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_O] # Keys that throw a sortie away.
-const PATIENCE := 3000 # Milliseconds for the second press.
-
 signal launched ## The jet stands ready: start the sortie.
 signal left ## Back to the game.
 signal won(skill: int)
@@ -17,7 +14,6 @@ signal won(skill: int)
 var war: War
 var screen := Screen.new()
 var sortie := Sortie.new()
-var notice := preload("res://flight/campaign/notice.gd").new()
 var game: Node
 var flying := false
 var _departure := {} # The war at the take-off, for another try.
@@ -27,15 +23,11 @@ var _again := false
 var _own := "" # The aircraft the player had before,
 var _given := "" # and the one of the flight instead.
 var _praised: War # The war whose medal has been given.
-var _asked := 0 # The key that has to be pressed again,
-var _asked_at := 0 # and when it was pressed, in milliseconds.
 var _light := [0.0, false] # Hour and time lapse outside the campaign.
 
 
 func _ready() -> void:
 	add_child(sortie)
-	notice.campaign = self
-	add_child(notice)
 	add_child(screen)
 	screen.begin.connect(_begin)
 	screen.resumed.connect(func(old: War) -> void:
@@ -156,25 +148,6 @@ func look() -> void:
 func time() -> String:
 	var now := int(War.DAWN + war.clock + war._rest)
 	return "%02d:%02d:%02d" % [now / 3600 % 24, now / 60 % 60, now % 60]
-
-
-## Whether a key may end the sortie: a slip must not cost a long flight, so the first press only asks.
-func sure(key: int) -> bool:
-	if key not in ENDS:
-		return true
-	var now := Time.get_ticks_msec()
-	if key == _asked and asking():
-		_asked = 0
-		return true
-	_asked = key
-	_asked_at = now
-	game.cinema.notice("Press %s again to %s" % [char(key), "start this sortie over" if key == KEY_R else "leave this sortie"])
-	return false
-
-
-## Whether a question of that kind still stands.
-func asking() -> bool:
-	return _asked != 0 and Time.get_ticks_msec() - _asked_at < PATIENCE
 
 
 ## Off to something else in the middle of a sortie: the others bring the jet home.

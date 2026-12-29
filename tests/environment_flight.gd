@@ -46,7 +46,7 @@ func test() -> void:
 	check(fire.material.get_shader_parameter("elapsed") == time and liner == trails.airliners[0].position,
 		"Smoke and overflight freeze while replay is paused")
 	key(KEY_L)
-	key(KEY_R)
+	restart()
 	game._process(.1)
 	check(game.cinema.history.is_empty(), "Retry clears recorder")
 	check(trails.mesh.get_surface_count() == 0, "Retry clears ice")

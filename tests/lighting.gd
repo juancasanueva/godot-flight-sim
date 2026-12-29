@@ -14,6 +14,11 @@ func key(code: int) -> void:
 	event.pressed = true
 	game._unhandled_input(event)
 
+# In flight the first press only asks, see tests/restart.gd.
+func restart() -> void:
+	for press in 2:
+		key(KEY_R)
+
 func check(ok: bool, message: String) -> void:
 	if not ok:
 		failed = true

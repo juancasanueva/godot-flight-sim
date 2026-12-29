@@ -105,7 +105,7 @@ func gun_controls() -> void:
 			key(KEY_ESCAPE)
 		ticks(3)
 		check(gun.count == shots and sight.visible, "Overlay consumes gun controls and clears held fire")
-	key(KEY_R)
+	restart()
 	ticks(1)
 	check(not sight.visible and gun.count == 0, "Restart returns to safe")
 
@@ -265,7 +265,7 @@ func test() -> void:
 		key(action)
 		ticks(2)
 		check(gun.ammo == ammo, "Suspension releases the trigger")
-	key(KEY_R)
+	restart()
 	check(gun.count == 0 and range_set.score(0) == 0 and gun.ammo > ammo, "Restart resets ammunition and targets")
 	key(KEY_1)
 	check(not range_set.visible, "Range hidden on ordinary routes")
@@ -364,7 +364,7 @@ func _rollover() -> void:
 	key(KEY_L)
 	ticks(1)
 	check(gun.ammo == 0 and board.fire.visible, "Live state restored after rollover")
-	key(KEY_R)
+	restart()
 	ticks(1)
 	check(gun.ammo == 11000 and gun.hits.is_empty() and not board.fire.visible, "Fresh belts and range")
 

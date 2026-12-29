@@ -58,7 +58,8 @@ func test() -> void:
 		capture(viewport,"route%d" % i)
 		key(scene,KEY_ESCAPE)
 		check(scene.state == scene.PAUSED, "pause")
-	key(scene, KEY_R)
+	key(scene, KEY_R) # Asks,
+	key(scene, KEY_R) # and does it.
 	check(scene.route == 3 and scene.plane.position.y > 2900, "retry over cloud layer")
 	key(scene, KEY_C)
 	key(scene, KEY_C)

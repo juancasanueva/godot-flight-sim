@@ -688,8 +688,9 @@ func _physics_process(dt: float) -> void:
 	if bay.stream and not bay.stream.covered(plane.position):
 		# Never treat missing terrain as open water. Retry remains available.
 		var status := "Waiting for terrain" if bay.stream.source.online else "Terrain not cached — F2 for Online"
-		cinema.notice(status + "    /    R   Retry flight")
-		cinema.hint_time = .15
+		if not missions.question.open():
+			cinema.notice(status + "    /    R   Retry flight")
+			cinema.hint_time = .15
 		return
 	if falling:
 		ejection.step(self, dt)

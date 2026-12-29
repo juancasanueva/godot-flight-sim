@@ -136,7 +136,7 @@ func check_mission_swaps() -> void:
 		check(gun.mode == modes[i], "Falcon mission start")
 		select_model("Rafale")
 		check(game.missions.id == missions[i] and gun.mode == modes[i], "It takes over the mission with its weapon")
-		key(KEY_R)
+		restart()
 		check(game.missions.id == missions[i] and gun.mode == modes[i], "And has it again after a retry")
 		var start: Vector3 = game.plane.position
 		while gun.mode != gun.Weapon.GUN:

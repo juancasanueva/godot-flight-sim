@@ -9,7 +9,7 @@ const KEY_BG := Color("22394b")
 const LINE := Color("324859")
 const FLIGHT := [
 	["Enter / Esc", "Start, pause, resume or retry"],
-	["R", "Restart current route"],
+	["R", "Restart route  (twice in flight)"],
 	["Mouse", "Mouse Stick or Mouse Aim (F2)"],
 	["A / D   or   ← / →", "Bank left / right"],
 	["↓ / ↑", "Pull up / dive"],
@@ -85,7 +85,7 @@ const PAD := [
 	["Right stick X", "Yaw  •  axis 2"],
 	["RT, RB / LT, LB", "Throttle up / down"],
 	["Gamepad A / Start", "Start, pause or resume flight"],
-	["Gamepad B", "Restart route"],
+	["Gamepad B", "Restart route  (twice in flight)"],
 	["X / Y", "Cycle camera / cockpit"],
 	["Back / D-pad", "Toggle map / select route"],
 	["F2 → Joystick", "See and change every button"],

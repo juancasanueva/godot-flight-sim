@@ -72,7 +72,7 @@ func test() -> void:
 	check(ops.id == 1 and game.cannon.mode == game.cannon.Weapon.MAVERICK and field.total() == 4,
 		"Ground attack gets four land targets")
 	await shot("ground")
-	key(KEY_R)
+	restart()
 	check(ops.id == 1 and game.cannon.rounds.elapsed == 0, "R retries the selected mission")
 	for seconds in [85, 60, 110]:
 		game.cannon.rounds.elapsed = seconds

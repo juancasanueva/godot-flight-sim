@@ -85,7 +85,7 @@ func test() -> void:
 	key(KEY_ESCAPE)
 	check(pair.jets.is_empty(), "Resume solo without replay ghosts")
 	key(KEY_COMMA)
-	key(KEY_R)
+	restart()
 	check(pair.jets.is_empty() and not game.cinema.tracking, "A new sortie starts solo")
 	key(KEY_6)
 	key(KEY_COMMA)
@@ -96,7 +96,7 @@ func test() -> void:
 	game._physics_process(dt)
 	check(game.state == game.FLYING and pair.jets.is_empty() and not game.cinema.tracking,
 		"Wingmen clear the approach without interrupting flight")
-	key(KEY_R)
+	restart()
 	key(KEY_COMMA)
 	game.plane.position.y = .3
 	game._physics_process(dt)

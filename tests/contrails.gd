@@ -67,7 +67,7 @@ func test() -> void:
 		check(trails.mesh.get_surface_count() == 0, "Airframe change clears the old exhaust path")
 		_record(1)
 		check(trails.mesh.get_surface_count() == 2, "Twin exhausts leave two strips")
-	key(KEY_R)
+	restart()
 	check(trails.mesh.get_surface_count() == 0, "Retry immediately drops the old route")
 	print("Contrails: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)

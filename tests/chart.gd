@@ -46,7 +46,7 @@ func test() -> void:
 	key(KEY_SPACE)
 	var spawn: Vector3 = game.plane.position
 	check(Vector2(spawn.x,spawn.z).distance_to(point)<2 and game.clearance >= 350,"custom safe spawn")
-	key(KEY_R)
+	restart()
 	check(game.plane.position == spawn,"custom retry")
 	key(KEY_0)
 	check(game.weather.condition == 1 and game.route == 9 and game.runway.assist == false,"dusk challenge")

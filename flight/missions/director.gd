@@ -6,6 +6,7 @@ const Combat := preload("res://flight/missions/combat.gd")
 const Duel := preload("res://flight/dogfight/duel.gd")
 const Campaign := preload("res://flight/campaign/command.gd")
 const Theatre := preload("res://flight/campaign/theatre.gd")
+const ENDS := [KEY_R, KEY_0, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_O] # Keys that throw a sortie away; elsewhere only R asks.
 const RECORDS := ["breakaway", "iron-valley", "guardian", "ravine", "total-war", "dogfight"]
 const PILOTS := ["rookies", "veterans", "aces"]
 const EJECTED := "Ejected safely"
@@ -17,6 +18,8 @@ var board := Board.new()
 var course := Course.new()
 var combat := Combat.new()
 var duel := Duel.new()
+var question := preload("res://flight/missions/question.gd").new()
+var notice := preload("res://flight/missions/notice.gd").new()
 var campaign: Campaign # Only in a city that has a war, see campaign/theatre.gd.
 var id := -1
 var selected := 0
@@ -44,6 +47,8 @@ func _ready() -> void:
 	game = get_parent()
 	add_child(course)
 	add_child(duel)
+	notice.missions = self
+	add_child(notice)
 	add_child(board)
 	board.tops = tops
 	board.hints = game.settings.hints
@@ -132,9 +137,18 @@ func _record(rank: int, kills: int) -> bool:
 	return DirAccess.rename_absolute(path + ".new", path) == OK
 
 
-## Whether a key may do what it does: in the middle of a campaign sortie some ask first.
+## Whether a key may do what it does: a slip must not cost a long flight, so the first press of one
+## that throws the flight away only asks. Without a flight under way there is nothing to lose.
 func sure(key: int) -> bool:
-	return not sortied or campaign.sure(key)
+	if key not in ENDS or not sortied and (key != KEY_R or game.state not in [game.FLYING, game.PAUSED]):
+		return true
+	if question.again(key):
+		return true
+	var what := "restart the mission" if id >= 0 else "restart the flight"
+	if sortied:
+		what = "start this sortie over" if key == KEY_R else "leave this sortie"
+	game.cinema.notice("Press %s again to %s" % [char(key), what])
+	return false
 
 
 ## The campaign has a map of its own for the pilot in the air. False where the game shows its own.
@@ -200,6 +214,7 @@ func reset() -> void:
 	duel.clear()
 	if campaign:
 		campaign.abandon()
+	question.clear()
 	finished = false
 	won = INF
 	id = -1

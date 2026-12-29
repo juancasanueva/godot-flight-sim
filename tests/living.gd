@@ -32,7 +32,7 @@ func test() -> void:
 	if DisplayServer.get_name() != "headless":
 		check(game.effects.wind.playing and game.effects.wind.pitch_scale > 1, "wind follows speed")
 	await shot("turn")
-	key(KEY_R)
+	restart()
 	check(game.effects.vapor.history.is_empty(), "restart clears wake")
 	check(game.jet.visible and game.plane.roll == 0, "restart after turn")
 	print("Living Bay: ", "FAILED" if failed else "OK")

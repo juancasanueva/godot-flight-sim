@@ -106,7 +106,7 @@ func test() -> void:
 	fly(1)
 	check(aim.pointer.is_equal_approx(origin), "Keyboard clears the previous mouse command")
 	move(Vector2(200, 0))
-	key(KEY_R)
+	restart()
 	fly(1)
 	check(aim.pointer.is_equal_approx(origin), "Retry centers steering")
 	move(Vector2(-5000, 5000))
@@ -121,7 +121,7 @@ func test() -> void:
 	await process_frame
 	check(not aim.visible, "Pause releases the cursor")
 	key(KEY_ENTER)
-	key(KEY_R)
+	restart()
 	button(MOUSE_BUTTON_RIGHT, true)
 	move(Vector2(430, 0))
 	fly(1)

@@ -465,15 +465,15 @@ func slip() -> void:
 		key(row[0])
 		check(ops.id == ops.Board.WAR and war.clock == clock and game.cannon.rounds.elapsed == seconds and game.cinema.hint == row[1],
 			"Still flying after %s: %s" % [OS.get_keycode_string(row[0]), game.cinema.hint])
-	campaign._asked_at -= 3000 # Long ago: it asks again.
+	ops.question.at -= 3000 # Long ago: it asks again.
 	key(KEY_R)
 	check(game.cannon.rounds.elapsed == seconds, "A question that has gone counts for nothing")
-	campaign._asked_at -= 3000
+	ops.question.at -= 3000
 	var event := _press(KEY_6)
 	event.shift_pressed = true
 	game._unhandled_input(event)
 	check(ops.id == ops.Board.WAR and game.cannon.rounds.elapsed == seconds and game.cinema.hint == "Press 6 again to leave this sortie", "The cold start asks too: %s" % game.cinema.hint)
-	campaign._asked_at -= 3000
+	ops.question.at -= 3000
 	# With another key for it the question names that one, once and not twice translated.
 	var settings = game.settings
 	var keys: Array = settings.keys.duplicate()
@@ -481,29 +481,29 @@ func slip() -> void:
 	key(KEY_K)
 	check(settings.hints(game.cinema.hint) == "Press K again to start this sortie over", "The key as it is bound: %s" % settings.hints(game.cinema.hint))
 	settings.keys = keys
-	campaign._asked_at -= 3000
+	ops.question.at -= 3000
 	# In the cockpit the HUD is away, but not the question.
 	key(KEY_I)
 	game._process(DT)
-	campaign.notice._process(DT)
+	ops.notice._process(DT)
 	check(not game.hud.visible and game.panel.visible, "In the cockpit")
 	key(KEY_R)
-	campaign.notice._process(DT)
-	check(campaign.notice.visible and "Press R again" in campaign.notice.text, "The question can be read there: %s" % campaign.notice.text)
+	ops.notice._process(DT)
+	check(ops.notice.visible and "Press R again" in ops.notice.text, "The question can be read there: %s" % ops.notice.text)
 	key(KEY_H)
-	campaign.notice._process(DT)
-	check(campaign.notice.visible, "Also without instruments")
-	campaign._asked_at -= 3000
+	ops.notice._process(DT)
+	check(ops.notice.visible, "Also without instruments")
+	ops.question.at -= 3000
 	game.cinema.notice("Pictures of a place")
-	campaign.notice._process(DT)
-	check(not campaign.notice.visible, "But nothing else then")
+	ops.notice._process(DT)
+	check(not ops.notice.visible, "But nothing else then")
 	key(KEY_H)
-	campaign.notice._process(DT)
-	check(campaign.notice.visible, "The radio is heard in the cockpit as well")
+	ops.notice._process(DT)
+	check(ops.notice.visible, "The radio is heard in the cockpit as well")
 	key(KEY_I)
 	game._process(DT)
-	campaign.notice._process(DT)
-	check(game.hud.visible and not campaign.notice.visible, "Outside the HUD says it, once")
+	ops.notice._process(DT)
+	check(game.hud.visible and not ops.notice.visible, "Outside the HUD says it, once")
 
 
 ## While the jet falls and the pilot hangs on the parachute the sortie is not over yet.
@@ -513,7 +513,7 @@ func fall(what: String) -> void:
 	for code in [KEY_SPACE, KEY_SPACE, KEY_ESCAPE, KEY_ENTER, KEY_ENTER, KEY_R, KEY_3]:
 		key(code)
 		check(ops.id == ops.Board.WAR and game.state == game.CRASH and game.cannon.rounds.elapsed == seconds, "%s: %s takes nothing away" % [what, OS.get_keycode_string(code)])
-	campaign._asked_at -= 3000
+	ops.question.at -= 3000
 	key(KEY_M)
 	check(campaign.screen.visible and campaign.screen.page == "flight" and not game.chart.visible, "%s: the map of the war" % what)
 	key(KEY_M)

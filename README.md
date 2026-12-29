@@ -277,8 +277,9 @@ point to each missile in the air.
 ### Progress and retries
 
 The briefing lists medal thresholds. The live display shows your objective and
-time remaining; the campaign has no limit. **R** retries the sortie. Opening the mission board pauses the
-flight; **Esc** returns without launching. Changing aircraft restarts the mission.
+time remaining; the campaign has no limit. **R** retries the sortie. In flight, press it
+twice: the first time only asks. Opening the mission board pauses the flight;
+**Esc** returns without launching. Changing aircraft restarts the mission.
 After the last kill the clock stops and you keep flying until the wreck is down;
 then the results appear. After a flight, choose **Retry**, **Missions** or **Free flight**. The game saves
 your best bronze, silver or gold medal per mission locally in `user://bay-medals`.
@@ -623,7 +624,7 @@ click **Close**, to return to the previous view.
 | P | Enter or leave photo mode; Esc also returns |
 | Tab in photo mode | Switch between orbit and drone |
 | H / F11 | Toggle instruments / fullscreen |
-| R | Restart the current route |
+| R | Restart the current route; in flight press it twice, because the first time only asks |
 
 The compass shows heading in degrees. Speed is in knots; altitude is in feet
 above sea level. The low-altitude warning uses terrain clearance.

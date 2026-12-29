@@ -125,7 +125,7 @@ func test() -> void:
 	key(KEY_Z)
 	ticks(1)
 	check(cannon.mode == cannon.Weapon.GUN and lock.locked == 0, "Back to gun targeting")
-	key(KEY_R)
+	restart()
 	ticks(1)
 	check(not cannon.armed and cannon.missiles.shots.is_empty() and field.score(0) == 0, "Retry resets the range")
 	key(KEY_Z)
