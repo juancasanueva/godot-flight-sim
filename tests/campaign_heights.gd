@@ -207,6 +207,7 @@ func planned() -> void:
 		check(flight.route[i].height == points[i].height, "Point %d is ordered at %d m and planned at %d m" % [i, flight.route[i].height, points[i].height])
 	check(under(flight) == 0, "The order leads through the mountain")
 	screen.queue_free()
+	await process_frame # It must be gone before the city changes: its last drawing would look for places of the old one.
 
 
 # The same over the towers of New York. In the Bay nothing asks for more height.
