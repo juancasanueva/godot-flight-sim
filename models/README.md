@@ -380,6 +380,41 @@ canopy from the fixed windscreen, rigs the landing gear and lights,
 extends the nose strut and adds the bundled pilot. It writes
 `models/local/felon.glb` and leaves the download unchanged.
 
+## Local Dassault Rafale M
+
+The bundled `models/local/rafale.glb` is the naval version, with its launch
+bar and tail hook. To rebuild it from the download, run from the project root:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_rafale.py -- \
+  "$HOME/Downloads/dassault_rafale_m_-_fighter_jet_-_free.glb"
+godot --headless --import
+godot --headless -s tests/rafale_model.gd
+```
+
+Source: [Dassault Rafale M - Fighter Jet - Free](https://sketchfab.com/3d-models/dassault-rafale-m-fighter-jet-free-0abf2465adb04bc8bc638688fa54ce21)
+by [bohmerang](https://sketchfab.com/bohmerang). The adapted model retains
+the original [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+license (**noncommercial, share alike**). The converter aligns the airframe,
+stands it on its wheels, fits the pilot, cuts the elevons out of the wing and
+rigs the canopy, canards, rudder, hook, landing gear with its doors and lights.
+One of its drop tanks becomes a store. It leaves the download unchanged.
+
+`models/local/rafale_stores.glb` holds its other weapons and pylons: Meteor,
+three AASM on their rack, Exocet and SCALP. They are drawn from scratch, with
+their paint, after published lengths and diameters; no download is needed:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/rafale_stores.py
+godot --headless --import
+godot --headless -s tests/rafale_loadout.gd
+```
+
+MICA and Magic 2 come from the file of the Mirage 2000, GBU-12, GBU-24 and the
+targeting pod from the shared packs.
+
 ## Local Dassault Mirage 2000
 
 The bundled `models/local/mirage.glb` has all eight original pylons. The
