@@ -880,3 +880,34 @@ median / 95th-percentile frame times in milliseconds were **11.05 / 12.37**
 at the Golden Gate, **11.88 / 13.02** downtown, **7.92 / 8.65** at SFO in
 fair weather and **9.07 / 10.84** for Rain at dusk. These are fixed-route
 samples, not guaranteed frame rates at other resolutions or presets.
+
+## Release
+
+`tools/release.sh` builds the Mac, Windows and Linux packages from the last commit. It
+needs a Mac, the export templates of the same Godot version and 40 GB of free disk space;
+`tools/release.sh --help` lists its settings. The Mac app is signed and sent to Apple for
+notarization, which takes an App Store Connect API key:
+
+```sh
+export ASC_KEY_PATH=/path/to/AuthKey.p8 ASC_KEY_ID=... ASC_ISSUER_ID=...
+tools/release.sh
+```
+
+Raise `config/version` in `project.godot`, commit it and run the tests first. The packages
+go to `build/v<version>/`. Each comes in parts, because the game is larger than the 2 GiB
+that GitHub takes per file. The script checks that the parts join, that Gatekeeper opens
+the Mac app and that the exported game has everything the project has. It publishes
+nothing; do that once you have tried the packages:
+
+```sh
+git tag -a v1.2.3 -m "Skyline Flight v1.2.3" && git push origin v1.2.3
+gh release create v1.2.3 --draft --verify-tag --title "Skyline Flight v1.2.3" --notes-file notes.md
+gh release upload v1.2.3 build/v1.2.3/*
+# These have to be the sums in SHA256SUMS.txt.
+gh release view v1.2.3 --json assets --jq '.assets[] | "\(.digest)  \(.name)"'
+gh release edit v1.2.3 --draft=false --latest
+```
+
+Export with the presets in `export_presets.cfg` only. They keep the scripts as text: the
+loading screen reads them to know what a city needs, and without them the game starts, but
+loads more slowly and without its progress ring.
