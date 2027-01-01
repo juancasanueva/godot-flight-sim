@@ -625,7 +625,7 @@ click **Close**, to return to the previous view.
 | Shift + I | Open cockpit switches in flight; click or press 5–8, then Esc to return |
 | Shift + N | Toggle night vision in the cockpit |
 | J | Cockpit: look forward again and lean in to read the panel; press it again to lean back |
-| - / = | Cockpit: next page of the left / right display (upper / lower in the F-14A, radar scope / warning receiver in the F-4E, both keys for the one scope of the Su-15TM); add Shift to go back |
+| - / = | Cockpit: next page of the left / right display (upper / lower in the F-14A, radar scope / warning receiver in the F-4E, both keys for the one scope of the Su-15TM and the MiG-21bis); add Shift to go back |
 | G / Shift+G | Toggle the automatic flyby reel / cut to the next shot |
 | Comma (,) | Call two AI wingmen and frame the group, or dismiss them |
 | Shift + Comma | Switch between delta, line abreast and open wedge |

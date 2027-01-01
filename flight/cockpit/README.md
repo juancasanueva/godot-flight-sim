@@ -117,6 +117,13 @@ beside it. Thirty small windows light up with the words of the jet, a tube with 
 window, and the seat has a brown leather back and red handles. The throttle has two levers, one wound in yellow tape and
 one with an orange ball; the big switches and a long rack of others are on the right.
 
+The MiG-21bis is turquoise all over, with chipped edges and a white stripe down the middle of its panel. The black
+gunsight stands on the panel with a table of figures taped to its face, in front of a windscreen cut like a keyhole, and the
+radar scope lies deep in a hood below it. Around them are round dials, red covers and a yellow cap, and the needles of the
+director hang over the tape of the horizon. Both side walls are full of small switches behind wire guards, with a map card at
+the right. A round bow with slotted screws and a brown seal frames the view, a periscope in the roof shows what is behind, and the
+seat has two orange handles between the knees. Everything is labelled in Russian.
+
 The YF-23 has the pale blue-grey panel of the prototype under a black hood. An up-front controller with six amber lines
 stands high in its middle, between two color displays with white keys, and a flat screen to touch lies on the pedestal
 behind the stick. The side columns turn toward the pilot: fire lights, landing gear, weapon bays and striped emergency
@@ -172,6 +179,8 @@ In the Mirage 2000: BATT and TR (converter) are above the warning panel at the f
 behind them beside its open orange cap, and the lever FREIN PARKING is at the inner edge of the same console.
 In the Su-15TM: АККУМ (battery) and ПРЕОБР (converter) are the big switches at both ends of the block on the right console, ЗАПУСК
 (start) is on the plate beside them, and СТОЯНОЧ ТОРМОЗ (parking brake) is at the front of the left console.
+In the MiG-21bis: АККУМ БОРТ (battery) and ГЕНЕР = (generator) are on the shelf along the right wall, ЗАПУСК ДВИГАТЕЛЯ (start) is
+on the left wall behind the throttle, and the brake is the white lever at the top of the panel, left of its middle.
 In the Su-57: АККУМ (battery), ГЕНЕР (generators) and ЗАПУСК (start) are together on the left console behind the
 throttle, and the red СТОЯН ТОРМОЗ (parking brake) is beside them.
 Your head turns to each in time, and to the displays and the engine page
@@ -213,7 +222,8 @@ the top of the pedestal, and RANGE is the pair of arrows at the left of the TSD.
 switch from ARR to EM on the left console, FLOOD and NVG are PL DE BORD and JVN on the right one, and RANGE is the toggle beside the
 radar display. In the Su-15TM, RADAR is РАДИОЛОКАТОР, the white
 lever at the left of the panel, FLOOD and NVG are the knobs ПОДСВЕТ КАБИНЫ and НОЧЬ at the front of the right side, and RANGE is the
-toggle ДАЛЬШЕ / БЛИЖЕ right of the scope. In the Rafale, RBE2 RADAR is ahead of the stick, FLOOD LIGHTS and NIGHT VISION
+toggle ДАЛЬШЕ / БЛИЖЕ right of the scope. In the MiG-21bis, RADAR is РЛС in the corner at the right of the panel, FLOOD
+is АНО on the right wall, NVG is ФАРЫ beside the landing gear lever, and RANGE is the lowest toggle left of the gunsight. In the Rafale, RBE2 RADAR is ahead of the stick, FLOOD LIGHTS and NIGHT VISION
 are knobs behind the throttle, and RANGE is the RNG key on the tall display. In the Su-57, RADAR is РЛС ahead of the throttle,
 FLOOD and NVG are the СВЕТ and НОЧЬ knobs of the right console, and RANGE is the lowest pair of keys at the left of
 the wide display, or the words RANGE DOWN / UP on the radar page. Clicks anywhere else still fire. If the mouse steers the jet, press **J** first: leaning in frees it.
@@ -676,6 +686,36 @@ against the ground it drops below the nose. A small cross lies on the locked tar
 The dials show km/h, meters and kilograms. They, the six lamps of the stores, the landing gear lights, the drums with fuel and
 distance, the needles on both consoles, the stick and both throttles follow the flight.
 
+### MiG-21bis
+
+**J** works as in the F-16. A click on the radar scope brings its next page, as **-** and **=** do.
+
+| Page | Shows |
+| --- | --- |
+| ОБЗОР | The air ahead by bearing and range, up to 15 or 30 km. A tick at an echo tells whether it flies higher or lower. A locked target moves the picture to a ring around the nose, with the range beside it |
+| ТП | The seeker of a guided weapon |
+
+| Light | Meaning |
+| --- | --- |
+| ЗАХВАТ, ПУСК, ВЫХОД at the gunsight | Target locked, missile ready on a locked target, break away because it is near |
+| ПОЖАР ДВИГАТЕЛЯ, МАСЛО | Fire, oil pressure |
+| ГЕНЕР. ПОСТ.ТОКА, ПЕРЕМЕН. | A generator does not work |
+| ДАВЛЕНИЕ БУСТЕРН., ОСНОВНОЙ | Little pressure in this hydraulic system |
+| 1 ГР. БАКОВ, 3 ГР. БАКОВ, ВЫРАБ. ПОДВ.БАКА, ОСТАЛОСЬ 450 Л | This group of tanks is empty, the tanks outside are empty, 450 liters are left |
+| ЗАЖИГАНИЕ, ФОРСАЖ, ВТОРОЙ ФОРСАЖ, СОПЛО ОТКРЫТО | The engine lights, afterburner, its second stage, which only works below 4,000 m, nozzle wide open |
+| СТАБИЛИЗ НА ПОСАДКУ, КОНУС ВЫПУЩЕН, ТРИММ ЭФ НЕЙТРАЛЬН, МАРКЕР | The tailplane has its full travel, the cone of the inlet is out, trimmed, near the airfield |
+| Lamps on the pedestal | What hangs from the five pylons, and where the rocket pods are |
+| ОПАСН ВЫСОТА | Less than 60 m above the ground |
+| Two red lamps beside the windscreen | The wing is about to stall |
+| Small aircraft at the right | Four lamps for the quarters from which a radar looks at you |
+
+There is no head-up display. The gunsight shows a fixed net, and a dot in eight lozenges that open as the target comes nearer. With
+the gun it shows where the bullets go, and against the ground it drops below the nose. A small cross lies on the locked target, with
+a ring around it when you may fire.
+
+The dials show km/h, meters and liters. The engine first empties the tanks that you hang in the hangar. The speeds of both shafts,
+the brakes, the clock, the drum with the distance, the stick and the throttle follow the flight.
+
 ### MiG-29
 
 **J** works as in the F-16. A click on a screen brings its next page; **-** turns the pages of
@@ -731,7 +771,7 @@ pages of `warthog_pages/`. Its gauges print their scales in `warthog_front.py`; 
 `KNOTS` to `APU_HEAT` in `warthog.gd` give the same angles, so change both together. `PANE` and
 `RAKE` in `warthog_faces.gd` say where the glass of `warthog_front.py` stands. The seat is the
 work of `warthog_seat.py`; the F-15s have `strike_seat.py`, the F-14A `tomcat_seat.py`, the
-F/A-18F `hornet_seat.py`, the Su-35 `flanker_seat.py`, the F-4E `kurnass_seat.py`, the F-22 `raptor_seat.py`, the YF-23 `widow_seat.py`, the Typhoon `typhoon_seat.py`, the Gripen `gripen_seat.py`, the F-35 `lightning_seat.py`, the Rafale `rafale_seat.py`, the Mirage 2000 `mirage_seat.py`, the Su-15TM `flagon_seat.py` and the Su-57 `felon_seat.py`. The F-16 and the MiG-29 take theirs
+F/A-18F `hornet_seat.py`, the Su-35 `flanker_seat.py`, the F-4E `kurnass_seat.py`, the F-22 `raptor_seat.py`, the YF-23 `widow_seat.py`, the Typhoon `typhoon_seat.py`, the Gripen `gripen_seat.py`, the F-35 `lightning_seat.py`, the Rafale `rafale_seat.py`, the Mirage 2000 `mirage_seat.py`, the Su-15TM `flagon_seat.py`, the MiG-21bis `fishbed_seat.py` and the Su-57 `felon_seat.py`. The F-16 and the MiG-29 take theirs
 from `viper_seat.py`.
 The F/A-18F follows the same plan with `hornet.gd`, `hornet_systems.gd`, `hornet_faces.gd`,
 `hornet_page.gd`, `hornet_pages/` and `hornet_front.py`. `glass_faces.gd` holds the head-up
@@ -808,6 +848,11 @@ The Su-15TM builds on the MiG-29 with `flagon.gd`, `flagon_systems.gd`, `flagon_
 and the scripts `flagon_*.py`. The scales at the top of `flagon.gd` give the same angles as those printed in `flagon_front.py`, so
 change both together. `PLATE` in `flagon_faces.gd` says where the glass of the sight in `flagon_canopy.py` hangs. This is the only cockpit with one display:
 both page keys turn it.
+The MiG-21bis builds on the Su-15TM with `fishbed.gd`, `fishbed_systems.gd`, `fishbed_faces.gd`, `fishbed_page.gd`, `fishbed_pages/`
+and the scripts `fishbed_*.py`. `fishbed_shape.py` holds the measures and paints that its four models share. `EYES` there is how
+far the pilot sits ahead of the drawing, and every script passes it on to its kit. The scales at the top of `fishbed.gd` and in
+`_walls()` are those printed by `fishbed_front.py` and `fishbed_sides.py`, and `PLATE` in `fishbed_faces.gd` says where the glass
+of the sight stands: change both together. Its view ahead has a lens of its own, `wide`.
 The YF-23 builds on the F-15E with `widow.gd`, `widow_systems.gd`, `widow_faces.gd`, `widow_page.gd`, `widow_pages/`
 and the scripts `widow_*.py`. The walls of the footwells in `widow_seat.py` end behind the leaning panel of `widow_front.py`, and
 `HUB` and `CROWN` there are the circle of the rear arch in `widow_canopy.py`: change both together.
@@ -842,7 +887,7 @@ of the F-4E, the F-16, the A-10, the F-15E, the F-14A and the F/A-18F (`crafted_
 The sheets belong to the shape of the models. After a change to the Blender scripts of a
 cockpit, or to a kit they use, run the light again, or dark blotches appear. A change of color
 alone needs no new light. For the others, write `viper`, `warthog`, `strike`, `eagle`, `tomcat`,
-`hornet`, `flanker`, `kurnass`, `raptor`, `typhoon`, `gripen`, `lightning`, `felon`, `mirage`, `flagon`, `widow` or `rafale` for `fulcrum`:
+`hornet`, `flanker`, `kurnass`, `raptor`, `typhoon`, `gripen`, `lightning`, `felon`, `mirage`, `flagon`, `widow`, `rafale` or `fishbed` for `fulcrum`:
 
 ```sh
 # About a minute per part, coarse:
@@ -866,6 +911,7 @@ godot --headless -s tests/lightning_light.gd
 godot --headless -s tests/felon_light.gd
 godot --headless -s tests/mirage_light.gd
 godot --headless -s tests/flagon_light.gd
+godot --headless -s tests/fishbed_light.gd
 ```
 
 `RIMS`, `FLOODS` and `TURNED` in `cockpit_light.py` hold what differs between the jets: the
@@ -981,6 +1027,7 @@ godot --headless -s tests/lightning_light.gd
 godot --headless -s tests/felon_light.gd
 godot --headless -s tests/mirage_light.gd
 godot --headless -s tests/flagon_light.gd
+godot --headless -s tests/fishbed_light.gd
 godot --headless -s tests/widow_light.gd
 godot --headless -s tests/rafale_light.gd
 ```
