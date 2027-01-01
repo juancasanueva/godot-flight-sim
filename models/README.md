@@ -380,6 +380,33 @@ canopy from the fixed windscreen, rigs the landing gear and lights,
 extends the nose strut and adds the bundled pilot. It writes
 `models/local/felon.glb` and leaves the download unchanged.
 
+## Local MiG-21bis
+
+The bundled `models/local/fishbed.glb` is the last production version. The
+download has its landing gear folded inside as loose pieces. Two scripts lower
+it, finish it and join it to the airframe. `WORK` is any scratch directory,
+`SCANS` the one with the surface scans of the [hangar vehicles](#vehicles-ladder-and-chocks):
+
+```sh
+model="$HOME/Downloads/1972_mig-21bis.glb"
+WORK=/tmp/fishbed SCANS=/tmp/scans blender -b --factory-startup --offline-mode \
+  --python-exit-code 1 -P models/fishbed/gear.py -- "$model" mesh bake look
+WORK=/tmp/fishbed blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/import_fishbed.py -- "$model"
+godot --headless --import
+godot --headless -s tests/fishbed_model.gd
+```
+
+Always run `mesh`, `bake` and `look` together: the sheets are packed anew each time.
+
+Source: [1972 MiG-21bis](https://sketchfab.com/3d-models/1972-mig-21bis-0fdbda95ec1a4121863fff5065c2fc51)
+by OUTPISTON. The adapted model retains the original
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) license
+(**noncommercial, share alike**). Tyres, hoses, clamps, bolts, chrome, the
+furniture of the wells and all paint of the gear are made here. Each leg, strut,
+link, ram, rod and door is a node with its hinge at the origin;
+`flight/airframe/fishbed_gear.gd` moves them. The download stays unchanged.
+
 ## Local Dassault Rafale M
 
 The bundled `models/local/rafale.glb` is the naval version, with its launch

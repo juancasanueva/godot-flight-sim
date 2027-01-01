@@ -57,6 +57,10 @@ NAMES = list(FINISHES)
 OWN = {'stop': 'Stop lamp', 'reverse': 'Reversing lamp', 'lens': 'Glass', 'bulb': 'Headlamp', 'beacon': 'Beacon'}
 UNBAKED = [NAMES.index(n) for n in ('lens', 'bulb', 'beacon')]
 GLASS_SIDE, GLASS_WIDE = 1024, 1.80 # Pixels and metres of the sheet of glass.
+# Nodes that shade each other, and where they stand while they are measured. All others stand apart.
+STAND = {'Tractor': (0, 0, 0), 'Body': (0, 0, 0), 'Lift': (0, 0, 0)}
+INWARD = set() # Nodes that keep the sides of their faces, such as the walls of a bay.
+TREAD = (.317, .198) # Radius of the black and of the grey tyres.
 
 
 # -- meshes -----------------------------------------------------------------------------------
@@ -80,7 +84,8 @@ def assemble(v, instances, name, out, work, export):
         mesh.polygons.foreach_set('material_index', [used.index(OWN.get(NAMES[f], 'Paint')) for f in node['finish']])
         bm = bmesh.new()
         bm.from_mesh(mesh)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        if key not in INWARD:
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-5)
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
         bm.to_mesh(mesh)
@@ -202,7 +207,7 @@ def target(v, objects, work, name):
     verts, normals, uvs, info, local, others = [], [], [], [], [], []
     for i, (key, ob) in enumerate(objects.items()):
         mesh = ob.data
-        shift = np.array([0 if key in ('Tractor', 'Body', 'Lift') else 14.*(i+1), 0, 0])
+        shift = np.array(STAND.get(key, (14.*(i+1), 0, 0)))
         co = np.zeros(len(mesh.vertices)*3, np.float32)
         mesh.vertices.foreach_get('co', co)
         co = co.reshape(-1, 3)
@@ -476,7 +481,8 @@ class Sheet:
         return out
 
 
-def look(name, out, work, scans):
+def look(name, out, work, scans, pictures=None):
+    """pictures: the artwork, when it is not that of the ground vehicles."""
     s = Sheet(name, work, scans)
     table = [FINISHES[n] for n in NAMES]
     colour = np.array([t[0] for t in table], np.float32)[s.finish]
@@ -605,7 +611,7 @@ def look(name, out, work, scans):
     # Rubber goes grey with dust and age, and tyres keep the floor in their grooves.
     tyre = of('tyre')
     round_ = np.hypot(p[:, 1], p[:, 2])
-    outer = tyre*smooth(round_/np.where(named('grey rubber'), .198, .317), .955, .985)
+    outer = tyre*smooth(round_/np.where(named('grey rubber'), TREAD[1], TREAD[0]), .955, .985)
     colour = mix(colour, colour*1.6+.010, (tyre|of('rubber'))*np.clip(.35+.4*cloudy+.5*(grain-.5), 0, 1)*.6)
     rough = rough-outer*.10
     colour = mix(colour, np.array([.075, .066, .055], np.float32), tyre*(1-outer)*np.clip(.20+.55*(1-s.near)+.18*np.clip(cloudy, -1, 1)+.35*s.scan('dust', .5), 0, .75)*np.where(named('grey rubber'), .62, .80))
@@ -624,7 +630,7 @@ def look(name, out, work, scans):
     colour = mix(colour, np.array([.050, .046, .040], np.float32), scrape*.42)
 
     # Artwork goes on the paint and wears with it.
-    covered = art(s, work, colour, rough, height, np.maximum(primer, steel), broken)
+    covered = art(s, work, colour, rough, height, np.maximum(primer, steel), broken, pictures)
     metal *= 1-covered
 
     # Dirt: soot-brown in the corners, streaks down the sides, spray near the floor, dust on top.
@@ -663,10 +669,10 @@ def look(name, out, work, scans):
         paint_glass(name, s, out, work)
 
 
-def art(s, work, colour, rough, height, gone, broken):
+def art(s, work, colour, rough, height, gone, broken, pictures=None):
     import vehicles_art
     covered = np.zeros(len(s.p), np.float32)
-    files = vehicles_art.draw(dict.fromkeys(a['picture'] for a in s.text['art']), work)
+    files = vehicles_art.draw(dict.fromkeys(a['picture'] for a in s.text['art']), work, all_=pictures)
     cache = {}
     for a in s.text['art']:
         at, right, up = (np.array(a[k], np.float32) for k in ('at', 'right', 'up'))
