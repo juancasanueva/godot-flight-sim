@@ -52,7 +52,7 @@ const SEATS := {
 	"Typhoon": Vector3(18, 0, .014),
 	"Mirage": Vector3(8, 0, -.095),
 	"Rafale": Vector3(29, 0, -.198),
-	"Fishbed": Vector3(12, 0, 0),
+	"Fishbed": Vector3(13, -.03, -.16),
 }
 const REAR_SEATS := {
 	"Hornet": Vector3(12, 0, -.24),
