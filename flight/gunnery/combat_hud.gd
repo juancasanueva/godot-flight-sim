@@ -93,7 +93,7 @@ func refresh(game: Node, cannon: Node) -> void:
 	if lock._selection and cannon.sight.visible:
 		target = "%s   %s" % [lock._selection.label.to_upper(), lock._selection.range_text()]
 	_shoot = lock.shoot and cannon.sight.visible
-	_centre = lock.ring_center if lock.radius > 0 else size * Vector2(.5, .36 if game.jet.visible else .5)
+	_centre = lock.anchor if lock.radius > 0 else size * Vector2(.5, .36 if game.jet.visible else .5)
 	var camera: Camera3D = game.camera
 	var way: Vector3 = plane.path() if plane.aero else (Vector3.UP * plane.climb + _level(plane)).normalized()
 	var ahead: Vector3 = plane.position + way * 3000

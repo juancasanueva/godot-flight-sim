@@ -28,6 +28,7 @@ var _selection: Contact
 var locked: int:
 	get: return _selection.id if _selection else -1
 var ring_center: Vector2
+var anchor: Vector2 # Where the ring is through the usual lens, for the words around it.
 var radius := 0.0
 var acquired := false
 var shoot := false # A missile can leave now.
@@ -73,13 +74,24 @@ func _inside(contact: Contact) -> bool:
 
 func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 		size: Vector2, scale_ui: float, missile: Missiles.Profile = null, chase := false,
-		depression := 0.0) -> void:
+		depression := 0.0, magnification := 1.0) -> void:
 	# The chase camera looks down at the jet; keep the ring near the forward horizon.
-	ring_center = size * Vector2(.5, .36 if chase else .5)
+	anchor = size * Vector2(.5, .36 if chase else .5)
+	var usual := tan(deg_to_rad(camera.fov * magnification) * .5)
 	if depression != 0.0:
-		ring_center.y -= .5 * size.y / tan(deg_to_rad(camera.fov) * .5) * tan(depression)
+		anchor.y -= .5 * size.y / usual * tan(depression)
 	# The same size in every view: the cockpit is not harder to aim from.
 	radius = minf(size.x, size.y) * missile.ring_scale if missile else 0.0
+	# The wheel enlarges the ring like the rest of the view, and targets past the edge of a
+	# closer one still count: a look at the instruments does not change what can be locked.
+	ring_center = anchor
+	var area := Rect2(Vector2.ZERO, size)
+	if magnification != 1.0:
+		var larger := usual / tan(deg_to_rad(camera.fov) * .5)
+		ring_center = size * .5 + (anchor - size * .5) * larger
+		radius *= larger
+		larger = maxf(1, larger)
+		area = Rect2(size * .5 * (1 - larger), size * larger)
 	acquired = false
 	shoot = false
 	marked = false
@@ -93,7 +105,7 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 			continue
 		if aircraft.distance_to(target.global_position) > target.sight:
 			continue
-		var box := _project(target, camera, Rect2(Vector2.ZERO, size), scale_ui)
+		var box := _project(target, camera, area, scale_ui)
 		if not box.has_area():
 			continue
 		var contact := Contact.new()

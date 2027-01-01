@@ -152,7 +152,9 @@ func touch(camera: Camera3D, point: Vector2) -> bool:
 
 ## Steps of the mouse wheel: closer, or back when negative.
 func magnify(steps: float) -> void:
-	zoom = clampf(snappedf(zoom + steps, .001), ZOOMS.x, ZOOMS.y)
+	zoom = clampf(zoom + steps, ZOOMS.x, ZOOMS.y)
+	if absf(zoom) < .01: # What is left of steps that came in parts.
+		zoom = 0
 
 ## How much slower a closer view must turn and shake to look the same on the screen.
 func poise() -> float:
@@ -197,8 +199,8 @@ func settle(orbit: Vector2, share: float) -> Vector2:
 		return Vector2.ZERO
 	return orbit
 
-## Ease toward the panel, or back. Returns the lens and the pitch of the view; `lens` is for cockpits
-## without a model.
+## Ease toward the panel, or back. Returns the lens, before the magnification of the wheel, and the pitch
+## of the view; `lens` is for cockpits without a model.
 func approach(dt: float, lens: float, tilt: float) -> Vector2:
 	closeness = move_toward(closeness, float(reading and dashboard is Station), dt / .28)
 	squint = move_toward(squint, float(gazing), dt / .6)
@@ -211,7 +213,7 @@ func approach(dt: float, lens: float, tilt: float) -> Vector2:
 	if dashboard is Station:
 		near = dashboard.READING
 		lens = dashboard.wide
-	return Vector2(lerpf(lerpf(lens, 36, smoothstep(0, 1, squint)), near.x, share) / magnification, lerpf(tilt, near.y, share))
+	return Vector2(lerpf(lerpf(lens, 36, smoothstep(0, 1, squint)), near.x, share), lerpf(tilt, near.y, share))
 
 ## Shake the pilot, not the aircraft: `offset` is in the frame of the camera.
 func jolt(camera: Camera3D, offset: Vector3) -> void:
@@ -249,6 +251,8 @@ func select_aircraft(aircraft: String) -> void:
 
 
 func _enter(aircraft: String) -> void:
+	zoom = 0
+	magnification = 1
 	standard.visible = aircraft not in STATIONS
 	lights.visible = standard.visible
 	boost.visible = standard.visible

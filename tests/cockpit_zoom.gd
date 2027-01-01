@@ -26,7 +26,9 @@ func test() -> void:
 		check_switches()
 		check_leaving()
 	check_steering()
+	check_windows()
 	check_start_up()
+	check_lock()
 	print("Cockpit zoom: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 
@@ -92,6 +94,10 @@ func check_wheel() -> void:
 	wheel(1, 0)
 	settle()
 	check(lens() < one, "A wheel that gives no amount still zooms")
+	key(KEY_J)
+	wheel(3, 1.0 / 3)
+	wheel(-1)
+	check(game.panel.zoom == 0, "Nothing is left of thirds of a step: %s" % game.panel.zoom)
 	wheel(40)
 	settle()
 	var near := lens()
@@ -309,3 +315,94 @@ func check_start_up() -> void:
 	settle()
 	settle()
 	check(bank.pending() == 1 and is_equal_approx(lens(), guided), "The next switch is seen as usual: %s" % lens())
+
+
+# Another window takes the wheel, and a new aircraft starts with its own view.
+func check_windows() -> void:
+	var pit = game.panel
+	wheel(4)
+	settle()
+	var near: float = pit.zoom
+	for window: int in [KEY_M, KEY_F1, KEY_F2]:
+		key(window)
+		wheel(2)
+		key(KEY_ESCAPE)
+		check(game.state == game.FLYING and pit.zoom == near, "The wheel belongs to the window of %s: %s"
+			% [OS.get_keycode_string(window), pit.zoom])
+	game.effects.trim.airframe = "Falcon"
+	game.move_camera(0)
+	game.move_camera(0)
+	check(pit.dashboard.name == "Falcon" and lens() == pit.dashboard.wide, "Another cockpit opens with its usual view: %s" % lens())
+
+	# Taller than wide, the usual lens is at its limit, but not the closer ones.
+	pit.face_front()
+	screen.size = Vector2i(700, 1000)
+	settle()
+	var usual := lens()
+	wheel(1)
+	settle()
+	check(lens() < usual * .9, "The first step counts in a narrow window: %s, %s" % [usual, lens()])
+	key(KEY_J)
+	screen.size = Vector2i(1600, 900)
+	settle()
+
+
+# The wheel changes what the pilot sees, not what the missile can take.
+func check_lock() -> void:
+	var pit = game.panel
+	game.missions.launch(game.missions.Board.DUEL)
+	if game.state != game.FLYING:
+		game.toggle()
+	if not game.instruments:
+		key(KEY_I)
+	settle()
+	for i in 6:
+		if not game.cannon.missile:
+			key(KEY_Z)
+	var sight = game.cannon.sight
+	var field = game.cannon.training
+	# The duel would put its jets back, so only the sight is asked.
+	var place := func(index: int, angle: float, distance: float, both := false) -> void:
+		var target = field.targets[index]
+		for other in field.targets:
+			other.visible = other == target or both and other.visible
+		target.global_position = game.plane.position - target.global_basis * target.lock_center \
+			+ game.plane.attitude() * Vector3(sin(angle), 0, -cos(angle)) * distance
+	var usual := Vector2.ZERO
+	var words := Vector2.ZERO
+	for steps in [0, -2, 3, 6, 10]:
+		pit.zoom = steps
+		settle()
+		var found := Vector2.ZERO # How far from the nose it is in the ring, and how far it is seen at all.
+		for i in 160:
+			place.call(0, i * .005, 2500)
+			sight.update_sight(game, game.cannon)
+			if sight.targets.acquired:
+				found.x = i * .005
+			if sight.targets.locked == 0:
+				found.y = i * .005
+		game.cannon.combat.refresh(game, game.cannon)
+		if steps == 0:
+			usual = found
+			words = game.cannon.combat._centre
+			check(found.x > .1 and found.y > found.x, "The usual ring: %s" % found)
+		check(found.x == usual.x and (found.y == usual.y or steps < 0 and found.y > usual.y),
+			"%d steps of the wheel do not move the limits of the lock: %s, %s" % [steps, found, usual])
+		check(game.cannon.combat._centre.distance_to(words) < .1, "Warnings stay on the screen: %s, %s"
+			% [game.cannon.combat._centre, words])
+	pit.zoom = 0
+	settle()
+	place.call(0, -.02, 2000)
+	place.call(1, .02, 2500, true)
+	sight.update_sight(game, game.cannon)
+	check(sight.targets.locked == 0, "The nearest first: %d" % sight.targets.locked)
+	game.cannon.cycle_target()
+	sight.update_sight(game, game.cannon)
+	wheel(10)
+	settle()
+	sight.update_sight(game, game.cannon)
+	check(sight.targets.locked == 1, "The chosen target survives a close look at the panel: %d" % sight.targets.locked)
+	key(KEY_J)
+	settle()
+	sight.update_sight(game, game.cannon)
+	check(sight.targets.locked == 1 and lens() == pit.dashboard.wide, "And the way back: %d" % sight.targets.locked)
