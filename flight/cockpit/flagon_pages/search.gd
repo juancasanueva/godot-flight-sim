@@ -30,14 +30,14 @@ static func since(side: float, now: float) -> float:
 
 
 ## Specks that change with every picture.
-static func snow(on: Control, now: float, light: float, room: Rect2, count: int) -> void:
+static func snow(on: Control, now: float, light: float, room: Rect2, count: int, tint := GREEN) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = int(now * 24)
 	var dots := PackedVector2Array()
 	for i in count:
 		var at := room.position + Vector2(dice.randf(), dice.randf()) * room.size
 		dots.append_array([at, at + Vector2(0, 3)])
-	on.draw_multiline(dots, Color(GREEN, .55 * light), 2)
+	on.draw_multiline(dots, Color(tint, .55 * light), 2)
 
 
 static func scale(pen: Stroke) -> void:

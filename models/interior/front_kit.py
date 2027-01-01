@@ -366,12 +366,12 @@ def compass_card(x, y, z, names='NESW'):
     moving.append(('Needle COMPASS',Matrix.Translation((x*.001,z*.001,-y*.001)),first,len(faces)))
 
 
-def build(name, path, *finish, station='front', lit=False):
+def build(name, path, *finish, station='front', lit=False, ahead=0):
     """Join everything drawn so far, bake its paint and write the GLB. `lit` adds the UV set for
-    cockpit_light.py."""
+    cockpit_light.py. The eyes of the pilot stand `ahead` mm in front of the origin of the drawing."""
     bpy.ops.object.select_all(action='DESELECT')
     mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata([(x*.001,z*.001,-y*.001) for x,y,z in verts], [], faces)
+    mesh.from_pydata([(x*.001,(z-ahead)*.001,-y*.001) for x,y,z in verts], [], faces)
     for mat in palette:
         mesh.materials.append(mat)
     for poly,(mat,smooth) in zip(mesh.polygons,finishes):
@@ -383,4 +383,5 @@ def build(name, path, *finish, station='front', lit=False):
         from light_map import unwrap
         lettering.finish(mesh, Path(path).parent/'light'/(Path(path).stem+'_print.webp'))
         unwrap(mesh)
-    export(mesh, name, moving, path)
+    nearer = Matrix.Translation((0,-ahead*.001,0))
+    export(mesh, name, [(title,nearer @ frame,first,end) for title,frame,first,end in moving], path)

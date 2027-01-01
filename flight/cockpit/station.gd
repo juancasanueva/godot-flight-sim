@@ -23,6 +23,7 @@ var placards := ["MAIN POWER", "AVIONICS", "ENGINE START", "PARKING BRAKE", "RAD
 var levers := {} # Start-up lever and its place in switches.gd.
 var knobs := {"FLOOD": "Switch FLOOD", "NVG": "Switch NVG"}
 var meaning := {} # Lamps whose name differs from the fault that lights them.
+var wide := 60.0 # Lens of the view ahead.
 var sharp := false # The speed blur of the lens leaves the panel alone.
 var urgent := [] # Lamps that flash.
 var rocker := Vector3.ZERO # Control of the map range.

@@ -132,17 +132,6 @@ func _counters(power: bool) -> void:
 		draw_rect(Rect2(s * 46 - 34, -40 * breath, 68, 80 * breath), PALE)
 
 
-## Fighters whose radar sweeps over this jet, with the most dangerous one first.
-func hunters() -> Array:
-	var found := see.contacts.filter(func(contact) -> bool:
-		if contact.kind != Picture.HOSTILE or contact.speed <= 0 or contact.distance > 40000:
-			return false
-		var home := wrapf(contact.course - see.heading - contact.bearing + PI, -PI, PI)
-		return contact.hunting or absf(home) < 1.05)
-	found.sort_custom(func(a, b) -> bool: return a.distance < b.distance if a.hunting == b.hunting else a.hunting)
-	return found
-
-
 ## The lamp of the warning receiver that shows a direction.
 static func quarter(bearing: float) -> String:
 	return "SPO " + ("F" if absf(bearing) < PI / 2 else "R") + ("L" if bearing < 0 else "R")

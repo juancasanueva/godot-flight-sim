@@ -178,12 +178,16 @@ func settle(orbit: Vector2, share: float) -> Vector2:
 		return Vector2.ZERO
 	return orbit
 
-## Ease toward the panel, or back. Returns the lens and the pitch of the view.
+## Ease toward the panel, or back. Returns the lens and the pitch of the view; `lens` is for cockpits
+## without a model.
 func approach(dt: float, lens: float, tilt: float) -> Vector2:
 	closeness = move_toward(closeness, float(reading and dashboard is Station), dt / .28)
 	squint = move_toward(squint, float(gazing), dt / .6)
 	var share := smoothstep(0, 1, closeness)
-	var near: Vector2 = dashboard.READING if dashboard is Station else Vector2(lens, tilt)
+	var near := Vector2(lens, tilt)
+	if dashboard is Station:
+		near = dashboard.READING
+		lens = dashboard.wide
 	return Vector2(lerpf(lerpf(lens, 36, smoothstep(0, 1, squint)), near.x, share), lerpf(tilt, near.y, share))
 
 ## Shake the pilot, not the aircraft: `offset` is in the frame of the camera.

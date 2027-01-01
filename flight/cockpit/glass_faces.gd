@@ -95,3 +95,14 @@ func _drum(face: Rect2, words: String, px: int, back := Color("101314"), tone :=
 		_text((i + .5) * wide, face.size.y * .5, words[i], px, tone if tone.a > 0 else ink)
 	draw_rect(Rect2(0, 0, face.size.x, face.size.y * .16), Color(0, 0, 0, .45))
 	draw_rect(Rect2(0, face.size.y * .84, face.size.x, face.size.y * .16), Color(0, 0, 0, .45))
+
+
+## Fighters whose radar sweeps over this jet, with the most dangerous one first.
+func hunters() -> Array:
+	var found := see.contacts.filter(func(contact) -> bool:
+		if contact.kind != Picture.HOSTILE or contact.speed <= 0 or contact.distance > 40000:
+			return false
+		var home := wrapf(contact.course - see.heading - contact.bearing + PI, -PI, PI)
+		return contact.hunting or absf(home) < 1.05)
+	found.sort_custom(func(a, b) -> bool: return a.distance < b.distance if a.hunting == b.hunting else a.hunting)
+	return found

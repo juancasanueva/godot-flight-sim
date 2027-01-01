@@ -349,12 +349,13 @@ def danger(x, y, w, h, t=6):
                 stroke(at-t/2+.6,y+q-2,at+t/2-.6,y+q+2,6.7,3.4,rubber)
 
 
-def build(name, path, *finish, lit=False):
+def build(name, path, *finish, lit=False, ahead=0):
     """Join everything drawn so far, bake its paint and write the GLB. `lit` adds the UV set for
-    cockpit_light.py."""
+    cockpit_light.py. The eyes of the pilot stand `ahead` mm in front of the origin of the drawing."""
     bpy.ops.object.select_all(action='DESELECT')
+    nearer = Vector((0,-ahead,0))
     mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata([v*.001 for v in vertices], [], faces)
+    mesh.from_pydata([(v+nearer)*.001 for v in vertices], [], faces)
     for mat in palette:
         mesh.materials.append(mat)
     for polygon,(mat,smooth) in zip(mesh.polygons,surfaces):
@@ -375,6 +376,6 @@ def build(name, path, *finish, lit=False):
             pivot = Matrix((across, normal.cross(across), normal)).transposed().to_4x4()
             pivot.translation = sum((mesh.vertices[v].co for v in mesh.polygons[first].vertices), Vector())/4
         else:
-            pivot.translation *= .001
+            pivot.translation = (pivot.translation+nearer)*.001
         moving[i] = (title, pivot, first, end)
     export(mesh, name, moving, path)

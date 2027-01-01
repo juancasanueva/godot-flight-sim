@@ -380,17 +380,6 @@ static func sector(bearing: float) -> int:
 	return i if bearing >= 0 else -i
 
 
-## Fighters whose radar sweeps over this jet, with the most dangerous one first.
-func hunters() -> Array:
-	var found := see.contacts.filter(func(contact) -> bool:
-		if contact.kind != Picture.HOSTILE or contact.speed <= 0 or contact.distance > 40000:
-			return false
-		var home := wrapf(contact.course - see.heading - contact.bearing + PI, -PI, PI)
-		return contact.hunting or absf(home) < 1.05)
-	found.sort_custom(func(a, b) -> bool: return a.distance < b.distance if a.hunting == b.hunting else a.hunting)
-	return found
-
-
 func _threat_lights(power: bool) -> void:
 	draw_set_transform(THREAT.position)
 	draw_rect(Rect2(Vector2.ZERO, THREAT.size), Color("121516"))
