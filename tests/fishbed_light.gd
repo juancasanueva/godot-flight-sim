@@ -6,7 +6,7 @@ func _init() -> void:
 	jet = "Fishbed"
 	station = load("res://flight/cockpit/fishbed.gd")
 	sheets = "fishbed"
-	mute = []
+	mute = ["canopy"] # No words on it.
 	gyros = []
 	sunken = ["Screen SCOPE"]
 	windows = {"RadarScope": false, "Attitude": true, "Distance": true}

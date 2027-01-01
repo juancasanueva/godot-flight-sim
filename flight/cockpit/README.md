@@ -121,8 +121,8 @@ The MiG-21bis is turquoise all over, with chipped edges and a white stripe down 
 gunsight stands on the panel with a table of figures taped to its face, in front of a windscreen cut like a keyhole, and the
 radar scope lies deep in a hood below it. Around them are round dials, red covers and a yellow cap, and the needles of the
 director hang over the tape of the horizon. Both side walls are full of small switches behind wire guards, with a map card at
-the right. A round bow with slotted screws and a brown seal frames the view, a periscope in the roof shows what is behind, and the
-seat has two orange handles between the knees. Everything is labelled in Russian.
+the right. A round bow with slotted screws and a brown seal frames the view under a clear roof without mirrors, and the seat has
+two orange handles between the knees. Everything is labelled in Russian.
 
 The YF-23 has the pale blue-grey panel of the prototype under a black hood. An up-front controller with six amber lines
 stands high in its middle, between two color displays with white keys, and a flat screen to touch lies on the pedestal

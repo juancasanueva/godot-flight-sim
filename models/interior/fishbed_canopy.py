@@ -1,6 +1,6 @@
 """MiG-21bis canopy: the keyhole windscreen in its riveted frame, the two quarter windows, the ring where
-the hood closes with its brown rubber, the lower rails of the hood with their slots, the periscope
-in its roof and the arch at its end.
+the hood closes with its brown rubber, the lower rails of the hood with their slots and the arch at
+its end.
 
 Run from repo root in Blender. Coordinates are those of front_kit.py: right, down and forward in
 mm from the pilot's eyes. See fishbed_shape.py for the measures shared with the other parts.
@@ -38,9 +38,7 @@ shroud = paint('Shroud', '0a0a0b', .02, .0, .95)
 steel = paint('Nickel', '8b8980', .10, .5, .4)
 worn = paint('Machined edges', 'a3a196', .10, .4, .45)
 scratch = paint('Scuffs', shape.CHIP, .06, .2, .55)
-ink = paint('Engraving', 'd6d6cc', .12, .0, .6)
 wire = paint('Trim', '1f1e1d', .05, .0, .8)
-silver = paint('Mirror', '20282c', .1, .0, .2)
 dice = Random(21)
 V = Vector
 
@@ -223,38 +221,72 @@ def windscreen():
         skin([at(.985,3.6),at(1,1.6),at(1.004,-3),[p-out*18 for p in b]],brown,True,None)
         rubbed(at(.12,6.2),.34)
         rubbed(at(.86,6.6),.4)
-        for k,gap,first in ((.28,46,14),(.68,46,36)):
-            for p,_ in spaced(at(k,7.4)[:34],gap,first):
+        # Lamp of the angle of attack, the strip that leads to it from above and the cable that leaves it.
+        level = min(range(n),key=lambda i: abs(at(LAMP[0],8)[i].y/at(LAMP[0],8)[i].z-LAMP[1]*K))
+        spot = at(LAMP[0],8)[level]
+        first = 5
+        rise = lambda i: max(0,min(1,(i-first)/1.5))
+        strip = lambda k, low, high: [low_.lerp(high_,rise(i)) for i,(low_,high_) in enumerate(zip(at(k,low),at(k,high))) if first <= i <= level]
+        skin([strip(.15,5.6,5.6),strip(.155,5.8,8.6),strip(.18,6,9.8),strip(.51,7.6,10.8),strip(.535,7.6,9.8),strip(.54,7.2,7.2)],coat_)
+        for k in (.17,.52):
+            rubbed(strip(k,6.6,10.4),.3,(1,4),(.15,.5))
+        for p,_ in spaced(strip(.33,9,10.4),38,26):
+            if (p-spot).length > 20:
                 screw_on(p,out,4)
+        for p,_ in spaced(at(.28,7.4)[level:34],46,34):
+            screw_on(p,out,4)
+        for p,_ in spaced(at(.72,7.4)[:34],46,36):
+            if (p-spot).length > 26:
+                screw_on(p,out,3.4)
         for _ in range(20):
             i = dice.randint(3,30)
-            p = at(dice.uniform(.2,.8),8)
+            p = at(dice.uniform(.58,.8),8)
             chip(p[i],p[i+1]-p[i],out.cross(p[i+1]-p[i]),dice.uniform(.3,1.2),dice.uniform(1,5),scratch,.6)
-        # Cable down the frame, clipped to it.
-        run = at(.5,12)
-        path = smooth([run[9]+out*2,run[13]+V((s*5,0,0)),run[17]-V((s*6,0,0)),run[21]+V((s*7,3,0)),run[26]-V((s*3,0,0)),run[32]],6)
-        tube(path,3.6,wire,10)
-        for i in (8,17,25):
-            d = (path[i+1]-path[i]).normalized()
-            round_(path[i],d,[(3.6,-4),(4.8,-3.6),(4.8,3.6),(3.6,4)],steel,16)
-    stall_lamps()
+        stall_lamp(spot,at(LAMP[0],8)[level+1]-at(LAMP[0],8)[level-1],b[level]-a[level])
+        run = at(.46,11.4)
+        loom([run[level]+V((0,6,10))]+[run[i]+V((s*w,0,0)) for i,w in ((level+3,0),(level+6,2.5),(level+10,-2),(level+15,2),(level+20,0),(n-2,0)) if i < n-1])
 
 
-def stall_lamps():
-    """Red lamps at both sides of the glass: the angle of attack is close to its limit."""
-    for s in (-1,1):
-        p = onto(s*.137,-.004,14)
-        right = V((1,0,0))
-        ahead = V((p.x*.2,p.y,p.z)).normalized()
-        with seated(p,right,ahead):
-            solid([[(x*k,y*k,z) for x,y in ((-23,-15),(23,-15),(23,15),(-23,15))] for z,k in ((-15,.93),(-13.4,1),(10,1))],dark_)
-            box(0,0,-16,38,21,1.4,shroud,2)
-            box(0,0,-16.8,35,18,1,STALL,2)
-            for i in range(6):
-                box(-14+i*5.6,0,-17.2,.5,17,.3,shroud)
-            for x in (-20.6,20.6):
-                slotted(x,0,-15,1.5,steel)
-            solid([[(x,y,z) for y,z in ((-9,10),(9,10),(9,26),(-9,26))] for x in (-8,8)],coat_)
+LAMP = (.34,-.004) # The lamps beside the glass: how far across the frame, and their height in the picture.
+
+
+def stall_lamp(p, along, across):
+    """Red lamp of the angle of attack, close to its limit: a black box that stands out from the sloping
+    frame, straight aft, with a ribbed glass in a worn rim."""
+    w, h = 33, 20.5
+    right, ahead = V((1,0,0)), V((p.x*.25,p.y*.5,p.z)).normalized()
+    right = (right-ahead*right.dot(ahead)).normalized()
+    down = ahead.cross(right)
+    n = along.cross(across)
+    # How far the frame lies ahead of a place beside the middle of the lamp.
+    depth = lambda x, y: -(right*x+down*y).dot(n)/ahead.dot(n)
+    near = min(depth(x,y) for x in (-w/2,w/2) for y in (-h/2,h/2))-15 # Its upper edge, too, is clear of the frame.
+    with seated(p+ahead*near,right,ahead):
+        box(0,0,0,w,h,11,dark_,2.6,0,1)
+        edge = ringed(0,0,w-3.4,h-3.4,1.6,3)
+        solid([[(x,y,11) for x,y in edge],[(x*.5,y,max(11.5,depth(x*.5,y)-near+4)) for x,y in edge]],ribs_) # Its foot.
+        casting(ringed(0,0,w*.8,h*.7,1,3),-1.5,1.7,worn,.5)
+        # Glass with upright ribs.
+        half, tall = w*.7/2, h*.56/2
+        front = [(-half+half*i/10,-2.1-(.5 if i%2 else 0)) for i in range(21)]
+        solid([[(x,y,z) for x,z in front]+[(half,y,-1),(-half,y,-1)] for y in (-tall,tall)],STALL)
+
+
+def loom(points):
+    """Taped bundle of wires."""
+    path = smooth(points,8)
+    tube(path,3.3,shroud,10)
+    for turn,color in ((0,wire),(2.1,brown),(4.2,wire)):
+        strand, far = [], 0
+        for i,p in enumerate(path):
+            far += (p-path[i-1]).length if i else 0
+            d = (path[min(i+1,len(path)-1)]-path[max(i-1,0)]).normalized()
+            u = d.cross(V((0,0,1))).normalized()
+            strand.append(p+(u*cos(turn+far*.018)+d.cross(u)*sin(turn+far*.018))*2.3)
+        tube(strand,1.7,color,6)
+    for p,d in spaced(path,43,22): # Tape.
+        long = dice.uniform(5,9)
+        round_(p,d,[(3.4,-long),(4.3,.6-long),(4.5,0),(4.3,long-.6),(3.4,long)],ribs_,14)
 
 
 def quarters():
@@ -416,52 +448,6 @@ def rear():
                 screw_on(p,V((0,0,1)),3.2)
 
 
-def periscope():
-    """Periscope in the roof: a turquoise plate in its rubber, the mirror in a black frame, and its heating lead."""
-    c, small = V((0,-130,352)), .8 # It is drawn larger and then shrunk about its middle.
-    begun = len(verts)
-    look = (-c).normalized()
-    tip = V((0,.86,-.5)).lerp(look,.25).normalized() # The plate leans toward the pilot.
-    with seated(c,V((1,0,0)),-tip):
-        out = [(-52,-58),(52,-58),(74,-34),(74,16),(40,62),(-40,62),(-74,16),(-74,-34)]
-        whole = [(p.x,p.y) for p in rounded([(a,b,0) for a,b in out],5)]
-        rows = lambda k, z: [(a*k,b*k,z) for a,b in whole]
-        loft([rows(1.0,4),rows(1.06,0),rows(1.13,0),rows(1.17,5),rows(1.18,14),rows(1.1,30)],brown,True,False)
-        plate([(a,b) for a,b in whole],0,5,coat_)
-        for i in range(16):
-            a, b = whole[int(i*len(whole)/16)]
-            lathe(a*.88,b*.88,[(.05,-1.6),(2,-1.5),(3.2,-.6),(3.4,.2)],new_,14)
-        pts = [(a*.985,b*.985,-.2) for a,b in whole]
-        for _ in range(40):
-            i = dice.randrange(len(pts)-1)
-            a, b = pts[i], pts[i+1]
-            box(a[0],a[1],-.1,dice.uniform(1,5),dice.uniform(.3,.9),.1,scratch,angle=0 if abs(a[0]-b[0]) > abs(a[1]-b[1]) else 1.57)
-        # Frame of the mirror, its hood and the roller below.
-        casting(ringed(0,-2,92,64,3,3),-9,10,dark_,1)
-        solid([[(x,y,z) for y,z in ((-36,-8),(-46,-8),(-47,-16),(-36,-24),(-33,-22),(-34,-12))] for x in (-45,45)],dark_)
-        label(0,-41.4,-17.6,'ТО-270-40',4,ink)
-        casting(ringed(0,-2,84,56,1.5,3),-9.8,2,worn,.4)
-        rod((-44,35,-10),(44,35,-10),6.4,dark_,24)
-        for x in range(-40,41,5):
-            rod((x-.6,35,-10),(x+.6,35,-10),6.7,shroud,24)
-        solid([[(x,y,z) for y,z in ((36,-2),(36,-18),(50,-14),(50,-2))] for x in (4,20)],new_)
-        corners_ = ringed(0,-2,80,52,1.5,3)
-        start = len(verts)
-        verts.extend((a,b,-10.4) for a,b in corners_)
-        first = len(faces)
-        face_ids(range(start,start+len(corners_)),silver)
-        moving.append(('Pane CROWN',dial_frame(0,-2,-10.4),first,len(faces)))
-    for i in range(begun,len(verts)):
-        verts[i] = tuple(c+(V(verts[i])-c)*small)
-    title, frame, *ends = moving.pop()
-    hub = V((c.x,c.z,-c.y))*.001
-    frame.translation = hub+(frame.translation-hub)*small
-    moving.append((title,frame,*ends))
-    # Lead to the ring.
-    top = ring_at(0)
-    tube(smooth([c+V((-14,36,32)),c+V((-10,42,44)),V((4,top.y-28,top.z-60)),V((-4,top.y-28,top.z-42)),V((-16,top.y-22,top.z-22)),V((-20,top.y-16,top.z-8))],8),1.9,wire,8)
-
-
 STALL = lens('STALL','ff4a34','4a1012')
 crown()
 windscreen()
@@ -470,6 +456,5 @@ for side_ in (-1,1):
     rails(side_)
 quarters()
 rear()
-periscope()
 
 build('Fishbed canopy','models/interior/fishbed_canopy.glb','Fishbed_canopy',station='seat',lit=True,ahead=shape.EYES)

@@ -1,6 +1,6 @@
 extends "res://tests/cockpit_systems.gd"
 ## The MiG-21bis cockpit: radar scope, gunsight with its net, dials, lamps for the stores, warning
-## receiver, switches, the periscope in the roof, a round bow, and a closed shell.
+## receiver, switches, a round bow, and a closed shell. It has no mirrors.
 const Systems := preload("res://flight/cockpit/fishbed_systems.gd")
 const Faces := preload("res://flight/cockpit/fishbed_faces.gd")
 const Scope := preload("res://flight/cockpit/fishbed_page.gd")
@@ -35,11 +35,12 @@ func test() -> void:
 	for part in ["RadarScope", "Attitude", "CombinerHUD"]:
 		check(dash.get_node(part).is_visible_in_tree()
 			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
-	check_periscope(pit)
+	check_mirrors(pit)
 	check_closed(dash)
 	check_planes(dash)
 	check_bow(dash)
 	check_corners(dash)
+	check_stall_lamps(dash)
 	check_wall(dash)
 	check_glasses(dash)
 	check_sight(dash)
@@ -53,7 +54,7 @@ func test() -> void:
 	check_runway(dash)
 	check_levers(dash)
 	check_dials(dash)
-	check_mirror(pit)
+	check_next(pit)
 	check_start(pit)
 	print("MiG-21bis cockpit: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
@@ -70,12 +71,16 @@ func reads(dash: Node3D, title: String, degrees: float) -> void:
 	check(off < .6, "%s stands at %.1f degrees, not %.1f" % [title, angle(dash, title), fposmod(degrees, 360)])
 
 
-# Looking ahead the pilot sees all of the periscope in the roof.
-func check_periscope(pit: Node3D) -> void:
-	var crown: MeshInstance3D = pit.optics.get_node("Crown")
-	var box: AABB = crown.mesh.get_aabb()
-	for i in 8:
-		check(game.camera.is_position_in_frustum(crown.global_transform * box.get_endpoint(i)), "The periscope is in view: corner %d" % i)
+# No mirror anywhere, and nothing but sky through the roof of the hood.
+func check_mirrors(pit: Node3D) -> void:
+	for part in ["Left", "Right", "Crown"]:
+		check(not pit.optics.get_node(part).is_visible_in_tree(), "No mirror: " + part)
+	check(not pit.optics.mirrors_enabled, "No picture of what is behind")
+	var shell := drawn_from(pit.dashboard, Vector3.ZERO, 1000)
+	for across in range(-25, 26, 5):
+		for up in range(36, 75, 3):
+			var hit := shell.intersect_ray(Vector3.ZERO, Vector3(across, up, -100).normalized())
+			check(hit.is_empty(), "The roof is clear at %d, %d: %s" % [across, up, hit.get("position")])
 
 
 # The bow is a true circle: its inner edge keeps one distance from the middle, and no sky shows between
@@ -114,6 +119,56 @@ func check_corners(dash: Node3D) -> void:
 		for spot: Array in [[.55, .35, false], [.56, .30, false], [.60, .376, true], [.545, .40, true], [.63, .35, true]]:
 			var hit := shell.intersect_ray(Vector3.ZERO, Vector3(spot[0] * side, -spot[1], -1).normalized())
 			check(hit.is_empty() != spot[2], "%s at the corner of the side window: %.3f, %.3f" % ["Frame" if spot[2] else "Sky", spot[0] * side, spot[1]])
+
+
+# The red lamps of the angle of attack stand on the frame at both sides of the windscreen: nothing covers
+# any part of their glass, wherever the head is.
+func check_stall_lamps(dash: Node3D) -> void:
+	var glasses := {-1: PackedVector3Array(), 1: PackedVector3Array()}
+	for part: MeshInstance3D in dash.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count() if part.mesh else 0:
+			if not part.get_active_material(i) in dash.lamps["STALL"]:
+				continue
+			var sheet := part.mesh.surface_get_arrays(i)
+			var points: PackedVector3Array = sheet[Mesh.ARRAY_VERTEX]
+			for index: int in sheet[Mesh.ARRAY_INDEX]:
+				var spot: Vector3 = dash.global_transform.affine_inverse() * part.global_transform * points[index]
+				glasses[signi(roundi(spot.x * 1000))].append(spot)
+	for side: int in glasses:
+		var glass: PackedVector3Array = glasses[side]
+		check(glass.size() > 0, "A red lamp beside the windscreen, side %d" % side)
+		for eye: Vector3 in [Vector3.ZERO, Vector3(-.1, .03, -.05), Vector3(.1, .03, -.05), Vector3(0, -.05, .05)]:
+			var shell := drawn_from(dash, eye, 1000)
+			var seen := 0
+			var hidden := 0
+			for i in range(0, glass.size(), 3):
+				var face := (glass[i + 2] - glass[i]).cross(glass[i + 1] - glass[i])
+				if face.normalized().dot((eye - glass[i]).normalized()) < .5: # Its sides.
+					continue
+				for a in range(1, 8):
+					for b in range(1, 8 - a):
+						var spot := glass[i] + (glass[i + 1] - glass[i]) * a / 8.0 + (glass[i + 2] - glass[i]) * b / 8.0
+						var hit := shell.intersect_ray(eye * 1000, (spot - eye).normalized())
+						var free: bool = not hit.is_empty() and (hit.position - eye * 1000).length() > (spot - eye).length() * 1000 - 1
+						seen += int(free)
+						hidden += int(not free)
+			check(seen > 0 and hidden == 0, "The lamp at side %d is free seen from %s: %d of %d spots hidden" % [side, eye, hidden, seen + hidden])
+	var jet: Systems = dash.picture.systems
+	var before := [jet.alpha, jet.carried, jet.faults.duplicate(), dash.picture.now]
+	for angle in [20.0, 27.0]: # Degrees at which the wing flies and at which it is about to stall.
+		jet.alpha = angle
+		jet.carried = false
+		jet.faults.clear()
+		dash.picture.now = 0.0
+		if jet._states()["STALL"]:
+			jet.faults["STALL"] = 0.0
+		dash._lights(true, 1)
+		for bulb: StandardMaterial3D in dash.lamps["STALL"]:
+			check((bulb.emission_energy_multiplier > 5) == (angle > 25), "The lamps at %d degrees: %.2f" % [angle, bulb.emission_energy_multiplier])
+	jet.alpha = before[0]
+	jet.carried = before[1]
+	jet.faults = before[2]
+	dash.picture.now = before[3]
 
 
 # A solid wall closes the arch behind the seat, wherever the head looks from.
@@ -500,15 +555,11 @@ func check_levers(dash: Node3D) -> void:
 	check(game.panel.switches.km != range_, "The toggle on the sight changes the range")
 
 
-func check_mirror(pit: Node3D) -> void:
-	var crown: MeshInstance3D = pit.optics.get_node("Crown")
-	check(crown.is_visible_in_tree() and crown.mesh is ArrayMesh, "One mirror, cut by the model")
-	check(is_zero_approx(crown.material_override.get_shader_parameter("cut")), "Its frame is in the model")
-	for title in ["Left", "Right"]:
-		check(not pit.optics.get_node(title).visible, "And none at the side: " + title)
-	var glass: MeshInstance3D = pit.optics.get_node("Left/Glass")
+# The next jet has its mirrors.
+func check_next(pit: Node3D) -> void:
 	pit.select_aircraft("Plain") # No model of its own: the common cockpit.
-	check(not crown.visible and (glass.mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS) and pit.optics.get_node("Left").visible
+	var glass: MeshInstance3D = pit.optics.get_node("Left/Glass")
+	check((glass.mesh as QuadMesh).size.is_equal_approx(pit.optics.GLASS) and pit.optics.get_node("Left").is_visible_in_tree()
 		and glass.material_override.get_shader_parameter("cut") == 1.0, "The shared mirrors come back whole")
 
 

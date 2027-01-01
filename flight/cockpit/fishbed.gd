@@ -1,8 +1,8 @@
 extends "res://flight/cockpit/crafted_station.gd"
 ## MiG-21bis pilot station: a turquoise panel of round dials with a white stripe down its middle, the
-## radar scope deep in its rubber hood, a black gunsight between two riveted wings, a keyhole
-## windscreen behind the round bow, and the periscope in the roof of the hood.
-const LOOK_DOWN := .04 # Shows the mirror in the roof and most of the radar scope.
+## radar scope deep in its rubber hood, a black gunsight between two riveted wings, and a keyhole
+## windscreen behind the round bow. It has no mirrors.
+const LOOK_DOWN := .04 # Shows the whole bow and most of the radar scope.
 const READING := Vector2(56, -.50) # Lens and pitch of the view that leans in.
 const MONITORS := Vector2(0, -.30)
 const Systems := preload("res://flight/cockpit/fishbed_systems.gd")
@@ -67,8 +67,6 @@ func _init(aircraft: String, panel: Control) -> void:
 	_mount(preload("res://models/interior/fishbed_seat.glb"), "Seat")
 	_mount(preload("res://models/interior/fishbed_canopy.glb"), "Canopy")
 	Craft.even_light(moving["CARD"])
-	panes["CROWN"] = moving["Pane CROWN"]
-	moving.erase("Pane CROWN")
 	rocker = moving["Switch RANGE"].position
 	caution = StandardMaterial3D.new() # This jet has no master caution.
 	for title: String in lamps:
