@@ -31,6 +31,7 @@ func _test() -> void:
 		var effects := preload("res://flight/effects.gd").new()
 		jet.add_child(effects)
 		var trim := effects.trim
+		trim.extension = 1.0
 		trim.update(1, true, 0, false)
 		if model == "Eagle":
 			var lift := preload("res://flight/director/hangar.gd").EAGLE_LIFT

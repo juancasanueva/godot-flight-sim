@@ -98,6 +98,16 @@ pauses the live flight.
     - **Rear fuselage:** **E** Meteor (default) or MICA.
     - **Centre:** Drop tank (default), SCALP, GBU-24 or **H** Exocet.
     - **Right intake:** **M** targeting pod.
+  - MiG-21bis: click one of five stations or step with **[** and **]**.
+    **C** empties the selected station, **0** clears all five and **R**
+    restores the default. Three keys mean something else by station.
+    - **Outer wings:** **M** two R-60M (default), **W** one R-60M, **A** R-13M,
+      **Q** R-3S, **E** R-3R, **H** UB-16, **Z** S-24, **S** FAB-250 or
+      **D** 490 l tank.
+    - **Inner wings:** **E** R-3R (default), R-13M, R-3S, one R-60M, UB-16,
+      **M** UB-32, S-24, FAB-250 or **X** FAB-500.
+    - **Centre:** **D** 490 l tank (default) or **X** 800 l tank. The rear
+      airbrake stays shut above a tank.
   - Mirage 2000: click one of nine stations or step with **[** and **]**.
     **C** empties the selected station, **0** clears all nine and **R**
     restores the default. Only installed stores appear.

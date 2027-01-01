@@ -56,12 +56,12 @@ func check_jet(jet: Node3D, model: String) -> void:
 				check(material.get_shader_parameter("tint") == source.albedo_color, model + ": original tint")
 				check(material.get_shader_parameter("metallic") == source.metallic, model + ": original metal")
 				check(material.get_shader_parameter("roughness") == source.roughness, model + ": original finish")
-	var count: int = {"Pacific": 3, "Flagon": 2}.get(model, 1)
+	var count: int = {"Pacific": 3, "Flagon": 2, "Fishbed": 3}.get(model, 1)
 	check(rims.size() == count, model + ": all nozzle surfaces bound")
 	var bounds: Vector3 = effects.glow.get_shader_parameter("bounds")
 	for rim in rims:
 		var outlet: Vector3 = rim.get_shader_parameter("nozzle_outlet")
-		check(outlet.is_equal_approx(effects.plume.position - Vector3.BACK * bounds.z), model + ": outlet")
+		check((outlet + body.position).is_equal_approx(effects.plume.position - Vector3.BACK * bounds.z), model + ": outlet")
 		if model in ["Raptor", "Widow"]:
 			check(rim.get_shader_parameter("flat_nozzle") and bounds.y < bounds.x,
 				model + ": only the height of the flat plume varies")

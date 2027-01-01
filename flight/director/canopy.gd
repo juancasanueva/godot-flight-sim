@@ -17,6 +17,7 @@ const PIVOTS := {
 	"Mirage": Vector2(.55, -2.32),
 	"Rafale": Vector2(.87, -2.90),
 	"Gripen": Vector2(.225, -2.72),
+	"Fishbed": Vector2(.245, -2.72),
 	"Felon": Vector2(1.35, -4.85),
 	"Hornet": Vector2(1.424, -1.426), "Eagle": Vector2(1.248, -2.171),
 	"Strike": Vector2(1.572, -2.196), "Tomcat": Vector2(1.043, -1.932),
@@ -28,7 +29,7 @@ const SEAMS := {
 	"Flanker": Vector2(.44, -5.364), "Fulcrum": Vector2(.26, -3.60)
 }
 
-const SIDEWAYS := {"Gripen": .40, "Rafale": .43} # Hinged on the starboard sill, so far out.
+const SIDEWAYS := {"Gripen": .40, "Rafale": .43, "Fishbed": .39} # Hinged on the starboard sill, so far out.
 
 var model: String
 var rear: Node3D
@@ -42,7 +43,7 @@ func fit(jet: Node3D, trim: Node3D) -> void:
 	jet.add_child(self)
 	if model == "Bundled":
 		_split(jet.get_node("jet"), [1, 4, 5])
-	elif model in ["Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale"]:
+	elif model in ["Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale", "Fishbed"]:
 		_mount(jet, trim, self, model)
 		if model == "Kurnass":
 			rear = Node3D.new()

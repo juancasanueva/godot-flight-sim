@@ -21,6 +21,7 @@ const VOICES := {
 	"Mirage": Vector4(53, 791, 5, 4.5),
 	"Rafale": Vector4(55, 834, 6, 5.0),
 	"Gripen": Vector4(57, 848, 4, 5.1),
+	"Fishbed": Vector4(49, 862, 5, 2.9),
 }
 const RATE := 16000
 const FRAMES := RATE * 3

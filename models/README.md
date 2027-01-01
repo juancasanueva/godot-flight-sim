@@ -407,6 +407,20 @@ furniture of the wells and all paint of the gear are made here. Each leg, strut,
 link, ram, rod and door is a node with its hinge at the origin;
 `flight/airframe/fishbed_gear.gd` moves them. The download stays unchanged.
 
+`models/local/fishbed_stores.glb` holds its weapons and the inner pylon: R-60M
+on one rail and in pairs, R-3S, R-3R, R-13M, UB-16, UB-32, S-24, FAB-250,
+FAB-500 and the 800 l tank. They are drawn from scratch, with their paint,
+after published lengths and diameters; no download is needed:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/fishbed_stores.py
+godot --headless --import
+godot --headless -s tests/fishbed_loadout.gd
+```
+
+The 490 l tank, the outer pylon and the centre pylon come from the model of the jet.
+
 ## Local Dassault Rafale M
 
 The bundled `models/local/rafale.glb` is the naval version, with its launch

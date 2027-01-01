@@ -18,7 +18,7 @@ func enter(trim: Node3D) -> void:
 	keys.clear()
 	var jet := trim.get_parent().get_parent()
 	var body: MeshInstance3D = jet.get_node(trim.airframe + "Body" if trim.local_body else "jet")
-	var hull := body.get_aabb()
+	var hull := Transform3D(Basis.IDENTITY, body.position) * body.get_aabb()
 	var cockpit: float = trim.helmet.global_position.z
 	point = Vector2(-6, cockpit - 5)
 	yaw = atan2(point.x, point.y - cockpit - 1.25)

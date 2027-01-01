@@ -29,6 +29,9 @@ static var STORES := {
 	"GBU-24": _store("GBU24", "GBU-24", 8, .17, [Field.STRUCTURE, Field.RADAR, Field.TANK, Field.SHIP], 330),
 	"AASM": _store("GBU24", "AASM", 10, .16, [Field.STRUCTURE, Field.RADAR, Field.TANK, Field.SHIP], 700),
 	"Exocet": _store("AGM88", "Exocet", 14, .2, [Field.SHIP], 1000),
+	# Unguided: he must come close, into the reach of the guns.
+	"FAB-500": _store("GBU24", "FAB-500", 4, .15, [Field.STRUCTURE, Field.RADAR, Field.TANK, Field.SHIP], 300),
+	"S-24": _store("AGM65", "S-24", 3, .14, [Field.TANK, Field.SHIP, Field.RADAR, Field.STRUCTURE], 600),
 	"Kh-29": _store("AGM65", "Kh-29", 7, .15, [Field.TANK, Field.SHIP, Field.RADAR, Field.STRUCTURE], 800),
 	"Kh-31P": _store("AGM88", "Kh-31P", 14, .2, [Field.RADAR], 1100),
 	"KAB-500": _store("GBU24", "KAB-500", 8, .17, [Field.STRUCTURE, Field.RADAR, Field.TANK, Field.SHIP], 330),

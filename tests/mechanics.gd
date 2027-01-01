@@ -50,6 +50,9 @@ func exercise(jet: Node3D) -> void:
 	var split: bool = trim.airframe in ["Hornet", "Flanker", "Raptor", "Felon", "Lightning", "Widow", "Rafale"]
 	if trim.airframe == "Typhoon":
 		check(jet.get_node("TyphoonBody/Brake").rotation.x < -.7, "Dorsal brake deploys at idle")
+	elif trim.airframe == "Fishbed":
+		for part in ["PortFrontBrake", "StarboardFrontBrake"]:
+			check(jet.get_node("FishbedBody/" + part).basis.get_rotation_quaternion().get_angle() > .4, part + " deploys at idle")
 	elif trim.airframe == "Kurnass":
 		for side in ["Port", "Starboard"]:
 			var brake := jet.get_node_or_null("KurnassBody/" + side + "Airbrake") as Node3D
@@ -63,6 +66,7 @@ func exercise(jet: Node3D) -> void:
 	plane.speed = 70
 	plane.roll = .45
 	fx.gear_down = true
+	trim.extension = 1.0 # Not every gear is down within a second.
 	fx.update(plane, false, null, 1, false)
 	check(not trim.brakes.visible, "Panels close on approach")
 	if trim.local_body:

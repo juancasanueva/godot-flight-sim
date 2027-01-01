@@ -22,6 +22,7 @@ const SLEEVES := {
 	"Mirage": Vector2(6.60, .58),
 	"Rafale": Vector2(6.28, .46),
 	"Gripen": Vector2(7.10, .46),
+	"Fishbed": Vector2(5.80, .535),
 	"Felon": Vector2(7.81, .55),
 }
 
@@ -38,12 +39,14 @@ func bind(jet: Node3D, trim: Node3D, outlet: Vector3) -> void:
 		_fit(jet.get_node_or_null("StrikeDetails"), ["engine_l.0"])
 	else:
 		rims.append_array(trim.paints)
+	# The petals move in the frame of the painted skin. Only that of the MiG-21 has an origin of its own.
+	var at: Vector3 = jet.get_node(model + "Body").position if trim.local_body else Vector3.ZERO
 	for rim in rims:
 		rim.set_shader_parameter("flat_nozzle", model in ["Raptor", "Widow"])
 		if model == "Widow":
 			rim.set_shader_parameter("recessed_nozzle", true)
-		rim.set_shader_parameter("nozzle_outlet", outlet)
-		rim.set_shader_parameter("nozzle_sleeve", SLEEVES[model])
+		rim.set_shader_parameter("nozzle_outlet", outlet - at)
+		rim.set_shader_parameter("nozzle_sleeve", SLEEVES[model] - Vector2(at.z, 0))
 
 
 # These petals are separate metal surfaces, not part of the painted skin.

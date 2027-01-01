@@ -24,6 +24,8 @@ func test() -> void:
 	pictures()
 	recruit("Rafale")
 	french()
+	recruit("Fishbed")
+	soviet()
 	triumph()
 	Archive.discard()
 	print("CAMPAIGN TASKS: ", "FAILED" if failed else "OK")
@@ -210,6 +212,27 @@ func french() -> void:
 		destroy(stand)
 	fly(1)
 	check(not war.open_field(place), "The field is closed")
+	var report := home()
+	check(report.grade == 3, "The task is done: %s" % report)
+	campaign.screen.open(war)
+
+
+## The MiG-21 closes a field with its four bombs.
+func soviet() -> void:
+	var gun = game.cannon
+	var place := Theatre.index("khaf")
+	off({"task": Task.OCA, "what": "work", "target": place})
+	check(game.effects.trim.airframe == "Fishbed" and gun.rounds.model == "Fishbed", "In the MiG-21")
+	check(sortie._loaded.values() == [2, 2, 4] and gun.profile(gun.Weapon.MAVERICK).name == "FAB-500", "With its own weapons: %s" % sortie._loaded)
+	circle(Theatre.PLACES[place].at, 1500, 900, 20, func(): return sortie.ground.sites.get(place, []).size() >= 6)
+	var runways: Array = sortie.ground.sites[place].filter(func(s): return s.model == "Runway")
+	# Each of his four bombs where it does most.
+	for bomb in 4:
+		if war.open_field(place) and not runways.is_empty():
+			destroy(runways.pop_front())
+			fly(.2)
+	fly(1)
+	check(not war.open_field(place), "Four bombs close the field")
 	var report := home()
 	check(report.grade == 3, "The task is done: %s" % report)
 	campaign.screen.open(war)

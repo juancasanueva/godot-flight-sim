@@ -18,13 +18,13 @@ const NAUTICAL := 1852.0
 const FOOT := .3048
 ## What each weapon is. ASRAAM, IRIS-T and Meteor stand in wars saved before the jets got their own names.
 const STORES := {"AIM-9": "Heat seeking missile", "AIM-9M": "Heat seeking missile", "AIM-9X": "Heat seeking missile",
-	"Magic 2": "Heat seeking missile", "R-60": "Heat seeking missile", "R-73": "Heat seeking missile", "R-74M2": "Heat seeking missile",
+	"Magic 2": "Heat seeking missile", "R-60": "Heat seeking missile", "R-60M": "Heat seeking missile", "R-73": "Heat seeking missile", "R-74M2": "Heat seeking missile",
 	"ASRAAM": "Heat seeking missile", "IRIS-T": "Heat seeking missile",
 	"AIM-7": "Radar guided missile", "AIM-54": "Radar guided missile, long reach", "AIM-120": "Radar guided missile",
 	"MICA": "Heat seeking or radar missile", "R-27R": "Radar guided missile", "R-77": "Radar guided missile", "R-77M": "Radar guided missile, long reach",
-	"R-98": "Radar guided missile", "Meteor": "Radar guided missile, long reach",
+	"R-98": "Radar guided missile", "R-3R": "Radar guided missile", "Meteor": "Radar guided missile, long reach",
 	"AGM-88": "Missile against radars", "GBU-24": "Laser guided bomb", "AASM": "Guided bomb with a rocket motor",
-	"Exocet": "Missile against ships", "AGM-65": "Missile against vehicles", "Camera pod": "For reconnaissance"}
+	"FAB-500": "Free falling bomb", "S-24": "Heavy rocket, unguided", "Exocet": "Missile against ships", "AGM-65": "Missile against vehicles", "Camera pod": "For reconnaissance"}
 
 
 # -- Numbers in words -----------------------------------------------------------------

@@ -63,7 +63,8 @@ const TRAVEL := {"Falcon": Vector2(18,21), "Barak": Vector2(18,21), "Flanker": V
 	"Fulcrum": Vector2(21,27), "Eagle": Vector2(19,30), "Strike": Vector2(18,30), "Tomcat": Vector2(34,32),
 	"Warthog": Vector2(19,30), "Raptor": Vector2(21,27), "Felon": Vector2(20,25), "Lightning": Vector2(20,28),
 	"Widow": Vector2(20,28), "Kurnass": Vector2(21,30), "Gripen": Vector2(19,15),
-	"Typhoon": Vector2(18,13), "Mirage": Vector2(20,12), "Rafale": Vector2(18,13)}
+	"Typhoon": Vector2(18,13), "Mirage": Vector2(20,12), "Rafale": Vector2(18,13),
+	"Fishbed": Vector2(20,45)}
 
 class WingPanel extends MeshInstance3D:
 	var pivot: Vector3
@@ -79,6 +80,7 @@ class WingPanel extends MeshInstance3D:
 
 var panels: Array[WingPanel] = []
 var model: String
+var blocked := false ## The belly brake of the MiG-21 stays shut above a tank.
 
 
 func fit(body: MeshInstance3D, airframe: String) -> void:
@@ -94,6 +96,14 @@ func fit(body: MeshInstance3D, airframe: String) -> void:
 		for side in [-1, 1]:
 			_import_hinge(body, "Canard", Vector3.RIGHT, side)
 			_import_hinge(body, "Elevon", Vector3.RIGHT, side)
+	elif model == "Fishbed":
+		_import_hinge(body, "Rudder", Vector3(0, 1, .93))
+		_import_hinge(body, "BellyBrake", Vector3.RIGHT)
+		for side in [-1, 1]:
+			_import_hinge(body, "Stabilator", Vector3.RIGHT, side)
+			_import_hinge(body, "Aileron", Vector3(1, -.03 * side, .21 * side), side)
+			_import_hinge(body, "Flap", Vector3.RIGHT, side)
+			_import_hinge(body, "FrontBrake", Vector3(1, .5 * side, 0), side) # Along the slope of the belly.
 	elif model == "Mirage":
 		_import_hinge(body, "Rudder", Vector3(0, 1, .38))
 		for side in [-1, 1]:
@@ -128,7 +138,7 @@ func _import_hinge(body: MeshInstance3D, kind: String, axis: Vector3, side := 0)
 	panel.name = key
 	panel.kind = kind
 	panel.side = side
-	panel.pivot = source.position
+	panel.pivot = source.position - body.position
 	panel.axis = axis.normalized()
 	panel.mesh = ArrayMesh.new()
 	for i in source.mesh.get_surface_count():
@@ -154,6 +164,8 @@ func pose(bank: float, landing: float, speed: float, pitch := 0.0, rudder := 0.0
 		var drop := landing * travel.y
 		match panel.kind:
 			"Brake": panel.hinge(-.94 * braking)
+			"FrontBrake": panel.hinge(.44 * braking)
+			"BellyBrake": panel.hinge(0.0 if blocked else .70 * braking)
 			"Canard": panel.hinge(.55 * clampf(pitch, -.6, .6) - .55 * braking)
 			"Elevon": panel.hinge(deg_to_rad(drop + roll) - .43 * clampf(pitch, -.6, .6))
 			"Stabilator": panel.hinge(-.55 * clampf(pitch, -.6, .6) + .22 * .46 * differential)

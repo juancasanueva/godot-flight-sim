@@ -26,6 +26,7 @@ const TAILS := {
 	"Mirage": [Vector4.ZERO, Vector3.ZERO],
 	"Rafale": [Vector4.ZERO, Vector3.ZERO],
 	"Gripen": [Vector4.ZERO, Vector3.ZERO],
+	"Fishbed": [Vector4.ZERO, Vector3.ZERO],
 	"Felon": [Vector4.ZERO, Vector3.ZERO], # Rigid stabilators and fins.
 	"Raptor": [Vector4(0,10,0,0), Vector3(6.31,-.44,3.2)], # Rigid stabilators; canted rudders.
 }
@@ -51,6 +52,7 @@ const SEATS := {
 	"Typhoon": Vector3(18, 0, .014),
 	"Mirage": Vector3(8, 0, -.095),
 	"Rafale": Vector3(29, 0, -.198),
+	"Fishbed": Vector3(12, 0, 0),
 }
 const REAR_SEATS := {
 	"Hornet": Vector3(12, 0, -.24),
@@ -59,6 +61,7 @@ const REAR_SEATS := {
 	"Tomcat": Vector3(12, -.045, -.040),
 	"Kurnass": Vector3(6, -.03, .034),
 }
+static var _unpainted: Shader
 const LEVEL := .92 # The share of the recline that the head takes back.
 
 var controls := preload("res://flight/airframe/wing_panels.gd").new()
@@ -75,6 +78,8 @@ var twin := false
 var aircraft_label: String:
 	get: return Aircraft.LABELS[airframe]
 var closed_covers: MeshInstance3D
+var gear_rate := 1.45 ## Share of the travel per second.
+var own_legs := false ## The legs of the MiG-21 hide themselves: their doors are the skin of the closed bays.
 ## Doors that shut again once the leg is down, and how far they swing, in radians.
 const SHUTTERS := {"NoseCover": 1.5, "PortCover": 1.3, "StarboardCover": -1.3}
 var shutters := {}
@@ -163,13 +168,15 @@ func _ready() -> void:
 		jet.get_node(airframe + "Canopy").material_override = glass
 		if airframe == "Kurnass":
 			jet.get_node("KurnassRearCanopy").material_override = glass
-		if airframe in ["Felon", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale"]:
+		if airframe in ["Felon", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale", "Fishbed"]:
 			jet.get_node(airframe + "Windscreen").material_override = glass
 		if airframe == "Rafale":
 			jet.get_node("RafaleRearGlass").material_override = glass
 			tail_hook = jet.get_node("RafaleHook")
 			for door in SHUTTERS:
 				shutters[jet.get_node("Rafale" + door)] = SHUTTERS[door]
+		if airframe == "Fishbed":
+			_share_skin(jet)
 		if airframe == "Felon":
 			jet.get_node("FelonTailLens").reparent(jet.get_node("FelonBody/PortFinRudder"))
 	else:
@@ -177,7 +184,10 @@ func _ready() -> void:
 	add_child(brakes)
 	brakes.setup(airframe, local_body)
 	add_child(gear)
-	gear.visible = false
+	own_legs = airframe == "Fishbed"
+	if own_legs:
+		gear_rate = .4
+	gear.visible = own_legs
 	add_child(flash)
 	add_child(mist)
 	mist.visible = false
@@ -192,6 +202,10 @@ func _ready() -> void:
 		tip = Vector3(5.25,-.07,3.09)
 		trail_tip = Vector3(5.29,.14,5.31)
 		tail = Vector3(0,3.94,7.2)
+	elif airframe == "Fishbed":
+		tip = Vector3(3.577,-.42,2.70)
+		trail_tip = Vector3(3.577,-.42,3.36)
+		tail = Vector3(0,2.27,7.44)
 	elif airframe == "Mirage":
 		tip = Vector3(4.535,-.28,4.405)
 		trail_tip = tip
@@ -270,10 +284,12 @@ func _ready() -> void:
 		beacon(flash, Vector3(-tail.x,tail.y,tail.z), Color("ff2612"), 1.82)
 	beacon(flash, tail, Color("ff2612"), 1.82)
 	for label in ["Nose", "Port", "Starboard"]:
-		var leg := preload("res://flight/airframe/rig.gd").new()
+		var leg: Node3D = preload("res://flight/airframe/fishbed_gear.gd").new() if own_legs \
+			else preload("res://flight/airframe/rig.gd").new()
 		gear.add_child(leg)
 		leg.attach(jet, self, label)
-		main_wheels = leg.position.z + leg.wheel.position.z
+		# These legs are folded by now, and their wheels lie elsewhere.
+		main_wheels = leg.position.z + (leg.rest.Wheel.z if own_legs else leg.wheel.position.z)
 	# Fit before recording ground compression, including multi-mesh groups.
 	Wings.fit(jet, airframe)
 	preload("res://flight/airframe/us_native.gd").fit(jet, airframe)
@@ -288,6 +304,8 @@ func _ready() -> void:
 		wing_parts = preload("res://flight/airframe/mirage_stores.gd").KIT.parts
 	elif airframe == "Rafale":
 		wing_parts = preload("res://flight/airframe/rafale_stores.gd").KIT.parts
+	elif airframe == "Fishbed":
+		wing_parts = preload("res://flight/airframe/fishbed_stores.gd").KIT.parts
 	elif airframe == "Warthog":
 		wing_parts = preload("res://flight/airframe/warthog_stores.gd").KIT.parts
 	for part in jet.get_children():
@@ -308,6 +326,9 @@ func _ready() -> void:
 		elif airframe == "Rafale":
 			veil.scale = Vector3(1.03,1,1.24)
 			veil.position = Vector3(0,.12,1.35)
+		elif airframe == "Fishbed":
+			veil.scale = Vector3(.71,1,1.0)
+			veil.position = Vector3(0,-.28,.75)
 		elif airframe == "Mirage":
 			veil.scale = Vector3(.91,1,1.08)
 			veil.position = Vector3(0,-.17,1.6)
@@ -351,6 +372,16 @@ func _ready() -> void:
 		veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## The camouflage reaches the end of the MiG-21, where its engine opens into the same surface. Nobody paints that.
+static func _bare_engine(paint: Shader) -> Shader:
+	if not _unpainted:
+		const MASK := "if (scheme > 0 && "
+		assert(MASK in paint.code)
+		_unpainted = Shader.new()
+		_unpainted.code = paint.code.replace(MASK, MASK + "!(shell.z > 3.5 && length(shell.xy - vec2(0.0, 0.005)) < 0.535) && ")
+	return _unpainted
+
+
 func _paint_body(body: MeshInstance3D) -> void:
 	# Local models can split their skin across separate UV maps. Share
 	# animation and paint controls without replacing the artist's textures.
@@ -363,6 +394,8 @@ func _paint_body(body: MeshInstance3D) -> void:
 			paints.append(ShaderMaterial.new())
 		var material := paints[i]
 		material.shader = preload("res://flight/airframe/falcon.gdshader")
+		if airframe == "Fishbed":
+			material.shader = _bare_engine(material.shader)
 		# Both exports weld the trailing edges to the wing skin.
 		if airframe == "Hornet":
 			material.set_shader_parameter("flap_span", Vector4(1.25,6.38,4.35,.67))
@@ -376,7 +409,7 @@ func _paint_body(body: MeshInstance3D) -> void:
 			# The tip rail extends aft of the stabilator's leading edge.
 			material.set_shader_parameter("tail_span", 4.9)
 		material.set_shader_parameter("stabilator", TAILS[airframe][0])
-		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale"])
+		material.set_shader_parameter("rigid_tail", airframe in ["Barak", "Warthog", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale", "Fishbed"])
 		material.set_shader_parameter("fin_line", TAILS[airframe][1])
 		material.set_shader_parameter("toe_brake", airframe in ["Hornet", "Flanker", "Raptor"])
 		material.set_shader_parameter("tomcat", airframe == "Tomcat")
@@ -389,6 +422,32 @@ func _paint_body(body: MeshInstance3D) -> void:
 		material.set_shader_parameter("rivets", paint.normal_texture)
 		material.set_shader_parameter("diffuse_only", airframe in ["Strike", "Tomcat"])
 		body.set_surface_override_material(i, material)
+
+
+## The frame of the canopy and the plates of the gear are cut from the skin of the MiG-21. The import makes dull
+## paint of their bare metal. The frame gets the camouflage as well: it lies still, so it can share the frame of the body.
+func _share_skin(jet: Node3D) -> void:
+	var body := jet.get_node(airframe + "Body") as MeshInstance3D
+	var skin := body.mesh.surface_get_material(0) as StandardMaterial3D
+	var metal := skin.duplicate() as StandardMaterial3D
+	metal.metallic = 1.0
+	var hood := jet.get_node(airframe + "Frame") as MeshInstance3D
+	for part: MeshInstance3D in jet.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count() if part != body else 0:
+			if part.mesh.surface_get_material(i) == skin:
+				part.set_surface_override_material(i, finish if part == hood else metal)
+	var offset := hood.position - body.position
+	var shifted := ArrayMesh.new()
+	for i in hood.mesh.get_surface_count():
+		var arrays := hood.mesh.surface_get_arrays(i)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for j in points.size():
+			points[j] += offset
+		arrays[Mesh.ARRAY_VERTEX] = points
+		shifted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		shifted.surface_set_material(i, hood.get_active_material(i))
+	hood.mesh = shifted
+	hood.position = body.position
 
 
 func _pacific(jet: Node3D) -> void:
@@ -473,6 +532,8 @@ func pose(pitch: float, bank: float, speed := 160.0, power := .5, fold := 0.0) -
 	var landing := (1.0 - smoothstep(90, 157, speed)) * (.35 + .65 * extension)
 	var braking := (1.0 - smoothstep(.04, .25, power) if airbrake < 0 else airbrake) * smoothstep(80, 145, speed)
 	brakes.pose(braking)
+	if airframe == "Fishbed":
+		controls.blocked = get_node("../../FishbedPylon3").is_visible_in_tree() if has_node("../../FishbedPylon3") else false
 	var lift := deg_to_rad(95) * fold if airframe == "Hornet" else 0.0
 	if not local_body:
 		finish.set_shader_parameter("rudder", rudder)
@@ -557,8 +618,8 @@ func update(dt: float, down: bool, strength: float, night: bool) -> void:
 	# A double pulse, independent of the two steady position lights.
 	clock = fmod(clock + dt, 1.45)
 	flash.visible = clock < 0.078 or (clock > 0.184 and clock < 0.243)
-	extension = move_toward(extension, float(down), dt * 1.45)
-	gear.visible = extension > 0.0
+	extension = move_toward(extension, float(down), dt * gear_rate)
+	gear.visible = extension > 0.0 or own_legs
 	if closed_covers:
 		closed_covers.visible = not gear.visible
 	for door: Node3D in shutters:

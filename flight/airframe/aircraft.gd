@@ -21,23 +21,27 @@ const TYPHOON := "res://models/local/typhoon.glb"
 const MIRAGE := "res://models/local/mirage.glb"
 const GRIPEN := "res://models/local/gripen.glb"
 const RAFALE := "res://models/local/rafale.glb"
+const FISHBED := "res://models/local/fishbed.glb"
 const PATHS := {"Falcon": LOCAL, "Hornet": HORNET, "Eagle": EAGLE, "Strike": STRIKE,
 	"Tomcat": TOMCAT, "Flanker": FLANKER, "Barak": BARAK, "Fulcrum": FULCRUM, "Flagon": FLAGON,
 	"Warthog": WARTHOG, "Raptor": RAPTOR, "Felon": FELON, "Lightning": LIGHTNING, "Widow": WIDOW,
-	"Kurnass": KURNASS, "Gripen": GRIPEN, "Typhoon": TYPHOON, "Mirage": MIRAGE, "Rafale": RAFALE}
+	"Kurnass": KURNASS, "Gripen": GRIPEN, "Typhoon": TYPHOON, "Mirage": MIRAGE, "Rafale": RAFALE,
+	"Fishbed": FISHBED}
 const NAMES := {"Falcon": "Fighting Falcon", "Hornet": "Super Hornet", "Eagle": "Eagle II", "Strike": "Strike Eagle",
 	"Tomcat": "Tomcat", "Flanker": "Flanker", "Barak": "Barak II", "Fulcrum": "Fulcrum", "Flagon": "Flagon",
 	"Warthog": "Thunderbolt II", "Raptor": "Raptor", "Felon": "Felon", "Lightning": "Lightning II",
 	"Widow": "Black Widow II", "Kurnass": "Kurnass", "Gripen": "Gripen", "Typhoon": "Typhoon", "Mirage": "Mirage 2000",
-	"Rafale": "Rafale"}
+	"Rafale": "Rafale", "Fishbed": "Fishbed"}
 const LABELS := {"Falcon": "F-16", "Hornet": "F/A-18F", "Eagle": "F-15EX", "Strike": "F-15E",
 	"Tomcat": "F-14", "Flanker": "Su-35", "Barak": "F-16C", "Fulcrum": "MiG-29", "Flagon": "Su-15TM",
 	"Warthog": "A-10", "Raptor": "F-22", "Felon": "Su-57", "Lightning": "F-35", "Widow": "YF-23",
-	"Kurnass": "F-4E", "Gripen": "JAS 39", "Typhoon": "EF-2000", "Mirage": "M-2000", "Rafale": "Rafale M"}
+	"Kurnass": "F-4E", "Gripen": "JAS 39", "Typhoon": "EF-2000", "Mirage": "M-2000", "Rafale": "Rafale M",
+	"Fishbed": "MiG-21bis"}
 ## Air-to-air missiles by the names of the jet: the heat seeker and the long one.
 const MISSILES := {"Barak": ["AIM-9", "AIM-120"], "Typhoon": ["AIM-9", "AIM-120"], "Warthog": ["AIM-9M", "AIM-120"],
 	"Tomcat": ["AIM-9", "AIM-54"], "Kurnass": ["AIM-9", "AIM-7"], "Mirage": ["Magic 2", "MICA"], "Rafale": ["MICA", "Meteor"],
-	"Flanker": ["R-73", "R-77"], "Fulcrum": ["R-73", "R-27R"], "Felon": ["R-74M2", "R-77M"], "Flagon": ["R-60", "R-98"]}
+	"Flanker": ["R-73", "R-77"], "Fulcrum": ["R-73", "R-27R"], "Felon": ["R-74M2", "R-77M"], "Flagon": ["R-60", "R-98"],
+	"Fishbed": ["R-60M", "R-3R"]}
 const LEGS := ["Nose", "Port", "Starboard"]
 const GEAR_PARTS := ["Gear", "Wheel", "Door"]
 
@@ -77,6 +81,8 @@ static func create(prefix := "Falcon") -> Node3D:
 				preload("res://flight/airframe/mirage_stores.gd").fit(model)
 			elif prefix == "Rafale":
 				preload("res://flight/airframe/rafale_stores.gd").fit(model)
+			elif prefix == "Fishbed":
+				preload("res://flight/airframe/fishbed_stores.gd").fit(model)
 			elif prefix == "Warthog":
 				preload("res://flight/airframe/warthog_stores.gd").fit(model)
 			return model
@@ -156,7 +162,13 @@ static func _compatible(model: Node3D, prefix: String) -> bool:
 	if prefix == "Typhoon":
 		for suffix in ["PortCanard", "StarboardCanard", "PortElevon", "StarboardElevon", "Rudder", "Brake"]:
 			parts.append(prefix + suffix)
-	if prefix in ["Widow", "Gripen", "Typhoon", "Mirage", "Rafale"]:
+	if prefix == "Fishbed":
+		for suffix in ["Rudder", "PortAileron", "StarboardAileron", "PortFlap", "StarboardFlap", "PortStabilator", "StarboardStabilator",
+				"PortFrontBrake", "StarboardFrontBrake", "BellyBrake", "Wells", "Deck", "Frame"]:
+			parts.append(prefix + suffix)
+		for name in ["NoseDoorPort", "NoseRam", "PortRam", "PortDoorRam", "StarboardRam", "StarboardDoorRam"]:
+			parts.append(name)
+	if prefix in ["Widow", "Gripen", "Typhoon", "Mirage", "Rafale", "Fishbed"]:
 		parts.append(prefix + "Windscreen")
 	if prefix in ["Warthog", "Raptor", "Felon", "Lightning", "Widow", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale"]:
 		parts.append_array([prefix + "Deck", prefix + "Frame", prefix + "Closed"])
@@ -169,6 +181,8 @@ static func _compatible(model: Node3D, prefix: String) -> bool:
 			return false
 	for leg in LEGS:
 		for part in GEAR_PARTS:
-			if not model.get_node_or_null(leg + part) is MeshInstance3D:
+			# The wheels of the MiG-21 hang from the pistons of its legs.
+			var place: Node = model.find_child(leg + part, true, false) if prefix == "Fishbed" else model.get_node_or_null(leg + part)
+			if not place is MeshInstance3D:
 				return false
 	return true

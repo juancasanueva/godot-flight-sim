@@ -68,7 +68,7 @@ func _initialize() -> void:
 
 
 func tasking() -> void:
-	for own in ["Falcon", "Mirage", "Rafale", "Raptor", "Warthog"]:
+	for own in ["Falcon", "Mirage", "Rafale", "Raptor", "Warthog", "Fishbed"]:
 		var war := fresh(1, 5, own)
 		var mine: Array = war.flights.filter(func(f): return war.squadron(f.squadron).own)
 		check(not mine.is_empty(), own + ": the player's squadron has something to do")
@@ -114,6 +114,12 @@ func arms() -> void:
 	check(Roster.stores("Rafale", Task.SHIPS, Theatre.BLUE) == [["MICA", 2], ["Meteor", 2], ["Exocet", 2]], "And the Exocet")
 	check(Roster.stores("Rafale", Task.CAP, Theatre.BLUE)[0][0] == "MICA" and "eat seeking" in Facts.STORES.MICA, "Its MICA for close range follows the heat")
 	check(Sortie.STORES.Exocet.kinds == [Sortie.Field.SHIP] and Sortie.Field.RADAR in Sortie.STORES.AASM.kinds, "Each against its targets")
+	check(Roster.stores("Fishbed", Task.CAP, Theatre.BLUE) == [["R-60M", 4], ["R-3R", 4]], "The MiG-21 has its own missiles")
+	check(Roster.stores("Fishbed", Task.OCA, Theatre.BLUE) == [["R-60M", 2], ["R-3R", 2], ["FAB-500", 4]], "Its bombs")
+	check(Roster.stores("Fishbed", Task.CAS, Theatre.BLUE) == [["R-60M", 2], ["R-3R", 2], ["S-24", 4]], "And its rockets")
+	check(Roster.fitness("Fishbed", Task.SEAD) == 0 and Roster.fitness("Fishbed", Task.STRIKE) < Roster.fitness("Tomcat", Task.STRIKE), "Below the modern jets")
+	for weapon: String in ["FAB-500", "S-24"]:
+		check(Sortie.STORES[weapon].reach < Sortie.STORES["GBU-24"].reach and not Sortie.STORES[weapon].homes, weapon + " needs him close")
 	var asked := {}
 	for seed in range(1, 5):
 		var war := fresh(1, seed, "Mirage")

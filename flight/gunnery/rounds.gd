@@ -20,8 +20,9 @@ const PROFILES := {
 	"Gripen": [Vector3(-.72,-.63,-1.88), 24, 240, 1.16],
 	"Rafale": [Vector3(1.36,-.08,-.92), 34, 250, 1.05],
 	"Mirage": [Vector3(-.32,-.50,-1.6), 30, 250, 1.1],
+	"Fishbed": [Vector3(-.035,-.94,-2.58), 28, 200, 1.14],
 }
-const PAIRED := ["Flagon", "Mirage"] # A second gun on the other side; they take turns.
+const PAIRED := ["Flagon", "Mirage", "Fishbed"] # A second gun or barrel on the other side; they take turns.
 const BELTS_PER_SORTIE := 10
 const MUZZLE_SPEED := 870.0
 const LIFE := 2.8

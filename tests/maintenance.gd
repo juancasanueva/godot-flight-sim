@@ -3,6 +3,7 @@ extends SceneTree
 const Aircraft := preload("res://flight/airframe/aircraft.gd")
 const Mirage := preload("res://flight/airframe/mirage_stores.gd")
 const Rafale := preload("res://flight/airframe/rafale_stores.gd")
+const Fishbed := preload("res://flight/airframe/fishbed_stores.gd")
 var failed := false
 
 
@@ -92,6 +93,21 @@ func _between(station: Node3D, jet: Node3D) -> void:
 	Rafale.apply(jet, full)
 
 
+## The stores of the MiG-21 hang right above the wheel: he bends below all but the large rocket pod.
+func _below(station: Node3D, jet: Node3D) -> void:
+	var full: int = Fishbed.kit_for(jet).full
+	var place: float = station.worker.global_position.x
+	for i in Fishbed.INNER.size():
+		var inner: int = Fishbed.INNER[i]
+		Fishbed.apply(jet, full & 0xfff | (inner << 12) | (Fishbed.OUTER[i] << 16))
+		for n in 20:
+			station.advance(.1, 1)
+		_room(station, jet, "MiG-21 with %s" % Fishbed.label_of(3, inner))
+		var aside: float = station.worker.global_position.x - place
+		check(aside > 1.4 and not station.lamp.visible if inner == Fishbed.UB32 else is_zero_approx(aside) and station.lamp.visible,
+			"Below %s he works on, beside the large pod he waits: %.2f" % [Fishbed.label_of(3, inner), aside])
+	Fishbed.apply(jet, full)
+
 
 func _test() -> void:
 	var station := preload("res://flight/director/maintenance.gd").new()
@@ -105,6 +121,7 @@ func _test() -> void:
 		var effects := preload("res://flight/effects.gd").new()
 		jet.add_child(effects)
 		var trim := effects.trim
+		trim.extension = 1.0
 		trim.update(1, true, 0, false)
 		if trim.airframe == "Eagle":
 			jet.position.y += .32
@@ -129,6 +146,8 @@ func _test() -> void:
 			_loads(station, jet)
 		if model == "Rafale":
 			_between(station, jet)
+		if model == "Fishbed":
+			_below(station, jet)
 		station.fit(trim)
 		station.advance(.33, 1)
 		station.advance(3.2, 1)

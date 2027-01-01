@@ -73,6 +73,7 @@ const SHOTS := {
 	"Mirage": [-2.20,.31,1.58],
 	"Rafale": [-2.17,.34,1.60],
 	"Gripen": [-2.25,.25,1.55],
+	"Fishbed": [-2.12,.39,1.49],
 }
 
 func _ready() -> void:
@@ -139,6 +140,7 @@ func _bring(airframe: String) -> void:
 	hinge.fit(aircraft, effects.trim)
 	effects.trim.pilot.visible = show_pilots
 	effects.plume.hide()
+	effects.trim.extension = 1.0 # A slow gear would stop halfway.
 	effects.trim.update(1,true,0,false)
 	var gear := effects.trim.gear
 	if effects.trim.airframe == "Eagle":
@@ -231,18 +233,18 @@ func _select(index: int) -> void:
 	walk.active = false
 	view = index
 	angles = ANGLES[view]
-	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle", "Warthog", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale"] and view == loadout.VIEW:
+	if effects.trim.airframe in ["Flanker", "Fulcrum", "Flagon", "Falcon", "Barak", "Hornet", "Eagle", "Warthog", "Kurnass", "Gripen", "Typhoon", "Mirage", "Rafale", "Fishbed"] and view == loadout.VIEW:
 		angles.x = -3.02
 	if effects.trim.airframe == "Kurnass" and view == 2:
 		angles.x = -1.0 # See the strut from inboard, clear of the mechanic and pylons.
-	elif effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Gripen", "Typhoon", "Mirage", "Rafale"] and view == 2:
+	elif effects.trim.airframe in ["Tomcat", "Flanker", "Fulcrum", "Flagon", "Warthog", "Raptor", "Felon", "Lightning", "Widow", "Gripen", "Typhoon", "Mirage", "Rafale", "Fishbed"] and view == 2:
 		# Look back toward the main gear, clear of the ground crew.
 		angles.x = 2.03
 	if effects.trim.airframe == "Kurnass" and view == 3:
 		angles = Vector2(.33, -.16) # Below the raised center fuselage.
 	elif effects.trim.airframe == "Warthog" and view == 3:
 		angles = Vector2(.12, .23) # Between the twin fins.
-	elif effects.trim.airframe in ["Lightning", "Gripen", "Typhoon", "Mirage", "Rafale"] and view == 3:
+	elif effects.trim.airframe in ["Lightning", "Gripen", "Typhoon", "Mirage", "Rafale", "Fishbed"] and view == 3:
 		angles = Vector2(.065, .095)
 	elif effects.trim.airframe == "Widow" and view == 3:
 		angles = Vector2(.085, .18) # Look down into the recessed exhausts.
@@ -417,6 +419,11 @@ func advance(dt: float) -> void:
 		focus = [FOCUS[0],canopy,Vector3(1.75,-1.13,1.98),Vector3(0,.37,6.72),Vector3(0,-.40,1.5)][view]
 		if view == loadout.VIEW:
 			distance *= .92
+	elif effects.trim.airframe == "Fishbed":
+		canopy = Vector3(0,.44,-2.75)
+		focus = [FOCUS[0],canopy,Vector3(1.45,-1.13,1.2),Vector3(0,-.25,6.28),Vector3(0,-.75,.7)][view]
+		if view == loadout.VIEW:
+			distance *= .76
 	elif effects.trim.airframe == "Mirage":
 		canopy = Vector3(0,.61,-3.15)
 		focus = [FOCUS[0],canopy,Vector3(1.67,-1.13,1.81),Vector3(0,.347,7.17),Vector3(0,-.62,1.1)][view]

@@ -23,6 +23,7 @@ const LINERS := {
 	"Mirage": Vector2(.37, .39),
 	"Rafale": Vector2(.27, .33),
 	"Gripen": Vector2(.27, .34),
+	"Fishbed": Vector2(.33, .56),
 	"Felon": Vector2(.34, .42),
 }
 const BLADES := 18

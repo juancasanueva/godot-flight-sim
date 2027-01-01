@@ -74,7 +74,8 @@ const Gripen := preload("res://flight/airframe/gripen_stores.gd")
 const Typhoon := preload("res://flight/airframe/typhoon_stores.gd")
 const Mirage := preload("res://flight/airframe/mirage_stores.gd")
 const Rafale := preload("res://flight/airframe/rafale_stores.gd")
-const STATIONED := [Gripen, Typhoon, Mirage, Rafale] ## One store of its choice at every station.
+const Fishbed := preload("res://flight/airframe/fishbed_stores.gd")
+const STATIONED := [Gripen, Typhoon, Mirage, Rafale, Fishbed] ## One store of its choice at every station.
 const Stations := preload("res://flight/airframe/station_stores.gd")
 const StationPanel := preload("res://flight/director/gripen_panel.gd")
 const NATIVE := [BARAK, FLAGON, KURNASS]
@@ -149,6 +150,9 @@ func preview(jet: Node3D) -> void:
 		station %= kit.parts.size()
 	elif jet.has_node("RafaleBody"):
 		kit = Rafale.kit_for(jet)
+		station %= kit.parts.size()
+	elif jet.has_node("FishbedBody"):
+		kit = Fishbed.kit_for(jet)
 		station %= kit.parts.size()
 	elif jet.has_node("WarthogBody"):
 		kit = Warthog.KIT

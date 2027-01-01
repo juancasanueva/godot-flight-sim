@@ -32,6 +32,11 @@ static func _cell(index: int, options: Array, count: int) -> Rect2:
 	return Rect2(183 * (item % 5), 57 + 45 * floori(item / 5.0), 177, 39)
 
 
+## What a store is called: one jet has more of them than places, and uses some twice.
+static func _name(kit: Dictionary, station: int, code: int) -> String:
+	return kit.names[station].get(code, kit.labels[code]) if kit.has("names") else kit.labels[code]
+
+
 static func _label(ui: Control, face: Font, rect: Rect2, y: int, text: String, px: int, ink: Color) -> void:
 	ui.draw_string(face, rect.position + Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, px, ink)
 
@@ -60,7 +65,7 @@ static func draw(ui: Control, face: Font, kit: Dictionary, mask: int, station: i
 			ui.draw_rect(rect, Color.WHITE, false, 2)
 		if pylon >= 0:
 			var code := Stores.choice(mask, pylon)
-			var label: String = kit.labels[code] if code in kit.options[pylon] else "Unavailable"
+			var label: String = _name(kit, pylon, code) if code in kit.options[pylon] else "Unavailable"
 			var compact := rect.size.x < 80
 			var title: String = str(pylon + 1) if compact else kit.stations[pylon]
 			if compact and label == "Unavailable":
@@ -71,6 +76,6 @@ static func draw(ui: Control, face: Font, kit: Dictionary, mask: int, station: i
 			var cap := Rect2(rect.position + Vector2(7, 7), Vector2(25, 25))
 			ui.draw_rect(cap, Color("101b26"))
 			_label(ui, face, cap, 18, OS.get_keycode_string(kit.shortcuts[i]), 15, Hud.CLOUD)
-			_label(ui, face, rect.grow_side(SIDE_LEFT, -33), 25, kit.labels[i], 16, ink)
+			_label(ui, face, rect.grow_side(SIDE_LEFT, -33), 25, _name(kit, station, i), 16, ink)
 		else:
 			_label(ui, face, rect, 31, "‹" if i == Stores.PREVIOUS else "›", 28, ink)

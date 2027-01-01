@@ -326,8 +326,9 @@ Press **← / →** or click an aircraft name to switch between the F-16,
 [F-4E Kurnass](models/README.md#local-kurnass),
 [Saab JAS 39 Gripen](models/README.md#local-saab-jas-39-gripen),
 [Eurofighter Typhoon](models/README.md#local-eurofighter-typhoon),
-[Dassault Mirage 2000](models/README.md#local-dassault-mirage-2000) and
-[Dassault Rafale M](models/README.md#local-dassault-rafale-m). The hangar skips models
+[Dassault Mirage 2000](models/README.md#local-dassault-mirage-2000),
+[Dassault Rafale M](models/README.md#local-dassault-rafale-m) and
+[MiG-21bis](models/README.md#local-mig-21bis). The hangar skips models
 that aren't installed. Your choice lasts until you switch again or restart.
 
 Press **5** for [Loadout](flight/director/README.md#hangar-07) on equipped aircraft.
@@ -355,6 +356,15 @@ AASM bombs, a drop tank and the targeting pod, and also takes Magic 2, SCALP,
 Exocet, GBU-12 and GBU-24 where they fit. **C** empties one station, **0**
 clears the jet and **R** restores the default. These choices are visual only.
 Its tail hook comes down behind the carrier.
+
+On the **MiG-21bis**, click one of five stations or use **[** and **]**: two
+under each wing and one below the fuselage. It starts with pairs of R-60M
+outside, two radar guided R-3R inside and a drop tank, and also takes R-3S,
+R-13M, rocket pods, S-24 rockets, FAB-250 and FAB-500 bombs where they fit.
+**C** empties one station, **0** clears the jet and **R** restores the default.
+These choices are visual only. It climbs fast, but turns hard only for a
+moment. In TOTAL WAR it carries free falling bombs and S-24 rockets with a
+short reach, and nothing against radars.
 
 On the **EF-2000 Typhoon**, click any of the 13 stations or use **[** and **]**.
 Only compatible stores appear. **C** empties one station, **0** clears the jet,
