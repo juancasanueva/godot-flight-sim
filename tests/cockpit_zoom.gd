@@ -212,7 +212,8 @@ func check_clicks() -> void:
 	wheel(8)
 	settle()
 	var middle: Vector2 = bank.center(flood)
-	check(middle.distance_to(Vector2(screen.size) * .5) < 60, "Still looking at the knob: %s" % middle)
+	var aside: float = rad_to_deg((-game.camera.global_basis.z).angle_to(bank._spot(flood) - game.camera.global_position))
+	check(aside < 2, "Still looking at the knob: %.1f degrees aside" % aside)
 	var before: float = bank.illumination
 	# Twice as far from its middle as the click area reaches in the usual view, away from its neighbours.
 	var edge: float = bank.parts[flood].get_meta("reach", 30.0) * bank._unit() * 2

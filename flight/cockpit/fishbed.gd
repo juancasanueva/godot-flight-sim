@@ -2,8 +2,8 @@ extends "res://flight/cockpit/crafted_station.gd"
 ## MiG-21bis pilot station: a turquoise panel of round dials with a white stripe down its middle, the
 ## radar scope deep in its rubber hood, a black gunsight between two riveted wings, and a keyhole
 ## windscreen behind the round bow. It has no mirrors.
-const LOOK_DOWN := .04 # Shows the whole bow and most of the radar scope.
-const READING := Vector2(56, -.50) # Lens and pitch of the view that leans in.
+const LOOK_DOWN := .04 # Shows the whole round of the bow.
+const READING := Vector2(50, -.50) # Lens and pitch of the view that leans in: the whole panel, no smaller than ahead.
 const MONITORS := Vector2(0, -.30)
 const Systems := preload("res://flight/cockpit/fishbed_systems.gd")
 const FishbedFaces := preload("res://flight/cockpit/fishbed_faces.gd")
@@ -50,7 +50,7 @@ func _init(aircraft: String, panel: Control) -> void:
 	super(aircraft, panel, FishbedFaces.new(), Tubes.new(Picture.new(Systems.new()), [Scope], [Rect2(0, 0, 512, 512)], Vector2i(512, 512)), "fishbed")
 	monitors = ["RadarScope"]
 	sharp = true
-	wide = 66.0 # Of the pictures after which the cockpit was measured.
+	wide = 50.0 # Close enough to read the sight and the upper dials; two steps of the wheel show more.
 	placards = ["BATTERY", "INVERTERS", "ENGINE START", "NOSEWHEEL BRAKE", "RP-22 RADAR", "RADAR RANGE", "COCKPIT LIGHT", "NIGHT VISION"]
 	levers = {"BATTERY": 0, "GENERATOR": 1, "START": 2, "BRAKE": 3, "RADAR": 4}
 	knobs = {"FLOOD": "Switch LIGHTS", "NVG": "Switch LAMPS"}

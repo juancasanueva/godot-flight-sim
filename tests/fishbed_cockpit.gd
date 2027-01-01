@@ -33,8 +33,8 @@ func test() -> void:
 		return
 	check(not pit.switches.visible and not pit.lights.is_visible_in_tree(), "No arcade overlays")
 	for part in ["RadarScope", "Attitude", "CombinerHUD"]:
-		check(dash.get_node(part).is_visible_in_tree()
-			and game.camera.is_position_in_frustum(dash.get_node(part).global_position), "In view: " + part)
+		check(dash.get_node(part).is_visible_in_tree(), "Mounted: " + part)
+	check_framing(dash)
 	check_mirrors(pit)
 	check_closed(dash)
 	check_planes(dash)
@@ -69,6 +69,24 @@ func angle(dash: Node3D, title: String) -> float:
 func reads(dash: Node3D, title: String, degrees: float) -> void:
 	var off := absf(wrapf(angle(dash, title) - degrees, -180, 180))
 	check(off < .6, "%s stands at %.1f degrees, not %.1f" % [title, angle(dash, title), fposmod(degrees, 360)])
+
+
+# The view ahead, as the pilot who flies it chose it: the whole round of the bow, and the sight and the
+# upper dials large enough to read.
+func check_framing(dash: Node3D) -> void:
+	var middle := Vector2(screen.size) * .5
+	var spots := {-1: [], 1: []}
+	for part: MeshInstance3D in dash.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count() if part.mesh else 0:
+			if part.get_active_material(i) in dash.lamps["STALL"]:
+				for point: Vector3 in part.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+					var spot: Vector3 = part.global_transform * point
+					spots[signi(roundi((dash.global_transform.affine_inverse() * spot).x * 1000))].append(game.camera.unproject_position(spot))
+	for side: int in spots:
+		var place: Vector2 = spots[side].reduce(func(sum: Vector2, at: Vector2) -> Vector2: return sum + at, Vector2.ZERO) / spots[side].size() - middle
+		place /= screen.size.y
+		check(absf(place.x * side - .221) < .006 and absf(place.y + .051) < .01, "The stall lamp at side %d stands at %s of the height" % [side, place])
+	check(game.camera.is_position_in_frustum(dash.get_node("CombinerHUD").global_position), "The sight is in view")
 
 
 # No mirror anywhere, and nothing but sky through the roof of the hood.
@@ -387,6 +405,7 @@ func check_scope(dash: Node3D) -> void:
 	key(KEY_J)
 	for i in 30:
 		game.move_camera(.05)
+	check(game.camera.fov <= dash.wide, "Leaning in does not make the dials smaller: %s" % game.camera.fov)
 	for part in ["RadarScope", "Attitude", "Distance"]:
 		check(game.camera.is_position_in_frustum(dash.get_node(part).global_position), "J brings the whole panel into view: " + part)
 	var glass: Node3D = dash.get_node("RadarScope")
