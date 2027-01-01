@@ -407,6 +407,17 @@ furniture of the wells and all paint of the gear are made here. Each leg, strut,
 link, ram, rod and door is a node with its hinge at the origin;
 `flight/airframe/fishbed_gear.gd` moves them. The download stays unchanged.
 
+The download calls its whole skin a mirror: the roughness in its eight sheets is zero.
+`models/fishbed/finish.py` draws it from their metal and their colour, so that lacquered
+aluminium is dull, paint duller and grime the dullest. The import runs it at its end; it
+can also treat the bundled model in place, without the download:
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 -P models/fishbed/finish.py
+godot --headless --import
+```
+
 `models/local/fishbed_stores.glb` holds its weapons and the inner pylon: R-60M
 on one rail and in pairs, R-3S, R-3R, R-13M, UB-16, UB-32, S-24, FAB-250,
 FAB-500 and the 800 l tank. They are drawn from scratch, with their paint,

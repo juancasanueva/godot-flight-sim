@@ -45,6 +45,34 @@ func check_airframe(jet: Node3D) -> void:
 				and twin.mesh.get_faces().size() == part.mesh.get_faces().size(), name + " on both sides")
 
 
+# The download calls its whole skin a mirror. Here lacquered aluminium is dull, paint and grime more so.
+func check_finish(jet: Node3D) -> void:
+	var seen := {}
+	for part: MeshInstance3D in jet.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			var paint := part.mesh.surface_get_material(i) as StandardMaterial3D
+			if not paint or not paint.roughness_texture or seen.has(paint.roughness_texture) or paint.resource_name in ["FishbedGear", "FishbedWells"]:
+				continue
+			seen[paint.roughness_texture] = true
+			var sheet := paint.roughness_texture.get_image()
+			if sheet.is_compressed():
+				sheet.decompress()
+			sheet.resize(128, 128, Image.INTERPOLATE_LANCZOS)
+			var rough := [0.0, 0.0]
+			var count := [0, 0]
+			for y in 128:
+				for x in 128:
+					var spot := sheet.get_pixel(x, y)
+					var kind := int(spot.b > .5)
+					rough[kind] += spot.g * paint.roughness
+					count[kind] += 1
+			for kind in 2:
+				var mean: float = rough[kind] / maxi(count[kind], 1)
+				if count[kind] > 200:
+					check(mean > [.45, .30][kind] and mean < [.75, .60][kind], "%s of %s is neither a mirror nor chalk: %.2f" % [["Paint", "Metal"][kind], part.name, mean])
+	check(seen.size() == 8, "Every sheet of the skin: %d" % seen.size())
+
+
 func check_gear(jet: Node3D) -> void:
 	for side in ["Port", "Starboard"]:
 		for root_name: String in LEG:
@@ -71,6 +99,7 @@ func _initialize() -> void:
 	else:
 		var jet := (load(MODEL) as PackedScene).instantiate() as Node3D
 		check_airframe(jet)
+		check_finish(jet)
 		check_gear(jet)
 		jet.free()
 	print("Fishbed model: ", "FAILED" if failed else "OK")

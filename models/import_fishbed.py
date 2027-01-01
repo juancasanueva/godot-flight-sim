@@ -12,6 +12,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent/'fishbed')]
+import finish # noqa: E402
 import source # noqa: E402
 import gear # noqa: E402
 import wells # noqa: E402
@@ -286,6 +287,7 @@ def convert(path, work):
         staged = Path(folder)/OUTPUT.name
         bpy.ops.export_scene.gltf(filepath=str(staged), export_format='GLB', use_selection=True, export_animations=False,
                                   export_tangents=True, export_cameras=False, export_lights=False)
+        finish.treat(staged)
         staged.replace(OUTPUT)
     for o in sorted(parts, key=lambda o: o.name):
         low = [min(c) for c in zip(*(o.matrix_world@Vector(b) for b in o.bound_box))]
