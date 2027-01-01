@@ -6,6 +6,7 @@ const War := preload("res://flight/campaign/war.gd")
 const Theatre := preload("res://flight/campaign/theatre.gd")
 const Roster := preload("res://flight/campaign/roster.gd")
 const Sortie := preload("res://flight/campaign/sortie/sortie.gd")
+const Jets := preload("res://flight/campaign/sortie/jets.gd")
 const Task := Roster.Task
 const PANELS := ["Rudder", "PortAileron", "StarboardAileron", "PortFlap", "StarboardFlap", "PortStabilator", "StarboardStabilator",
 	"PortFrontBrake", "StarboardFrontBrake", "BellyBrake"]
@@ -58,6 +59,7 @@ func test() -> void:
 	check_gear(trim, game.jet)
 	check_timing(trim)
 	check_other()
+	check_escorts()
 	DirAccess.remove_absolute(game.fleet.path)
 	check_wars()
 	print("Fishbed flight: ", "FAILED" if failed else "OK")
@@ -205,6 +207,26 @@ func check_other() -> void:
 	select_model("Falcon")
 	check(game.effects.trim.gear_rate == 1.45 and not game.effects.trim.own_legs, "The F-16 keeps its gear")
 	game.start(game.RANGE, game.FLYING)
+
+
+## The doors of the gear are the skin of the closed bays, also on the jets of others, which hide their wheels in flight.
+func check_escorts() -> void:
+	var jets := Jets.new()
+	screen.add_child(jets)
+	var sheets := PackedVector3Array()
+	var ground := 0.0
+	for row: Array in jets.look(game, "Fishbed").parts:
+		if row[4]:
+			ground = minf(ground, (row[2] * (row[0] as Mesh).get_aabb()).position.y)
+		else:
+			sheets.append_array(row[2] * (row[0] as Mesh).get_faces())
+	jets.free()
+	var skin := TriangleMesh.new()
+	skin.create_from_faces(sheets)
+	check(ground < -1.85 and ground > -2.05, "On the ground he stands on his wheels: %.2f" % ground)
+	for spot: Vector3 in [Vector3(.06, -.8, -4.2), Vector3(.46, -.6, .26), Vector3(1.16, -.35, .79)]: # Lowest place of each door.
+		var hit := skin.intersect_ray(Vector3(spot.x, -4, spot.z), Vector3.UP)
+		check(not hit.is_empty() and hit.position.y < spot.y, "A wingman closes his bay at %s: %s" % [spot, hit.get("position")])
 
 
 func select_model(model: String) -> void:

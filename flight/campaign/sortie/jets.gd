@@ -80,8 +80,12 @@ func _dress(game: Node, type: String, full: bool) -> Look:
 	var bounds := AABB()
 	var made := {} # What is replaced by something lighter -> that.
 	var home := rig.global_transform.affine_inverse()
+	var legs: Array[MeshInstance3D] = []
 	for part: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
 		var wheel := _named(part, rig, ["Gear", "Wheel", "Door", "Strut"])
+		if wheel and trim.own_legs and part.mesh: # Its shut doors are the skin of the jet.
+			legs.append(part)
+			wheel = false
 		if part.mesh == null or not wheel and not _shown(part, rig) or part.mesh is QuadMesh:
 			continue
 		var place := home * part.global_transform
@@ -93,6 +97,13 @@ func _dress(game: Node, type: String, full: bool) -> Look:
 		out.parts.append([part.mesh if full else _light(part.mesh, made), _paints(part) if full else _paints(part).map(_thin.bind(made)), place, range_end, wheel])
 		if part.name == type + "Body" or part.name.ends_with("Wing") or part.name.contains("Panel"):
 			bounds = bounds.merge(place * part.get_aabb()) if bounds.has_surface() else place * part.get_aabb()
+	if legs:
+		trim.extension = 1
+		trim.update(0, true, 0, false)
+		for part in legs:
+			if _shown(part, rig):
+				out.parts.append([part.mesh if full else _light(part.mesh, made), _paints(part) if full else _paints(part).map(_thin.bind(made)),
+					home * part.global_transform, 0.0, true])
 	for paint in trim.paints:
 		if full or made.has(paint):
 			out.paints.append(paint if full else made[paint])
