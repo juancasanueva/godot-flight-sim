@@ -313,7 +313,7 @@ func _hit(point: Vector2) -> int:
 		var best := -1
 		var nearest := INF
 		for i in parts.size():
-			var limit: float = parts[i].get_meta("reach", 30.0) * _unit()
+			var limit: float = parts[i].get_meta("reach", 30.0) * _unit() * get_parent().magnification
 			# The first four only matter during the start-up.
 			if (cold or i > 3) and not camera.is_position_behind(_spot(i)) and center(i).distance_to(point) < minf(nearest, limit):
 				nearest = center(i).distance_to(point)

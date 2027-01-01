@@ -3,6 +3,9 @@
 Press **I** in flight to enter the cockpit. Look around to see the side panels
 and lower console. The view stays where you leave it. Press **J** to lean in to the panel, and
 again to look forward from the seat.
+Turn the mouse wheel to zoom in on what is in the middle of the view, or out: drag with the right button
+to bring an instrument there. **J** goes back to the usual view at once. The zoom also ends when you
+leave the cockpit, and at each step of the start-up.
 **H** hides the entire interior, including the canopy.
 
 In the realistic flight model the instruments show what the jet measures: indicated

@@ -385,6 +385,17 @@ func _notification(what: int) -> void:
 func _pointing() -> bool:
 	return state == FLYING and panel.visible and not cinema.photo and not cinema.replay and not mouse_aim.accepts(self)
 
+# The wheel brings the instruments closer.
+func _zoom_cockpit(event: InputEvent) -> bool:
+	if not (event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]) \
+			or not panel.visible or state != FLYING or cinema.photo or cinema.replay:
+		return false
+	if event.pressed:
+		# Some mice send parts of a step, and some do not say how much.
+		var step: float = event.factor if event.factor > 0 else 1.0
+		panel.magnify(step if event.button_index == MOUSE_BUTTON_WHEEL_UP else -step)
+	return true
+
 # The right button drags the view.
 func _drag_view(event: InputEvent) -> bool:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -401,6 +412,7 @@ func _look_around(delta: Vector2) -> void:
 		cinema.drag(camera, delta)
 		return
 	panel.release_gaze()
+	delta *= panel.poise()
 	orbit.x -= delta.x * 0.005
 	if instruments and not profile_view:
 		orbit.x = clampf(orbit.x, -1.92, 1.92)
@@ -477,6 +489,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if chart.visible:
 		chart.handle(event)
+		return
+	if _zoom_cockpit(event):
 		return
 	if panel.switches.active:
 		if panel.switches.on_rail() or not _drag_view(event):
@@ -866,7 +880,7 @@ func _process(dt: float) -> void:
 		panel.jolt(camera, shake*(bump if catapult else audio.mix.buffet)*(0.012 if instruments else 0.06))
 		# The runway is smooth: about a pixel. Turning the view stays smooth far from the
 		# origin, where positions move in steps of 2 mm.
-		var tremor := Vector3.ZERO if catapult else shake * audio.mix.tremor * .0009
+		var tremor := Vector3.ZERO if catapult else shake * audio.mix.tremor * .0009 * panel.poise()
 		camera.rotate_object_local(Vector3.RIGHT, tremor.y)
 		camera.rotate_object_local(Vector3.UP, tremor.x)
 		if pad.device >= 0 and pad.device in Input.get_connected_joypads():
@@ -875,6 +889,7 @@ func _process(dt: float) -> void:
 		# The afterburner comes through the seat. Leaning in to read, the head is steadier.
 		var rumble := audio.mix.rumble(clock) * audio.mix.burner * (1 - .6 * panel.closeness)
 		panel.jolt(camera, Vector3(rumble.x, rumble.y, 0) * .0009)
+		rumble *= panel.poise()
 		camera.rotate_object_local(Vector3.RIGHT, rumble.y * .0014)
 		camera.rotate_object_local(Vector3.UP, rumble.x * .001)
 	if not cinema.replay:

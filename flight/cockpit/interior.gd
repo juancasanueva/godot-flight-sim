@@ -17,6 +17,10 @@ var centering := false # J turns the head back to the front; otherwise it stays 
 var gazing := false # The start-up turns the head toward `gaze`, in the aircraft frame.
 var gaze := Vector3.FORWARD
 var squint := 0.0 # How far the lens has narrowed on it, from 0 to 1.
+var zoom := 0.0 # Steps of the mouse wheel away from the usual lens.
+var magnification := 1.0 # What they come to, once the lens gets there.
+const STEP := 1.15
+const ZOOMS := Vector2(-2, 10) # The widest and the closest view.
 var finishes: Array[ShaderMaterial] = []
 var lights := Node3D.new()
 var boost := Node3D.new()
@@ -108,6 +112,8 @@ func _visibility_changed() -> void:
 		gazing = false
 		closeness = 0
 		squint = 0
+		zoom = 0
+		magnification = 1
 
 func suspend() -> void:
 	optics.suspend()
@@ -122,7 +128,8 @@ func press(event: InputEventKey) -> bool:
 	if event.keycode == KEY_J:
 		centering = true
 		gazing = false
-		reading = not reading and dashboard is Station
+		reading = not reading and zoom == 0 and dashboard is Station
+		zoom = 0
 		return true
 	if not dashboard is Station:
 		return false
@@ -143,12 +150,21 @@ func touch(camera: Camera3D, point: Vector2) -> bool:
 		dashboard.displays.turn(hit.x, hit.y)
 	return hit.x >= 0
 
+## Steps of the mouse wheel: closer, or back when negative.
+func magnify(steps: float) -> void:
+	zoom = clampf(snappedf(zoom + steps, .001), ZOOMS.x, ZOOMS.y)
+
+## How much slower a closer view must turn and shake to look the same on the screen.
+func poise() -> float:
+	return 1 / maxf(1, magnification)
+
 ## Turn the head to a point of the cockpit, given in the aircraft frame.
 func look_at_point(point: Vector3) -> void:
 	gaze = point
 	gazing = true
 	centering = false
 	reading = false
+	zoom = 0
 
 func read_panel() -> void:
 	reading = true
@@ -158,6 +174,7 @@ func face_front(keep_reading := false) -> void:
 	reading = reading and keep_reading
 	gazing = false
 	centering = true
+	zoom = 0
 
 func release_gaze() -> void:
 	gazing = false
@@ -185,15 +202,20 @@ func settle(orbit: Vector2, share: float) -> Vector2:
 func approach(dt: float, lens: float, tilt: float) -> Vector2:
 	closeness = move_toward(closeness, float(reading and dashboard is Station), dt / .28)
 	squint = move_toward(squint, float(gazing), dt / .6)
+	var wanted := pow(STEP, zoom)
+	magnification = lerpf(magnification, wanted, 1 - exp(-dt * 12))
+	if absf(magnification - wanted) < .001:
+		magnification = wanted
 	var share := smoothstep(0, 1, closeness)
 	var near := Vector2(lens, tilt)
 	if dashboard is Station:
 		near = dashboard.READING
 		lens = dashboard.wide
-	return Vector2(lerpf(lerpf(lens, 36, smoothstep(0, 1, squint)), near.x, share), lerpf(tilt, near.y, share))
+	return Vector2(lerpf(lerpf(lens, 36, smoothstep(0, 1, squint)), near.x, share) / magnification, lerpf(tilt, near.y, share))
 
 ## Shake the pilot, not the aircraft: `offset` is in the frame of the camera.
 func jolt(camera: Camera3D, offset: Vector3) -> void:
+	offset *= poise()
 	camera.translate_object_local(offset)
 	eye += global_basis.inverse() * (camera.global_basis * offset)
 
@@ -308,7 +330,7 @@ func update_flight(plane: RefCounted, clearance: float, night: bool, camera: Cam
 	# view; it also has to hold still for the hand that works the switches.
 	var far := global_position.abs()
 	var calm := 0.0 if switches.active else 1 - smoothstep(4000, 9000, maxf(far.x, far.z))
-	eye = lean + bob * 0.0025 * calm
+	eye = (lean + bob * 0.0025 * calm) * poise()
 	camera.global_position = global_transform * eye
 	glass.set_shader_parameter("eye", eye)
 	glass.set_shader_parameter("sun", Vector3.ZERO if night else sun_dir)
