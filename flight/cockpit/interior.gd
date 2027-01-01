@@ -19,6 +19,7 @@ var gaze := Vector3.FORWARD
 var squint := 0.0 # How far the lens has narrowed on it, from 0 to 1.
 var zoom := 0.0 # Steps of the mouse wheel away from the usual lens.
 var magnification := 1.0 # What they come to, once the lens gets there.
+var usual := 60.0 # The lens of this view without them.
 const STEP := 1.15
 const ZOOMS := Vector2(-2, 10) # The widest and the closest view.
 var finishes: Array[ShaderMaterial] = []

@@ -90,7 +90,8 @@ func update_sight(game: Node, cannon: Node) -> void:
 	var camera: Camera3D = game.camera
 	if available and (cannon.training.visible or cannon.missile_range > 0):
 		targets.update(cannon.training, camera, game.jet.global_position, gun.elapsed, size, _scale_ui(),
-			cannon.missile, game.jet.visible, game.panel.view_depression(game.effects.trim.airframe), game.panel.magnification)
+			cannon.missile, game.jet.visible, game.panel.view_depression(game.effects.trim.airframe),
+			camera.fov if game.panel.magnification == 1 else game.panel.usual)
 		var flying: bool = cannon.missile != null and targets.locked >= 0 \
 			and cannon.missiles.pending(cannon.training.targets[targets.locked])
 		if cannon.stock.get(cannon.mode, 1) <= 0:

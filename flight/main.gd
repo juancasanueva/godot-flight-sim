@@ -993,7 +993,8 @@ func move_camera(dt: float) -> void:
 			var near := panel.approach(dt, 60.0, -depression)
 			lens = near.x
 			offset *= Basis(Vector3.RIGHT, near.y)
-	camera.fov = minf(clampf(lens / minf(aspect / 1.45, 1.0), lens, 94) / panel.magnification, 94)
+	panel.usual = clampf(lens / minf(aspect / 1.45, 1.0), lens, 94)
+	camera.fov = minf(panel.usual / panel.magnification, 94)
 	jet.visible = not inside and (view != 2 or showcase or profile_view)
 	if not jet.visible:
 		camera.transform = Transform3D(plane.attitude(1.0 if inside else 0.65) * offset, plane.position)

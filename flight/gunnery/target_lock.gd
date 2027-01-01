@@ -72,12 +72,16 @@ func _project(target: RangeField.Target, camera: Camera3D, screen: Rect2, scale_
 func _inside(contact: Contact) -> bool:
 	return ring_center.distance_to(contact.box.get_center()) <= radius
 
+## Whether a contact is on the screen; through a closer lens some are past its edge.
+func in_sight(contact: Contact, size: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, size).has_point(contact.box.get_center())
+
 func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 		size: Vector2, scale_ui: float, missile: Missiles.Profile = null, chase := false,
-		depression := 0.0, magnification := 1.0) -> void:
+		depression := 0.0, lens := camera.fov) -> void:
 	# The chase camera looks down at the jet; keep the ring near the forward horizon.
 	anchor = size * Vector2(.5, .36 if chase else .5)
-	var usual := tan(deg_to_rad(camera.fov * magnification) * .5)
+	var usual := tan(deg_to_rad(lens) * .5)
 	if depression != 0.0:
 		anchor.y -= .5 * size.y / usual * tan(depression)
 	# The same size in every view: the cockpit is not harder to aim from.
@@ -86,7 +90,7 @@ func update(field: RangeField, camera: Camera3D, aircraft: Vector3, time: float,
 	# closer one still count: a look at the instruments does not change what can be locked.
 	ring_center = anchor
 	var area := Rect2(Vector2.ZERO, size)
-	if magnification != 1.0:
+	if lens != camera.fov:
 		var larger := usual / tan(deg_to_rad(camera.fov) * .5)
 		ring_center = size * .5 + (anchor - size * .5) * larger
 		radius *= larger
@@ -158,7 +162,7 @@ func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 	var written := [_selection.box.get_center()] if _selection else []
 	var gold := Stroke.new()
 	for contact in contacts:
-		if contact == _selection:
+		if contact == _selection or not in_sight(contact, hud.size):
 			continue
 		if _crowded and contact.kind != RangeField.DRONE:
 			crowd += 1
@@ -173,7 +177,7 @@ func draw(hud: Control, ink: Color, scale_ui: float) -> void:
 			ink_pen.text(spot + Vector2(15, 4) * scale_ui, contact.label.to_upper(), 8 * scale_ui)
 	pen.flush(hud, Color(CALM, .6), scale_ui, 1.2)
 	gold.flush(hud, Color(WANTED, .9), scale_ui, 1.5)
-	if not _selection:
+	if not _selection or not in_sight(_selection, hud.size):
 		return
 	var color := LOCKED if marked else CALM
 	var center := _selection.box.get_center()

@@ -390,7 +390,38 @@ func check_lock() -> void:
 			"%d steps of the wheel do not move the limits of the lock: %s, %s" % [steps, found, usual])
 		check(game.cannon.combat._centre.distance_to(words) < .1, "Warnings stay on the screen: %s, %s"
 			% [game.cannon.combat._centre, words])
+	# In a square window the widest lens stops at its limit, and the ring with it.
+	screen.size = Vector2i(1000, 1000)
+	var limits := []
+	for steps in [0, -2, 3]:
+		pit.zoom = steps
+		settle()
+		limits.append(0.0)
+		for i in 100:
+			place.call(0, i * .005, 2500)
+			sight.update_sight(game, game.cannon)
+			if sight.targets.acquired:
+				limits[-1] = i * .005
+	check(limits[0] > .1 and limits.count(limits[0]) == 3, "The same limits in a square window: %s" % [limits])
+	screen.size = Vector2i(1600, 900)
+
+	# Past the edge of a closer view the target stays locked, without a sign of it at the edge.
+	pit.zoom = 10
+	settle()
+	place.call(0, .25, 2500)
+	sight.update_sight(game, game.cannon)
+	var spot: Vector2 = sight.targets.contacts[0].box.get_center()
+	check(sight.targets.locked == 0 and spot.x > screen.size.x and not sight.targets.in_sight(sight.targets.contacts[0], sight.size),
+		"No caption of a target past the edge: %s" % spot)
+	place.call(0, .0, 2500)
+	game.orbit.y = -.3
+	pit.release_gaze()
+	settle()
+	sight.update_sight(game, game.cannon)
+	check(sight.targets.in_sight(sight.targets.contacts[0], sight.size), "But of one in the middle: %s"
+		% sight.targets.contacts[0].box.get_center())
 	pit.zoom = 0
+	pit.face_front()
 	settle()
 	place.call(0, -.02, 2000)
 	place.call(1, .02, 2500, true)
